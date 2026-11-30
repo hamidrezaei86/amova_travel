@@ -1,7 +1,7 @@
 {
  "id": "/",
- "name": "Safar — trip planner",
- "short_name": "Safar",
+ "name": "Amova Travel — trip planner",
+ "short_name": "Amova",
  "description": "Plan a trip city by city: pick places, get day-by-day routes with travel times, book stays and tours, and follow the plan offline.",
  "start_url": "./",
  "scope": "./",

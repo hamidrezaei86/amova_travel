@@ -1,9 +1,9 @@
-// Safar connector for Claude and ChatGPT (Model Context Protocol, streamable HTTP, stateless).
-// Tools: plan_trip (day-by-day outline + a link that opens the trip in Safar) and find_sights.
+// Amova connector for Claude and ChatGPT (Model Context Protocol, streamable HTTP, stateless).
+// Tools: plan_trip (day-by-day outline + a link that opens the trip in Amova) and find_sights.
 import { EVENT, EVT_T, EXCL, PLACE } from './sightfilters.js';
 
-const APP = 'https://safar.amovasolutions.com/';
-const UA = { 'User-Agent': 'Safar/1.0 (+https://safar.amovasolutions.com/; trip planner)' };
+const APP = 'https://amovatravel.com/';
+const UA = { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/; trip planner)' };
 const W = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*';
 const PER_DAY = { relaxed: 4, balanced: 5, packed: 7 };
 const MODES = { walk: ['walk', 'metro', 'bus', 'taxi', 'uber'], transit: ['walk', 'metro', 'bus'], drive: ['walk', 'drive', 'taxi'] };
@@ -81,7 +81,7 @@ async function planTrip(a) {
   }
   const trip = { v: 2, step: 'plan', cities, cur: cities[0].id, legs: {}, hubs: {}, places, dayCfg: {}, picks: {}, settings: { startDate: start, pace, modes: MODES[a.travel_mode] || MODES.walk, mode: a.travel_mode === 'drive' ? 'car' : 'foot' } };
   const link = await packTrip(trip);
-  return { text: `${lines.join('\n')}\n\nThis outline groups nearby sights by day. Open the trip in Safar, choose a hotel, and Safar works out exact times, meals, breaks, routes and live navigation:\n${link}`,
+  return { text: `${lines.join('\n')}\n\nThis outline groups nearby sights by day. Open the trip in Amova, choose a hotel, and Amova works out exact times, meals, breaks, routes and live navigation:\n${link}`,
     data: { start_date: start, pace, days: dayNo, cities: cities.map(c => ({ name: c.name, nights: c.nights })), itinerary, open_in_safar: link } };
 }
 
@@ -104,7 +104,7 @@ ul{margin:6px 0 0;padding:0;list-style:none}li{padding:2px 0}li i{font-style:nor
 const root=document.getElementById('root');let link='';const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fmt(d){try{return new Date(d+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}catch(e){return d}}
 function draw(o){if(!o||!o.itinerary)return;link=o.open_in_safar||'';const route=(o.cities||[]).map(c=>esc(c.name)).join(' → ');
-root.innerHTML='<div class="top"><div class="logo">S</div><div><b>'+route+'</b><small>'+o.days+' days from '+esc(fmt(o.start_date))+' · '+esc(o.pace)+' pace</small></div></div><div class="days">'+o.itinerary.map(d=>'<div class="day"><div class="dh">Day '+d.day+' · '+esc(d.city)+'<span>'+esc(fmt(d.date))+' · '+(d.km<1?'under 1':d.km)+' km</span></div><ul>'+d.stops.map(s=>'<li>'+esc(s.emoji)+' '+esc(s.name)+' <i>about '+s.minutes+' min</i></li>').join('')+'</ul></div>').join('')+'</div><div class="foot"><small>Open it to add a hotel, exact times, meals and navigation.</small><button id="go">Open in Safar</button></div>';
+root.innerHTML='<div class="top"><div class="logo">S</div><div><b>'+route+'</b><small>'+o.days+' days from '+esc(fmt(o.start_date))+' · '+esc(o.pace)+' pace</small></div></div><div class="days">'+o.itinerary.map(d=>'<div class="day"><div class="dh">Day '+d.day+' · '+esc(d.city)+'<span>'+esc(fmt(d.date))+' · '+(d.km<1?'under 1':d.km)+' km</span></div><ul>'+d.stops.map(s=>'<li>'+esc(s.emoji)+' '+esc(s.name)+' <i>about '+s.minutes+' min</i></li>').join('')+'</ul></div>').join('')+'</div><div class="foot"><small>Open it to add a hotel, exact times, meals and navigation.</small><button id="go">Open in Amova</button></div>';
 document.getElementById('go').onclick=open;notifySize();}
 let rid=1;const pending={};function rpc(method,params){const id=rid++;parent.postMessage({jsonrpc:'2.0',id,method,params},'*');return new Promise(r=>pending[id]=r);}
 function open(){if(!link)return;if(window.openai&&window.openai.openExternal){window.openai.openExternal({href:link});return}rpc('ui/open-link',{url:link}).catch(()=>{});try{window.open(link,'_blank')}catch(e){}}
@@ -112,20 +112,20 @@ function notifySize(){if(window.openai)return;try{parent.postMessage({jsonrpc:'2
 if(window.openai){draw(window.openai.toolOutput);window.addEventListener('openai:set_globals',e=>draw((e.detail&&e.detail.globals&&e.detail.globals.toolOutput)||window.openai.toolOutput));}
 else{window.addEventListener('message',e=>{const m=e.data;if(!m||m.jsonrpc!=='2.0')return;if(m.id&&pending[m.id]){pending[m.id](m.result);delete pending[m.id];return}
 if(m.method==='ui/notifications/tool-result')draw(m.params&&(m.params.structuredContent||(m.params.result&&m.params.result.structuredContent)));});
-rpc('ui/initialize',{appInfo:{name:'Safar trip card',version:'1.0.0'},appCapabilities:{},protocolVersion:'2025-11-21'}).then(()=>parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*'));}
+rpc('ui/initialize',{appInfo:{name:'Amova trip card',version:'1.0.0'},appCapabilities:{},protocolVersion:'2025-11-21'}).then(()=>parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*'));}
 </script></body></html>`;
 const UI_OPENAI = 'ui://widget/safar-trip-v1.html', UI_MCP = 'ui://safar/trip-card-v1.html';
 const CSP = { connect_domains: [], resource_domains: [] };
 const RESOURCES = [
-  { uri: UI_OPENAI, name: 'Safar trip card', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'A day-by-day trip outline with a button that opens the full plan in Safar.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://safar.amovasolutions.com' } },
-  { uri: UI_MCP, name: 'Safar trip card', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } }];
+  { uri: UI_OPENAI, name: 'Amova trip card', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'A day-by-day trip outline with a button that opens the full plan in Amova.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://amovatravel.com' } },
+  { uri: UI_MCP, name: 'Amova trip card', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } }];
 async function wikiPage(id) {
   const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
   const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
 }
 const TOOLS = [
-  { name: 'plan_trip', title: 'Plan a trip with Safar',
-    description: 'Plans a multi-city trip day by day: finds the best-known sights in each city, groups nearby ones into days, and returns an outline plus a link that opens the full plan in the Safar app (with timings, meals, breaks, routes and navigation). Use when someone wants an itinerary.',
+  { name: 'plan_trip', title: 'Plan a trip with Amova',
+    description: 'Plans a multi-city trip day by day: finds the best-known sights in each city, groups nearby ones into days, and returns an outline plus a link that opens the full plan in the Amova app (with timings, meals, breaks, routes and navigation). Use when someone wants an itinerary.',
     inputSchema: { type: 'object', required: ['destinations'], properties: {
       destinations: { type: 'array', minItems: 1, maxItems: 6, description: 'Cities in travel order', items: { type: 'object', required: ['city'], properties: {
         city: { type: 'string', description: 'City name, e.g. "Rome" or "Kyoto, Japan"' }, nights: { type: 'integer', minimum: 1, maximum: 14, description: 'Nights in this city (default 2)' },
@@ -166,8 +166,8 @@ async function callTool(name, a = {}) {
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
 
-const INFO = { name: 'safar', title: 'Safar trip planner', version: '1.1.0', websiteUrl: APP };
-const INSTR = 'Safar plans trips day by day. Call plan_trip with the cities, nights and start date; share the outline and the "open in Safar" link. Use find_sights for ideas about one city, and search then fetch to look up a single sight.';
+const INFO = { name: 'safar', title: 'Amova trip planner', version: '1.1.0', websiteUrl: APP };
+const INSTR = 'Amova plans trips day by day. Call plan_trip with the cities, nights and start date; share the outline and the "open in Amova" link. Use find_sights for ideas about one city, and search then fetch to look up a single sight.';
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
 async function handle(m) {
@@ -179,7 +179,7 @@ async function handle(m) {
       case 'ping': return reply(m.id, {});
       case 'tools/list': return reply(m.id, { tools: TOOLS });
       case 'tools/call': try { return reply(m.id, await callTool(m.params?.name, m.params?.arguments || {})); }
-        catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Safar could not do that: ' + e.message }], isError: true }); }
+        catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + e.message }], isError: true }); }
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
       case 'resources/templates/list': return reply(m.id, { resourceTemplates: [] });
       case 'resources/read': { const r = RESOURCES.find(x => x.uri === m.params?.uri); if (!r) return fail(m.id, -32002, 'Resource not found');

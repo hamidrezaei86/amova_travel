@@ -1,5 +1,5 @@
 // Shared setup: the page runs fully offline. Outside services are replaced with small fixtures,
-// so tests are fast, repeatable and never touch real accounts or the real Safar server.
+// so tests are fast, repeatable and never touch real accounts or the real Amova server.
 const path = require('path'), fs = require('fs');
 const FX = f => fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8');
 const ML = path.join(__dirname, 'node_modules/maplibre-gl/dist');

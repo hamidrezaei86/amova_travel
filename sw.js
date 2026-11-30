@@ -1,4 +1,4 @@
-// Safar service worker: the app opens without a connection, and always prefers the newest version when online.
+// Amova service worker: the app opens without a connection, and always prefers the newest version when online.
 const CACHE = 'safar-shell-v3', OFFLINE = 'safar-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
 const SHELL = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'safar-icon-32.png', 'airports.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });

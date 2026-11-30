@@ -3,4 +3,4 @@ Disallow: /staging/
 Disallow: /admin.html
 Disallow: /auth.html
 
-Sitemap: https://safar.amovasolutions.com/sitemap.xml
+Sitemap: https://amovatravel.com/sitemap.xml

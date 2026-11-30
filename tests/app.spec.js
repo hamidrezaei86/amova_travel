@@ -1,4 +1,4 @@
-// Safar end-to-end tests (phone size, fully offline — see helpers.js)
+// Amova end-to-end tests (phone size, fully offline — see helpers.js)
 const { test, expect } = require('@playwright/test');
 const { offline, open } = require('./helpers');
 // Features that are on the staging copy only until they are published: their tests skip on the live page.
@@ -22,7 +22,7 @@ async function axeViolations(page) {
 test('opens with no errors even when every outside service is down', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await expect(page.locator('#welSheet')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#welIn h2')).toHaveText(/Welcome to safar/);
+  await expect(page.locator('#welIn h2')).toHaveText(/Welcome to Amova/);
   await skipWelcome(page); await page.waitForTimeout(800);
   expect(errors).toEqual([]);
 });
@@ -85,7 +85,7 @@ test('no serious accessibility problems on any screen', async ({ page }) => {
   await page.click('#gear'); expect(await axeViolations(page), 'settings').toEqual([]);
 });
 
-test('a crash is reported once to the Safar server, without trip data', async ({ page }) => {
+test('a crash is reported once to the Amova server, without trip data', async ({ page }) => {
   await offline(page); const sent = [];
   await page.route('**/safar-api.hamid-ebb.workers.dev/err', r => { sent.push(r.request().postData()); r.fulfill({ body: '{}' }); });
   await open(page); await skipWelcome(page);
@@ -120,7 +120,7 @@ test('map switches to the backup style when the main map service is down', async
   expect(backup).toBeGreaterThan(0);
 });
 
-test('feedback form sends the message to the Safar server', async ({ page }) => {
+test('feedback form sends the message to the Amova server', async ({ page }) => {
   await offline(page); let body = null;
   await page.route('**/safar-api.hamid-ebb.workers.dev/feedback', r => { body = JSON.parse(r.request().postData()); r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); });
   await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#fbOpen');
@@ -207,7 +207,7 @@ test('live trip: a companion with the edit link changes the trip and the owner s
 test('Farsi: the app switches language and reads right to left', async ({ page }) => {
   const errors = await offline(page); await page.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('safar_lang', 'fa'); } });
   await open(page); await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('#welIn h2')).toHaveText('به سفر خوش آمدید.');
+  await expect(page.locator('#welIn h2')).toHaveText('به Amova خوش آمدید');
   await page.click('#welSkip'); await page.locator('#welIn button', { hasText: 'الان نه' }).click(); await page.click('#gear');
   await expect(page.locator('#setSheet h2').first()).toHaveText('تنظیمات');
   await page.selectOption('#langSel', 'en'); await page.waitForLoadState('load');
@@ -252,7 +252,7 @@ test('Print day sheets makes one page per day', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('hotel prices: live prices from the Safar server, compare links with trip dates, cheapest first', async ({ page }) => {
+test('hotel prices: live prices from the Amova server, compare links with trip dates, cheapest first', async ({ page }) => {
   const errors = await offline(page); let asked = null;
   const H = (name, lat, lng) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { name, osm_value: 'hotel', district: 'Monti' } });
   await page.route(/photon\.komoot\.io\/api\/\?.*osm_tag=tourism%3Ahotel|photon\.komoot\.io\/api\/\?.*osm_tag=tourism:hotel/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [H('Hotel Artemide', 41.9003, 12.4935), H('Hotel Quirinale', 41.9009, 12.4951)] }) }));
@@ -325,11 +325,11 @@ test('leave-time reminders: the phone gets "Leave in 10 min for …" at the righ
   const first = await page.evaluate(() => { const n = window.__sched[0], ctx = buildCtx(), days = buildDays(), leg = daySim(ctx, days, 0).sim.ev.find(e => e.type === 'leg' && e.min >= 3 && S.places[e.to]?.type !== 'base');
     return { title: n.title, at: +new Date(n.schedule.at), want: zonedMs(days[0].date, Math.round(leg.start - 10), 'Europe/Rome'), name: S.places[leg.to].name }; });
   expect(first.title).toBe('Leave in 10 min for ' + first.name); expect(first.at).toBe(first.want);
-  expect(await page.locator('#remNote').textContent()).toContain('even when Safar is closed');
+  expect(await page.locator('#remNote').textContent()).toContain('even when Amova is closed');
   expect(errors).toEqual([]);
 });
 
-test('Safar Pro: free until payments are switched on; then Pro features open the paywall and buying goes to Stripe for this account', async ({ page }) => {
+test('Amova Pro: free until payments are switched on; then Pro features open the paywall and buying goes to Stripe for this account', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page); await open(page); await demoTrip(page);
   const links = await page.evaluate(() => ({ ...PAY })); expect(links.year).toMatch(/^https:\/\/buy\.stripe\.com\//); expect(links.portal).toMatch(/^https:\/\/billing\.stripe\.com\//);
@@ -340,7 +340,7 @@ test('Safar Pro: free until payments are switched on; then Pro features open the
   await page.route('**/safar-api.hamid-ebb.workers.dev/me/pro', r => r.fulfill({ contentType: 'application/json', body: '{"pro":false}' }));
   await page.click('#offl');
   await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#proIn')).toContainText('Offline maps is part of Safar Pro.');
+  await expect(page.locator('#proIn')).toContainText('Offline maps is part of Amova Pro.');
   await expect(page.locator('#proIn [data-buy="year"]')).toContainText('$29.99');
   let went = null; await page.route('https://buy.stripe.com/**', r => { went = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.click('#proIn [data-buy="pass"]');
@@ -356,14 +356,14 @@ test('Safar Pro: free until payments are switched on; then Pro features open the
   expect(errors).toEqual([]);
 });
 
-test('Safar Pro: a paid account unlocks the features and Settings shows the plan', async ({ page }) => {
+test('Amova Pro: a paid account unlocks the features and Settings shows the plan', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page);
   await page.route('**/safar-api.hamid-ebb.workers.dev/me/pro', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ pro: true, plan: 'year', until: Date.now() + 300 * 864e5 }) }));
   await open(page); await demoTrip(page);
   await page.evaluate(async () => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); await refreshPro(); });
   expect(await page.evaluate(() => isPro())).toBe(true);
-  await page.click('#gear'); await expect(page.locator('#proBox')).toContainText('Safar Pro'); await expect(page.locator('#proBox')).toContainText('Renews');
+  await page.click('#gear'); await expect(page.locator('#proBox')).toContainText('Amova Pro'); await expect(page.locator('#proBox')).toContainText('Renews');
   expect(errors).toEqual([]);
 });
 
@@ -429,7 +429,7 @@ test('Business trips and payment information: business details and cards (last 4
   expect(errors).toEqual([]);
 });
 
-test('Partner links carry Safar\'s partner codes once set, and Explore shows tours and tickets', async ({ page }) => {
+test('Partner links carry Amova\'s partner codes once set, and Explore shows tours and tickets', async ({ page }) => {
   const errors = await offline(page, { api: 200 });
   await page.route('**/safar-api.hamid-ebb.workers.dev/tours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, tours: [{ title: 'Colosseum skip-the-line tour', url: 'https://www.viator.com/tours/x', rating: 4.7, reviews: 900, price: 59, cur: 'USD', dur: '3 h' }] }) }));
   await open(page);
@@ -449,7 +449,7 @@ test('Partner links carry Safar\'s partner codes once set, and Explore shows tou
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
 
-test('Safar Business: co-owners, handing over ownership, and booking travel for a traveller', async ({ page }) => {
+test('Amova Business: co-owners, handing over ownership, and booking travel for a traveller', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page); const API = '**/safar-api.hamid-ebb.workers.dev';
   let org = { id: 'o1', name: 'Amova', owner: true, role: 'owner', ownerName: 'Hamid', ownerEmail: 'hamid@amova.com', seats: 10, members: [{ name: 'Roja', email: 'roja@amova.com', status: 'active', role: 'traveller' }] }, co = null, xfer = null, booked = null;
@@ -478,7 +478,7 @@ test('Safar Business: co-owners, handing over ownership, and booking travel for 
   expect(errors).toEqual([]);
 });
 
-test('Safar Business: a traveller keeps Personal and Business apart, adds a company booking and attaches a receipt', async ({ page }) => {
+test('Amova Business: a traveller keeps Personal and Business apart, adds a company booking and attaches a receipt', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page); const API = '**/safar-api.hamid-ebb.workers.dev';
   const org = { id: 'o1', name: 'Amova', owner: false, role: 'member', ownerName: 'Hamid', seats: 10 }; let put = null, up = null, sent = null;
@@ -525,7 +525,7 @@ test('Cost reports without a company account: save, print to PDF and CSV', async
   await page.$eval('[data-rsave]', e => e.click());
   await expect(page.locator('#teamIn')).toContainText('Trip to Rome'); await expect(page.locator('#teamIn')).toContainText('Saved');
   const html = await page.evaluate(() => reportHtml(LREP[0], { name: BIZ.company, taxId: BIZ.taxId }));
-  for (const t of ['Travel cost report', 'Trip to Rome', 'Summary by category', 'includes tax', '450.00', 'Approval', 'safar.amovasolutions.com']) expect(html).toContain(t);
+  for (const t of ['Travel cost report', 'Trip to Rome', 'Summary by category', 'includes tax', '450.00', 'Approval', 'amovatravel.com']) expect(html).toContain(t);
   await page.$eval('[data-rpdf]', e => e.click());
   await expect.poll(() => page.evaluate(() => document.querySelector('#printFrame')?.contentDocument?.body?.textContent || '')).toContain('Trip to Rome');
   const dl = page.waitForEvent('download'); await page.$eval('[data-rlcsv]', e => e.click()); expect((await dl).suggestedFilename()).toMatch(/\.csv$/);
@@ -533,7 +533,7 @@ test('Cost reports without a company account: save, print to PDF and CSV', async
   expect(errors).toEqual([]);
 });
 
-test('Safar Business: the owner adds a traveller, sees reports and downloads them; a traveller submits a cost report', async ({ page }) => {
+test('Amova Business: the owner adds a traveller, sees reports and downloads them; a traveller submits a cost report', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page);
   let org = { id: 'o1', name: 'Amova Solutions Inc.', owner: true, seats: 10, members: [] }, added = null, sent = null;
@@ -558,12 +558,12 @@ test('Safar Business: the owner adds a traveller, sees reports and downloads the
   expect(sent.items[0]).toMatchObject({ desc: 'Taxi to client', amount: '120' });
   expect(errors).toEqual([]);
 });
-test('Safar Business is offered in Settings and on the upgrade screen', async ({ page }) => {
+test('Amova Business is offered in Settings and on the upgrade screen', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:1') + '.9999999999.sig'); renderPro(); });
-  await expect(page.locator('#proBox')).toContainText('Safar Business');
+  await expect(page.locator('#proBox')).toContainText('Amova Business');
   await page.evaluate(() => openPaywall());
-  await expect(page.locator('#proIn')).toContainText('For companies: Safar Business');
+  await expect(page.locator('#proIn')).toContainText('For companies: Amova Business');
   await page.$eval('#proIn [data-bizplan]', e => e.click());
   await expect(page.locator('#teamSheet')).toHaveClass(/on/);
   await expect(page.locator('#teamIn')).toContainText('$175');
