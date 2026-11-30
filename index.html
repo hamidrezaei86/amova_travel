@@ -19,7 +19,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Safar's code it happened — never trip contents or account details) goes to the Safar server so it can be fixed. At most 5 notes per visit.
-window.SAFAR_V = '2026.11.29-1735';
+window.SAFAR_V = '2026.11.29-2246';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.SAFAR_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -2780,7 +2780,7 @@ async function scanBookings(list, interactive = true) {
   for (const l of list) {
     log.insertAdjacentHTML('beforeend', `<div class="bkrow" id="bk-${l.prov}"><span class="spin"></span>Checking ${esc(l.email)}…</div>`);
     try { const { mails, events } = await fetchLink(l, interactive); let n = 0;
-      for (const r of mails) { let it = []; try { it = parseBookings(r); } catch (e) {} if (it.length) { all.push(...it); n += it.length; } else if (/confirm|booking|reservation|itinerary|e-?ticket/i.test(mimeDecode(r).subject)) unread.push(r); }
+      for (const r of mails) { let it = []; try { it = parseBookings(r); } catch (e) {} if (it.length) { all.push(...it); n += it.length; } else if (l.prov !== 'google' && /confirm|booking|reservation|itinerary|e-?ticket/i.test(mimeDecode(r).subject)) unread.push(r); } // Gmail messages never go to an AI service (Google API Services User Data Policy)
       const ev = eventItems(events); all.push(...ev);
       l.checked = Date.now(); $(`#bk-${l.prov}`).innerHTML = `✓ ${esc(l.email)} · ${mails.length} emails, ${events.length} calendar events`;
     } catch (e) { $(`#bk-${l.prov}`).innerHTML = `<span style="flex:1;min-width:0">⚠️ ${esc(l.email)} needs to be reconnected.</span><button class="mini conn" data-re="${esc(l.prov + '|' + l.email)}" style="flex:none">Reconnect</button>`; $(`#bk-${l.prov}`).style.alignItems = 'center'; $(`#bk-${l.prov}`).style.gap = '10px'; }
