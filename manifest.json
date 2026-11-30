@@ -1,2 +1,83 @@
-{"name":"Safar — trip planner","short_name":"Safar","start_url":"./","scope":"./","display":"standalone","background_color":"#0c1633","theme_color":"#0c1633",
- "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+ "id": "/",
+ "name": "Safar — trip planner",
+ "short_name": "Safar",
+ "description": "Plan a trip city by city: pick places, get day-by-day routes with travel times, book stays and tours, and follow the plan offline.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0c1633",
+ "theme_color": "#0c1633",
+ "lang": "en",
+ "categories": [
+  "travel",
+  "navigation",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "img/store/where.jpg",
+   "sizes": "1080x2337",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Pick the places you want to see"
+  },
+  {
+   "src": "img/store/plan.jpg",
+   "sizes": "1080x2337",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Day-by-day plan with weather and timings"
+  },
+  {
+   "src": "img/store/plan3.jpg",
+   "sizes": "1080x2337",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Every stop timed, with walking and transit"
+  },
+  {
+   "src": "img/store/go.jpg",
+   "sizes": "1080x2337",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Navigate the day, stop by stop"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Plan",
+   "url": "./#plan",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Go",
+   "url": "./#go",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}

@@ -19,7 +19,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Safar's code it happened — never trip contents or account details) goes to the Safar server so it can be fixed. At most 5 notes per visit.
-window.SAFAR_V = '2026.11.26-1144-staging';
+window.SAFAR_V = '2026.11.29-1717-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.SAFAR_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -549,6 +549,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 .xcard{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}.xcard .xrow{margin-bottom:6px}.xrow2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}.rcbtn{cursor:pointer;white-space:nowrap}.rcbtn.on{background:#dcf3ec;color:#0b6b5f}.xcardn{display:block;color:var(--soft);margin-top:4px;font-size:12px}.tm .pn small+small{display:block}
 .affnote{font-size:11.5px;color:var(--soft);margin:6px 0 0}.tours{margin-top:14px}.tours .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tourbox{margin:14px 0 6px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.tourbox .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlist{display:grid;gap:8px;margin-top:8px}.tour{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit}.tour .ti{width:56px;height:56px;border-radius:12px;background:#eee center/cover;flex:none}.tour .tt b{display:block;font-size:13.5px;line-height:1.3}.tour .tt small{color:var(--soft);font-size:12px}
 .bizup{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:16px;display:grid;gap:6px}.bizup small{color:var(--soft);font-size:13px;line-height:1.4}.bizup .mini{justify-self:start}.probox+.probox{margin-top:8px}
+.iosteps{padding-left:20px;line-height:1.55}.iosteps li{margin:8px 0}#installBox .probox{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -629,6 +630,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
   <div class="langrow"><label for="langSel">Language</label><select id="langSel"></select></div>
   <div id="acctBox"></div>
   <div id="proBox"></div>
+  <div id="installBox" hidden><div class="probox"><div><b>📲 Get the Safar app</b><small id="installSub">Install Safar on this device: it opens full screen, from your home screen, and works offline.</small></div><button class="mini teal" id="installBtn">Install</button></div></div>
   <div class="lbl">Food you love</div><div class="seg" id="foodPref"></div>
   <div class="lbl">Your stamina</div><div class="seg" id="stamPref"></div>
   <div class="lbl">Travel preferences</div>
@@ -3504,6 +3506,9 @@ function renderPro() { try { renderBizSum(); } catch (e) {} const box = $('#proB
   box.innerHTML = `<div class="probox"><div><b>${on ? 'Safar Pro' : 'Safar Free'}</b><small>${on ? (st.plan === 'year' ? (st.canceled ? `Ends ${until}` : `Renews ${until}`) : `Trip Pass until ${until}`) : 'Offline maps, live editing, calendar sync and more with Pro'}</small></div>${on ? (st.plan === 'year' && PAY.portal ? `<a class="mini" href="${esc(PAY.portal)}" target="_blank" rel="noopener">Manage</a>` : '') : `<button class="mini teal" data-pro>See Pro</button>`}</div>${(() => { try { return payOn() ? `<div class="probox"><div><b>${ORG.org ? esc(ORG.org.name || 'Safar Business') : 'Safar Business'}</b><small>${ORG.org ? (isAdm() ? 'Your company account' : 'You travel with your company') : 'For companies: up to 10 travellers, US$175 a year'}</small></div><button class="mini teal" data-bizplan>${ORG.org ? 'Open' : 'See Business'}</button></div>` : ''; } catch (e) { return ''; } })()}`; }
 document.addEventListener('click', e => { if (e.target.closest('#setSheet [data-bizplan]')) openTeam('team'); });
 document.addEventListener('click', e => { if (e.target.closest('[data-pro]')) { $('#setSheet').classList.remove('on'); openPaywall(); } });
+// links from the website: ?pro=1 opens the Pro options, ?business=1 opens Safar Business
+(() => { const q = location.search; const m = /[?&](pro=1|business=1)/.exec(q); if (!m) return; history.replaceState(null, '', location.pathname + q.replace(/[?&](pro=1|business=1)/, '').replace(/^&/, '?') + location.hash);
+  setTimeout(() => { try { if (m[1] === 'pro=1') openPaywall(); else openTeam('team'); } catch (e) {} }, 1200); })();
 (async () => { if (!/[?&]pro=done/.test(location.search)) { setTimeout(refreshPro, 3000); return; }   // back from Stripe: wait for the payment to be recorded
   history.replaceState(null, '', location.pathname + location.search.replace(/[?&]pro=done/, '').replace(/^&/, '?') + location.hash); toast('Thanks! Turning on Safar Pro…');
   for (let i = 0; i < 20; i++) { await sleep(3000); const j = await refreshPro(); if (j.pro) { toast('⭐ Safar Pro is on'); renderPro(); return; } }
@@ -3781,6 +3786,19 @@ $('#teamIn').addEventListener('change', async e => { const t = e.target, d = TEA
 (() => { const r = localStorage.getItem('safar.reopen'); if (!r) return; localStorage.removeItem('safar.reopen'); const [, tab] = r.split(':'); setTimeout(() => { openTeam(tab); if (tab === 'book') loadTeam('bookings'); }, 900); })();
 function confirmInline(b, label) { if (b.dataset.armed) return true; b.dataset.armed = 1; const t = b.textContent; b.textContent = label; setTimeout(() => { delete b.dataset.armed; b.textContent = t; }, 3000); return false; }
 renderTeamSum(); setTimeout(refreshOrg, 3500);
+// ---- install Safar as an app (Android, desktop Chrome/Edge: the browser's own prompt; iPhone/iPad: Add to Home Screen) ----
+const INST = { ev: null };
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]app=1/.test(location.search) || !!window.Capacitor;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderInstall() { const b = $('#installBox'); if (!b) return; const show = !standalone() && (INST.ev || isIOS()); b.hidden = !show;
+  if (show && isIOS()) { $('#installSub').textContent = 'Add Safar to your home screen: it opens full screen and works offline.'; $('#installBtn').textContent = 'How'; } }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; renderInstall(); });
+addEventListener('appinstalled', () => { INST.ev = null; renderInstall(); toast('Safar is installed. Open it from your home screen'); try { track('app:installed'); } catch (x) {} });
+$('#installBtn').onclick = async () => { if (INST.ev) { INST.ev.prompt(); try { const r = await INST.ev.userChoice; try { track('app:install-' + r.outcome); } catch (x) {} } catch (x) {} INST.ev = null; renderInstall(); return; }
+  if (isIOS()) { const m = document.createElement('div'); m.className = 'sheet on'; m.id = 'iosInst'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Add Safar to your home screen');
+    m.innerHTML = `<div class="card" style="max-width:420px;margin:auto"><h2>Add Safar to your home screen</h2><ol class="iosteps"><li>Tap the <b>Share</b> button <span aria-hidden="true">⬆️</span> at the bottom of Safari (on iPad, at the top).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Safar now opens from its own icon, full screen.</li></ol><p style="color:var(--soft);font-size:13px">In Chrome on iPhone: tap the Share button in the address bar, then <b>Add to Home Screen</b>.</p><button class="cta" style="width:100%" id="iosInstOk">Got it</button></div>`;
+    document.body.appendChild(m); $('#iosInstOk').onclick = () => m.remove(); try { track('app:ios-howto'); } catch (x) {} } };
+renderInstall();
 // ---- Personal and Business sections: one account, two trips; the Business one is shared with the company ----
 function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { return WS === 'biz'; } }
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
