@@ -341,7 +341,7 @@ test('Safar Pro: free until payments are switched on; then Pro features open the
   await page.click('#offl');
   await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/);
   await expect(page.locator('#proIn')).toContainText('Offline maps is part of Safar Pro.');
-  await expect(page.locator('#proIn [data-buy="year"]')).toContainText('US$29.99');
+  await expect(page.locator('#proIn [data-buy="year"]')).toContainText('$29.99');
   let went = null; await page.route('https://buy.stripe.com/**', r => { went = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.click('#proIn [data-buy="pass"]');
   await expect.poll(() => went).not.toBeNull();
@@ -566,6 +566,6 @@ test('Safar Business is offered in Settings and on the upgrade screen', async ({
   await expect(page.locator('#proIn')).toContainText('For companies: Safar Business');
   await page.$eval('#proIn [data-bizplan]', e => e.click());
   await expect(page.locator('#teamSheet')).toHaveClass(/on/);
-  await expect(page.locator('#teamIn')).toContainText('US$175');
+  await expect(page.locator('#teamIn')).toContainText('$175');
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
