@@ -3,6 +3,8 @@ name = "safar-api"
 main = "worker.js"
 compatibility_date = "2026-11-21"
 workers_dev = true
+# the old address forwards to the new one
+routes = [{ pattern = "safar.amovasolutions.com/*", zone_name = "amovasolutions.com" }]
 account_id = "ebb451cce8a1ce4d745b22b6bc7f9898"
 keep_vars = true   # never wipe variables or secrets set in the dashboard (Stripe, LiteAPI)
 

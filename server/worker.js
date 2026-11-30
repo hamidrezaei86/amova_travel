@@ -139,6 +139,7 @@ const tooMany = (req, kind) => { EV['limit:' + kind] = (EV['limit:' + kind] || 0
 const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2 && Array.isArray(t.cities) && Array.isArray(t.places) && !t.links && !t.ai && !t.account;
 export default {
   async fetch(req, env, ctx) {
+    { const u = new URL(req.url); if (u.hostname === 'safar.amovasolutions.com') return Response.redirect('https://amovatravel.com' + u.pathname + u.search, 301); }
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const raw = env.SAFAR; env = { ...env, SAFAR: wrapKV(raw) }; USE.requests++;
