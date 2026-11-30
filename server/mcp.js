@@ -64,7 +64,7 @@ async function planTrip(a) {
   const dests = (Array.isArray(a.destinations) ? a.destinations : []).slice(0, 6);
   if (!dests.length) throw new Error('Give at least one destination, for example {"city": "Rome", "nights": 3}.');
   const pace = PER_DAY[a.pace] ? a.pace : 'balanced', start = isoOk(a.start_date) ? a.start_date : addDays(new Date().toISOString().slice(0, 10), 14);
-  const cities = [], places = [], lines = []; let dayNo = 0;
+  const cities = [], places = [], lines = [], itinerary = []; let dayNo = 0;
   for (const d of dests) {
     const nights = Math.max(1, Math.min(14, Math.round(+d.nights || 2)));
     const c = await geocode(String(d.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${d.city}".`);
@@ -76,14 +76,53 @@ async function planTrip(a) {
     pool.forEach((p, i) => places.push({ id: 'p' + cities.length + '_' + i, city: cid, name: p.name.slice(0, 200), lat: p.lat, lng: p.lng, type: 'stop', duration: p.minutes, priority: p.asked || i < nights * 3 ? 'must' : 'nice', open: '', close: '', fixed: '', pin: '', emoji: p.emoji, img: '', wid: p.wid || null, cat: '', auto: false }));
     lines.push(`## ${c.name}${c.sub ? ', ' + c.sub.split(', ').pop() : ''} — ${nights} night${nights > 1 ? 's' : ''}`);
     splitDays(pool, nights).forEach(g => { const date = addDays(start, dayNo++), km = g.slice(1).reduce((s, p, i) => s + hav(g[i], p), 0) / 1000;
+      itinerary.push({ day: dayNo, date, city: c.name, km: +km.toFixed(1), stops: g.map(p => ({ name: p.name, emoji: p.emoji, minutes: p.minutes })) });
       lines.push(`**Day ${dayNo} · ${new Date(date + 'T12:00:00Z').toUTCString().slice(0, 11)}** (about ${km < 1 ? 'under 1' : km.toFixed(1)} km between stops)`, ...g.map(p => `- ${p.emoji} ${p.name}${p.about ? ' — ' + p.about : ''}`)); });
   }
   const trip = { v: 2, step: 'plan', cities, cur: cities[0].id, legs: {}, hubs: {}, places, dayCfg: {}, picks: {}, settings: { startDate: start, pace, modes: MODES[a.travel_mode] || MODES.walk, mode: a.travel_mode === 'drive' ? 'car' : 'foot' } };
   const link = await packTrip(trip);
   return { text: `${lines.join('\n')}\n\nThis outline groups nearby sights by day. Open the trip in Safar, choose a hotel, and Safar works out exact times, meals, breaks, routes and live navigation:\n${link}`,
-    data: { start_date: start, pace, days: dayNo, cities: cities.map(c => ({ name: c.name, nights: c.nights })), open_in_safar: link } };
+    data: { start_date: start, pace, days: dayNo, cities: cities.map(c => ({ name: c.name, nights: c.nights })), itinerary, open_in_safar: link } };
 }
 
+// Trip card shown inside ChatGPT (Apps SDK, text/html+skybridge) and Claude (MCP Apps, text/html;profile=mcp-app).
+const WIDGET = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:#0c1633;--teal:#0b7d70;--gold:#e9b04a;--paper:#f7f3ea;--line:#e4dccb;--muted:#5b6478}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:transparent}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.top{background:var(--ink);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
+.top b{font:600 19px/1.2 Georgia,serif;display:block}.top small{color:#c9d2e8}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--teal);display:grid;place-items:center;font-weight:700}
+.days{padding:6px 18px 4px;max-height:420px;overflow:auto}
+.day{padding:12px 0;border-bottom:1px solid var(--line)}.day:last-child{border:0}
+.dh{display:flex;justify-content:space-between;gap:8px;font-weight:600}.dh span{color:var(--muted);font-weight:500;font-size:12.5px}
+ul{margin:6px 0 0;padding:0;list-style:none}li{padding:2px 0}li i{font-style:normal;color:var(--muted);font-size:12.5px}
+.foot{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);background:#fff}
+.foot small{color:var(--muted)}button{border:0;border-radius:999px;background:var(--teal);color:#fff;font:600 14px/1 inherit;padding:11px 18px;cursor:pointer}
+.empty{padding:20px 18px;color:var(--muted)}
+</style></head><body><div class="card" id="root"><div class="empty">Planning your trip…</div></div><script>
+const root=document.getElementById('root');let link='';const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(d){try{return new Date(d+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}catch(e){return d}}
+function draw(o){if(!o||!o.itinerary)return;link=o.open_in_safar||'';const route=(o.cities||[]).map(c=>esc(c.name)).join(' → ');
+root.innerHTML='<div class="top"><div class="logo">S</div><div><b>'+route+'</b><small>'+o.days+' days from '+esc(fmt(o.start_date))+' · '+esc(o.pace)+' pace</small></div></div><div class="days">'+o.itinerary.map(d=>'<div class="day"><div class="dh">Day '+d.day+' · '+esc(d.city)+'<span>'+esc(fmt(d.date))+' · '+(d.km<1?'under 1':d.km)+' km</span></div><ul>'+d.stops.map(s=>'<li>'+esc(s.emoji)+' '+esc(s.name)+' <i>about '+s.minutes+' min</i></li>').join('')+'</ul></div>').join('')+'</div><div class="foot"><small>Open it to add a hotel, exact times, meals and navigation.</small><button id="go">Open in Safar</button></div>';
+document.getElementById('go').onclick=open;notifySize();}
+let rid=1;const pending={};function rpc(method,params){const id=rid++;parent.postMessage({jsonrpc:'2.0',id,method,params},'*');return new Promise(r=>pending[id]=r);}
+function open(){if(!link)return;if(window.openai&&window.openai.openExternal){window.openai.openExternal({href:link});return}rpc('ui/open-link',{url:link}).catch(()=>{});try{window.open(link,'_blank')}catch(e){}}
+function notifySize(){if(window.openai)return;try{parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{height:document.documentElement.scrollHeight}},'*')}catch(e){}}
+if(window.openai){draw(window.openai.toolOutput);window.addEventListener('openai:set_globals',e=>draw((e.detail&&e.detail.globals&&e.detail.globals.toolOutput)||window.openai.toolOutput));}
+else{window.addEventListener('message',e=>{const m=e.data;if(!m||m.jsonrpc!=='2.0')return;if(m.id&&pending[m.id]){pending[m.id](m.result);delete pending[m.id];return}
+if(m.method==='ui/notifications/tool-result')draw(m.params&&(m.params.structuredContent||(m.params.result&&m.params.result.structuredContent)));});
+rpc('ui/initialize',{appInfo:{name:'Safar trip card',version:'1.0.0'},appCapabilities:{},protocolVersion:'2025-11-21'}).then(()=>parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*'));}
+</script></body></html>`;
+const UI_OPENAI = 'ui://widget/safar-trip-v1.html', UI_MCP = 'ui://safar/trip-card-v1.html';
+const CSP = { connect_domains: [], resource_domains: [] };
+const RESOURCES = [
+  { uri: UI_OPENAI, name: 'Safar trip card', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'A day-by-day trip outline with a button that opens the full plan in Safar.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://safar.amovasolutions.com' } },
+  { uri: UI_MCP, name: 'Safar trip card', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } }];
+async function wikiPage(id) {
+  const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
+  const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
+}
 const TOOLS = [
   { name: 'plan_trip', title: 'Plan a trip with Safar',
     description: 'Plans a multi-city trip day by day: finds the best-known sights in each city, groups nearby ones into days, and returns an outline plus a link that opens the full plan in the Safar app (with timings, meals, breaks, routes and navigation). Use when someone wants an itinerary.',
@@ -94,11 +133,20 @@ const TOOLS = [
       start_date: { type: 'string', description: 'First day, YYYY-MM-DD (default: two weeks from today)' },
       pace: { type: 'string', enum: ['relaxed', 'balanced', 'packed'], description: 'How full each day is (default balanced)' },
       travel_mode: { type: 'string', enum: ['walk', 'transit', 'drive'], description: 'How they get around inside cities (default walk)' } } },
-    annotations: { readOnlyHint: true, openWorldHint: true } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: false },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', ui: { resourceUri: UI_MCP } } },
   { name: 'find_sights', title: 'Find top sights in a city',
     description: 'Lists the best-known sights in or near a city (from Wikipedia), with a one-line description, coordinates and a suggested visit length.',
     inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 40, description: 'How many (default 15)' } } },
-    annotations: { readOnlyHint: true, openWorldHint: true } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
+  { name: 'search', title: 'Search sights',
+    description: 'Searches for sights to visit. The query is a city, optionally with an interest, e.g. "Lisbon" or "museums in Vienna". Returns ids to pass to fetch.',
+    inputSchema: { type: 'object', required: ['query'], properties: { query: { type: 'string' } } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
+  { name: 'fetch', title: 'Get a sight',
+    description: 'Returns the description, location and Wikipedia link of a sight, by an id from search.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
 ];
 
 async function callTool(name, a = {}) {
@@ -106,11 +154,20 @@ async function callTool(name, a = {}) {
   if (name === 'find_sights') { const c = await geocode(String(a.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${a.city}".`);
     const list = await findSights(c, Math.max(1, Math.min(40, +a.limit || 15)));
     return { content: [{ type: 'text', text: `Top sights in ${c.name}${c.sub ? ', ' + c.sub : ''}:\n` + list.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}${s.about ? ' — ' + s.about : ''} (about ${s.minutes} min)`).join('\n') }], structuredContent: { city: c.name, sights: list } }; }
+  if (name === 'search') { const q = String(a.query || '').slice(0, 120), m = /^(.*?)\s+(?:in|near|around)\s+(.+)$/i.exec(q), want = m ? m[1].toLowerCase() : '', place = m ? m[2] : q;
+    const c = await geocode(place, null, '&osm_tag=place'); if (!c) return { content: [{ type: 'text', text: JSON.stringify({ results: [] }) }], structuredContent: { results: [] } };
+    let list = await findSights(c, 40); if (want) { const w = want.replace(/s$/, ''); const f = list.filter(s => (s.name + ' ' + s.about).toLowerCase().includes(w)); if (f.length) list = f; }
+    const results = list.slice(0, 15).map(s => ({ id: String(s.wid), title: `${s.name} (${c.name})`, url: s.wiki }));
+    return { content: [{ type: 'text', text: JSON.stringify({ results }) }], structuredContent: { results } }; }
+  if (name === 'fetch') { const p = await wikiPage(String(a.id || '').replace(/\D/g, '').slice(0, 12)); const co = p.coordinates?.[0];
+    const doc = { id: String(p.pageid), title: p.title, text: [p.description, p.extract].filter(Boolean).join('\n\n').slice(0, 6000), url: 'https://en.wikipedia.org/?curid=' + p.pageid,
+      metadata: { source: 'Wikipedia (CC BY-SA)', ...(co ? { lat: String(co.lat), lng: String(co.lon) } : {}), plan_in_safar: APP } };
+    return { content: [{ type: 'text', text: JSON.stringify(doc) }], structuredContent: doc }; }
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
 
-const INFO = { name: 'safar', title: 'Safar trip planner', version: '1.0.0' };
-const INSTR = 'Safar plans trips day by day. Call plan_trip with the cities, nights and start date; share the outline and the "open in Safar" link. Use find_sights for ideas about one city.';
+const INFO = { name: 'safar', title: 'Safar trip planner', version: '1.1.0', websiteUrl: APP };
+const INSTR = 'Safar plans trips day by day. Call plan_trip with the cities, nights and start date; share the outline and the "open in Safar" link. Use find_sights for ideas about one city, and search then fetch to look up a single sight.';
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
 async function handle(m) {
@@ -118,12 +175,15 @@ async function handle(m) {
   const isNote = m.id === undefined;
   try {
     switch (m.method) {
-      case 'initialize': return reply(m.id, { protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: INFO, instructions: INSTR });
+      case 'initialize': return reply(m.id, { protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: INFO, instructions: INSTR });
       case 'ping': return reply(m.id, {});
       case 'tools/list': return reply(m.id, { tools: TOOLS });
       case 'tools/call': try { return reply(m.id, await callTool(m.params?.name, m.params?.arguments || {})); }
         catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Safar could not do that: ' + e.message }], isError: true }); }
-      case 'resources/list': return reply(m.id, { resources: [] });
+      case 'resources/list': return reply(m.id, { resources: RESOURCES });
+      case 'resources/templates/list': return reply(m.id, { resourceTemplates: [] });
+      case 'resources/read': { const r = RESOURCES.find(x => x.uri === m.params?.uri); if (!r) return fail(m.id, -32002, 'Resource not found');
+        return reply(m.id, { contents: [{ uri: r.uri, mimeType: r.mimeType, text: WIDGET, _meta: r._meta }] }); }
       case 'prompts/list': return reply(m.id, { prompts: [] });
       default: return isNote ? null : fail(m.id, -32601, 'Method not found: ' + m.method);
     }
