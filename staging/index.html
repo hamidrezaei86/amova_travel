@@ -19,7 +19,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Safar's code it happened — never trip contents or account details) goes to the Safar server so it can be fixed. At most 5 notes per visit.
-window.SAFAR_V = '2026.11.29-2321-staging';
+window.SAFAR_V = '2026.11.29-2326-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.SAFAR_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -2634,13 +2634,31 @@ const loadScript = src => new Promise((ok, no) => { if (document.querySelector(`
 const isNative = () => !!window.Capacitor?.isNativePlatform?.();
 
 // --- Google (Google Identity Services token flow; native app uses the system browser) ---
+// When the browser blocks the sign-in window, Google sign-in runs in this tab instead and comes back here.
+function googleRedirect(scope, hint) {
+  try { sessionStorage.setItem('safar_g_redirect', JSON.stringify({ at: Date.now(), hash: location.hash.startsWith('#access_token') ? '' : location.hash })); } catch (e) {}
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: AUTH_CFG.google, redirect_uri: location.origin + '/', response_type: 'token', scope, include_granted_scopes: 'true', state: 'safar-g', prompt: 'select_account', ...(hint ? { login_hint: hint } : {}) });
+}
+async function googleRedirectReturn() {
+  const h = new URLSearchParams(location.hash.slice(1)); if (h.get('state') !== 'safar-g' || !h.get('access_token')) return;
+  let back = ''; try { back = JSON.parse(sessionStorage.getItem('safar_g_redirect') || '{}').hash || ''; sessionStorage.removeItem('safar_g_redirect'); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search + back);
+  const t = { token: h.get('access_token'), exp: Date.now() + ((+h.get('expires_in') || 3600) - 60) * 1000, scope: h.get('scope') || '' };
+  try { const u = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + t.token } }).then(r => r.json());
+    const r = { user: { name: u.name || u.email, email: u.email, picture: u.picture || '' }, link: { prov: 'google', email: u.email, name: u.name || u.email, ...t, mail: /gmail\.readonly/.test(t.scope), cal: /calendar/.test(t.scope), calw: /calendar\.events|auth\/calendar(\s|$)/.test(t.scope) } };
+    if (!fullAccess(r.link)) { toast(NEED_ALL); return; }
+    if (S.account) { upsertLink(r.link); renderAccount(); toast(`${r.link.email} connected`); scanBookings([links().find(x => x.prov === 'google' && x.email === r.link.email)]); }
+    else { await finishSignIn('google', r); saveNow(); renderAccount(); toast(`Signed in as ${S.account.name}`); afterSignIn(); }
+  } catch (e) { toast('Google sign-in failed'); }
+}
+setTimeout(googleRedirectReturn, 600);
 async function googleToken(scope, hint) {
   if (isNative()) return nativeOAuth('google', scope, hint);
   await loadScript('https://accounts.google.com/gsi/client');
   return new Promise((ok, no) => {
     const c = google.accounts.oauth2.initTokenClient({ client_id: AUTH_CFG.google, scope, include_granted_scopes: true, login_hint: hint || undefined,
       callback: r => r.error ? no(new Error(r.error_description || r.error)) : ok({ token: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000, scope: r.scope }),
-      error_callback: e => no(new Error(e.type === 'popup_closed' ? 'Sign-in window closed' : e.message || e.type)) });
+      error_callback: e => { if (e.type === 'popup_failed_to_open') { googleRedirect(scope, hint); return no(Object.assign(new Error('Opening Google sign-in…'), { redirecting: true })); } no(new Error(e.type === 'popup_closed' ? 'Sign-in window closed' : e.message || e.type)); } });
     c.requestAccessToken({ prompt: hint ? '' : 'select_account' });
   });
 }
@@ -2708,18 +2726,20 @@ async function linkGoogle(hint) { const t = await googleToken(G_SCOPES, hint); c
   return { user: { name: u.name || u.email, email: u.email, picture: u.picture || '' }, link: { prov: 'google', email: u.email, name: u.name || u.email, ...t, mail: /gmail\.readonly/.test(t.scope || ''), cal: /calendar/.test(t.scope || ''), calw: /calendar\.events|auth\/calendar(\s|$)/.test(t.scope || '') } }; }
 async function linkMicrosoft(hint) { const t = await msToken(hint); const u = await fetch('https://graph.microsoft.com/v1.0/me', { headers: { Authorization: 'Bearer ' + t.token } }).then(r => r.json());
   const email = u.mail || u.userPrincipalName; return { user: { name: u.displayName || email, email, picture: '' }, link: { prov: 'microsoft', email, name: u.displayName || email, ...t, mail: !t.scope || /Mail\.Read/i.test(t.scope), cal: !t.scope || /Calendars\./i.test(t.scope), calw: !t.scope || /Calendars\.ReadWrite/i.test(t.scope) } }; }
-const NEED_ALL = 'Safar needs your email and calendar. Please tick every box on the Google screen and try again.';
+const NEED_ALL = 'Safar needs your calendar. Please tick every box on the sign-in screen and try again.';
+const fullAccess = l => l.prov === 'google' ? !!l.calw : !!(l.mail && l.calw);   // Google: Calendar only while Gmail access waits for Google's security review
 async function signIn(prov) {
   try {
     if (prov === 'apple') { const u = await appleSignIn(); S.account = { provider: 'apple', ...u, picture: '' }; }
-    else { const r = prov === 'google' ? await linkGoogle() : await linkMicrosoft(); if (!(r.link.mail && r.link.calw)) throw new Error(NEED_ALL); S.account = { provider: prov, ...r.user }; upsertLink(r.link); await cloudSignIn(prov, r.link.token, r.link.idt); }
+    else { const r = prov === 'google' ? await linkGoogle() : await linkMicrosoft(); if (!fullAccess(r.link)) throw new Error(NEED_ALL); await finishSignIn(prov, r); }
     saveNow(); renderAccount(); toast(`Signed in as ${S.account.name}`); afterSignIn(); return true;
-  } catch (e) { toast(e.message || 'Sign-in failed'); return false; }
+  } catch (e) { if (!e.redirecting) toast(e.message || 'Sign-in failed'); return false; }
 }
+async function finishSignIn(prov, r) { S.account = { provider: prov, ...r.user }; upsertLink(r.link); await cloudSignIn(prov, r.link.token, r.link.idt); }
 async function addAccount(prov, email) {
   if (prov === 'apple') { const n = $('#acctNote'); n.style.display = 'block'; n.innerHTML = `<b>Apple</b> — Apple doesn't let other apps read iCloud Mail or iCloud Calendar. Bookings that reach your iCloud address can still come in: set iCloud Mail to forward to a Google or Outlook account you've added here.`; return; }
   const had = email ? links().find(x => x.prov === prov && x.email === email) : null;
-  try { const r = prov === 'google' ? await linkGoogle(had?.email) : await linkMicrosoft(had?.email); if (!(r.link.mail && r.link.calw)) { toast(NEED_ALL); return; } const l = upsertLink(r.link); renderAccount();
+  try { const r = prov === 'google' ? await linkGoogle(had?.email) : await linkMicrosoft(had?.email); if (!fullAccess(r.link)) { toast(NEED_ALL); return; } const l = upsertLink(r.link); renderAccount();
     toast(had ? `Full access for ${l.email}` : `${l.email} connected`); scanBookings([l]); }
   catch (e) { toast(e.message || 'Could not add the account'); }
 }
