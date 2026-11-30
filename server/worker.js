@@ -67,6 +67,7 @@ async function sendMail(env, to, subject, html) {   // through Resend, from supp
   try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Safar <support@amovasolutions.com>', reply_to: 'support@amovasolutions.com', to: [].concat(to).slice(0, 20), subject, html }) }); return r.ok; } catch (e) { return false; }
 }
 const adminEmails = o => [o.ownerEmail, ...o.members.filter(m => m.role === 'coowner' && m.status === 'active').map(m => m.email)].filter(Boolean);
+const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'support@amovasolutions.com'];
 async function session(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); const [uid, exp, sig] = t.split('.');
   if (!uid || !exp || !sig || +exp < Date.now() / 1000) return null;
@@ -503,6 +504,8 @@ export default {
       }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        const who = JSON.parse(await env.SAFAR.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
+        if (OWNER_PRO.includes(String(who.email || '').toLowerCase())) return json(req, { pro: true, plan: 'yearly', until: Date.now() + 365 * 864e5, canceled: false });
         const r = JSON.parse(await env.SAFAR.get('pro:' + uid) || 'null'); if (r && r.until > Date.now()) return json(req, { pro: true, plan: r.plan, until: r.until, canceled: !!r.canceled });
         const og = await orgOf(env, uid); if (og) { const b = await bizPlan(env, og); if (b.active) return json(req, { pro: true, plan: og.owner === uid && (og.payer || og.owner) === uid ? 'business' : 'team', until: b.until, org: og.name || 'your company' }); }
         return json(req, r ? { pro: false, plan: r.plan, until: r.until, canceled: !!r.canceled } : { pro: false });
