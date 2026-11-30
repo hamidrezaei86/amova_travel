@@ -8,7 +8,7 @@
 <title>Safar (staging)</title>
 <base href="../"><meta name="robots" content="noindex"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="safar-icon-180.png"><link rel="icon" type="image/png" sizes="180x180" href="safar-icon-180.png"><link rel="icon" type="image/svg+xml" href="safar-icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="safar-icon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="safar-icon-64.png"><link rel="shortcut icon" href="safar-icon.ico"><meta name="apple-mobile-web-app-title" content="Safar"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c1633"><meta name="description" content="Safar plans your trip day by day — cities, sights, hotels, meals and breaks — then guides you through it on the day."><meta property="og:type" content="website"><meta property="og:title" content="Safar — trip planner"><meta property="og:description" content="Your trip, planned day by day, and a guide that walks it with you."><meta property="og:url" content="https://safar.amovasolutions.com/"><meta property="og:image" content="https://safar.amovasolutions.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,500;6..12,600;6..12,700;6..12,800&family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'">
 <script>
 // Language: English, French, Spanish, Farsi or Arabic (right to left). Chosen in Settings; first visit follows the phone's language.
@@ -19,7 +19,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Safar's code it happened — never trip contents or account details) goes to the Safar server so it can be fixed. At most 5 notes per visit.
-window.SAFAR_V = '2026.11.30-0012-staging';
+window.SAFAR_V = '2026.11.30-0030-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.SAFAR_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -555,7 +555,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 :root{--night:#0a1128;--night2:#17244d;--gold:#d9a441;--gold-hi:#f6dc98;--gold-ink:#8a6420;--aurora:#6ae6d6;
   --gold-line:linear-gradient(90deg,rgba(217,164,65,0),rgba(246,220,152,.95) 50%,rgba(217,164,65,0));
   --night-grad:radial-gradient(120% 90% at 100% 0%,rgba(106,230,214,.20),rgba(106,230,214,0) 55%),radial-gradient(90% 80% at 0% 100%,rgba(217,164,65,.16),rgba(217,164,65,0) 60%),linear-gradient(140deg,#0a1128 0%,#121d42 55%,#1b2b5c 100%);
-  --serif:"Cinzel",Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",Georgia,serif;--accent:#0f8f80}
+  --serif:var(--font);--accent:#0f8f80}
 /* legend: inscription serif on the big titles only */
 h1,.wel h2,.hero h3,.big b{font-family:var(--serif);font-weight:600;letter-spacing:.01em}
 h1{font-size:29px;line-height:1.15}
@@ -602,6 +602,17 @@ h1{font-size:29px;line-height:1.15}
 @media (max-width:820px){.steps{box-shadow:inset 0 1px 0 rgba(246,220,152,.45),var(--sh)}h1{font-size:26px}}
 @media (prefers-reduced-motion:reduce){.logo span{animation:none;background-position:0 0}.cta::after{display:none}}
 :lang(fa) h1,:lang(ar) h1,:lang(he) h1{font-family:Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",sans-serif;letter-spacing:0}
+
+/* ===== Typeface: Avenir Next on Apple devices, Nunito Sans (its closest free match) elsewhere ===== */
+:root{--font:"Avenir Next","Avenir","Nunito Sans",Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif}
+body,body *{font-family:var(--font)!important}
+html,body{letter-spacing:0}
+h1,h2,.wel h2,.hero h3,.big b,.hb>b,.addbox>b{font-weight:700;letter-spacing:-.012em}
+h1{font-size:30px;line-height:1.15}
+.logo span{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:20px}
+.cta,.pill,.mini,.step span{font-weight:600;letter-spacing:.005em}
+.lbl{letter-spacing:.09em}
+@media (max-width:820px){h1{font-size:27px}}
 </style>
 </head>
 <body>
