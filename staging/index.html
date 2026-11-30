@@ -19,7 +19,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Safar's code it happened — never trip contents or account details) goes to the Safar server so it can be fixed. At most 5 notes per visit.
-window.SAFAR_V = '2026.11.29-1717-staging';
+window.SAFAR_V = '2026.11.29-1735-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.SAFAR_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -1045,7 +1045,10 @@ const API = 'https://safar-api.hamid-ebb.workers.dev';
 // Anonymous usage counts: an event name only (e.g. "plan"), at most once per kind per visit. No cookies, no IDs, nothing about the trip or the person.
 const EV_SENT = new Set(), TEST = /[?&]test=1/.test(location.search);
 function track(e) { if (EV_SENT.has(e) || TEST || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return; EV_SENT.add(e);
-  try { navigator.sendBeacon?.(API + '/ev', new Blob([JSON.stringify({ e })], { type: 'text/plain' })); } catch (x) {} }
+  try { navigator.sendBeacon?.(API + '/ev', new Blob([JSON.stringify({ e })], { type: 'text/plain' })); } catch (x) {}
+  const r = refCode(); if (r && /^(buy|link|app|open):?/.test(e) && !/^ref/.test(e)) track('ref' + e.split(':')[0] + ':' + r); }
+// Creator links: safar.amovasolutions.com/?ref=name is remembered on this device and counted with visits, partner clicks, installs and purchases.
+function refCode() { try { const m = /[?&]ref=([a-z0-9-]{2,30})(&|$)/i.exec(location.search); if (m) localStorage.setItem('safar_ref', m[1].toLowerCase()); return localStorage.getItem('safar_ref') || ''; } catch (e) { return ''; } }
 const SESS_KEY = SKEY + '_sess';
 const cloudSess = () => { try { return localStorage.getItem(SESS_KEY) || ''; } catch (e) { return ''; } };
 async function apiFetch(path, init, ms) { const sess = cloudSess(); return fetchT(API + path, ms || 15000, { ...(init || {}), headers: { ...(init?.headers || {}), ...(sess ? { Authorization: 'Bearer ' + sess } : {}) } }); }
