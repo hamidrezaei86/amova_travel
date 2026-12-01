@@ -2,7 +2,7 @@
 
 The iOS app wraps the Amova Travel web app (the `index.html` at the top of this repo) in a native shell, using Capacitor. Sign-in with Google and Microsoft runs through the iPhone's secure sign-in sheet, location uses the native permission prompt, and "Book Uber" opens the Uber app.
 
-- Bundle ID: `com.amova.safar`
+- Bundle ID: `com.amova.travel`
 - Display name: Amova Travel
 
 ## Quickest way to try it (iPhone and iPad)
@@ -47,7 +47,7 @@ Whenever `index.html` changes, run `npm run sync` again in `ios-app`, then ▶�
    - As an individual it's usually approved within a day.
    - As a company (Amova Solutions) you need a free D-U-N-S number first (about 1–2 weeks), and the store then shows the company as the seller.
 2. In Xcode → Signing & Capabilities, pick your paid team instead of the Personal Team.
-3. In **App Store Connect** (https://appstoreconnect.apple.com) → My Apps → **+ New App**. Use Platform iOS, name "Amova Travel", bundle ID `com.amova.safar` and SKU `amova-travel-ios`.
+3. In **App Store Connect** (https://appstoreconnect.apple.com) → My Apps → **+ New App**. Use Platform iOS, name "Amova Travel", bundle ID `com.amova.travel` and SKU `amova-travel-ios`.
 4. In Xcode choose **Any iOS Device (arm64)** at the top, then **Product → Archive**. When the Organizer opens, click **Distribute App → App Store Connect → Upload**.
 5. In App Store Connect → **TestFlight**, add yourself and friends as testers. They install Amova Travel through the TestFlight app.
 6. When ready, fill in the store listing. You'll need:
@@ -61,12 +61,12 @@ Whenever `index.html` changes, run `npm run sync` again in `ios-app`, then ▶�
 Things Apple checks for this app:
 - The location prompt explains why Amova Travel needs location. This is already in `Info.plist`.
 - If users can create accounts, they must be able to delete them inside the app.
-- **Sign in with Apple** must be offered next to Google and Microsoft. This needs the paid developer account: create a Services ID for `com.amova.safar`, then put its ID in `AUTH_CFG.apple` in `index.html`.
+- **Sign in with Apple** must be offered next to Google and Microsoft. This needs the paid developer account: create a Services ID for `com.amova.travel`, then put its ID in `AUTH_CFG.apple` in `index.html`.
 - The privacy questionnaire must say that email is read for travel confirmations only.
 
 ## Sign-in setup (already done)
 
-- Google Cloud project `safar-515422` (a permanent ID Google does not allow changing) has two OAuth clients: one for the web and one for iOS (`com.amova.safar`). The app is in *Testing*, so only test users listed under Google Auth Platform → Audience can sign in (up to 100). Opening it to everyone requires Google's verification for Gmail access.
+- Google Cloud project `safar-515422` (a permanent ID Google does not allow changing) has two OAuth clients: one for the web and one for iOS (registered under the old app ID `com.amova.safar`; sign-in still works because it uses its own callback scheme). The app is in *Testing*, so only test users listed under Google Auth Platform → Audience can sign in (up to 100). Opening it to everyone requires Google's verification for Gmail access.
 - Microsoft Entra app **Amova Travel** (`34a6eda6-18b0-4109-8f99-d64b5dc01647`) allows work, school and personal Microsoft accounts. It has a single-page-app redirect for the website and an iOS redirect for the app.
 
 ## Lock-screen Live Activity (Go navigation)
@@ -75,7 +75,7 @@ While Go navigation runs, Amova Travel shows the next stop, the next turn, the d
 
 - Code: `App/LiveActivityPlugin.swift` (the bridge the web app calls), `App/AmovaActivityAttributes.swift` (what the banner shows, shared with the extension), `App/AmovaViewController.swift` (registers the plugin), and the `AmovaWidgets` extension (the banner itself).
 - Needs iOS 16.2 or later. Older iPhones simply don't show it.
-- First build: in Xcode, select the **AmovaWidgets** target → Signing & Capabilities → pick the same Team as the App target. Bundle ID `com.amova.safar.widgets`.
+- First build: in Xcode, select the **AmovaWidgets** target → Signing & Capabilities → pick the same Team as the App target. Bundle ID `com.amova.travel.widgets`.
 - People can switch it off in Settings → Amova Travel → Live Activities.
 - Updates arrive while Amova Travel is open (or just locked during navigation); the arrival countdown keeps ticking on the lock screen by itself.
 

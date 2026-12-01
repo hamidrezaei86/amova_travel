@@ -2684,8 +2684,9 @@ async function openShared() {
 const AUTH_CFG = {
   google: '233536196878-843has094vmppelok2i589uvv33ub158.apps.googleusercontent.com',
   microsoft: '34a6eda6-18b0-4109-8f99-d64b5dc01647',   // Entra app "Amova" (single-page app)
-  googleIOS: '233536196878-vlslvl02cq3n8ir3t198h6nm5bv3nmfv.apps.googleusercontent.com',   // iOS app client (bundle com.amova.safar)
-  bundle: 'com.amova.safar',
+  googleIOS: '233536196878-vlslvl02cq3n8ir3t198h6nm5bv3nmfv.apps.googleusercontent.com',   // iOS app client (registered for com.amova.safar; custom-scheme sign-in still works with the new app ID)
+  bundle: 'com.amova.travel',
+  msRedirect: 'msauth.com.amova.safar://auth',   // Microsoft sign-in callback registered in Entra; switch to msauth.com.amova.travel://auth once that redirect is added there
   apple: '',                // Sign in with Apple Services ID — needs the Apple Developer account
   redirect: location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html' };
 const G_SCOPES = 'openid email profile https://www.googleapis.com/auth/calendar.events'   // Gmail read access paused until Google's CASA security assessment (checklist #86); Gmail users import bookings by dropping .eml files, M_SCOPES = 'openid profile email offline_access User.Read Mail.Read Calendars.ReadWrite';
@@ -2754,7 +2755,7 @@ async function nativeOAuth(prov, scope, hint) {
   const { Browser, App } = window.Capacitor.Plugins, { v, c } = await pkce(), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
   const G = AUTH_CFG.googleIOS, cfg = prov === 'google'
     ? { auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', client: G, redirect: 'com.googleusercontent.apps.' + G.split('.')[0] + ':/oauth2redirect' }
-    : { auth: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token', client: AUTH_CFG.microsoft, redirect: 'msauth.' + AUTH_CFG.bundle + '://auth' };
+    : { auth: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token', client: AUTH_CFG.microsoft, redirect: AUTH_CFG.msRedirect };
   const q = new URLSearchParams({ client_id: cfg.client, response_type: 'code', redirect_uri: cfg.redirect, scope, code_challenge: c, code_challenge_method: 'S256', state, prompt: 'select_account', ...(hint ? { login_hint: hint } : {}), ...(prov === 'google' ? { access_type: 'offline' } : {}) });
   const code = await new Promise((ok, no) => {
     let sub; App.addListener('appUrlOpen', ev => { if (!ev.url.startsWith(cfg.redirect.split(':')[0])) return; const u = new URL(ev.url.replace(':/oauth2redirect', '://oauth2redirect')), p = u.searchParams;
