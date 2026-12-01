@@ -18,13 +18,39 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
 <script>
 const API = 'https://safar-api.hamid-ebb.workers.dev', esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const COLS = [['Visits', d => d.ev?.open], ['Plans viewed', d => d.ev?.['step:plan']], ['Guided days', d => d.ev?.['step:go']], ['Sign-ins', d => (d.ev?.['signin:google'] || 0) + (d.ev?.['signin:microsoft'] || 0)], ['Shares', d => d.ev?.share], ['AI connector', d => d.ev?.['mcp:post']], ['Feedback', d => d.feedback], ['Server requests', d => d.requests]];
+// Running costs (checklist #65): what each service costs this month, how close the free allowances are, and what to do at the limit
+const usd = n => '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
+function costs(j) {
+  const now = new Date(), dim = new Date(now.getUTCFullYear(), now.getUTCMonth() + 1, 0).getDate(), dom = Math.max(1, now.getUTCDate());
+  const peak = f => Math.max(0, ...j.days.map(d => +d[f] || 0)), m = j.month || { transit: 0, mail: 0 }, k = j.keys || {};
+  const proj = n => Math.round(n / dom * dim);
+  const rows = [
+    // [service, free allowance, used, projected share of allowance (0-1+), cost now, cost past the allowance, what to do]
+    ['Cloudflare server requests', '100,000 a day', `peak ${peak('requests').toLocaleString()} a day`, peak('requests') / 100000, 0, 5, 'Workers Paid, US$5/month (covers 10 million requests)'],
+    ['Cloudflare storage writes', '1,000 a day', `peak ${peak('kvWrites').toLocaleString()} a day`, peak('kvWrites') / 1000, 0, 5, 'Same Workers Paid plan'],
+    ['Cloudflare storage reads', '100,000 a day', `peak ${peak('kvReads').toLocaleString()} a day`, peak('kvReads') / 100000, 0, 5, 'Same Workers Paid plan'],
+    ['Transit live departures', '1,500 calls a month', k.transit === false ? 'key not set' : `${m.transit.toLocaleString()} so far, about ${proj(m.transit).toLocaleString()} by month end`, proj(m.transit) / 1500, 0, null, 'Departures pause at 1,400; ask Transit for a paid plan'],
+    ['Resend email', '3,000 emails a month', k.email === false ? 'key not set' : `${m.mail.toLocaleString()} so far, about ${proj(m.mail).toLocaleString()} by month end`, proj(m.mail) / 3000, 0, 20, 'Resend Pro, US$20/month'],
+    ['Maps, search, routing, weather', 'free public servers', 'not counted (called from the phone)', 0, 0, 34, 'Before Pro sales: Open-Meteo Standard about US$34/month, Geoapify free to 3,000 lookups a day (#84)'],
+    ['Domain amovatravel.com', '', 'renews 30 Nov 2027', 0, 32 / 12 * 0.72, null, 'About C$32 a year'],
+    ['Website hosting (GitHub Pages)', 'free', '', 0, 0, null, ''],
+    ['Stripe', '', 'per sale', 0, 0, null, '2.9% + 30¢ per sale, plus 0.5% for Stripe Tax; see the Stripe dashboard'],
+  ];
+  const state = r => r[3] >= 1 ? ['Over', '#b3261e'] : r[3] >= 0.7 ? ['Near the limit', '#b26a00'] : ['OK', '#0b7d70'];
+  const over = i => rows[i][3] >= 1;   // rows 0-2 share one Workers Paid plan
+  const now$ = rows.reduce((s, r) => s + r[4], 0) + (over(0) || over(1) || over(2) ? 5 : 0) + (over(4) ? 20 : 0);
+  const measured = r => /a day|a month/.test(r[1]) && !/not set/.test(r[2]);
+  return `<h2>Running costs, ${now.toLocaleString(undefined, { month: 'long', year: 'numeric' })}</h2>
+    <p class="s">About <b>${usd(now$)}</b> a month at today's use, in US dollars. The hourly check emails you (as a GitHub issue) when any free allowance passes 70%.</p>
+    <table><thead><tr><th>Service</th><th>Free allowance</th><th>Use</th><th>Status</th><th style="text-align:left">When it runs out</th></tr></thead><tbody>${rows.map(r => { const [s, c] = state(r); return `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td style="color:${c};font-weight:600">${measured(r) ? s : ''}</td><td style="text-align:left">${esc(r[6])}</td></tr>`; }).join('')}</tbody></table>`;
+}
 async function load() {
   const k = document.getElementById('k').value.trim(); if (!k) return; try { localStorage.setItem('amova_admin', k); } catch (e) {}
   const out = document.getElementById('out'); out.textContent = 'Loading…';
   try { const r = await fetch(API + '/admin?days=30', { headers: { 'X-Admin-Key': k } }); if (r.status === 403) throw new Error('That key is not right.'); const j = await r.json();
     const sum = f => j.days.reduce((s, d) => s + (+f(d) || 0), 0), links = {};
     j.days.forEach(d => Object.entries(d.ev || {}).forEach(([e, n]) => { if (e.startsWith('link:')) links[e.slice(5)] = (links[e.slice(5)] || 0) + n; }));
-    out.innerHTML = `<h2>Last 30 days</h2><div class="tot">${COLS.slice(0, 7).map(([n, f]) => `<div><b>${sum(f)}</b><span>${n}</span></div>`).join('')}</div>
+    out.innerHTML = costs(j) + `<h2>Last 30 days</h2><div class="tot">${COLS.slice(0, 7).map(([n, f]) => `<div><b>${sum(f)}</b><span>${n}</span></div>`).join('')}</div>
       <h2>By day</h2><table><thead><tr><th>Day</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${j.days.map(d => `<tr><td>${d.day}</td>${COLS.map(c => `<td>${+c[1](d) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <h2>Outside sites opened</h2>${Object.keys(links).length ? `<table><tbody>${Object.entries(links).sort((a, b) => b[1] - a[1]).map(([h, n]) => `<tr><td>${esc(h)}</td><td>${n}</td></tr>`).join('')}</tbody></table>` : '<p class="s">None yet.</p>'}
       <h2>Feedback (${j.feedback.length})</h2>${j.feedback.map(f => `<div class="fb">${esc(f.m).replace(/\n/g, '<br>')}<small>${new Date(f.at).toLocaleString()}${f.mail ? ' · <a href="mailto:' + esc(f.mail) + '">' + esc(f.mail) + '</a>' : ''} · ${esc(f.step)} · ${f.cities} cities · ${esc(f.v)}</small></div>`).join('') || '<p class="s">No feedback yet.</p>'}`;

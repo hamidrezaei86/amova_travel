@@ -60,11 +60,13 @@ function mailHtml({ pre, title, lines, cta, link, foot }) {   // Amova's branded
 <tr><td style="background:#0c1633;padding:22px 28px"><span style="font-size:26px;font-weight:700;color:#fff;letter-spacing:-.5px">amova</span><span style="font-size:26px;font-weight:700;color:#e9b452">.</span><span style="float:right;color:#9fb0d4;font-size:13px;line-height:34px">Amova Business</span></td></tr>
 <tr><td style="padding:28px 28px 8px"><h1 style="margin:0 0 14px;font-size:21px;line-height:1.3">${escH(title)}</h1>${lines.map(l => `<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:#33415c">${l}</p>`).join('')}
 ${cta && link ? `<p style="margin:22px 0 8px"><a href="${link}" style="display:inline-block;background:#0b7d70;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:10px">${escH(cta)}</a></p><p style="margin:0 0 6px;font-size:12px;color:#667085;word-break:break-all">Or open this link: ${escH(link)}</p>` : ''}</td></tr>
-<tr><td style="padding:14px 28px 24px;border-top:1px solid #eef1f5;font-size:12px;line-height:1.5;color:#667085">${foot ? foot + '<br>' : ''}Amova · Amova Solutions Inc. · 1500 Fern Street, North Vancouver, BC · <a href="mailto:support@amovasolutions.com" style="color:#667085">support@amovasolutions.com</a></td></tr>
+<tr><td style="padding:14px 28px 24px;border-top:1px solid #eef1f5;font-size:12px;line-height:1.5;color:#667085">${foot ? foot + '<br>' : ''}Amova Travel · Amova Solutions Inc. · 1500 Fern Street, North Vancouver, BC · <a href="mailto:support@amovatravel.com" style="color:#667085">support@amovatravel.com</a></td></tr>
 </table></td></tr></table></body></html>`; }
-async function sendMail(env, to, subject, html) {   // through Resend, from support@amovasolutions.com; quiet if email is not set up
+async function sendMail(env, to, subject, html) {   // through Resend, from support@amovatravel.com; quiet if email is not set up
   if (!env.RESEND_KEY || !to || !to.length) return false;
-  try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: [].concat(to).slice(0, 20), subject, html }) }); return r.ok; } catch (e) { return false; }
+  try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: [].concat(to).slice(0, 20), subject, html }) });
+    if (r.ok) { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); }   // monthly count for the running-costs check (Resend free: 3,000 a month)
+    return r.ok; } catch (e) { return false; }
 }
 const adminEmails = o => [o.ownerEmail, ...o.members.filter(m => m.role === 'coowner' && m.status === 'active').map(m => m.email)].filter(Boolean);
 const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'support@amovasolutions.com'];
@@ -98,6 +100,9 @@ async function verify(provider, token, idt) {
 // ---- usage and error log (approximate, cheap on the free plan's daily write limit) ----
 const LIMITS = { requests: 100000, kvReads: 100000, kvWrites: 1000 };
 const day = () => new Date().toISOString().slice(0, 10);
+// Monthly free allowances of paid-per-use services (running costs, checklist #65): Transit API 1,500 calls, Resend 3,000 emails
+const MONTH_FREE = { transit: 1500, mail: 3000 };
+async function monthUse(kv) { const m = new Date().toISOString().slice(0, 7); const [t, e] = await Promise.all([kv.get('transit:' + m), kv.get('mail:' + m)]); return { month: m, transit: +t || 0, mail: +e || 0 }; }
 let USE = { requests: 0, kvReads: 0, kvWrites: 0 }, USE_AT = Date.now(), ERRS = {}, ERR_AT = 0, EV = {}, FB_N = {};
 const ADMIN_HASH = 'PAx4Lz0E8hWLpB6ZVe3VP-pfkAXWJ7f_mGfobHdYvaY';   // SHA-256 of the admin key (the key itself is not stored here)
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
@@ -169,7 +174,7 @@ export default {
         await flushUse({ AMOVA: raw }, true);
         const use = await Promise.all(days.map(async d => ({ day: d, ...JSON.parse(await raw.get('use:' + d) || '{}') })));
         const list = await raw.list({ prefix: 'fb:', limit: 100 }), fb = (await Promise.all(list.keys.map(x => raw.get(x.name)))).filter(Boolean).map(t => JSON.parse(t));
-        return json(req, { days: use, feedback: fb });
+        return json(req, { days: use, feedback: fb, month: await monthUse(raw), monthFree: MONTH_FREE, keys: { transit: !!(env.TRANSIT_KEY || env.TRANSIENT_KEY), viator: !!env.VIATOR_KEY, liteapi: !!env.LITEAPI_KEY, stripe: !!env.STRIPE_KEY, email: !!env.RESEND_KEY } });
       }
       if (p === '/admin/export') { if (overCap(req, 'export')) return tooMany(req, 'export');      // weekly off-site backup: users' trips, accounts and live trips, a page at a time (read-only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!(k && await sha(k) === ADMIN_HASH) && !(await githubBackupJob(req))) return json(req, { error: 'not allowed' }, 403);
@@ -198,7 +203,8 @@ export default {
         const d = url.searchParams.get('day') || day(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: 'bad day' }, 400);
         const use = JSON.parse(await raw.get('use:' + d) || '{}'), errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
         const pct = Object.fromEntries(Object.keys(LIMITS).map(k => [k, Math.round((use[k] || 0) / LIMITS[k] * 100)]));
-        return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
+        const month = await monthUse(raw); for (const k in MONTH_FREE) pct[k + 'ThisMonth'] = Math.round(month[k] / MONTH_FREE[k] * 100);   // the hourly check opens an issue at 70%
+        return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, month, monthFree: MONTH_FREE, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
           errors: { distinct: errs.length, total: errs.reduce((n, e) => n + e.n, 0), real: errs.filter(e => !e.test).length, list: errs.slice(0, 20).map(({ m, s, v, n, test, first, last }) => ({ m, at: s.split('\n').find(l => /:\d+:\d+/.test(l)) || '', v, n, test, first, last })) } });
       }
       if (p === '/transit/near' && req.method === 'GET') {   // routes and live departures near a point (Transit API); off until the TRANSIT_KEY secret is set
