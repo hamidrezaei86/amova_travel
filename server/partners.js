@@ -1,0 +1,82 @@
+// Amova's booking partners on the server: the same affiliate links the app builds (so hotels, tours and car rentals
+// recommended by the AI connector earn a commission too), plus the live tour and hotel searches behind /tours and /hotel-rates.
+// Partner codes are public (the owner saves them in the dashboard, KV cfg:partners); API keys are Cloudflare secrets.
+
+export async function partnerCodes(kv) { try { return JSON.parse(await kv.get('cfg:partners') || '{}') || {}; } catch (e) { return {}; } }
+
+// Same rules as aff() in src/app.html: no code = a plain link, no commission.
+export function affLink(P, brand, url) { try {
+  const b = P.booking || {}, e = P.expedia || {}, t = P.trip || {}, v = P.viator || {}, tp = P.tp || {};
+  if (brand === 'booking' && b.awinaffid && b.awinmid) return `https://www.awin1.com/cread.php?awinmid=${b.awinmid}&awinaffid=${b.awinaffid}&ued=${encodeURIComponent(url)}`;
+  if ((brand === 'expedia' || brand === 'hotels') && e.camref) return `https://prf.hn/click/camref:${e.camref}/destination:${encodeURIComponent(url)}`;
+  const u = new URL(url);
+  if (brand === 'booking' && b.aid) { u.searchParams.set('aid', b.aid); u.searchParams.set('label', 'amova-ai'); }
+  if ((brand === 'expedia' || brand === 'hotels') && e.params) new URLSearchParams(e.params.replace(/^[?&]/, '')).forEach((val, k) => u.searchParams.set(k, val));
+  if (brand === 'trip' && t.allianceid && t.sid) { u.searchParams.set('Allianceid', t.allianceid); u.searchParams.set('SID', t.sid); u.searchParams.set('trip_sub1', 'amova-ai'); return u.toString(); }
+  if (brand === 'dcars' && P.dcars?.aid) u.searchParams.set('a_aid', P.dcars.aid);
+  if (brand === 'viator' && v.pid) { u.searchParams.set('pid', v.pid); u.searchParams.set('mcid', v.mcid || '42383'); u.searchParams.set('medium', 'link'); }
+  if (brand === 'gyg' && P.gyg?.pid) { u.searchParams.set('partner_id', P.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
+  if (['trip', 'klook', 'tiqets'].includes(brand) && tp.marker && tp[brand]) return `https://tp.media/r?marker=${tp.marker}&p=${tp[brand]}&u=${encodeURIComponent(u.toString())}`;
+  return u.toString(); } catch (e) { return url; } }
+
+const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
+const us = d => d ? d.slice(5, 7) + '/' + d.slice(8, 10) + '/' + d.slice(0, 4) : '';
+
+// "Where to stay" links: Booking.com, Expedia, Hotels.com, Trip.com, dated when dates are known
+export function hotelLinks(P, place, checkin, checkout, adults = 2) {
+  const q = encodeURIComponent(place), ci = isoOk(checkin) ? checkin : '', co = isoOk(checkout) ? checkout : '', ad = Math.max(1, Math.min(8, +adults || 2));
+  return [
+    { partner: 'Booking.com', url: affLink(P, 'booking', `https://www.booking.com/searchresults.html?ss=${q}${ci ? '&checkin=' + ci : ''}${co ? '&checkout=' + co : ''}&group_adults=${ad}&no_rooms=1`) },
+    { partner: 'Expedia', url: affLink(P, 'expedia', `https://www.expedia.com/Hotel-Search?destination=${q}${ci ? '&startDate=' + ci : ''}${co ? '&endDate=' + co : ''}&adults=${ad}&rooms=1`) },
+    { partner: 'Hotels.com', url: affLink(P, 'hotels', `https://www.hotels.com/Hotel-Search?destination=${q}${ci ? '&startDate=' + ci : ''}${co ? '&endDate=' + co : ''}&adults=${ad}&rooms=1`) },
+    { partner: 'Trip.com', url: affLink(P, 'trip', `https://www.trip.com/hotels/list?keyword=${q}${ci ? '&checkin=' + ci : ''}${co ? '&checkout=' + co : ''}&adult=${ad}`) }];
+}
+export function tourLinks(P, q) { const t = encodeURIComponent(q);
+  return [{ partner: 'Viator', url: affLink(P, 'viator', `https://www.viator.com/searchResults/all?text=${t}`) }, { partner: 'GetYourGuide', url: affLink(P, 'gyg', `https://www.getyourguide.com/s/?q=${t}`) }]; }
+export function carLinks(P, from, to, d1, d2, t1 = '10:00', t2 = '10:00') {
+  const oneWay = to && to.toLowerCase() !== from.toLowerCase(), a = d1 && isoOk(d1) ? d1 : '', b = d2 && isoOk(d2) ? d2 : '';
+  const at = t => { const h = +String(t).split(':')[0] || 10; return (h % 12 || 12) + '00' + (h < 12 ? 'AM' : 'PM'); };
+  return [
+    { partner: 'Discover Cars', url: affLink(P, 'dcars', `https://www.discovercars.com/search?location=${encodeURIComponent(from)}${oneWay ? '&dropoff=' + encodeURIComponent(to) : ''}${a ? '&pickup_date=' + a + '&pickup_time=' + t1 : ''}${b ? '&dropoff_date=' + b + '&dropoff_time=' + t2 : ''}`) },
+    { partner: 'Expedia', url: affLink(P, 'expedia', `https://www.expedia.com/carsearch?locn=${encodeURIComponent(from)}${oneWay ? '&loc2=' + encodeURIComponent(to) : ''}${a ? '&date1=' + us(a) + '&time1=' + at(t1) : ''}${b ? '&date2=' + us(b) + '&time2=' + at(t2) : ''}`) }];
+}
+
+const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round(m) + ' min') : '';
+// Live tours and tickets (Viator and GetYourGuide partner APIs), alternating the two. { enabled, tours, attribution, error? }
+export async function searchTours(env, P, q, cur = 'USD') {
+  if (!env.VIATOR_KEY && !env.GYG_KEY) return { enabled: false, tours: [] };
+  const errs = [];
+  const viator = async () => { if (!env.VIATOR_KEY) return [];
+    const r = await fetch('https://api.viator.com/partner/search/freetext', { method: 'POST', headers: { 'exp-api-key': env.VIATOR_KEY, Accept: 'application/json;version=2.0', 'Accept-Language': 'en-US', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ searchTerm: q, currency: cur, searchTypes: [{ searchType: 'PRODUCTS', pagination: { start: 1, count: 8 } }] }) });
+    if (!r.ok) { errs.push('viator ' + r.status); return []; } const j = await r.json();
+    return (j.products?.results || []).map(x => ({ src: 'viator', code: x.productCode, title: String(x.title || '').slice(0, 140), url: x.productUrl ? affLink(P, 'viator', x.productUrl) : '', img: (x.images?.[0]?.variants || []).sort((a, b) => Math.abs(a.width - 240) - Math.abs(b.width - 240))[0]?.url || '',
+      rating: +x.reviews?.combinedAverageRating || 0, reviews: +x.reviews?.totalReviews || 0, price: +x.pricing?.summary?.fromPrice || 0, cur: x.pricing?.currency || cur, dur: dur(x.duration?.fixedDurationInMinutes) })).filter(t => t.url && t.title); };
+  const gyg = async () => { if (!env.GYG_KEY) return [];
+    const r = await fetch(`https://api.getyourguide.com/1/tours?q=${encodeURIComponent(q)}&cnt_language=en&currency=${cur}&limit=8&sortfield=popularity&sortdirection=DESC`, { headers: { 'X-ACCESS-TOKEN': env.GYG_KEY, Accept: 'application/json' } });
+    if (!r.ok) { errs.push('gyg ' + r.status); return []; } const j = await r.json();
+    return (j.data?.tours || []).map(x => ({ src: 'gyg', code: String(x.tour_id || ''), title: String(x.title || '').slice(0, 140), url: x.url ? affLink(P, 'gyg', x.url) : '', img: String(x.pictures?.[0]?.url || '').replace('[format_id]', '21'),
+      rating: +x.overall_rating || 0, reviews: +x.number_of_ratings || 0, price: +x.price?.values?.amount || 0, cur: x.price?.values?.currency || cur,
+      dur: dur(x.durations?.[0] ? (x.durations[0].unit === 'hour' ? x.durations[0].duration * 60 : x.durations[0].unit === 'day' ? x.durations[0].duration * 1440 : x.durations[0].duration) : 0) })).filter(t => t.url && t.title); };
+  const [a, b] = await Promise.all([viator().catch(() => (errs.push('viator'), [])), gyg().catch(() => (errs.push('gyg'), []))]);
+  const tours = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) tours.push(a[i]); if (b[i]) tours.push(b[i]); }
+  const by = [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean);
+  return { enabled: true, tours, attribution: by.length ? 'Tours from ' + by.join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
+}
+
+// Live hotel prices near a point (LiteAPI). { enabled, currency, hotels: [{ name, lat, lng, stars, available, total, cur, refundable, room }] }
+export async function searchHotelRates(env, { lat, lng, checkin, checkout, adults = 2, currency = 'USD', country = '' }) {
+  if (!env.LITEAPI_KEY) return { enabled: false, hotels: [] };
+  const L = 'https://api.liteapi.travel/v3.0', H = { 'X-API-Key': env.LITEAPI_KEY, accept: 'application/json', 'content-type': 'application/json' };
+  const near = await (await fetch(`${L}/data/hotels?latitude=${(+lat).toFixed(5)}&longitude=${(+lng).toFixed(5)}&radius=2500&limit=60`, { headers: H })).json();
+  const hotels = (near.data || []).filter(h => h.id && h.name), out = { enabled: true, currency, hotels: [] };
+  if (!hotels.length) return out;
+  const r = await (await fetch(`${L}/hotels/rates`, { method: 'POST', headers: H, body: JSON.stringify({ hotelIds: hotels.map(h => h.id), checkin, checkout, currency, guestNationality: /^[A-Z]{2}$/.test(country || '') ? country : 'CA', occupancies: [{ adults }], timeout: 8 }) })).json();
+  const price = new Map();
+  for (const x of r.data || []) { let best = null;
+    for (const rt of x.roomTypes || []) { const a = +(rt.offerRetailRate?.amount ?? rt.rates?.[0]?.retailRate?.total?.[0]?.amount); if (!(a > 0)) continue;
+      if (!best || a < best.total) best = { total: a, cur: rt.offerRetailRate?.currency || rt.rates?.[0]?.retailRate?.total?.[0]?.currency || currency, refundable: (rt.rates || []).some(z => z.cancellationPolicies?.refundableTag === 'RFN'), room: rt.rates?.[0]?.name || '' }; }
+    if (best) price.set(x.hotelId, best); }
+  out.hotels = hotels.map(h => ({ name: h.name, lat: +h.latitude, lng: +h.longitude, stars: +h.stars || 0, ...(price.has(h.id) ? { available: true, ...price.get(h.id) } : { available: false }) }));
+  return out;
+}
