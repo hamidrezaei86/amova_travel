@@ -19,7 +19,7 @@ You need a Mac with **Xcode** (free from the Mac App Store) and **Node.js 22 or 
 
 1. Open **Terminal** and run:
    ```bash
-   git clone https://github.com/hamidrezaei86/safar.git
+   git clone https://github.com/hamidrezaei86/amova_travel.git
    cd safar/ios-app
    npm install
    npm run sync
