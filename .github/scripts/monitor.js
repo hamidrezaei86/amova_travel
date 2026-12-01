@@ -1,9 +1,9 @@
-// Safar health check (run by .github/workflows/monitor.yml)
+// Amova Travel health check (run by .github/workflows/monitor.yml)
 const API = 'https://safar-api.hamid-ebb.workers.dev';
-const UA = { 'User-Agent': 'Safar-monitor/1.0 (+https://safar.amovasolutions.com/)' };
+const UA = { 'User-Agent': 'Amova-monitor/1.0 (+https://amovatravel.com/)' };
 const CHECKS = [
-  ['Safar app page', 'https://safar.amovasolutions.com/', r => r.ok],
-  ['Safar server', API + '/health', async r => (await r.json()).ok === true],
+  ['Amova app page', 'https://amovatravel.com/', r => r.ok],
+  ['Amova server', API + '/health', async r => (await r.json()).ok === true],
   ['Claude/ChatGPT connector', API + '/mcp', async r => ((await r.json()).tools || []).includes('plan_trip')],
   ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty', r => r.ok],
   ['Place search (Photon)', 'https://photon.komoot.io/api/?q=Rome&limit=1', async r => ((await r.json()).features || []).length > 0],
@@ -20,7 +20,7 @@ const CHECKS = [
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const Q = 'data=' + encodeURIComponent('[out:json][timeout:15];node(41.8985,12.4760,41.8995,12.4775)[amenity];out 1;');
 async function probe([name, url, ok]) {
-  if (url === 'overpass') {                                             // Safar's server tries all four mirrors, so only all four down is an outage
+  if (url === 'overpass') {                                             // Amova's server tries all four mirrors, so only all four down is an outage
     for (let i = 0; i < 2; i++) { const r = await Promise.any(OVERPASS.map(u => fetch(u, { method: 'POST', body: Q, headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(25000) })
       .then(async x => x.ok && (await x.text()).trimStart().startsWith('{') ? true : Promise.reject()))).catch(() => false); if (r) return null; await new Promise(r => setTimeout(r, 5000)); }
     return name;
@@ -41,14 +41,14 @@ module.exports = async ({ github, context, core }) => {
   if (high.length) lines.push('### Cloudflare free plan nearly used up today\n' + high.map(([k, p]) => `- ${k}: about ${p}%`).join('\n') + '\n\nIf this keeps happening, upgrade to Workers Paid (US$5/month): Cloudflare dashboard → Workers & Pages → Plans.');
   if (errs.length) lines.push(`### App errors today (${errs.reduce((n, e) => n + e.n, 0)})\n` + errs.slice(0, 10).map(e => `- **${e.m}** ×${e.n} — \`${(e.at || '').trim()}\` (version ${e.v || '?'})`).join('\n'));
   core.summary.addRaw(lines.join('\n\n') || 'All good.').write();
-  const { owner, repo } = context.repo, label = 'safar-alert';
+  const { owner, repo } = context.repo, label = 'amova-alert';
   const open = (await github.rest.issues.listForRepo({ owner, repo, labels: label, state: 'open' })).data;
   if (!lines.length) {                                                  // all good: close any open alert
     for (const i of open) { await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: 'Everything is working again.' }); await github.rest.issues.update({ owner, repo, issue_number: i.number, state: 'closed' }); }
     return;
   }
   const body = lines.join('\n\n') + `\n\n_Checked ${new Date().toUTCString()} · full status: ${API}/status_`;
-  const title = 'Safar needs attention: ' + [down.length && 'service down', high.length && 'usage high', errs.length && 'app errors'].filter(Boolean).join(', ');
+  const title = 'Amova Travel needs attention: ' + [down.length && 'service down', high.length && 'usage high', errs.length && 'app errors'].filter(Boolean).join(', ');
   if (open[0]) { if (open[0].body !== body) await github.rest.issues.update({ owner, repo, issue_number: open[0].number, title, body }); if (open[0].title !== title) await github.rest.issues.createComment({ owner, repo, issue_number: open[0].number, body: 'Update: ' + title }); }
   else await github.rest.issues.create({ owner, repo, title, body, labels: [label] });
 };

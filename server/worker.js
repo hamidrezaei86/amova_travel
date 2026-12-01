@@ -120,7 +120,7 @@ let GHKEYS, GHKEYS_AT = 0;
 async function githubBackupJob(req) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''), [h, p, sg] = t.split('.'); if (!h || !p || !sg) return false;
   try { const head = JSON.parse(new TextDecoder().decode(unb64u(h))), c = JSON.parse(new TextDecoder().decode(unb64u(p)));
-    if (c.iss !== 'https://token.actions.githubusercontent.com' || c.aud !== 'amova-backup' || !(c.exp > Date.now() / 1000) || c.repository !== 'hamidrezaei86/amova' || !String(c.job_workflow_ref || c.workflow_ref || '').startsWith('hamidrezaei86/amova/.github/workflows/backup.yml@refs/heads/main')) return false;
+    if (c.iss !== 'https://token.actions.githubusercontent.com' || c.aud !== 'amova-backup' || !(c.exp > Date.now() / 1000) || c.repository_owner !== 'hamidrezaei86' || !/^hamidrezaei86\/[\w.-]+$/.test(c.repository || '') || !String(c.job_workflow_ref || c.workflow_ref || '').startsWith(c.repository + '/.github/workflows/backup.yml@refs/heads/main')) return false;   // owner-checked, so it keeps working when the repository is renamed
     if (!GHKEYS || Date.now() - GHKEYS_AT > 3600000) { GHKEYS = (await (await fetch('https://token.actions.githubusercontent.com/.well-known/jwks')).json()).keys || []; GHKEYS_AT = Date.now(); }
     const jwk = GHKEYS.find(k => k.kid === head.kid); if (!jwk || head.alg !== 'RS256') return false;
     const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
