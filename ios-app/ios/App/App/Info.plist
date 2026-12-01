@@ -35,7 +35,7 @@
 			<string>Microsoft sign-in</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>msauth.com.amova.safar</string>
+				<string>msauth.com.amova.travel</string>
 			</array>
 		</dict>
 		<dict>
