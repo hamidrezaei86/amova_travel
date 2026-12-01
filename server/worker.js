@@ -1,4 +1,5 @@
 import { mcp } from './mcp.js';
+import { partnerCodes, searchTours, searchHotelRates } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
@@ -205,7 +206,7 @@ export default {
     later(flushUse({ AMOVA: raw }));
     try {
       if (p === '/' || p === '/health') return json(req, { ok: true, service: 'amova', v: 7 });
-      if (p === '/mcp') { if (req.method === 'POST' && overCap(req, 'mcp')) return tooMany(req, 'mcp'); const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1; return mcp(req); }
+      if (p === '/mcp') { if (req.method === 'POST' && overCap(req, 'mcp')) return tooMany(req, 'mcp'); const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1; return mcp(req, env); }
       if (p === '/ev' && req.method === 'POST') {
         if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
@@ -305,24 +306,8 @@ export default {
         const q = (url.searchParams.get('q') || '').slice(0, 120).trim(), cur = /^[A-Z]{3}$/.test(url.searchParams.get('cur') || '') ? url.searchParams.get('cur') : 'USD';
         if (!q) return json(req, { error: 'q needed' }, 400);
         const ck = new Request('https://cache.amova/tours?q=' + encodeURIComponent(q.toLowerCase()) + '&c=' + cur), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
-        const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round(m) + ' min') : '', errs = [];
-        const viator = async () => { if (!env.VIATOR_KEY) return [];
-          const r = await fetch('https://api.viator.com/partner/search/freetext', { method: 'POST', headers: { 'exp-api-key': env.VIATOR_KEY, Accept: 'application/json;version=2.0', 'Accept-Language': 'en-US', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ searchTerm: q, currency: cur, searchTypes: [{ searchType: 'PRODUCTS', pagination: { start: 1, count: 8 } }] }) });
-          if (!r.ok) { errs.push('viator ' + r.status); return []; } const j = await r.json();
-          return (j.products?.results || []).map(x => ({ src: 'viator', code: x.productCode, title: String(x.title || '').slice(0, 140), url: x.productUrl || '', img: (x.images?.[0]?.variants || []).sort((a, b) => Math.abs(a.width - 240) - Math.abs(b.width - 240))[0]?.url || '',
-            rating: +x.reviews?.combinedAverageRating || 0, reviews: +x.reviews?.totalReviews || 0, price: +x.pricing?.summary?.fromPrice || 0, cur: x.pricing?.currency || cur, dur: dur(x.duration?.fixedDurationInMinutes) })).filter(t => t.url && t.title); };
-        const gyg = async () => { if (!env.GYG_KEY) return [];   // GetYourGuide partner API v1; links carry Amova's partner id from the dashboard
-          const r = await fetch(`https://api.getyourguide.com/1/tours?q=${encodeURIComponent(q)}&cnt_language=en&currency=${cur}&limit=8&sortfield=popularity&sortdirection=DESC`, { headers: { 'X-ACCESS-TOKEN': env.GYG_KEY, Accept: 'application/json' } });
-          if (!r.ok) { errs.push('gyg ' + r.status); return []; } const j = await r.json(), pid = JSON.parse(await raw.get('cfg:partners') || '{}').gyg?.pid || '';
-          const link = u => { try { const x = new URL(u); if (pid) { x.searchParams.set('partner_id', pid); x.searchParams.set('utm_medium', 'online_publisher'); } return x.toString(); } catch (e) { return ''; } };
-          return (j.data?.tours || []).map(x => ({ src: 'gyg', code: String(x.tour_id || ''), title: String(x.title || '').slice(0, 140), url: link(x.url || ''), img: String(x.pictures?.[0]?.url || '').replace('[format_id]', '21'),
-            rating: +x.overall_rating || 0, reviews: +x.number_of_ratings || 0, price: +x.price?.values?.amount || 0, cur: x.price?.values?.currency || cur,
-            dur: dur(x.durations?.[0] ? (x.durations[0].unit === 'hour' ? x.durations[0].duration * 60 : x.durations[0].unit === 'day' ? x.durations[0].duration * 1440 : x.durations[0].duration) : 0) })).filter(t => t.url && t.title); };
-        const [a, b] = await Promise.all([viator().catch(() => (errs.push('viator'), [])), gyg().catch(() => (errs.push('gyg'), []))]);
-        const tours = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) tours.push(a[i]); if (b[i]) tours.push(b[i]); }   // alternate the two partners
-        const out = { enabled: true, tours, attribution: [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean).length ? 'Tours from ' + [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean).join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
-        if (errs.length) return json(req, out);   // don't cache a partial answer
+        const out = await searchTours(env, await partnerCodes(raw), q, cur);
+        if (out.error) return json(req, out);   // don't cache a partial answer
         later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }))); return json(req, out);
       }
       if (p === '/hotel-rates' && req.method === 'POST') {    // live hotel prices for a city (LiteAPI); off until the LITEAPI_KEY secret is set
@@ -335,19 +320,7 @@ export default {
         const adults = Math.max(1, Math.min(8, +j.adults || 2)), cur = /^[A-Z]{3}$/.test(j.currency || '') ? j.currency : 'USD';
         const ck = new Request('https://cache.amova/hr/' + (await sha([(+j.lat).toFixed(3), (+j.lng).toFixed(3), j.checkin, j.checkout, adults, cur].join('|'))));
         const hit = await caches.default.match(ck); if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
-        const L = 'https://api.liteapi.travel/v3.0', H = { 'X-API-Key': env.LITEAPI_KEY, accept: 'application/json', 'content-type': 'application/json' };
-        const near = await (await fetch(`${L}/data/hotels?latitude=${(+j.lat).toFixed(5)}&longitude=${(+j.lng).toFixed(5)}&radius=2500&limit=60`, { headers: H })).json();
-        const hotels = (near.data || []).filter(h => h.id && h.name);
-        let out = { enabled: true, currency: cur, hotels: [] };
-        if (hotels.length) {
-          const r = await (await fetch(`${L}/hotels/rates`, { method: 'POST', headers: H, body: JSON.stringify({ hotelIds: hotels.map(h => h.id), checkin: j.checkin, checkout: j.checkout, currency: cur, guestNationality: /^[A-Z]{2}$/.test(j.country || '') ? j.country : 'CA', occupancies: [{ adults }], timeout: 8 }) })).json();
-          const price = new Map();
-          for (const x of r.data || []) { let best = null;
-            for (const rt of x.roomTypes || []) { const a = +(rt.offerRetailRate?.amount ?? rt.rates?.[0]?.retailRate?.total?.[0]?.amount); if (!(a > 0)) continue;
-              if (!best || a < best.total) best = { total: a, cur: rt.offerRetailRate?.currency || rt.rates?.[0]?.retailRate?.total?.[0]?.currency || cur, refundable: (rt.rates || []).some(z => z.cancellationPolicies?.refundableTag === 'RFN'), room: rt.rates?.[0]?.name || '' }; }
-            if (best) price.set(x.hotelId, best); }
-          out.hotels = hotels.map(h => ({ name: h.name, lat: +h.latitude, lng: +h.longitude, stars: +h.stars || 0, ...(price.has(h.id) ? { available: true, ...price.get(h.id) } : { available: false }) }));
-        }
+        const out = await searchHotelRates(env, { lat: +j.lat, lng: +j.lng, checkin: j.checkin, checkout: j.checkout, adults, currency: cur, country: j.country });
         const res = json(req, out); res.headers.set('Cache-Control', 'public, max-age=1800'); later(caches.default.put(ck, res.clone())); return res;
       }
       if (p === '/live' && req.method === 'POST') {          // start a live shared trip
