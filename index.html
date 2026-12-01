@@ -3558,7 +3558,7 @@ function renderPrefs() {
 }
 // ---- Amova Pro: paid on the web through Stripe payment links; the server records it against the signed-in account ----
 // Until the payment links are filled in, every feature stays free (PAY.year empty = payments off).
-const PAY = { year: 'https://buy.stripe.com/7sYeV6bWu32Gad60qP9k409', pass: 'https://buy.stripe.com/6oU8wI2lU7iW0Cw5L99k40a', business: 'https://buy.stripe.com/cNiaEQf8G9r4bhac9x9k40b', portal: 'https://billing.stripe.com/p/login/bJefZa8KicDg9926Pd9k400' };
+const PAY = { year: 'https://buy.stripe.com/4gMcMY5y69r4bha6Pd9k40c', pass: 'https://buy.stripe.com/6oU8wI2lU7iW0Cw5L99k40a', business: 'https://buy.stripe.com/00w7sEbWu6eSdpi3D19k40d', portal: 'https://billing.stripe.com/p/login/bJefZa8KicDg9926Pd9k400' };
 const payOn = () => !!PAY.year && !isNative();   // the iPhone app can't sell through Stripe (Apple's rules); a Pro account still unlocks there
 const PRO_KEY = SKEY + '_pro', PRO_FEATS = { offline: 'Offline maps', live: 'Live editing together', calendar: 'Calendar sync', import: 'Unlimited booking import' };
 function proState() { try { return JSON.parse(localStorage.getItem(PRO_KEY) || 'null') || {}; } catch (e) { return {}; } }

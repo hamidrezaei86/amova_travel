@@ -35,7 +35,8 @@ const SEATS = 10, normEmail = e => String(e || '').trim().toLowerCase(), okEmail
 async function orgOf(env, uid) { const id = await env.AMOVA.get('orgof:' + uid); return id ? JSON.parse(await env.AMOVA.get('org:' + id) || 'null') : null; }
 async function bizPlan(env, org) { const r = JSON.parse(await env.AMOVA.get('pro:' + (org.payer || org.owner)) || 'null') || {}; return { active: r.plan === 'business' && r.until > Date.now(), until: r.until || 0, canceled: !!r.canceled }; }
 // Stripe payments: Amova's own payment links and prices (only these unlock Pro or Business)
-const AMOVA_LINKS = ['plink_1UfbLM2ZaGvtISUkKjhAzgFE', 'plink_1UfbLN2ZaGvtISUkYGQaYqXQ', 'plink_1UfwNn2ZaGvtISUkumOH04zO'];
+const BIZ_LINKS = ['plink_1UfwNn2ZaGvtISUkumOH04zO', 'plink_1Uhlvp2ZaGvtISUkJFJsstbO'];   // Business: old link, current link
+const AMOVA_LINKS = ['plink_1UfbLM2ZaGvtISUkKjhAzgFE', 'plink_1UfbLN2ZaGvtISUkYGQaYqXQ', 'plink_1Uhlvo2ZaGvtISUkmkYomVII', ...BIZ_LINKS];   // Pro yearly (old), Trip Pass, Pro yearly (current)
 const AMOVA_PRICES = ['price_1UfbLC2ZaGvtISUkKaQ2ZZad', 'price_1UfbLD2ZaGvtISUkSwzetuvG', 'price_1UfwNg2ZaGvtISUksqowJxHP'];
 const STRIPE_IPS = ['3.18.12.63', '3.130.192.231', '13.235.14.237', '13.235.122.149', '18.211.135.69', '35.154.171.200', '52.15.183.38', '54.88.130.119', '54.88.130.237', '54.187.174.169', '54.187.205.235', '54.187.216.72'];
 let ipCache = null;
@@ -392,7 +393,7 @@ export default {
           let uid = ''; try { uid = new TextDecoder().decode(unb64u(o.client_reference_id)); } catch (x) {} if (!/^(google|microsoft|apple):[\w.@-]{1,120}$/.test(uid)) return json(req, { ok: true, skipped: 'unknown account' });
           if (o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return json(req, { ok: true, skipped: 'unpaid' });
           const r = await load(uid), base = Math.max(Date.now(), r.until || 0);
-          const biz = (o.metadata || {}).plan === 'business' || o.payment_link === AMOVA_LINKS[2];   // the Business payment link, or Amova's own Business checkout
+          const biz = (o.metadata || {}).plan === 'business' || BIZ_LINKS.includes(o.payment_link);   // the Business payment link, or Amova's own Business checkout
           if (o.mode === 'subscription') Object.assign(r, { plan: biz ? 'business' : 'year', until: Math.max(r.until || 0, Date.now() + 367 * DAY), sub: o.subscription || r.sub, canceled: false, refunded: false });
           else Object.assign(r, { plan: r.plan === 'year' && r.until > Date.now() ? 'year' : 'pass', until: base + 30 * DAY, refunded: false, pi: o.payment_intent || r.pi });
           if (o.customer) { r.customer = o.customer; await env.AMOVA.put('cus:' + o.customer, uid); }
