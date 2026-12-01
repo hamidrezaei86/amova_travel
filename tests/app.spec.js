@@ -299,8 +299,8 @@ test('iPhone Live Activity: Go navigation sends the next stop to the lock screen
   await page.evaluate(() => { window.__la = []; const rec = n => b => { window.__la.push([n, b]); return Promise.resolve(n === 'start' ? { started: true } : { ok: true }); };
     window.Capacitor = { isNativePlatform: () => true, Plugins: { AmovaLiveActivity: { start: rec('start'), update: rec('update'), end: rec('end') } } }; });
   await page.click('#navStart');
+  await expect.poll(() => page.evaluate(() => window.__la.length)).toBeGreaterThan(0);   // the lock screen started; only then move, so the move is a change it must receive
   await page.evaluate(() => { const t = navTarget(); navUpdate({ lat: t.p.lat + 0.004, lng: t.p.lng }); });
-  await expect.poll(() => page.evaluate(() => window.__la.length)).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => window.__la.length), { timeout: 20000 }).toBeGreaterThan(1);
   const kind = await page.evaluate(() => window.__la[0][0]), body = await page.evaluate(() => window.__la[window.__la.length - 1][1]);
   const next = await page.evaluate(() => navTarget().p.name);
