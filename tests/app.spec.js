@@ -243,6 +243,27 @@ test('book-ahead warnings link timed-ticket sights to their official sites', asy
   expect(errors).toEqual([]);
 });
 
+test('Trip costs: total and per day for everyone; breakdown, ways to save and CSV with Pro', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  await page.evaluate(() => { S.settings.modes = ['walk', 'metro', 'taxi']; PAY.year = ''; });   // payments off: Pro features open
+  await page.click('#costB'); await expect(page.locator('#costSheet')).toBeVisible();
+  const T = await page.evaluate(() => tripCosts());
+  expect(T.total).toBeGreaterThan(0); expect(T.perDay.length).toBe(await page.evaluate(() => tripDates().length));
+  expect(T.perDay.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(T.total);
+  expect(Object.keys(T.by)).toEqual(expect.arrayContaining(['Stay', 'Food', 'Getting around']));
+  expect(T.save[0].t).toContain('metro');
+  await expect(page.locator('#costIn .cbar').first()).toBeVisible();   
+  await expect(page.locator('#costIn .csave').first()).toContainText('saves about');
+  const dl = page.waitForEvent('download'); await page.click('#costCsv'); expect((await dl).suggestedFilename()).toBe('amova-trip-costs.csv');
+  await page.click('#costIn [data-close]'); await expect(page.locator('#costSheet')).toBeHidden();
+  await page.evaluate(() => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.removeItem(PRO_KEY); });   // payments on, not Pro: total only, then the paywall
+  await page.click('#costB'); await expect(page.locator('#costIn .ctot')).toBeVisible(); await expect(page.locator('#costIn .cbar')).toHaveCount(0);
+  await page.click('#costPro'); await expect(page.locator('#costSheet')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('Print day sheets makes one page per day', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await page.evaluate(() => { window.print = () => { window.__printed = 1; }; });
