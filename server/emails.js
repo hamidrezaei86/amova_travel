@@ -108,7 +108,7 @@ export const canceled = ({ name, plan, until }) => { const biz = plan === 'busin
     cta: biz ? 'See Amova Business' : 'Get Pro again', link: SITE + (biz ? '/?business=1' : '/?pro=1'), after: ['Your trips stay yours: nothing is deleted when a plan ends.'], why: WHY_PAY }, 'canceled'); };
 
 export const tripPassEnding = ({ name, until }) => mail('Your Trip Pass ends soon', {
-  pre: `Pro features end on ${fmtDate(until)}.`, badge: 'Trip Pass', title: 'Your Trip Pass ends in 3 days',
+  pre: `Pro features end on ${fmtDate(until)}.`, badge: 'Trip Pass', title: 'Your Trip Pass ends soon',
   lines: [hello(name), 'Your 30-day Trip Pass ends soon. Your trips stay saved; only the Pro features switch off.'],
   rows: [['Ends on', esc(fmtDate(until))], ['Amova Pro yearly', '$29.99 a year, plus tax']],
   cta: 'See Pro options', link: SITE + '/?pro=1', why: WHY_PAY }, 'trip-pass-ending');

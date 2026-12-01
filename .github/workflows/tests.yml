@@ -27,3 +27,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: 'report-${{ strategy.job-index }}', path: tests/playwright-report, retention-days: 14 }
+  server:   # the worker's own checks (Stripe webhook, Trip Pass ending email); no network, no install needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node --no-warnings pay.test.mjs && node --no-warnings passending.test.mjs
+        working-directory: server

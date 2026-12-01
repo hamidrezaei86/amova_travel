@@ -176,8 +176,27 @@ async function watch(env) {
   await kv.put('watch:down', JSON.stringify({ at: Date.now(), down }));
   await sendMail(env, 'support@amovatravel.com', 'Amova: ' + down.join(', ') + ' not responding', mailHtml({ title: 'Something is not responding', lines: ['The hourly check from Cloudflare could not reach:', down.map(escH).join('<br>'), 'If it is the website, check GitHub Pages (repository Settings → Pages). Outside services usually recover by themselves; the app falls back where it can.'] }));
 }
+// ---- once a day (the 17:41 UTC run of the hourly cron, mid-morning in Vancouver): tell each Trip Pass holder when the pass has 3 days or less left
+// (the next day catches up if a run is missed).
+// One email per pass: a KV marker per (account, end date) plus Resend's idempotency key, so a retried or repeated run never sends twice. ----
+const PASS_HOUR = 17;
+export async function passEnding(env, now = Date.now()) {
+  const kv = env.AMOVA, DAY = 864e5; let cursor, sent = 0;
+  do {
+    const page = await kv.list({ prefix: 'pro:', limit: 1000, cursor });
+    for (const { name: key } of page.keys) {
+      const r = JSON.parse(await kv.get(key) || 'null'); if (!r || r.plan !== 'pass' || r.refunded || !(r.until > now + DAY && r.until <= now + 3 * DAY)) continue;
+      const uid = key.slice(4), mark = 'pend:' + uid + ':' + r.until; if (await kv.get(mark)) continue;
+      const u = JSON.parse(await kv.get('user:' + uid) || 'null') || {}; if (!u.email) continue;
+      if (await sendMail(env, u.email, M.tripPassEnding({ name: u.name, until: r.until }), 'pass-ending:' + uid + ':' + r.until)) { await kv.put(mark, '1', { expirationTtl: 10 * 86400 }); sent++; }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return sent;
+}
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {})); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
+    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) ctx.waitUntil(passEnding(env, t).catch(() => {})); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });

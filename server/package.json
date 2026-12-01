@@ -4,7 +4,7 @@
   "description": "",
   "main": "worker.js",
   "scripts": {
-    "test": "node --no-warnings pay.test.mjs"
+    "test": "node --no-warnings pay.test.mjs && node --no-warnings passending.test.mjs"
   },
   "keywords": [],
   "author": "",

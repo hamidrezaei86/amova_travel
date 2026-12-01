@@ -11,7 +11,7 @@ binding = "AMOVA"
 id = "4ce4ec01a7aa4d7c87f5e21758a907f4"
 
 [triggers]
-crons = ["41 * * * *"]   # hourly watch (worker.js: watch); emails support@ when the site or a core service is down
+crons = ["41 * * * *"]   # hourly watch (worker.js: watch); emails support@ when the site or a core service is down. The 17:41 UTC run also sends Trip Pass ending emails (passEnding)
 
 [observability]
 enabled = true
