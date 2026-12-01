@@ -3640,7 +3640,11 @@ const PRO_KEY = SKEY + '_pro', PRO_FEATS = { offline: 'Offline maps', live: 'Liv
 function proState() { try { return JSON.parse(localStorage.getItem(PRO_KEY) || 'null') || {}; } catch (e) { return {}; } }
 const isPro = () => !PAY.year || isNative() || (proState().until || 0) > Date.now();   // no paywall inside the iPhone app until App Store purchases exist (#14)
 async function refreshPro() { if (!cloudSess()) return proState(); try { const r = await apiFetch('/me/pro', {}, 10000); if (r.status === 401) return proState(); if (!r.ok) return proState(); const j = await r.json(); localStorage.setItem(PRO_KEY, JSON.stringify({ ...j, at: Date.now() })); renderPro(); return j; } catch (e) { return proState(); } }
-function needPro(feat) { if (isPro()) return true; openPaywall(feat); return false; }
+// Google's app reviewers must be able to test Calendar writing without paying: amovatravel.com/?review=<code> (code is in the verification reply; only its SHA-256 is here) unlocks calendar sync on that browser.
+const REVIEW_KEY = SKEY + '_review', REVIEW_HASH = '232365fdcb79269f0f6a65f8c026d16070717242d1ded5e284e433f93b949496';
+(async () => { try { const c = new URLSearchParams(location.search).get('review'); if (!c) return; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.trim().toUpperCase())))].map(b => b.toString(16).padStart(2, '0')).join(''); if (h === REVIEW_HASH) { localStorage.setItem(REVIEW_KEY, '1'); toast('Review access on: Add to calendar is unlocked on this browser'); } } catch (e) {} })();
+const reviewPass = () => { try { return localStorage.getItem(REVIEW_KEY) === '1'; } catch (e) { return false; } };
+function needPro(feat) { if (isPro() || (feat === 'calendar' && reviewPass())) return true; openPaywall(feat); return false; }
 const sessUid = () => { try { return decodeURIComponent(cloudSess().split('.')[0] || ''); } catch (e) { return ''; } };
 function payUrl(kind) { const u = new URL(PAY[kind]), id = sessUid(); u.searchParams.set('client_reference_id', b64u(new TextEncoder().encode(id))); if (S.account?.email) u.searchParams.set('prefilled_email', S.account.email); return u.toString(); }
 function openPaywall(feat) { const signed = !!cloudSess(), st = proState();
