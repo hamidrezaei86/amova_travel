@@ -98,6 +98,11 @@ const MONTH_FREE = { transit: 1500, mail: 3000 };
 async function monthUse(kv) { const m = new Date().toISOString().slice(0, 7); const [t, e] = await Promise.all([kv.get('transit:' + m), kv.get('mail:' + m)]); return { month: m, transit: +t || 0, mail: +e || 0 }; }
 let USE = { requests: 0, kvReads: 0, kvWrites: 0 }, USE_AT = Date.now(), ERRS = {}, ERR_AT = 0, EV = {}, FB_N = {};
 const ADMIN_HASH = 'PAx4Lz0E8hWLpB6ZVe3VP-pfkAXWJ7f_mGfobHdYvaY';   // SHA-256 of the admin key (the key itself is not stored here)
+// Partner programs: public tracking codes (not secrets) that the owner pastes in the dashboard; the app adds them to its links so bookings earn a commission.
+// Values: letters, digits and - _ . : = & % only (a partner code never has anything else).
+const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['camref', 'params'], trip: ['allianceid', 'sid'], viator: ['pid', 'mcid'], gyg: ['pid'], dcars: ['aid'],
+  tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
+function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries(PARTNER_FIELDS)) { out[k] = {}; for (const f of fs) { const v = String(j?.[k]?.[f] ?? '').trim().slice(0, 200); if (v && !/^[\w.:=&%-]+$/.test(v)) throw new Error(`${k}.${f} has characters a partner code never has`); if (v) out[k][f] = v; } } return out; }
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
 function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
 async function flushUse(env, force) {
@@ -182,16 +187,28 @@ export default {
         const list = await raw.list({ prefix: 'fb:', limit: 100 }), fb = (await Promise.all(list.keys.map(x => raw.get(x.name)))).filter(Boolean).map(t => JSON.parse(t));
         return json(req, { days: use, feedback: fb, month: await monthUse(raw), monthFree: MONTH_FREE, keys: { transit: !!(env.TRANSIT_KEY || env.TRANSIENT_KEY), viator: !!env.VIATOR_KEY, liteapi: !!env.LITEAPI_KEY, stripe: !!env.STRIPE_KEY, email: !!env.RESEND_KEY } });
       }
+      if (p === '/partners' && req.method === 'GET') {   // partner codes for the app's booking links (public: they appear in every link anyway)
+        const ck = new Request('https://cache.amova/partners'), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
+        const out = { partners: JSON.parse(await raw.get('cfg:partners') || '{}'), live: { viator: !!env.VIATOR_KEY, gyg: !!env.GYG_KEY, liteapi: !!env.LITEAPI_KEY } };
+        later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } }))); return json(req, out);
+      }
+      if (p === '/admin/partners') {   // owner dashboard: read or save the partner codes
+        const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
+        if (req.method === 'POST') { const b = await req.text(); if (b.length > 8000) return json(req, { error: 'too long' }, 413);
+          let clean; try { clean = cleanPartners(JSON.parse(b)); } catch (e) { return json(req, { error: e.message }, 400); }
+          await raw.put('cfg:partners', JSON.stringify(clean)); later(caches.default.delete(new Request('https://cache.amova/partners'))); return json(req, { ok: true, partners: clean }); }
+        return json(req, { partners: JSON.parse(await raw.get('cfg:partners') || '{}'), fields: PARTNER_FIELDS, live: { viator: !!env.VIATOR_KEY, gyg: !!env.GYG_KEY, liteapi: !!env.LITEAPI_KEY } });
+      }
       if (p === '/admin/export') { if (overCap(req, 'export')) return tooMany(req, 'export');      // weekly off-site backup: users' trips, accounts and live trips, a page at a time (read-only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!(k && await sha(k) === ADMIN_HASH) && !(await githubBackupJob(req))) return json(req, { error: 'not allowed' }, 403);
-        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
+        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
         const list = await raw.list({ prefix, limit: 200, cursor: url.searchParams.get('cursor') || undefined });
         const items = await Promise.all(list.keys.map(async x => ({ k: x.name, v: await raw.get(x.name), exp: x.expiration || null })));
         return json(req, { items, cursor: list.list_complete ? null : list.cursor });
       }
       if (p === '/admin/import' && req.method === 'POST') {   // restore from a backup (full admin key only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
-        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
+        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt|cfg):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
         const onlyMissing = j.onlyMissing !== false; let n = 0;
         for (const x of items) { if (onlyMissing && await raw.get(x.k) != null) continue; await raw.put(x.k, x.v, x.exp && x.exp > Date.now() / 1000 + 60 ? { expiration: x.exp } : undefined); n++; }
         return json(req, { restored: n });
@@ -241,18 +258,28 @@ export default {
       }
       if (p === '/tours' && req.method === 'GET') {   // tours and tickets for a city or place (Viator partner API: Amova earns 8% on bookings); off until the VIATOR_KEY secret is set
         if (overCap(req, 'tours')) return tooMany(req, 'tours');
-        if (!env.VIATOR_KEY) return json(req, { enabled: false });
+        if (!env.VIATOR_KEY && !env.GYG_KEY) return json(req, { enabled: false });   // GetYourGuide's partner API joins when the GYG_KEY secret is set
         const q = (url.searchParams.get('q') || '').slice(0, 120).trim(), cur = /^[A-Z]{3}$/.test(url.searchParams.get('cur') || '') ? url.searchParams.get('cur') : 'USD';
         if (!q) return json(req, { error: 'q needed' }, 400);
         const ck = new Request('https://cache.amova/tours?q=' + encodeURIComponent(q.toLowerCase()) + '&c=' + cur), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
-        const r = await fetch('https://api.viator.com/partner/search/freetext', { method: 'POST', headers: { 'exp-api-key': env.VIATOR_KEY, Accept: 'application/json;version=2.0', 'Accept-Language': 'en-US', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ searchTerm: q, currency: cur, searchTypes: [{ searchType: 'PRODUCTS', pagination: { start: 1, count: 8 } }] }) });
-        if (!r.ok) return json(req, { enabled: true, tours: [], error: 'viator ' + r.status });
-        const j = await r.json();
-        const tours = (j.products?.results || []).map(x => ({ code: x.productCode, title: String(x.title || '').slice(0, 140), url: x.productUrl || '', img: (x.images?.[0]?.variants || []).sort((a, b) => Math.abs(a.width - 240) - Math.abs(b.width - 240))[0]?.url || '',
-          rating: +x.reviews?.combinedAverageRating || 0, reviews: +x.reviews?.totalReviews || 0, price: +x.pricing?.summary?.fromPrice || 0, cur: x.pricing?.currency || cur,
-          dur: x.duration?.fixedDurationInMinutes ? (x.duration.fixedDurationInMinutes >= 60 ? Math.round(x.duration.fixedDurationInMinutes / 60 * 10) / 10 + ' h' : x.duration.fixedDurationInMinutes + ' min') : '' })).filter(t => t.url && t.title);
-        const out = { enabled: true, tours, attribution: 'Tours from Viator' };
+        const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round(m) + ' min') : '', errs = [];
+        const viator = async () => { if (!env.VIATOR_KEY) return [];
+          const r = await fetch('https://api.viator.com/partner/search/freetext', { method: 'POST', headers: { 'exp-api-key': env.VIATOR_KEY, Accept: 'application/json;version=2.0', 'Accept-Language': 'en-US', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ searchTerm: q, currency: cur, searchTypes: [{ searchType: 'PRODUCTS', pagination: { start: 1, count: 8 } }] }) });
+          if (!r.ok) { errs.push('viator ' + r.status); return []; } const j = await r.json();
+          return (j.products?.results || []).map(x => ({ src: 'viator', code: x.productCode, title: String(x.title || '').slice(0, 140), url: x.productUrl || '', img: (x.images?.[0]?.variants || []).sort((a, b) => Math.abs(a.width - 240) - Math.abs(b.width - 240))[0]?.url || '',
+            rating: +x.reviews?.combinedAverageRating || 0, reviews: +x.reviews?.totalReviews || 0, price: +x.pricing?.summary?.fromPrice || 0, cur: x.pricing?.currency || cur, dur: dur(x.duration?.fixedDurationInMinutes) })).filter(t => t.url && t.title); };
+        const gyg = async () => { if (!env.GYG_KEY) return [];   // GetYourGuide partner API v1; links carry Amova's partner id from the dashboard
+          const r = await fetch(`https://api.getyourguide.com/1/tours?q=${encodeURIComponent(q)}&cnt_language=en&currency=${cur}&limit=8&sortfield=popularity&sortdirection=DESC`, { headers: { 'X-ACCESS-TOKEN': env.GYG_KEY, Accept: 'application/json' } });
+          if (!r.ok) { errs.push('gyg ' + r.status); return []; } const j = await r.json(), pid = JSON.parse(await raw.get('cfg:partners') || '{}').gyg?.pid || '';
+          const link = u => { try { const x = new URL(u); if (pid) { x.searchParams.set('partner_id', pid); x.searchParams.set('utm_medium', 'online_publisher'); } return x.toString(); } catch (e) { return ''; } };
+          return (j.data?.tours || []).map(x => ({ src: 'gyg', code: String(x.tour_id || ''), title: String(x.title || '').slice(0, 140), url: link(x.url || ''), img: String(x.pictures?.[0]?.url || '').replace('[format_id]', '21'),
+            rating: +x.overall_rating || 0, reviews: +x.number_of_ratings || 0, price: +x.price?.values?.amount || 0, cur: x.price?.values?.currency || cur,
+            dur: dur(x.durations?.[0] ? (x.durations[0].unit === 'hour' ? x.durations[0].duration * 60 : x.durations[0].unit === 'day' ? x.durations[0].duration * 1440 : x.durations[0].duration) : 0) })).filter(t => t.url && t.title); };
+        const [a, b] = await Promise.all([viator().catch(() => (errs.push('viator'), [])), gyg().catch(() => (errs.push('gyg'), []))]);
+        const tours = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) tours.push(a[i]); if (b[i]) tours.push(b[i]); }   // alternate the two partners
+        const out = { enabled: true, tours, attribution: [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean).length ? 'Tours from ' + [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean).join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
+        if (errs.length) return json(req, out);   // don't cache a partial answer
         later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }))); return json(req, out);
       }
       if (p === '/hotel-rates' && req.method === 'POST') {    // live hotel prices for a city (LiteAPI); off until the LITEAPI_KEY secret is set

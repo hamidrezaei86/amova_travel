@@ -590,3 +590,19 @@ test('Amova Business is offered in Settings and on the upgrade screen', async ({
   await expect(page.locator('#teamIn')).toContainText('$175');
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
+
+test('partner codes from the server turn plain links into commission links', async ({ page }) => {
+  stagingOnly(); await offline(page); await open(page);
+  const r = await page.evaluate(() => {
+    const before = aff('booking', 'https://www.booking.com/searchresults.html?ss=Roma');
+    setPartners({ booking: { aid: '1234567' }, expedia: { params: 'affcid=US.DIRECT.X&my_ad=AFF.US' }, trip: { allianceid: '111', sid: '222' }, viator: { pid: 'P00123' }, gyg: { pid: 'ABC12' }, dcars: { aid: 'amova' }, bad: { x: '1' }, tp: { marker: '<script>' } });
+    const out = { before, on: affOn(), booking: aff('booking', 'https://www.booking.com/searchresults.html?ss=Roma'), hotels: aff('hotels', 'https://www.hotels.com/Hotel-Search?destination=Roma'),
+      trip: aff('trip', 'https://www.trip.com/hotels/list?keyword=Roma'), viator: aff('viator', 'https://www.viator.com/searchResults/all?text=Roma'), gyg: aff('gyg', 'https://www.getyourguide.com/s/?q=Roma'),
+      dcars: aff('dcars', 'https://www.discovercars.com/search?location=FCO'), marker: AFF.tp.marker };
+    setPartners(null); out.after = aff('booking', 'https://www.booking.com/searchresults.html?ss=Roma'); out.offAgain = affOn(); return out;
+  });
+  expect(r.before).not.toContain('aid='); expect(r.on).toBe(true);
+  expect(r.booking).toContain('aid=1234567'); expect(r.hotels).toContain('affcid=US.DIRECT.X'); expect(r.hotels).toContain('my_ad=AFF.US');
+  expect(r.trip).toContain('Allianceid=111'); expect(r.trip).toContain('SID=222'); expect(r.viator).toContain('pid=P00123'); expect(r.gyg).toContain('partner_id=ABC12'); expect(r.dcars).toContain('a_aid=amova');
+  expect(r.marker).toBe(''); expect(r.after).not.toContain('aid='); expect(r.offAgain).toBe(false);
+});
