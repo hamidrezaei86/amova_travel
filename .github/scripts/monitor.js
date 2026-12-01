@@ -1,5 +1,5 @@
 // Amova Travel health check (run by .github/workflows/monitor.yml)
-const API = 'https://safar-api.hamid-ebb.workers.dev';
+const API = 'https://amova-travel-api.hamid-ebb.workers.dev';
 const UA = { 'User-Agent': 'Amova-monitor/1.0 (+https://amovatravel.com/)' };
 const CHECKS = [
   ['Amova app page', 'https://amovatravel.com/', r => r.ok],
@@ -38,7 +38,10 @@ module.exports = async ({ github, context, core }) => {
   const errs = (status?.errors?.list || []).filter(e => !e.test);
   const lines = [];
   if (down.length) lines.push('### Not responding\n' + down.map(d => `- ${d}`).join('\n'));
-  if (high.length) lines.push('### Cloudflare free plan nearly used up today\n' + high.map(([k, p]) => `- ${k}: about ${p}%`).join('\n') + '\n\nIf this keeps happening, upgrade to Workers Paid (US$5/month): Cloudflare dashboard → Workers & Pages → Plans.');
+  const daily = high.filter(([k]) => !k.endsWith('ThisMonth')), monthly = high.filter(([k]) => k.endsWith('ThisMonth'));
+  const NEXT = { transitThisMonth: 'Transit API: departures pause for the rest of the month at 1,400 calls. To keep them on, ask Transit for a paid plan (apis@transitapp.com) and raise TRANSIT_MONTHLY in Cloudflare.', mailThisMonth: 'Resend email: the free plan stops at 3,000 emails a month. Upgrade to Resend Pro (US$20/month) in the Resend dashboard → Billing.' };
+  if (daily.length) lines.push('### Cloudflare free plan nearly used up today\n' + daily.map(([k, p]) => `- ${k}: about ${p}%`).join('\n') + '\n\nIf this keeps happening, upgrade to Workers Paid (US$5/month): Cloudflare dashboard → Workers & Pages → Plans.');
+  if (monthly.length) lines.push('### A free monthly allowance is nearly used up\n' + monthly.map(([k, p]) => `- ${NEXT[k] || k} (about ${p}% used)`).join('\n'));
   if (errs.length) lines.push(`### App errors today (${errs.reduce((n, e) => n + e.n, 0)})\n` + errs.slice(0, 10).map(e => `- **${e.m}** ×${e.n} — \`${(e.at || '').trim()}\` (version ${e.v || '?'})`).join('\n'));
   core.summary.addRaw(lines.join('\n\n') || 'All good.').write();
   const { owner, repo } = context.repo, label = 'amova-alert';

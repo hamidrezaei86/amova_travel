@@ -9,7 +9,7 @@ import ActivityKit
 @objc(LiveActivityPlugin)
 public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LiveActivityPlugin"
-    public let jsName = "SafarLiveActivity"
+    public let jsName = "AmovaLiveActivity"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
@@ -26,9 +26,9 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
     #if canImport(ActivityKit)
     @available(iOS 16.2, *)
-    private func state(_ call: CAPPluginCall) -> SafarActivityAttributes.ContentState {
+    private func state(_ call: CAPPluginCall) -> AmovaActivityAttributes.ContentState {
         let arriveMs = call.getDouble("arrive") ?? (Date().timeIntervalSince1970 * 1000 + 600_000)
-        return SafarActivityAttributes.ContentState(
+        return AmovaActivityAttributes.ContentState(
             stop: call.getString("stop") ?? "Next stop", emoji: call.getString("emoji") ?? "📍",
             instruction: call.getString("instruction") ?? "", arrow: call.getString("arrow") ?? "↑",
             distance: call.getString("distance") ?? "", arrive: Date(timeIntervalSince1970: arriveMs / 1000),
@@ -36,18 +36,18 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             stopsLeft: call.getInt("stopsLeft") ?? 0, late: call.getBool("late") ?? false)
     }
     @available(iOS 16.2, *)
-    private var current: Activity<SafarActivityAttributes>? { Activity<SafarActivityAttributes>.activities.first }
+    private var current: Activity<AmovaActivityAttributes>? { Activity<AmovaActivityAttributes>.activities.first }
     #endif
 
     @objc func start(_ call: CAPPluginCall) {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) {
-            guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["started": false, "reason": "Live Activities are off for Safar in Settings"]); return }
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["started": false, "reason": "Live Activities are off for Amova Travel in Settings"]); return }
             let st = state(call)
             Task {
-                for a in Activity<SafarActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+                for a in Activity<AmovaActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
                 do {
-                    let attrs = SafarActivityAttributes(day: call.getString("day") ?? "", city: call.getString("city") ?? "")
+                    let attrs = AmovaActivityAttributes(day: call.getString("day") ?? "", city: call.getString("city") ?? "")
                     _ = try Activity.request(attributes: attrs, content: .init(state: st, staleDate: st.arrive.addingTimeInterval(1800)))
                     call.resolve(["started": true])
                 } catch { call.resolve(["started": false, "reason": error.localizedDescription]) }
@@ -73,7 +73,7 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func end(_ call: CAPPluginCall) {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) {
-            Task { for a in Activity<SafarActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }; call.resolve(["ended": true]) }
+            Task { for a in Activity<AmovaActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }; call.resolve(["ended": true]) }
             return
         }
         #endif

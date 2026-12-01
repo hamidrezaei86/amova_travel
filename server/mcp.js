@@ -92,7 +92,7 @@ const WIDGET = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .top{background:var(--ink);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
 .top b{font:600 19px/1.2 Georgia,serif;display:block}.top small{color:#c9d2e8}
-.logo{width:34px;height:34px;border-radius:9px;background:var(--teal);display:grid;place-items:center;font-weight:700}
+.logo{width:34px;height:34px;border-radius:9px;background:#14224d;display:grid;place-items:center;font-weight:700}
 .days{padding:6px 18px 4px;max-height:420px;overflow:auto}
 .day{padding:12px 0;border-bottom:1px solid var(--line)}.day:last-child{border:0}
 .dh{display:flex;justify-content:space-between;gap:8px;font-weight:600}.dh span{color:var(--muted);font-weight:500;font-size:12.5px}
@@ -104,7 +104,7 @@ ul{margin:6px 0 0;padding:0;list-style:none}li{padding:2px 0}li i{font-style:nor
 const root=document.getElementById('root');let link='';const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fmt(d){try{return new Date(d+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}catch(e){return d}}
 function draw(o){if(!o||!o.itinerary)return;link=o.open_in_amova||'';const route=(o.cities||[]).map(c=>esc(c.name)).join(' → ');
-root.innerHTML='<div class="top"><div class="logo">S</div><div><b>'+route+'</b><small>'+o.days+' days from '+esc(fmt(o.start_date))+' · '+esc(o.pace)+' pace</small></div></div><div class="days">'+o.itinerary.map(d=>'<div class="day"><div class="dh">Day '+d.day+' · '+esc(d.city)+'<span>'+esc(fmt(d.date))+' · '+(d.km<1?'under 1':d.km)+' km</span></div><ul>'+d.stops.map(s=>'<li>'+esc(s.emoji)+' '+esc(s.name)+' <i>about '+s.minutes+' min</i></li>').join('')+'</ul></div>').join('')+'</div><div class="foot"><small>Open it to add a hotel, exact times, meals and navigation.</small><button id="go">Open in Amova</button></div>';
+root.innerHTML='<div class="top"><div class="logo"><svg width="26" height="26" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="256" r="172" fill="none" stroke="#d9a441" stroke-width="26"/><g transform="rotate(35 256 256)"><path d="M256 96 L298 256 L214 256Z" fill="#e9b452"/><path d="M256 416 L298 256 L214 256Z" fill="#2fbfae"/></g><circle cx="256" cy="256" r="24" fill="#f4ead8"/></svg></div><div><b>'+route+'</b><small>'+o.days+' days from '+esc(fmt(o.start_date))+' · '+esc(o.pace)+' pace</small></div></div><div class="days">'+o.itinerary.map(d=>'<div class="day"><div class="dh">Day '+d.day+' · '+esc(d.city)+'<span>'+esc(fmt(d.date))+' · '+(d.km<1?'under 1':d.km)+' km</span></div><ul>'+d.stops.map(s=>'<li>'+esc(s.emoji)+' '+esc(s.name)+' <i>about '+s.minutes+' min</i></li>').join('')+'</ul></div>').join('')+'</div><div class="foot"><small>Open it to add a hotel, exact times, meals and navigation.</small><button id="go">Open in Amova</button></div>';
 document.getElementById('go').onclick=open;notifySize();}
 let rid=1;const pending={};function rpc(method,params){const id=rid++;parent.postMessage({jsonrpc:'2.0',id,method,params},'*');return new Promise(r=>pending[id]=r);}
 function open(){if(!link)return;if(window.openai&&window.openai.openExternal){window.openai.openExternal({href:link});return}rpc('ui/open-link',{url:link}).catch(()=>{});try{window.open(link,'_blank')}catch(e){}}

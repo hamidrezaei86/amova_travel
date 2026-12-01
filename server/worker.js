@@ -1,4 +1,5 @@
 import { mcp } from './mcp.js';
+import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -12,7 +13,8 @@ import { mcp } from './mcp.js';
 // - /transit/near: live public transport departures near a point (Transit API, when its key is set; kept under the free 1,500 calls a month)
 // - /hotel-rates: live room prices for the trip dates (LiteAPI, when its key is set)
 // - /admin/export, /admin/import: weekly off-site backup and restore (admin keys only)
-// - /pay/webhook, /me/pro: Amova Pro purchases through Stripe payment links (Stripe-signed) and the signed-in user's Pro status
+// - /pay/checkout, /pay/portal, /pay/webhook, /me/pro: Amova Pro and Business through Stripe (branded checkout, the customer's own billing
+//   page, Stripe-signed webhooks that grant, renew, cancel and refund plans and email the customer) and the signed-in user's Pro status
 // - every busy route has an hourly cap per address (see CAPS) so one bad actor can't use up the free plan
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
 const ORIGINS = ['https://amovatravel.com', 'https://www.amovatravel.com', 'capacitor://localhost', 'http://localhost', 'http://localhost:8080'];
@@ -34,7 +36,8 @@ const SEATS = 10, normEmail = e => String(e || '').trim().toLowerCase(), okEmail
 async function orgOf(env, uid) { const id = await env.AMOVA.get('orgof:' + uid); return id ? JSON.parse(await env.AMOVA.get('org:' + id) || 'null') : null; }
 async function bizPlan(env, org) { const r = JSON.parse(await env.AMOVA.get('pro:' + (org.payer || org.owner)) || 'null') || {}; return { active: r.plan === 'business' && r.until > Date.now(), until: r.until || 0, canceled: !!r.canceled }; }
 // Stripe payments: Amova's own payment links and prices (only these unlock Pro or Business)
-const AMOVA_LINKS = ['plink_1UfbLM2ZaGvtISUkKjhAzgFE', 'plink_1UfbLN2ZaGvtISUkYGQaYqXQ', 'plink_1UfwNn2ZaGvtISUkumOH04zO'];
+const BIZ_LINKS = ['plink_1UfwNn2ZaGvtISUkumOH04zO', 'plink_1Uhlvp2ZaGvtISUkJFJsstbO'];   // Business: old link, current link
+const AMOVA_LINKS = ['plink_1UfbLM2ZaGvtISUkKjhAzgFE', 'plink_1UfbLN2ZaGvtISUkYGQaYqXQ', 'plink_1Uhlvo2ZaGvtISUkmkYomVII', ...BIZ_LINKS];   // Pro yearly (old), Trip Pass, Pro yearly (current)
 const AMOVA_PRICES = ['price_1UfbLC2ZaGvtISUkKaQ2ZZad', 'price_1UfbLD2ZaGvtISUkSwzetuvG', 'price_1UfwNg2ZaGvtISUksqowJxHP'];
 const STRIPE_IPS = ['3.18.12.63', '3.130.192.231', '13.235.14.237', '13.235.122.149', '18.211.135.69', '35.154.171.200', '52.15.183.38', '54.88.130.119', '54.88.130.237', '54.187.174.169', '54.187.205.235', '54.187.216.72'];
 let ipCache = null;
@@ -45,27 +48,43 @@ async function stripeIps(env) {   // Stripe's published webhook addresses, refre
 function ours(o, type) {   // is this Stripe object a purchase of Amova Pro, Trip Pass or Business?
   if (type === 'checkout.session.completed') return AMOVA_LINKS.includes(o.payment_link);
   if (type === 'invoice.paid') return (o.lines?.data || []).some(l => AMOVA_PRICES.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
-  if (type === 'customer.subscription.deleted') return (o.items?.data || []).some(i => AMOVA_PRICES.includes(i.price?.id));
+  if (type === 'invoice.payment_failed') return (o.lines?.data || []).some(l => AMOVA_PRICES.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
+  if (type === 'customer.subscription.deleted' || type === 'customer.subscription.updated') return (o.items?.data || []).some(i => AMOVA_PRICES.includes(i.price?.id));
+  if (type === 'charge.refunded') return /AMOVA/.test(o.calculated_statement_descriptor || o.statement_descriptor || '');
   return false; }
 const roleOf = (o, uid) => o.owner === uid ? 'owner' : (o.members.find(m => m.uid === uid && m.status === 'active')?.role === 'coowner' ? 'coowner' : 'member');
 const orgOut = (o, uid) => { const admin = roleOf(o, uid) !== 'member';
   return { id: o.id, name: o.name, address: o.address, country: o.country, taxId: o.taxId, costCentre: o.costCentre, approver: o.approver, currency: o.currency, owner: o.owner === uid, role: roleOf(o, uid), ownerName: o.ownerName || '', ownerEmail: admin ? o.ownerEmail || '' : undefined, payerIsOwner: (o.payer || o.owner) === o.owner,
     members: admin ? o.members.map(m => ({ name: m.name, email: m.email, status: m.status, role: m.role || 'traveller', invitedAt: m.invitedAt, joinedAt: m.joinedAt || 0, link: m.status === 'invited' ? m.token : undefined })) : undefined, seats: SEATS }; };
 const escH = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function mailHtml({ pre, title, lines, cta, link, foot }) {   // Amova's branded email: navy band, the amova. wordmark, one teal button
-  return `<!doctype html><html><body style="margin:0;background:#eef1f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0e1525">
-<div style="display:none;max-height:0;overflow:hidden">${escH(pre || title)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f5;padding:24px 0"><tr><td align="center">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0c1633;padding:22px 28px"><span style="font-size:26px;font-weight:700;color:#fff;letter-spacing:-.5px">amova</span><span style="font-size:26px;font-weight:700;color:#e9b452">.</span><span style="float:right;color:#9fb0d4;font-size:13px;line-height:34px">Amova Business</span></td></tr>
-<tr><td style="padding:28px 28px 8px"><h1 style="margin:0 0 14px;font-size:21px;line-height:1.3">${escH(title)}</h1>${lines.map(l => `<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:#33415c">${l}</p>`).join('')}
-${cta && link ? `<p style="margin:22px 0 8px"><a href="${link}" style="display:inline-block;background:#0b7d70;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:10px">${escH(cta)}</a></p><p style="margin:0 0 6px;font-size:12px;color:#667085;word-break:break-all">Or open this link: ${escH(link)}</p>` : ''}</td></tr>
-<tr><td style="padding:14px 28px 24px;border-top:1px solid #eef1f5;font-size:12px;line-height:1.5;color:#667085">${foot ? foot + '<br>' : ''}Amova · Amova Solutions Inc. · 1500 Fern Street, North Vancouver, BC · <a href="mailto:support@amovasolutions.com" style="color:#667085">support@amovasolutions.com</a></td></tr>
-</table></td></tr></table></body></html>`; }
-async function sendMail(env, to, subject, html) {   // through Resend, from support@amovasolutions.com; quiet if email is not set up
-  if (!env.RESEND_KEY || !to || !to.length) return false;
-  try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: [].concat(to).slice(0, 20), subject, html }) }); return r.ok; } catch (e) { return false; }
+const mailHtml =({ pre, title, lines = [], cta, link, foot }) => M.layout({ pre, title, lines, cta, link, why: foot });   // the older call form, in the new design
+async function sendMail(env, to, m, once) {   // m = a template from emails.js; through Resend, from support@amovatravel.com; quiet if email is not set up
+  if (typeof m === 'string') { m = { subject: m, html: once }; once = undefined; }   // older form: sendMail(env, to, subject, mailHtml({...}))
+  to = [].concat(to || []).filter(Boolean); if (!env.RESEND_KEY || !to.length || !m) return false;   // once: an id (e.g. Stripe's event id) so a retried event is not emailed twice
+  try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json', ...(once ? { 'Idempotency-Key': String(once).slice(0, 200) } : {}) }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: to.slice(0, 20), subject: m.subject, html: m.html, text: m.text, tags: m.tag ? [{ name: 'type', value: m.tag }] : undefined }) });
+    if (r.ok) { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); }   // monthly count for the running-costs check (Resend free: 3,000 a month)
+    return r.ok; } catch (e) { return false; }
 }
+async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
+  const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + env.STRIPE_KEY, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
+  const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error?.message || 'stripe ' + r.status }; }
+const PLAN_NAME = { year: 'Amova Pro (yearly)', pass: 'Amova Trip Pass (30 days)', business: 'Amova Business (yearly)' };
+const money = (cents, cur) => (cur ? String(cur).toUpperCase() + ' ' : '$') + ((+cents || 0) / 100).toFixed(2);
+const dayOf = t => new Date(t).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Vancouver' });
+async function payMail(env, uid, kind, d) {   // Amova's own emails about a payment; Stripe's receipt (with tax) is linked, not copied
+  const u = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, to = d.to || u.email; if (!to) return false;
+  const hi = `Hello${u.name ? ' ' + escH(String(u.name).split(' ')[0]) : ''},`, plan = PLAN_NAME[d.plan] || 'Amova Pro', label = d.plan === 'business' ? 'Amova Business' : 'Amova Pro';
+  const rcpt = d.receipt ? `Your receipt with tax details: <a href="${escH(d.receipt)}" style="color:#0b7d70">view or download it</a>.` : '';
+  const T = {   // payment emails, drawn in emails.js's layout through mailHtml
+    welcome: [`Welcome to ${label}`, [hi, `Thank you. <b>${plan}</b> is now on for your Amova account${d.until ? `, until <b>${dayOf(d.until)}</b>` : ''}.`, d.amount != null ? `Paid: <b>${money(d.amount, d.currency)}</b> (tax included where it applies).` : '', rcpt,
+      d.plan === 'business' ? 'Open Amova, go to Settings, then Amova Business to name your company and invite up to 10 travellers.' : 'Offline maps, live editing, calendar sync and cost breakdowns are ready in the app.', d.plan === 'pass' ? 'The Trip Pass does not renew.' : 'It renews each year. You can cancel any time in Settings, then Manage billing.'], 'Open Amova'],
+    renewed: [`${label} renewed`, [hi, `<b>${plan}</b> renewed and now runs until <b>${dayOf(d.until)}</b>.`, d.amount != null ? `Paid: <b>${money(d.amount, d.currency)}</b>.` : '', rcpt, 'To change your card or cancel, open Amova, then Settings, then Manage billing.'], 'Open Amova'],
+    failed: [`We couldn't renew ${label}`, [hi, `Your card was declined when we tried to renew <b>${plan}</b>. Stripe will try again over the next few days.`, 'To keep your plan, update your card: open Amova, then Settings, then Manage billing.'], 'Update my card'],
+    canceled: [`${label} will end on ${dayOf(d.until)}`, [hi, `Your plan is canceled and will not renew. You keep every ${label} feature until <b>${dayOf(d.until)}</b>, then your account moves to Amova Free. Your trips stay.`, 'Changed your mind? Open Amova, then Settings, then Manage billing, and choose Renew.'], 'Open Amova'],
+    ended: [`${label} has ended`, [hi, `Your <b>${plan}</b> has ended and your account is now on Amova Free. Your trips and places are all still there.`, 'You can upgrade again any time from Settings.'], 'Open Amova'],
+    refunded: [`Your refund for ${label}`, [hi, `We refunded <b>${money(d.amount, d.currency)}</b> to your card. Banks usually show it within 5 to 10 business days.`, d.ended ? `${label} is now off and your account is on Amova Free. Your trips stay.` : '', rcpt ? rcpt.replace('Your receipt', 'Your updated receipt') : ''], 'Open Amova'] };
+  const [title, lines, cta] = T[kind];
+  return sendMail(env, to, title, mailHtml({ title, label, lines: lines.filter(Boolean), cta, link: 'https://amovatravel.com/', foot: 'Questions about a payment? Reply to this email.' })); }
 const adminEmails = o => [o.ownerEmail, ...o.members.filter(m => m.role === 'coowner' && m.status === 'active').map(m => m.email)].filter(Boolean);
 const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'support@amovasolutions.com'];
 async function session(req, env) {
@@ -98,8 +117,16 @@ async function verify(provider, token, idt) {
 // ---- usage and error log (approximate, cheap on the free plan's daily write limit) ----
 const LIMITS = { requests: 100000, kvReads: 100000, kvWrites: 1000 };
 const day = () => new Date().toISOString().slice(0, 10);
+// Monthly free allowances of paid-per-use services (running costs, checklist #65): Transit API 1,500 calls, Resend 3,000 emails
+const MONTH_FREE = { transit: 1500, mail: 3000 };
+async function monthUse(kv) { const m = new Date().toISOString().slice(0, 7); const [t, e] = await Promise.all([kv.get('transit:' + m), kv.get('mail:' + m)]); return { month: m, transit: +t || 0, mail: +e || 0 }; }
 let USE = { requests: 0, kvReads: 0, kvWrites: 0 }, USE_AT = Date.now(), ERRS = {}, ERR_AT = 0, EV = {}, FB_N = {};
 const ADMIN_HASH = 'PAx4Lz0E8hWLpB6ZVe3VP-pfkAXWJ7f_mGfobHdYvaY';   // SHA-256 of the admin key (the key itself is not stored here)
+// Partner programs: public tracking codes (not secrets) that the owner pastes in the dashboard; the app adds them to its links so bookings earn a commission.
+// Values: letters, digits and - _ . : = & % only (a partner code never has anything else).
+const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['camref', 'params'], trip: ['allianceid', 'sid'], viator: ['pid', 'mcid'], gyg: ['pid'], dcars: ['aid'],
+  tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
+function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries(PARTNER_FIELDS)) { out[k] = {}; for (const f of fs) { const v = String(j?.[k]?.[f] ?? '').trim().slice(0, 200); if (v && !/^[\w.:=&%-]+$/.test(v)) throw new Error(`${k}.${f} has characters a partner code never has`); if (v) out[k][f] = v; } } return out; }
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
 function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
 async function flushUse(env, force) {
@@ -137,7 +164,20 @@ function overCap(req, kind) {
 }
 const tooMany = (req, kind) => { EV['limit:' + kind] = (EV['limit:' + kind] || 0) + 1; return new Response(JSON.stringify({ error: 'too many requests, try again later' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(3600 - Math.floor(Date.now() / 1000) % 3600), ...cors(req) } }); };
 const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2 && Array.isArray(t.cities) && Array.isArray(t.places) && !t.links && !t.ai && !t.account;
+// ---- hourly watch from Cloudflare (cron in wrangler.toml). GitHub's hourly check often runs only every 9-12 hours,
+// so this backstop emails support@amovatravel.com when the website or a core service is down, at most once every 6 hours. ----
+const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search (Photon)', 'https://photon.komoot.io/api/?q=Rome&limit=1'], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
+async function watch(env) {
+  const up = async u => { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { 'User-Agent': 'Amova-watch/1.0 (+https://amovatravel.com/)' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return true; } catch (e) {} await new Promise(r => setTimeout(r, 5000)); } return false; };
+  const down = (await Promise.all(WATCH.map(async ([n, u]) => (await up(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;
+  const was = await kv.get('watch:down');
+  if (!down.length) { if (was) { await kv.delete('watch:down'); await sendMail(env, 'support@amovatravel.com', 'Amova: everything is working again', mailHtml({ title: 'Everything is working again', lines: ['The hourly check found the website and its services up again.'] })); } return; }
+  if (was && Date.now() - (JSON.parse(was).at || 0) < 6 * 36e5) return;
+  await kv.put('watch:down', JSON.stringify({ at: Date.now(), down }));
+  await sendMail(env, 'support@amovatravel.com', 'Amova: ' + down.join(', ') + ' not responding', mailHtml({ title: 'Something is not responding', lines: ['The hourly check from Cloudflare could not reach:', down.map(escH).join('<br>'), 'If it is the website, check GitHub Pages (repository Settings → Pages). Outside services usually recover by themselves; the app falls back where it can.'] }));
+}
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {})); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -169,18 +209,30 @@ export default {
         await flushUse({ AMOVA: raw }, true);
         const use = await Promise.all(days.map(async d => ({ day: d, ...JSON.parse(await raw.get('use:' + d) || '{}') })));
         const list = await raw.list({ prefix: 'fb:', limit: 100 }), fb = (await Promise.all(list.keys.map(x => raw.get(x.name)))).filter(Boolean).map(t => JSON.parse(t));
-        return json(req, { days: use, feedback: fb });
+        return json(req, { days: use, feedback: fb, month: await monthUse(raw), monthFree: MONTH_FREE, keys: { transit: !!(env.TRANSIT_KEY || env.TRANSIENT_KEY), viator: !!env.VIATOR_KEY, liteapi: !!env.LITEAPI_KEY, stripe: !!env.STRIPE_KEY, email: !!env.RESEND_KEY } });
+      }
+      if (p === '/partners' && req.method === 'GET') {   // partner codes for the app's booking links (public: they appear in every link anyway)
+        const ck = new Request('https://cache.amova/partners'), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
+        const out = { partners: JSON.parse(await raw.get('cfg:partners') || '{}'), live: { viator: !!env.VIATOR_KEY, gyg: !!env.GYG_KEY, liteapi: !!env.LITEAPI_KEY } };
+        later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } }))); return json(req, out);
+      }
+      if (p === '/admin/partners') {   // owner dashboard: read or save the partner codes
+        const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
+        if (req.method === 'POST') { const b = await req.text(); if (b.length > 8000) return json(req, { error: 'too long' }, 413);
+          let clean; try { clean = cleanPartners(JSON.parse(b)); } catch (e) { return json(req, { error: e.message }, 400); }
+          await raw.put('cfg:partners', JSON.stringify(clean)); later(caches.default.delete(new Request('https://cache.amova/partners'))); return json(req, { ok: true, partners: clean }); }
+        return json(req, { partners: JSON.parse(await raw.get('cfg:partners') || '{}'), fields: PARTNER_FIELDS, live: { viator: !!env.VIATOR_KEY, gyg: !!env.GYG_KEY, liteapi: !!env.LITEAPI_KEY } });
       }
       if (p === '/admin/export') { if (overCap(req, 'export')) return tooMany(req, 'export');      // weekly off-site backup: users' trips, accounts and live trips, a page at a time (read-only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!(k && await sha(k) === ADMIN_HASH) && !(await githubBackupJob(req))) return json(req, { error: 'not allowed' }, 403);
-        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
+        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
         const list = await raw.list({ prefix, limit: 200, cursor: url.searchParams.get('cursor') || undefined });
         const items = await Promise.all(list.keys.map(async x => ({ k: x.name, v: await raw.get(x.name), exp: x.expiration || null })));
         return json(req, { items, cursor: list.list_complete ? null : list.cursor });
       }
       if (p === '/admin/import' && req.method === 'POST') {   // restore from a backup (full admin key only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
-        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
+        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt|cfg):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
         const onlyMissing = j.onlyMissing !== false; let n = 0;
         for (const x of items) { if (onlyMissing && await raw.get(x.k) != null) continue; await raw.put(x.k, x.v, x.exp && x.exp > Date.now() / 1000 + 60 ? { expiration: x.exp } : undefined); n++; }
         return json(req, { restored: n });
@@ -198,7 +250,8 @@ export default {
         const d = url.searchParams.get('day') || day(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: 'bad day' }, 400);
         const use = JSON.parse(await raw.get('use:' + d) || '{}'), errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
         const pct = Object.fromEntries(Object.keys(LIMITS).map(k => [k, Math.round((use[k] || 0) / LIMITS[k] * 100)]));
-        return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
+        const month = await monthUse(raw); for (const k in MONTH_FREE) pct[k + 'ThisMonth'] = Math.round(month[k] / MONTH_FREE[k] * 100);   // the hourly check opens an issue at 70%
+        return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, month, monthFree: MONTH_FREE, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
           errors: { distinct: errs.length, total: errs.reduce((n, e) => n + e.n, 0), real: errs.filter(e => !e.test).length, list: errs.slice(0, 20).map(({ m, s, v, n, test, first, last }) => ({ m, at: s.split('\n').find(l => /:\d+:\d+/.test(l)) || '', v, n, test, first, last })) } });
       }
       if (p === '/transit/near' && req.method === 'GET') {   // routes and live departures near a point (Transit API); off until the TRANSIT_KEY secret is set
@@ -229,18 +282,28 @@ export default {
       }
       if (p === '/tours' && req.method === 'GET') {   // tours and tickets for a city or place (Viator partner API: Amova earns 8% on bookings); off until the VIATOR_KEY secret is set
         if (overCap(req, 'tours')) return tooMany(req, 'tours');
-        if (!env.VIATOR_KEY) return json(req, { enabled: false });
+        if (!env.VIATOR_KEY && !env.GYG_KEY) return json(req, { enabled: false });   // GetYourGuide's partner API joins when the GYG_KEY secret is set
         const q = (url.searchParams.get('q') || '').slice(0, 120).trim(), cur = /^[A-Z]{3}$/.test(url.searchParams.get('cur') || '') ? url.searchParams.get('cur') : 'USD';
         if (!q) return json(req, { error: 'q needed' }, 400);
         const ck = new Request('https://cache.amova/tours?q=' + encodeURIComponent(q.toLowerCase()) + '&c=' + cur), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
-        const r = await fetch('https://api.viator.com/partner/search/freetext', { method: 'POST', headers: { 'exp-api-key': env.VIATOR_KEY, Accept: 'application/json;version=2.0', 'Accept-Language': 'en-US', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ searchTerm: q, currency: cur, searchTypes: [{ searchType: 'PRODUCTS', pagination: { start: 1, count: 8 } }] }) });
-        if (!r.ok) return json(req, { enabled: true, tours: [], error: 'viator ' + r.status });
-        const j = await r.json();
-        const tours = (j.products?.results || []).map(x => ({ code: x.productCode, title: String(x.title || '').slice(0, 140), url: x.productUrl || '', img: (x.images?.[0]?.variants || []).sort((a, b) => Math.abs(a.width - 240) - Math.abs(b.width - 240))[0]?.url || '',
-          rating: +x.reviews?.combinedAverageRating || 0, reviews: +x.reviews?.totalReviews || 0, price: +x.pricing?.summary?.fromPrice || 0, cur: x.pricing?.currency || cur,
-          dur: x.duration?.fixedDurationInMinutes ? (x.duration.fixedDurationInMinutes >= 60 ? Math.round(x.duration.fixedDurationInMinutes / 60 * 10) / 10 + ' h' : x.duration.fixedDurationInMinutes + ' min') : '' })).filter(t => t.url && t.title);
-        const out = { enabled: true, tours, attribution: 'Tours from Viator' };
+        const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round(m) + ' min') : '', errs = [];
+        const viator = async () => { if (!env.VIATOR_KEY) return [];
+          const r = await fetch('https://api.viator.com/partner/search/freetext', { method: 'POST', headers: { 'exp-api-key': env.VIATOR_KEY, Accept: 'application/json;version=2.0', 'Accept-Language': 'en-US', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ searchTerm: q, currency: cur, searchTypes: [{ searchType: 'PRODUCTS', pagination: { start: 1, count: 8 } }] }) });
+          if (!r.ok) { errs.push('viator ' + r.status); return []; } const j = await r.json();
+          return (j.products?.results || []).map(x => ({ src: 'viator', code: x.productCode, title: String(x.title || '').slice(0, 140), url: x.productUrl || '', img: (x.images?.[0]?.variants || []).sort((a, b) => Math.abs(a.width - 240) - Math.abs(b.width - 240))[0]?.url || '',
+            rating: +x.reviews?.combinedAverageRating || 0, reviews: +x.reviews?.totalReviews || 0, price: +x.pricing?.summary?.fromPrice || 0, cur: x.pricing?.currency || cur, dur: dur(x.duration?.fixedDurationInMinutes) })).filter(t => t.url && t.title); };
+        const gyg = async () => { if (!env.GYG_KEY) return [];   // GetYourGuide partner API v1; links carry Amova's partner id from the dashboard
+          const r = await fetch(`https://api.getyourguide.com/1/tours?q=${encodeURIComponent(q)}&cnt_language=en&currency=${cur}&limit=8&sortfield=popularity&sortdirection=DESC`, { headers: { 'X-ACCESS-TOKEN': env.GYG_KEY, Accept: 'application/json' } });
+          if (!r.ok) { errs.push('gyg ' + r.status); return []; } const j = await r.json(), pid = JSON.parse(await raw.get('cfg:partners') || '{}').gyg?.pid || '';
+          const link = u => { try { const x = new URL(u); if (pid) { x.searchParams.set('partner_id', pid); x.searchParams.set('utm_medium', 'online_publisher'); } return x.toString(); } catch (e) { return ''; } };
+          return (j.data?.tours || []).map(x => ({ src: 'gyg', code: String(x.tour_id || ''), title: String(x.title || '').slice(0, 140), url: link(x.url || ''), img: String(x.pictures?.[0]?.url || '').replace('[format_id]', '21'),
+            rating: +x.overall_rating || 0, reviews: +x.number_of_ratings || 0, price: +x.price?.values?.amount || 0, cur: x.price?.values?.currency || cur,
+            dur: dur(x.durations?.[0] ? (x.durations[0].unit === 'hour' ? x.durations[0].duration * 60 : x.durations[0].unit === 'day' ? x.durations[0].duration * 1440 : x.durations[0].duration) : 0) })).filter(t => t.url && t.title); };
+        const [a, b] = await Promise.all([viator().catch(() => (errs.push('viator'), [])), gyg().catch(() => (errs.push('gyg'), []))]);
+        const tours = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) tours.push(a[i]); if (b[i]) tours.push(b[i]); }   // alternate the two partners
+        const out = { enabled: true, tours, attribution: [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean).length ? 'Tours from ' + [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean).join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
+        if (errs.length) return json(req, out);   // don't cache a partial answer
         later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }))); return json(req, out);
       }
       if (p === '/hotel-rates' && req.method === 'POST') {    // live hotel prices for a city (LiteAPI); off until the LITEAPI_KEY secret is set
@@ -297,6 +360,7 @@ export default {
         const { provider, token, id_token } = await req.json(); const u = await verify(provider, token, id_token); if (!u) return json(req, { error: 'sign-in could not be verified' }, 401);
         const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90, uid = encodeURIComponent(u.id), sess = uid + '.' + exp + '.' + await hmac(await skey(env), uid + '.' + exp);
         const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'); if (!prev || Date.now() - (prev.last || 0) > 86400000) await env.AMOVA.put('user:' + u.id, JSON.stringify({ ...u, since: prev?.since || Date.now(), last: Date.now() }));
+        if (!prev && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email
         return json(req, { session: sess, user: u });
       }
       if (p === '/me/trip' || p === '/me/trip/previous') {   // ?ws=biz is the Business section of the account; without it, the Personal one
@@ -337,6 +401,17 @@ export default {
         if (!r.ok || !j.url) return json(req, { enabled: true, error: j.error?.message || 'checkout failed' }, 502);
         return json(req, { enabled: true, url: j.url });
       }
+      if (p === '/pay/portal' && req.method === 'POST') {   // the signed-in customer's own Stripe billing page: card, invoices, receipts, cancel
+        if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
+        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app opens Stripe's sign-in-by-email page instead
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}; if (!r.customer) return json(req, { enabled: true, error: 'no purchases on this account' }, 404);
+        const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
+        const j = await stripe(env, 'POST', 'billing_portal/sessions', { customer: r.customer, return_url: back });
+        return j.url ? json(req, { enabled: true, url: j.url }) : json(req, { enabled: true, error: j.error || 'portal failed' }, 502);
+      }
       if (p === '/pay/webhook' && req.method === 'POST') {   // Stripe tells Amova a payment went through; only Stripe-signed messages count
         const body = await req.text(); let ev;
         if (env.STRIPE_WHSEC) {   // with Stripe's signing secret: check the signature
@@ -352,22 +427,59 @@ export default {
         }
         const o = ev.data?.object || {}, DAY = 864e5;
         const load = async uid => JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}, keep = (uid, r) => env.AMOVA.put('pro:' + uid, JSON.stringify(r));
+        if (await env.AMOVA.get('sev:' + ev.id)) return json(req, { ok: true, duplicate: true });   // Stripe can send an event twice
+        const seen = () => ev.id ? env.AMOVA.put('sev:' + ev.id, '1', { expirationTtl: 7 * 86400 }) : null;
         if (ev.type === 'checkout.session.completed' && o.client_reference_id) {
           let uid = ''; try { uid = new TextDecoder().decode(unb64u(o.client_reference_id)); } catch (x) {} if (!/^(google|microsoft|apple):[\w.@-]{1,120}$/.test(uid)) return json(req, { ok: true, skipped: 'unknown account' });
           if (o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return json(req, { ok: true, skipped: 'unpaid' });
           const r = await load(uid), base = Math.max(Date.now(), r.until || 0);
-          const biz = (o.metadata || {}).plan === 'business';
-          if (o.mode === 'subscription') Object.assign(r, { plan: biz ? 'business' : 'year', until: Math.max(r.until || 0, Date.now() + 367 * DAY), sub: o.subscription || r.sub, canceled: false });
-          else Object.assign(r, { plan: r.plan === 'year' && r.until > Date.now() ? 'year' : 'pass', until: base + 30 * DAY });
+          const biz = (o.metadata || {}).plan === 'business' || BIZ_LINKS.includes(o.payment_link);   // the Business payment link, or Amova's own Business checkout
+          if (o.mode === 'subscription') Object.assign(r, { plan: biz ? 'business' : 'year', until: Math.max(r.until || 0, Date.now() + 367 * DAY), sub: o.subscription || r.sub, canceled: false, refunded: false });
+          else Object.assign(r, { plan: r.plan === 'year' && r.until > Date.now() ? 'year' : 'pass', until: base + 30 * DAY, refunded: false, pi: o.payment_intent || r.pi });
           if (o.customer) { r.customer = o.customer; await env.AMOVA.put('cus:' + o.customer, uid); }
-          r.at = Date.now(); await keep(uid, r); return json(req, { ok: true });
+          r.at = Date.now(); await keep(uid, r); await seen();
+          let receipt = '';   // Stripe's hosted receipt or invoice, when Stripe's key is set
+          if (env.STRIPE_KEY) { if (o.invoice) receipt = (await stripe(env, 'GET', 'invoices/' + o.invoice)).hosted_invoice_url || '';
+            else if (o.payment_intent) { const pi = await stripe(env, 'GET', 'payment_intents/' + o.payment_intent + '?expand[]=latest_charge'); receipt = pi.latest_charge?.receipt_url || ''; } }
+          await payMail(env, uid, 'welcome', { plan: o.mode === 'subscription' ? (biz ? 'business' : 'year') : 'pass', until: r.until, amount: o.amount_total, currency: o.currency, to: o.customer_details?.email, receipt });
+          return json(req, { ok: true });
         }
-        if ((ev.type === 'invoice.paid' || ev.type === 'customer.subscription.deleted') && o.customer) {
-          const uid = await env.AMOVA.get('cus:' + o.customer); if (!uid) return json(req, { ok: true, skipped: 'unknown customer' });
-          const r = await load(uid);
-          if (ev.type === 'invoice.paid') { const end = Math.max(0, ...(o.lines?.data || []).map(l => +l.period?.end || 0)); if (end) Object.assign(r, { plan: r.plan === 'business' ? 'business' : 'year', until: Math.max(r.until || 0, end * 1000 + 2 * DAY), canceled: false }); }
-          else r.canceled = true;   // stays Pro until the paid year ends
-          r.at = Date.now(); await keep(uid, r); return json(req, { ok: true });
+        const uid = o.customer ? await env.AMOVA.get('cus:' + o.customer) : null;
+        if (!uid) return json(req, { ok: true, skipped: o.customer ? 'unknown customer' : ev.type });
+        const r = await load(uid), plan = r.plan === 'business' ? 'business' : r.plan === 'pass' ? 'pass' : 'year';
+        if (ev.type === 'invoice.paid') {   // a yearly plan renewed (the first invoice comes with checkout.session.completed)
+          const end = Math.max(0, ...(o.lines?.data || []).map(l => +l.period?.end || 0));
+          if (end) Object.assign(r, { plan: r.plan === 'business' ? 'business' : 'year', until: Math.max(r.until || 0, end * 1000 + 2 * DAY), canceled: false, refunded: false });
+          r.at = Date.now(); await keep(uid, r); await seen();
+          if (o.billing_reason === 'subscription_cycle') await payMail(env, uid, 'renewed', { plan: r.plan, until: r.until, amount: o.amount_paid, currency: o.currency, to: o.customer_email, receipt: o.hosted_invoice_url });
+          return json(req, { ok: true });
+        }
+        if (ev.type === 'invoice.payment_failed') { await seen(); if (o.billing_reason === 'subscription_cycle') await payMail(env, uid, 'failed', { plan, to: o.customer_email }); return json(req, { ok: true }); }
+        if (ev.type === 'customer.subscription.updated') {   // cancel (or undo cancel) at the end of the paid year, from the billing page
+          if (r.sub && o.id !== r.sub) return json(req, { ok: true, skipped: 'older subscription' });
+          const was = !!r.canceled, now = !!(o.cancel_at_period_end || o.cancel_at);
+          r.canceled = now; r.at = Date.now(); await keep(uid, r); await seen();
+          if (now && !was && r.until > Date.now()) await payMail(env, uid, 'canceled', { plan, until: r.until });
+          return json(req, { ok: true });
+        }
+        if (ev.type === 'customer.subscription.deleted') {   // the subscription ended: unpaid, or canceled and its year is over; a refund ends it at once
+          if (r.sub && o.id !== r.sub) return json(req, { ok: true, skipped: 'older subscription' });
+          r.canceled = true; if (r.refunded || o.status === 'unpaid' || o.cancellation_details?.reason === 'payment_failed') r.until = Math.min(r.until || 0, Date.now());
+          r.at = Date.now(); await keep(uid, r); await seen();
+          if (!r.refunded && r.until <= Date.now() + DAY) await payMail(env, uid, 'ended', { plan });
+          return json(req, { ok: true });
+        }
+        if (ev.type === 'charge.refunded') {   // a refund from Stripe's dashboard: a full refund ends what it paid for; a partial refund is goodwill and keeps the plan
+          const full = o.refunded || (o.amount_refunded >= o.amount), last = (o.refunds?.data || [])[0]?.amount ?? o.amount_refunded;
+          let ended = false;
+          if (full) {
+            if (o.payment_intent && o.payment_intent === r.pi) { r.until = Math.max(Date.now(), (r.until || 0) - 30 * DAY); ended = r.until <= Date.now(); }   // a Trip Pass: take its 30 days back
+            else if (r.sub) { ended = true; r.until = Date.now(); r.canceled = true; if (env.STRIPE_KEY) await stripe(env, 'DELETE', 'subscriptions/' + r.sub); }   // the yearly plan: stop it now
+            if (ended) r.refunded = true;
+          }
+          r.at = Date.now(); await keep(uid, r); await seen();
+          await payMail(env, uid, 'refunded', { plan, amount: last, currency: o.currency, to: o.billing_details?.email || o.receipt_email, ended, receipt: o.receipt_url });
+          return json(req, { ok: true, ended });
         }
         return json(req, { ok: true, ignored: ev.type });
       }
@@ -405,9 +517,7 @@ export default {
           m.name = name; m.invitedAt = Date.now(); if (m.token) await env.AMOVA.delete('inv:' + m.token); m.token = b64u(crypto.getRandomValues(new Uint8Array(18)));
           await env.AMOVA.put('inv:' + m.token, JSON.stringify({ org: org.id, email }), { expirationTtl: 30 * 86400 }); await save(org);
           const link = back + '?join=' + m.token, co = org.name || 'your company';
-          const emailed = await sendMail(env, email, `Join ${co} on Amova`, mailHtml({ pre: `${me.name || 'Your company'} added you to ${co} on Amova`, title: `You're invited to ${co} on Amova`,
-            lines: [`Hello ${escH(m.name)},`, `${escH(me.name || 'Your company')} has added you to <b>${escH(co)}</b>'s Amova Business account as a business traveller.`, `Create your profile with your work email, <b>${escH(email)}</b>. Amova Pro is included. Your account keeps two sections: <b>Personal</b> stays private, and <b>Business</b> trips and the cost reports you submit are shared with ${escH(co)}.`],
-            cta: `Join ${co}`, link, foot: 'This invitation works for 30 days. If you were not expecting it, you can ignore this email.' }));
+          const emailed = await sendMail(env, email, M.bizInvite({ name: m.name, by: me.name, co, email, link }));
           return json(req, { ok: true, link, emailed, org: orgOut(org, uid) });
         }
         if (p === '/org/members' && req.method === 'DELETE') {   // owners remove anyone but the main owner; a person can always leave
@@ -422,7 +532,7 @@ export default {
           if (!isMain) return json(req, { error: 'only the main owner can change co-owners' }, 403);
           const m = org.members.find(x => x.email === normEmail(body.email)); if (!m || m.status !== 'active') return json(req, { error: 'they need to join the team first' }, 409);
           m.role = body.coowner === false ? 'traveller' : 'coowner'; await save(org);
-          if (m.role === 'coowner') await sendMail(env, m.email, `You are now a co-owner of ${org.name || 'your company'} on Amova`, mailHtml({ title: `You're a co-owner of ${org.name || 'your company'}`, lines: [`Hello ${escH(m.name)},`, `${escH(me.name || 'The owner')} made you a co-owner of <b>${escH(org.name || 'your company')}</b>'s Amova Business account. You can now add travellers, book travel and stays for them, and review their cost reports.`], cta: 'Open Amova', link: back }));
+          if (m.role === 'coowner') await sendMail(env, m.email, M.bizCoowner({ name: m.name, by: me.name, co: org.name || 'your company', link: back }));
           return json(req, { ok: true, org: orgOut(org, uid) });
         }
         if (p === '/org/transfer' && req.method === 'POST') {   // the main owner hands the account to a co-owner and stays on as a co-owner
@@ -431,7 +541,7 @@ export default {
           org.members = org.members.filter(x => x !== m);
           org.members.push({ email: org.ownerEmail || normEmail(me.email), name: org.ownerName || me.name || 'Former owner', status: 'active', role: 'coowner', uid, joinedAt: org.created || Date.now() });
           Object.assign(org, { owner: m.uid, ownerEmail: m.email, ownerName: m.name }); await save(org);
-          await sendMail(env, m.email, `You are now the owner of ${org.name || 'your company'} on Amova`, mailHtml({ title: `You're now the main owner`, lines: [`Hello ${escH(m.name)},`, `${escH(me.name || 'The previous owner')} handed <b>${escH(org.name || 'your company')}</b>'s Amova Business account to you. They stay on as a co-owner until you remove them. The plan stays paid by the original subscription until it is cancelled.`], cta: 'Open Amova', link: back }));
+          await sendMail(env, m.email, M.bizOwner({ name: m.name, by: me.name, co: org.name || 'your company', link: back }));
           return json(req, { ok: true, org: orgOut(org, uid), role: 'coowner' });
         }
         if (p === '/org/join' && req.method === 'POST') {   // a traveller accepts the invitation with the work email it was sent to
@@ -442,7 +552,7 @@ export default {
           const m = o.members.find(x => x.email === inv.email); if (!m) return json(req, { error: 'this invitation was withdrawn' }, 404);
           Object.assign(m, { status: 'active', uid, joinedAt: Date.now(), name: m.name || me.name }); delete m.token;
           await env.AMOVA.delete('inv:' + body.token); await env.AMOVA.put('orgof:' + uid, o.id); await save(o);
-          await sendMail(env, adminEmails(o), `${m.name} joined ${o.name || 'your company'} on Amova`, mailHtml({ title: `${m.name} joined your team`, lines: [`${escH(m.name)} (${escH(m.email)}) accepted the invitation and is now a business traveller on <b>${escH(o.name || 'your company')}</b>'s Amova account.`], cta: 'Open Amova Business', link: back }));
+          await sendMail(env, adminEmails(o), M.bizJoined({ name: m.name, email: m.email, co: o.name || 'your company', link: back }));
           return json(req, { ok: true, org: orgOut(o, uid), role: 'member' });
         }
         if (!org) return json(req, { error: 'not on a company account' }, 404);
@@ -465,7 +575,7 @@ export default {
           if (!b.title) return json(req, { error: 'add what was booked' }, 400);
           books.unshift(b); await env.AMOVA.put(BK, JSON.stringify(books.slice(0, 1000)));
           const what = { flight: 'a flight', hotel: 'a stay', car: 'a rental car', train: 'a train', other: 'travel' }[kind];
-          await sendMail(env, email, `${org.name || 'Your company'} booked ${what} for you`, mailHtml({ title: `${org.name || 'Your company'} booked ${what} for you`, lines: [`Hello ${escH(who.name)},`, `<b>${escH(b.title)}</b>${b.start ? ' · ' + escH(b.start.replace('T', ' ')) : ''}${b.end ? ' to ' + escH(b.end.replace('T', ' ')) : ''}${b.ref ? ' · confirmation ' + escH(b.ref) : ''}`, 'Open Amova and switch to Business to add it to your trip. How you plan your days is up to you.'], cta: 'Open Amova', link: back }));
+          await sendMail(env, email, M.bizBooked({ name: who.name, co: org.name || 'Your company', what, title: b.title, start: b.start, end: b.end, ref: b.ref, provider: b.provider, link: back }));
           return json(req, { ok: true, booking: b });
         }
         const bm = p.match(/^\/org\/bookings\/([\w-]{6,20})$/);
@@ -487,7 +597,7 @@ export default {
           r.total = Math.round(items.filter(i => i.cur === r.currency).reduce((a, i) => a + i.amount, 0) * 100) / 100;
           reps.unshift(r); await env.AMOVA.put(RK, JSON.stringify(reps.slice(0, 500)));
           const to = [...new Set([org.approver, ...adminEmails(org)].map(normEmail).filter(okEmail))];
-          await sendMail(env, to, `Cost report from ${r.name}: ${r.title}`, mailHtml({ title: `New cost report from ${r.name}`, lines: [`<b>${escH(r.title)}</b>${r.from ? ' · ' + escH(r.from) + (r.to ? ' to ' + escH(r.to) : '') : ''}`, `${items.length} expense${items.length > 1 ? 's' : ''} · total <b>${r.currency} ${r.total.toFixed(2)}</b>${r.purpose ? ' · ' + escH(r.purpose) : ''}`, 'Open Amova Business to review it, approve it and download the PDF.'], cta: 'Review the report', link: back }));
+          await sendMail(env, to, M.reportSubmitted({ name: r.name, co: org.name || 'your company', title: r.title, from: r.from, to: r.to, count: items.length, total: r.total, currency: r.currency, purpose: r.purpose, link: back }));
           return json(req, { ok: true, report: r });
         }
         const rm = p.match(/^\/org\/reports\/([\w-]{6,20})$/);
@@ -496,8 +606,7 @@ export default {
           const r = reps.find(x => x.id === rm[1]); if (!r) return json(req, { error: 'report not found' }, 404);
           if (!['approved', 'paid', 'returned'].includes(body.status)) return json(req, { error: 'unknown status' }, 400);
           r.status = body.status; r.note = String(body.note || '').slice(0, 300); r.reviewed = Date.now(); r.reviewer = me.name || ''; await env.AMOVA.put(RK, JSON.stringify(reps));
-          const word = { approved: 'approved', paid: 'paid', returned: 'returned to you' }[r.status];
-          await sendMail(env, r.email, `Your cost report was ${word}: ${r.title}`, mailHtml({ title: `Your cost report was ${word}`, lines: [`<b>${escH(r.title)}</b> · ${r.currency} ${r.total.toFixed(2)}`, r.note ? `Note from ${escH(me.name || 'your company')}: ${escH(r.note)}` : '', r.status === 'returned' ? 'Open Amova to correct it and submit it again.' : ''].filter(Boolean), cta: 'Open Amova', link: back }));
+          await sendMail(env, r.email, M.reportReviewed({ name: r.name, co: org.name || 'your company', title: r.title, status: r.status, total: r.total, currency: r.currency, note: r.note, by: me.name, link: back }));
           return json(req, { ok: true, report: r });
         }
         return json(req, { error: 'not found' }, 404);
@@ -513,7 +622,10 @@ export default {
       if (p === '/me' && req.method === 'DELETE') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:'].map(k => env.AMOVA.delete(k + uid)));   // Pro purchase records (pro:, cus:) are kept for refunds and tax records return json(req, { ok: true, deleted: true });
+        const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:'].map(k => env.AMOVA.delete(k + uid)));   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
+        return json(req, { ok: true, deleted: true });
       }
       if (p === '/cache/overpass' && req.method === 'POST') {
         if (overCap(req, 'overpass')) return tooMany(req, 'overpass');

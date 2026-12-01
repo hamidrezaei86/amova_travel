@@ -1,4 +1,4 @@
-// The lock-screen banner and Dynamic Island shown while Safar's Go navigation runs.
+// The lock-screen banner and Dynamic Island shown while Amova Travel's Go navigation runs.
 import ActivityKit
 import WidgetKit
 import SwiftUI
@@ -7,13 +7,13 @@ private let teal = Color(red: 0.05, green: 0.47, blue: 0.43)
 private let navy = Color(red: 0.05, green: 0.09, blue: 0.20)
 
 @available(iOS 16.2, *)
-struct SafarNavLiveActivity: Widget {
+struct AmovaNavLiveActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: SafarActivityAttributes.self) { ctx in
+        ActivityConfiguration(for: AmovaActivityAttributes.self) { ctx in
             LockScreenView(a: ctx.attributes, s: ctx.state)
                 .activityBackgroundTint(navy)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(URL(string: "safar://go"))
+                .widgetURL(URL(string: "amova://go"))
         } dynamicIsland: { ctx in
             let s = ctx.state
             return DynamicIsland {
@@ -44,7 +44,7 @@ struct SafarNavLiveActivity: Widget {
             } minimal: {
                 Text(s.arrow).foregroundColor(teal)
             }
-            .widgetURL(URL(string: "safar://go"))
+            .widgetURL(URL(string: "amova://go"))
             .keylineTint(teal)
         }
     }
@@ -52,12 +52,12 @@ struct SafarNavLiveActivity: Widget {
 
 @available(iOS 16.2, *)
 private struct LockScreenView: View {
-    let a: SafarActivityAttributes
-    let s: SafarActivityAttributes.ContentState
+    let a: AmovaActivityAttributes
+    let s: AmovaActivityAttributes.ContentState
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Safar · \(a.day)").font(.caption.weight(.semibold)).foregroundColor(.white.opacity(0.7))
+                Text("Amova · \(a.day)").font(.caption.weight(.semibold)).foregroundColor(.white.opacity(0.7))
                 Spacer()
                 Text(s.stopsLeft == 1 ? "Last stop today" : "\(s.stopsLeft) stops left").font(.caption).foregroundColor(.white.opacity(0.7))
             }
