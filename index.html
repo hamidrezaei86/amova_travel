@@ -2480,9 +2480,11 @@ const LA = { on: false, last: '', at: 0 };
 const laPlugin = () => isNative() && window.Capacitor?.Plugins?.AmovaLiveActivity;
 function liveSync(x) {
   const P = laPlugin(); if (!P) return;
+  clearTimeout(LA.tm);
   if (!x) { if (LA.on) { LA.on = false; LA.last = ''; P.end().catch(() => {}); } return; }
   const sig = [x.stop, x.instruction, x.distance, Math.round(x.arrive / 60000)].join('|');
-  if (sig === LA.last || (LA.on && Date.now() - LA.at < 10000 && x.stop === LA.stop && x.instruction === LA.ins)) return;   // a new stop or turn goes out at once; distance-only changes at most every 10 s
+  if (sig === LA.last) return;
+  if (LA.on && Date.now() - LA.at < 10000 && x.stop === LA.stop && x.instruction === LA.ins) { LA.tm = setTimeout(() => { if (LA.on) liveSync(x); }, 10050 - (Date.now() - LA.at)); return; }   // a new stop or turn goes out at once; distance-only changes at most every 10 s, the latest one when the 10 s are up (no stale lock screen if the phone stops moving)
   const di = S.track.day; LA.last = sig; LA.at = Date.now(); LA.stop = x.stop; LA.ins = x.instruction;
   const body = { day: `Day ${di + 1} · ${dayShort(di)}`, city: (cities().find(c => c.id === x.city) || cur())?.name || '', ...x };
   (LA.on ? P.update(body) : P.start(body)).then(r => { LA.on = !!(r?.started ?? r?.updated ?? LA.on); }).catch(() => {});
