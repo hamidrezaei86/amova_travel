@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Amova Travel</string>
     <string name="title_activity_main">Amova Travel</string>
-    <string name="package_name">com.amova.safar</string>
-    <string name="custom_url_scheme">com.amova.safar</string>
+    <string name="package_name">com.amova.travel</string>
+    <string name="custom_url_scheme">com.amova.travel</string>
 </resources>

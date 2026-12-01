@@ -21,7 +21,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
 window.AMOVA_V = '2026.11.30-1721';
-(() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
+(() => { const seen = new Set(); let n = 0; const URL0 = 'https://amova-travel-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
     if (!(navigator.sendBeacon && navigator.sendBeacon(URL0, new Blob([body], { type: 'text/plain' })))) fetch(URL0, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) {} };
@@ -617,14 +617,7 @@ h1,.wel h2,.hero h3,.big b{font-family:var(--serif)}
 <aside id="panel">
   <div id="handle"></div>
   <div class="top">
-    <div class="logo"><svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg_bg" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset="1" stop-color="#0c1633"/></linearGradient>
-<linearGradient id="lg_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d58b"/><stop offset="1" stop-color="#d99a2b"/></linearGradient>
-<linearGradient id="lg_tq" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1aa898"/><stop offset="1" stop-color="#6ae6d6"/></linearGradient>
-<radialGradient id="lg_gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
-<radialGradient id="lg_sh" cx="0.3" cy="0.12" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<clipPath id="lg_r"><rect width="512" height="512" rx="114"/></clipPath></defs><g clip-path="url(#lg_r)"><rect width="512" height="512" fill="url(#lg_bg)"/><path d="M150 396 L256 176 L362 396" fill="none" stroke="url(#lg_tq)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 312 H306" fill="none" stroke="#3fcbb9" stroke-width="30" stroke-linecap="round"/>
-<circle cx="150" cy="396" r="30" fill="#f4ead8"/><circle cx="150" cy="396" r="12" fill="#0c1633"/>
-<circle cx="256" cy="112" r="90" fill="url(#lg_gl)"/><g transform="translate(256 112) scale(.78) rotate(0)"><rect x="-44" y="-44" width="88" height="88" rx="6.2" fill="url(#lg_gd)"/><rect x="-44" y="-44" width="88" height="88" rx="6.2" fill="url(#lg_gd)" transform="rotate(45)"/></g><g transform="translate(256 112) scale(.78) rotate(22.5)"><rect x="-17" y="-17" width="34" height="34" rx="2.4" fill="#0c1633"/><rect x="-17" y="-17" width="34" height="34" rx="2.4" fill="#0c1633" transform="rotate(45)"/></g><rect width="512" height="512" fill="url(#lg_sh)"/></g></svg><span>Amova<small class="ltag">travel</small></span></div>
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg_bg" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset="1" stop-color="#0c1633"/></linearGradient><linearGradient id="lg_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d58b"/><stop offset="1" stop-color="#d99a2b"/></linearGradient><linearGradient id="lg_tq" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b7d70"/><stop offset="1" stop-color="#5fe0cf"/></linearGradient><radialGradient id="lg_gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="lg_sh" cx="0.3" cy="0.12" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="lg_r"><rect width="512" height="512" rx="114"/></clipPath></defs><defs><clipPath id="lg_c"><rect width="512" height="512" rx="114"/></clipPath></defs><g clip-path="url(#lg_c)"><rect width="512" height="512" fill="url(#lg_bg)"/><circle cx="256" cy="256" r="172" fill="none" stroke="url(#lg_gd)" stroke-width="14"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(0 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(45 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(90 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(135 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(180 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(225 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(270 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(315 256 256)"/><g transform="rotate(35 256 256)"><path d="M256 104 L294 256 L218 256Z" fill="url(#lg_gd)"/><path d="M256 408 L294 256 L218 256Z" fill="url(#lg_tq)"/><path d="M256 104 L256 256 L218 256Z" fill="#fff" opacity=".18"/><path d="M256 408 L256 256 L294 256Z" fill="#000" opacity=".15"/></g><circle cx="256" cy="256" r="20" fill="#f4ead8"/><circle cx="256" cy="256" r="8" fill="#0c1633"/><rect width="512" height="512" fill="url(#lg_sh)"/></g></svg><span>Amova<small class="ltag">travel</small></span></div>
     <div style="flex:1"></div>
     <button class="wsbtn" id="wsBtn" hidden aria-label="Switch between Personal and Business"></button>
     <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#18295c" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.5h10M18.5 8.5H20M4 15.5h1.5M10 15.5h10"/><circle cx="16.2" cy="8.5" r="2.2"/><circle cx="7.8" cy="15.5" r="2.2"/></svg></button>
@@ -1099,7 +1092,7 @@ function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new ma
 async function photon(q, n, extra) { const c = cur() || { lat: 0, lng: 0 }; const r = await fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&limit=${n || 6}${cur() ? `&lat=${c.lat}&lon=${c.lng}` : ''}${extra || ''}`, 10000); const j = await r.json();
   return (j.features || []).map(f => { const p = f.properties; return { name: p.name || p.street || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.city || p.county, p.state, p.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), extent: p.extent, type: p.osm_value }; }); }
 // ---- Amova server (Cloudflare): trip sync across devices, account deletion, fast cached map lookups ----
-const API = 'https://safar-api.hamid-ebb.workers.dev';
+const API = 'https://amova-travel-api.hamid-ebb.workers.dev';
 // Anonymous usage counts: an event name only (e.g. "plan"), at most once per kind per visit. No cookies, no IDs, nothing about the trip or the person.
 const EV_SENT = new Set(), TEST = /[?&]test=1/.test(location.search);
 function track(e) { if (EV_SENT.has(e) || TEST || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return; EV_SENT.add(e);
@@ -1316,26 +1309,35 @@ function renderWhere() {
 function hubChips(c, mode, which, legId, sel) { const list = S.hubs?.[c.id + ':' + mode]; if (!list) return '<span class="hub">finding…</span>'; if (!list.length) return `<span class="hub">${esc(c.name)}</span>`;
   return `<span class="hubwrap">${list.map(h => `<button class="hub ${sel && sel.name === h.name ? 'on' : ''}" data-hub="${legId}" data-w="${which}" data-n="${esc(h.name)}" title="${esc(h.addr)}">${esc(h.name.replace(/^(Lisboa|Porto|Roma|Madrid|Milano|Paris)\s*[-–]\s*/, ''))}</button>`).join('')}</span>`; }
 // ---- partner programs: Amova earns a commission when a traveller books through these links ----
-// IDs are public partner codes (not secrets), added here as each program approves Amova. Empty = plain link, no commission.
-const AFF = {
-  booking:  { awinmid: '', awinaffid: '' },        // Booking.com via Awin (North America): ~4% on stays, $2 on flights
-  expedia:  { camref: '' },                         // Expedia, Hotels.com, Vrbo via Partnerize: up to 4% hotels, 1.5% cars
+// IDs are public partner codes (not secrets). The owner pastes them in the owner dashboard (admin.html → Partner codes); the app loads them from
+// the server's /partners at start, so a newly approved program earns from the next app open, with no rebuild. Empty = plain link, no commission.
+const AFF_DEFAULT = {
+  booking:  { aid: '', awinmid: '', awinaffid: '' },   // Booking.com: direct Affiliate Partner Programme (aid) or via Awin; ~4% on stays
+  expedia:  { camref: '', params: '' },             // Expedia and Hotels.com: Expedia Group Affiliate Program (params = the tracking part of a link it makes) or Partnerize (camref)
+  trip:     { allianceid: '', sid: '' },            // Trip.com direct affiliate programme (hotels, flights, cars); Travelpayouts below is the other way in
   dcars:    { aid: '' },                            // Discover Cars: 70% of its rental profit, 365-day cookie
   viator:   { pid: '', mcid: '42383' },             // Viator: 8% on tours and tickets, 30 days
   gyg:      { pid: '' },                            // GetYourGuide: ~8% on tours and tickets
   tp:       { marker: '', kiwi: '', trip: '', klook: '', tiqets: '' },   // Travelpayouts: one account for Kiwi.com (3%), Trip.com, Klook, Tiqets (program ids per brand)
   uber:     { client_id: '' },                      // Uber affiliate: a bounty for each new rider's first trip (apply after launch)
 };
+let AFF = JSON.parse(JSON.stringify(AFF_DEFAULT));
+function setPartners(p) { const a = JSON.parse(JSON.stringify(AFF_DEFAULT)); if (p && typeof p === 'object') for (const k in a) for (const f in a[k]) { const v = p[k]?.[f]; if (typeof v === 'string' && v && /^[\w.:=&%-]{1,200}$/.test(v)) a[k][f] = v; } AFF = a; }
+try { setPartners(JSON.parse(localStorage.getItem('amova_partners') || 'null')); } catch (e) {}
+fetchT(API + '/partners', 8000).then(r => r.ok ? r.json() : null).then(j => { if (!j?.partners) return; setPartners(j.partners); try { localStorage.setItem('amova_partners', JSON.stringify(j.partners)); } catch (e) {} }).catch(() => {});
 function aff(brand, url) { try {
   if (brand === 'booking' && AFF.booking.awinaffid) return `https://www.awin1.com/cread.php?awinmid=${AFF.booking.awinmid}&awinaffid=${AFF.booking.awinaffid}&ued=${encodeURIComponent(url)}`;
   if ((brand === 'expedia' || brand === 'hotels') && AFF.expedia.camref) return `https://prf.hn/click/camref:${AFF.expedia.camref}/destination:${encodeURIComponent(url)}`;
   const u = new URL(url);
+  if (brand === 'booking' && AFF.booking.aid) { u.searchParams.set('aid', AFF.booking.aid); u.searchParams.set('label', 'amova'); }
+  if ((brand === 'expedia' || brand === 'hotels') && AFF.expedia.params) new URLSearchParams(AFF.expedia.params.replace(/^[?&]/, '')).forEach((v, k) => u.searchParams.set(k, v));
+  if (brand === 'trip' && AFF.trip.allianceid && AFF.trip.sid) { u.searchParams.set('Allianceid', AFF.trip.allianceid); u.searchParams.set('SID', AFF.trip.sid); u.searchParams.set('trip_sub1', 'amova'); return u.toString(); }
   if (brand === 'dcars' && AFF.dcars.aid) u.searchParams.set('a_aid', AFF.dcars.aid);
   if (brand === 'viator' && AFF.viator.pid) { u.searchParams.set('pid', AFF.viator.pid); u.searchParams.set('mcid', AFF.viator.mcid); u.searchParams.set('medium', 'link'); }
   if (brand === 'gyg' && AFF.gyg.pid) { u.searchParams.set('partner_id', AFF.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
   if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) return `https://tp.media/r?marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&u=${encodeURIComponent(u.toString())}`;
   return u.toString(); } catch (e) { return url; } }
-const affOn = () => !!(AFF.booking.awinaffid || AFF.expedia.camref || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
+const affOn = () => !!(AFF.booking.awinaffid || AFF.booking.aid || AFF.expedia.camref || AFF.expedia.params || (AFF.trip.allianceid && AFF.trip.sid) || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
 const AFF_NOTE = '<p class="affnote">Some links are partner links: Amova may earn a small commission at no cost to you.</p>';
 // tours and tickets for a place or a city (Viator, GetYourGuide, Klook, Tiqets)
 function tourLinks(q) { const t = encodeURIComponent(q); return [['Viator', aff('viator', `https://www.viator.com/searchResults/all?text=${t}`)], ['GetYourGuide', aff('gyg', `https://www.getyourguide.com/s/?q=${t}`)], ['Tiqets', aff('tiqets', `https://www.tiqets.com/en/search?q=${t}`)], ['Klook', aff('klook', `https://www.klook.com/search/result/?query=${t}`)]]; }
@@ -2480,9 +2482,11 @@ const LA = { on: false, last: '', at: 0 };
 const laPlugin = () => isNative() && window.Capacitor?.Plugins?.AmovaLiveActivity;
 function liveSync(x) {
   const P = laPlugin(); if (!P) return;
+  clearTimeout(LA.tm);
   if (!x) { if (LA.on) { LA.on = false; LA.last = ''; P.end().catch(() => {}); } return; }
   const sig = [x.stop, x.instruction, x.distance, Math.round(x.arrive / 60000)].join('|');
-  if (sig === LA.last || (LA.on && Date.now() - LA.at < 10000 && x.stop === LA.stop && x.instruction === LA.ins)) return;   // a new stop or turn goes out at once; distance-only changes at most every 10 s
+  if (sig === LA.last) return;
+  if (LA.on && Date.now() - LA.at < 10000 && x.stop === LA.stop && x.instruction === LA.ins) { LA.tm = setTimeout(() => { if (LA.on) liveSync(x); }, 10050 - (Date.now() - LA.at)); return; }   // a new stop or turn goes out at once; distance-only changes at most every 10 s, the latest one when the 10 s are up (no stale lock screen if the phone stops moving)
   const di = S.track.day; LA.last = sig; LA.at = Date.now(); LA.stop = x.stop; LA.ins = x.instruction;
   const body = { day: `Day ${di + 1} · ${dayShort(di)}`, city: (cities().find(c => c.id === x.city) || cur())?.name || '', ...x };
   (LA.on ? P.update(body) : P.start(body)).then(r => { LA.on = !!(r?.started ?? r?.updated ?? LA.on); }).catch(() => {});
@@ -2682,8 +2686,9 @@ async function openShared() {
 const AUTH_CFG = {
   google: '233536196878-843has094vmppelok2i589uvv33ub158.apps.googleusercontent.com',
   microsoft: '34a6eda6-18b0-4109-8f99-d64b5dc01647',   // Entra app "Amova" (single-page app)
-  googleIOS: '233536196878-vlslvl02cq3n8ir3t198h6nm5bv3nmfv.apps.googleusercontent.com',   // iOS app client (bundle com.amova.safar)
-  bundle: 'com.amova.safar',
+  googleIOS: '233536196878-vlslvl02cq3n8ir3t198h6nm5bv3nmfv.apps.googleusercontent.com',   // iOS app client (registered for com.amova.safar; custom-scheme sign-in still works with the new app ID)
+  bundle: 'com.amova.travel',
+  msRedirect: 'msauth.com.amova.safar://auth',   // Microsoft sign-in callback registered in Entra; switch to msauth.com.amova.travel://auth once that redirect is added there
   apple: '',                // Sign in with Apple Services ID — needs the Apple Developer account
   redirect: location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html' };
 const G_SCOPES = 'openid email profile https://www.googleapis.com/auth/calendar.events'   // Gmail read access paused until Google's CASA security assessment (checklist #86); Gmail users import bookings by dropping .eml files, M_SCOPES = 'openid profile email offline_access User.Read Mail.Read Calendars.ReadWrite';
@@ -2752,7 +2757,7 @@ async function nativeOAuth(prov, scope, hint) {
   const { Browser, App } = window.Capacitor.Plugins, { v, c } = await pkce(), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
   const G = AUTH_CFG.googleIOS, cfg = prov === 'google'
     ? { auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', client: G, redirect: 'com.googleusercontent.apps.' + G.split('.')[0] + ':/oauth2redirect' }
-    : { auth: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token', client: AUTH_CFG.microsoft, redirect: 'msauth.' + AUTH_CFG.bundle + '://auth' };
+    : { auth: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token', client: AUTH_CFG.microsoft, redirect: AUTH_CFG.msRedirect };
   const q = new URLSearchParams({ client_id: cfg.client, response_type: 'code', redirect_uri: cfg.redirect, scope, code_challenge: c, code_challenge_method: 'S256', state, prompt: 'select_account', ...(hint ? { login_hint: hint } : {}), ...(prov === 'google' ? { access_type: 'offline' } : {}) });
   const code = await new Promise((ok, no) => {
     let sub; App.addListener('appUrlOpen', ev => { if (!ev.url.startsWith(cfg.redirect.split(':')[0])) return; const u = new URL(ev.url.replace(':/oauth2redirect', '://oauth2redirect')), p = u.searchParams;
@@ -3558,7 +3563,7 @@ function renderPrefs() {
 }
 // ---- Amova Pro: paid on the web through Stripe payment links; the server records it against the signed-in account ----
 // Until the payment links are filled in, every feature stays free (PAY.year empty = payments off).
-const PAY = { year: 'https://buy.stripe.com/7sYeV6bWu32Gad60qP9k409', pass: 'https://buy.stripe.com/6oU8wI2lU7iW0Cw5L99k40a', business: 'https://buy.stripe.com/cNiaEQf8G9r4bhac9x9k40b', portal: 'https://billing.stripe.com/p/login/bJefZa8KicDg9926Pd9k400' };
+const PAY = { year: 'https://buy.stripe.com/4gMcMY5y69r4bha6Pd9k40c', pass: 'https://buy.stripe.com/6oU8wI2lU7iW0Cw5L99k40a', business: 'https://buy.stripe.com/00w7sEbWu6eSdpi3D19k40d', portal: 'https://billing.stripe.com/p/login/bJefZa8KicDg9926Pd9k400' };
 const payOn = () => !!PAY.year && !isNative();   // the iPhone app can't sell through Stripe (Apple's rules); a Pro account still unlocks there
 const PRO_KEY = SKEY + '_pro', PRO_FEATS = { offline: 'Offline maps', live: 'Live editing together', calendar: 'Calendar sync', import: 'Unlimited booking import' };
 function proState() { try { return JSON.parse(localStorage.getItem(PRO_KEY) || 'null') || {}; } catch (e) { return {}; } }
@@ -3585,9 +3590,12 @@ $('#proIn').addEventListener('click', async e => { if (e.target.closest('[data-b
   } catch (x) {} location.href = payUrl(kind); });
 function renderPro() { try { renderBizSum(); } catch (e) {} const box = $('#proBox'); if (!box) return; if (!PAY.year && !proState().until) { box.innerHTML = ''; return; } const st = proState(), on = (st.until || 0) > Date.now();
   const until = on ? new Date(st.until).toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-  box.innerHTML = `<div class="probox"><div><b>${on ? 'Amova Pro' : 'Amova Free'}</b><small>${on ? (st.plan === 'year' ? (st.canceled ? `Ends ${until}` : `Renews ${until}`) : `Trip Pass until ${until}`) : 'Offline maps, live editing, calendar sync and more with Pro'}</small></div>${on ? (st.plan === 'year' && PAY.portal ? `<a class="mini" href="${esc(PAY.portal)}" target="_blank" rel="noopener">Manage</a>` : '') : `<button class="mini teal" data-pro>See Pro</button>`}</div>${(() => { try { return payOn() ? `<div class="probox"><div><b>${ORG.org ? esc(ORG.org.name || 'Amova Business') : 'Amova Business'}</b><small>${ORG.org ? (isAdm() ? 'Your company account' : 'You travel with your company') : 'For companies: up to 10 travellers, $175 a year'}</small></div><button class="mini teal" data-bizplan>${ORG.org ? 'Open' : 'See Business'}</button></div>` : ''; } catch (e) { return ''; } })()}`; }
+  box.innerHTML = `<div class="probox"><div><b>${on ? 'Amova Pro' : 'Amova Free'}</b><small>${on ? (st.plan === 'year' ? (st.canceled ? `Ends ${until}` : `Renews ${until}`) : `Trip Pass until ${until}`) : 'Offline maps, live editing, calendar sync and more with Pro'}</small></div>${on ? ((st.plan === 'year' || st.plan === 'business') && PAY.portal ? `<a class="mini" data-portal href="${esc(PAY.portal)}" target="_blank" rel="noopener">Manage</a>` : '') : `<button class="mini teal" data-pro>See Pro</button>`}</div>${(() => { try { return payOn() ? `<div class="probox"><div><b>${ORG.org ? esc(ORG.org.name || 'Amova Business') : 'Amova Business'}</b><small>${ORG.org ? (isAdm() ? 'Your company account' : 'You travel with your company') : 'For companies: up to 10 travellers, $175 a year'}</small></div><button class="mini teal" data-bizplan>${ORG.org ? 'Open' : 'See Business'}</button></div>` : ''; } catch (e) { return ''; } })()}`; }
 document.addEventListener('click', e => { if (e.target.closest('#setSheet [data-bizplan]')) openTeam('team'); });
 document.addEventListener('click', e => { if (e.target.closest('[data-pro]')) { $('#setSheet').classList.remove('on'); openPaywall(); } });
+document.addEventListener('click', async e => { const a = e.target.closest('a[data-portal]'); if (!a || !cloudSess()) return; e.preventDefault();   // straight into this account's Stripe billing page; Stripe's email sign-in page if that isn't available
+  const w = window.open('', '_blank'); let url = a.href; try { const r = await apiFetch('/pay/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ back: location.origin + location.pathname }) }, 10000); const j = r.ok ? await r.json() : {}; if (j.url) url = j.url; } catch (x) {}
+  if (w) { w.opener = null; w.location.href = url; } else location.href = url; });
 // links from the website: ?pro=1 opens the Pro options, ?business=1 opens Amova Business
 (() => { const q = location.search; const m = /[?&](pro=1|business=1)/.exec(q); if (!m) return; history.replaceState(null, '', location.pathname + q.replace(/[?&](pro=1|business=1)/, '').replace(/^&/, '?') + location.hash);
   setTimeout(() => { try { if (m[1] === 'pro=1') openPaywall(); else openTeam('team'); } catch (e) {} }, 1200); })();
@@ -3619,7 +3627,7 @@ function renderBiz() { let h = `<div class="ptabs"><button class="pill sm ${bizT
       <button class="cta" data-blocal style="width:100%;margin-top:4px">📄 Cost reports: PDF and CSV</button><p style="color:var(--soft);font-size:12.5px;margin:6px 0 0">Your account now has a <b>Business</b> section (the button at the top) for business trips, kept apart from your Personal trips.</p>`;
   } else {
     const st = proState(), on = (st.until || 0) > Date.now(), until = on ? new Date(st.until).toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    h += `<h2>Payment information</h2><div class="pf"><span class="pl">Your plan</span><div class="pcard"><span style="font-size:20px">${on ? '⭐' : '🧭'}</span><div class="pn"><b>${on ? 'Amova Pro' : 'Amova Free'}</b><small>${on ? (st.plan === 'year' ? (st.canceled ? `Ends ${until}` : `Renews ${until} · $29.99 a year`) : `Trip Pass until ${until}`) : (PAY.year ? 'Upgrade any time' : 'Every feature is free for now')}</small></div>${on && PAY.portal ? `<a class="mini" href="${esc(PAY.portal)}" target="_blank" rel="noopener">Manage billing</a>` : (!on && PAY.year ? '<button class="mini teal" data-pro>See Pro</button>' : '')}</div>
+    h += `<h2>Payment information</h2><div class="pf"><span class="pl">Your plan</span><div class="pcard"><span style="font-size:20px">${on ? '⭐' : '🧭'}</span><div class="pn"><b>${on ? 'Amova Pro' : 'Amova Free'}</b><small>${on ? (st.plan === 'year' ? (st.canceled ? `Ends ${until}` : `Renews ${until} · $29.99 a year`) : `Trip Pass until ${until}`) : (PAY.year ? 'Upgrade any time' : 'Every feature is free for now')}</small></div>${on && st.plan !== 'team' && PAY.portal ? `<a class="mini" data-portal href="${esc(PAY.portal)}" target="_blank" rel="noopener">Manage billing</a>` : (!on && PAY.year ? '<button class="mini teal" data-pro>See Pro</button>' : '')}</div>
       <small class="h">${on && PAY.portal ? 'Manage billing opens Stripe, where you can change your card, download invoices and receipts, or cancel.' : 'Amova Pro is paid through Stripe. Amova never sees or stores your card number.'}</small></div>
       <div class="pf"><span class="pl">Cards you pay for trips with</span><small class="h" style="margin:-2px 0 8px">So expense reports can show which card paid. Only a name and the last 4 digits are kept, on this device.</small>
       ${BIZ.cards.map((c, i) => `<div class="pcard"><span style="font-size:20px">💳</span><div class="pn"><b>${esc(c.label)}</b><small>${esc((CARD_KIND.find(k => k[0] === c.kind) || CARD_KIND[3])[1])} ···· ${esc(c.last4)}${c.corp ? ' · Company card' : ''}</small></div>${c.dflt ? '<span class="dflt">Default</span>' : `<button class="mini" data-cdef="${i}">Make default</button>`}<button class="mini" data-cdel="${i}" aria-label="Remove ${esc(c.label)}">Remove</button></div>`).join('') || '<p style="color:var(--soft);font-size:13.5px;margin:0 0 8px">No cards added.</p>'}

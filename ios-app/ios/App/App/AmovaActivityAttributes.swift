@@ -1,10 +1,10 @@
-// Shared by the app and the SafarWidgets extension: what a navigation Live Activity shows.
+// Shared by the app and the AmovaWidgets extension: what a navigation Live Activity shows.
 import Foundation
 #if canImport(ActivityKit)
 import ActivityKit
 
 @available(iOS 16.1, *)
-public struct SafarActivityAttributes: ActivityAttributes {
+public struct AmovaActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         public var stop: String          // next stop's name
         public var emoji: String         // next stop's emoji

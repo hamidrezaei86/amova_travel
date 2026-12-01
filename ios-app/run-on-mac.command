@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click on a Mac: gets the latest Safar code ready and opens it in Xcode.
+# Double-click on a Mac: gets the latest Amova Travel code ready and opens it in Xcode.
 # Needs Xcode (Mac App Store) and Node.js (nodejs.org). Then press ▶︎ in Xcode.
 set -e
 cd "$(dirname "$0")"
