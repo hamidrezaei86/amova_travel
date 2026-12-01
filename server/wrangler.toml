@@ -1,5 +1,5 @@
 # Amova's server. Deployed automatically by Cloudflare (Workers Builds) when main changes; root directory: server
-name = "safar-api"   # internal Cloudflare worker name (cannot be renamed); public address is api.amovatravel.com
+name = "amova-travel-api"   # Cloudflare worker. The old safar-api worker runs the same code (Workers Builds deploys both from main) until every caller has moved
 main = "worker.js"
 compatibility_date = "2026-11-21"
 workers_dev = true

@@ -1,5 +1,5 @@
 // Amova Travel health check (run by .github/workflows/monitor.yml)
-const API = 'https://safar-api.hamid-ebb.workers.dev';
+const API = 'https://amova-travel-api.hamid-ebb.workers.dev';
 const UA = { 'User-Agent': 'Amova-monitor/1.0 (+https://amovatravel.com/)' };
 const CHECKS = [
   ['Amova app page', 'https://amovatravel.com/', r => r.ok],
