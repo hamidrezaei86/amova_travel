@@ -402,6 +402,8 @@ b,small,.mid,.bx,.hb,.card .t,.dcard b,.hero h3,.hero>span,.opt,.hub,.pkrow,.dro
 .msg.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
 .msg.typing{color:var(--soft)}
 .aidone{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
+.aibook{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.aibook>b{display:block;margin-bottom:6px}.aibook>small{display:block;color:var(--soft);font-size:12px;margin-top:8px}.aibook .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.aiopt{padding:8px 0;border-bottom:1px dashed var(--line)}.aiopt:last-of-type{border-bottom:0}.aiopt>em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#0a7a52;margin-bottom:3px}.aiopt .hrate{margin:4px 0}.aiopt .ra{margin-top:4px}
 .askrow{display:flex;gap:8px}.askrow .input{padding-left:14px}
 
 .aieng #aiPick .pill{display:inline-flex;align-items:center;gap:6px}.aieng #aiPick img{width:16px;height:16px;border-radius:4px}
@@ -3405,7 +3407,10 @@ Allowed actions (use real, currently operating places; use names a map search ca
 {"type":"set_meal","day":N,"meal":"lunch|dinner|coffee","name":"...","city":"..."}
 {"type":"set_preference","key":"pace|stamina|dayStarts|dayEnds","value":"relaxed|balanced|packed | easy|moderate|strong | HH:MM"}
 {"type":"rebuild"}  (re-plan all days from scratch)
-Days are 1-based. Only include actions when the user asked for a change or clearly wants one; otherwise "actions": []. Never invent bookings or prices.`;
+{"type":"find_hotels","city":"...","near":"area or landmark, optional","max_per_night":N optional,"min_stars":N optional}  (where to stay: Amova fetches hotels with live prices for the trip's dates from its booking partners)
+{"type":"find_tours","query":"sight, activity or interest","city":"..."}  (bookable tours, tickets, day trips from Viator and GetYourGuide)
+{"type":"find_cars","from":"city or airport, optional","to":"optional, for one way"}  (rental cars for the trip's dates)
+Days are 1-based. Only include actions when the user asked for a change or clearly wants one; otherwise "actions": []. Never invent bookings or prices: when the user asks where to stay, about hotels, tours, tickets, activities to book or a rental car, use the find_ action and Amova shows real options with booking links (you'll then be asked to pick the best).`;
 async function aiCall(history, sys) { sys = sys || AI_SYS;
   const c = aiCfg(), msgs = history.map(m => ({ role: m.role, content: m.content }));
   if (c.prov === 'claude') {
@@ -3462,7 +3467,7 @@ let aiHist = [];
 function openAsk(prefill) {
   const c = aiCfg(); $('#askIn').innerHTML = `<div class="askhead"><h2>Ask Amova</h2><span class="aibadge">${aiOn() ? AI_PROV[c.prov].name + ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : 'Not connected'}</span></div>
     ${aiOn() ? '' : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Connect Claude or ChatGPT in Settings to plan by chat. <a href="#" id="askConn">Connect now</a></div>`}
-    <div id="askLog" class="asklog">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="asktips">${['Make day 2 more relaxed', 'Add a great sunset spot to day 1', 'Find a romantic dinner for our last night', 'We love seafood — fix our lunches', 'Is this too much walking?'].map(t => `<button class="pill sm" data-tip="${t}">${t}</button>`).join('')}</div>`}</div>
+    <div id="askLog" class="asklog">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="asktips">${['Make day 2 more relaxed', 'Find us a well-located hotel', 'Best tours to book here?', 'We need a rental car', 'Find a romantic dinner for our last night'].map(t => `<button class="pill sm" data-tip="${t}">${t}</button>`).join('')}</div>`}</div>
     <div class="askrow"><input class="input" id="askQ" placeholder="Ask anything about your trip…" autocomplete="off" ${aiOn() ? '' : 'disabled'}><button class="cta" id="askGo" style="width:auto;padding:0 18px" ${aiOn() ? '' : 'disabled'}>Send</button></div>
     <div style="margin-top:10px"><button class="cta ghost" data-close>Close</button></div>`;
   $('#askSheet').classList.add('on'); if (prefill) $('#askQ').value = prefill; setTimeout(() => $('#askQ')?.focus(), 100);
@@ -3476,10 +3481,58 @@ async function askSend() {
   aiHist.push({ role: 'user', content: ctxMsg, html: esc(q), show: true }); openAskLog(); const log = $('#askLog'); log.insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Thinking…</div>'); log.scrollTop = 1e9;
   try {
     const raw = await aiCall(aiHist.slice(-10)); let out; try { out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { out = { reply: raw, actions: [] }; }
-    const done = await aiApply(out.actions); aiHist.push({ role: 'assistant', content: raw, html: esc(out.reply || '') + (done.length ? `<div class="aidone">${done.map(esc).join('<br>')}</div>` : ''), show: true });
+    const acts = Array.isArray(out.actions) ? out.actions : [], finds = acts.filter(a => /^find_(hotels|tours|cars)$/.test(a?.type));
+    const done = await aiApply(acts.filter(a => !finds.includes(a))); aiHist.push({ role: 'assistant', content: raw, html: esc(out.reply || '') + (done.length ? `<div class="aidone">${done.map(esc).join('<br>')}</div>` : ''), show: true });
+    if (finds.length) { openAskLog(); $('#askLog').insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Checking Amova\'s booking partners…</div>'); $('#askLog').scrollTop = 1e9; await aiBook(finds); }
     if (done.length) { toast('Plan updated'); if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); }
   } catch (e) { aiHist.push({ role: 'assistant', content: '{"reply":"(error)","actions":[]}', html: '⚠️ ' + esc(e.message), show: true }); }
   openAskLog();
+}
+// ---- AI booking: hotels, tours and rental cars from Amova's partners, recommended by the user's AI ----
+// The AI asks for options (find_ actions); Amova fetches real ones (live prices from its server when the partner keys are set, dated partner links always),
+// then the AI picks the best for this trip and says why. Every link is a partner link, so bookings earn Amova a commission.
+const tripCity = n => { n = (n || '').toLowerCase(); return cities().find(c => c.name.toLowerCase() === n) || cities().find(c => n && (c.name.toLowerCase().includes(n) || n.includes(c.name.toLowerCase()))) || cur() || cities()[0] || null; };
+async function aiFind(a) {
+  if (a.type === 'find_hotels') { const c = tripCity(a.city); if (!c) return null; const st = stayOf({ city: c.id }); let at = c, nearName = '';
+    if (a.near) { const g = await geoNear(a.near, c.name).catch(() => null); if (g) { at = g; nearName = a.near; } }
+    let list = [], live = false;
+    if (st.ci && st.co && navigator.onLine) try { const j = await (await fetchT(API + '/hotel-rates', 15000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: at.lat, lng: at.lng, checkin: st.ci, checkout: st.co, adults: st.ad, currency: myCurrency(), country: (navigator.language || '').split('-')[1]?.toUpperCase() || '' }) })).json();
+      live = !!j.enabled; const max = +a.max_per_night > 0 ? +a.max_per_night : Infinity, minS = +a.min_stars || 0;
+      list = (j.hotels || []).filter(h => h.available && h.total / st.n <= max && (h.stars || 0) >= minS).map(h => ({ kind: 'hotel', name: h.name, stars: h.stars || 0, night: h.total / st.n, total: h.total, cur: h.cur || j.currency, refundable: !!h.refundable, km: Core.hav(at, h) / 1000, city: c.id }))
+        .sort((x, y) => (y.stars * 2 - y.km - y.night / 100) - (x.stars * 2 - x.km - x.night / 100)).slice(0, 8); } catch (e) {}
+    return { kind: 'hotels', city: c, near: nearName, live, list, links: compareLinks({ name: nearName || c.name, city: c.id }).slice(0, 4) }; }
+  if (a.type === 'find_tours') { const c = tripCity(a.city), q = String(a.query || c?.name || '').slice(0, 120); if (!q) return null; let list = [], live = false;
+    const qq = c && !q.toLowerCase().includes(c.name.toLowerCase()) ? q + ' ' + c.name : q;
+    try { const r = await apiFetch('/tours?q=' + encodeURIComponent(qq) + '&cur=' + myCurrency(), {}, 10000); const j = r.ok ? await r.json() : {}; live = !!j.enabled; list = (j.tours || []).slice(0, 8).map(x => ({ kind: 'tour', ...x })); } catch (e) {}
+    return { kind: 'tours', q: qq, live, list, links: tourLinks(qq).slice(0, 2) }; }
+  if (a.type === 'find_cars') { const cfg = carCfg(), spot = n => { if (!n) return null; const L = carSpots(); return L.find(x => sameName(x.name, n) || (x.code && x.code.toLowerCase() === String(n).toLowerCase())) || { k: 'ai:' + n, name: String(n).slice(0, 80) }; };
+    const c = { ...cfg, from: spot(a.from) || cfg.from, to: spot(a.to) || (a.from ? spot(a.from) : cfg.to) }; if (!c.from) return null;
+    return { kind: 'cars', c, list: [], links: carLinks(c).filter(([n]) => n !== 'KAYAK') }; }
+  return null;
+}
+const AI_PICK = `You are Amova's travel planner. You asked Amova's booking partners for options; here they are as JSON, each with an id. Pick the 2-3 that best fit this traveller and trip (location vs. the plan, value, rating, cancellation). Reply ONLY with JSON: {"reply":"1-3 short sentences","picks":[{"id":"h0","why":"max 12 words"}]}. Use only ids from the list.`;
+function bookCard(x, why) { const lk = (n, u) => `<a class="mini" target="_blank" rel="noopener sponsored" href="${esc(u)}">${esc(n)} ↗</a>`;
+  if (x.kind === 'hotel') return `<div class="aiopt">${why ? `<em>${esc(why)}</em>` : ''}<b>${esc(x.name)}</b> ${x.stars ? '<small>' + '★'.repeat(Math.round(x.stars)) + '</small>' : ''}<div class="hrate"><b>${money(x.night, x.cur)}</b> <span>per night</span> <small>· ${money(x.total, x.cur)} total · ${x.km < 1 ? Math.round(x.km * 1000) + ' m' : x.km.toFixed(1) + ' km'} away</small>${x.refundable ? ' <em>Free cancellation</em>' : ''}</div><div class="ra">${compareLinks({ name: x.name, city: x.city }).slice(0, 3).map(([n, u]) => lk(n, u)).join('')}</div></div>`;
+  return `<div class="aiopt">${why ? `<em>${esc(why)}</em>` : ''}<a class="tour" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">${x.img ? `<span class="ti" style="background-image:url('${esc(x.img)}')"></span>` : ''}<span class="tt"><b>${esc(x.title)}</b><small>${x.src === 'gyg' ? 'GetYourGuide' : 'Viator'}${x.rating ? ' · ★ ' + x.rating.toFixed(1) + (x.reviews ? ' (' + x.reviews + ')' : '') : ''}${x.price ? ' · from ' + money(x.price, x.cur) : ''}${x.dur ? ' · ' + esc(x.dur) : ''}</small></span></a></div>`; }
+async function aiBook(finds) {
+  const res = (await Promise.all(finds.slice(0, 3).map(a => aiFind(a).catch(() => null)))).filter(Boolean), items = {};
+  res.forEach(r => r.list.forEach((x, i) => items[(x.kind === 'hotel' ? 'h' : 't') + Object.keys(items).length] = x));
+  let reply = '', picks = [];
+  if (Object.keys(items).length) try {
+    const brief = Object.entries(items).map(([id, x]) => x.kind === 'hotel' ? { id, hotel: x.name, stars: x.stars, perNight: Math.round(x.night), currency: x.cur, freeCancellation: x.refundable, kmFromArea: +x.km.toFixed(1), city: cities().find(c => c.id === x.city)?.name }
+      : { id, tour: x.title, rating: x.rating, reviews: x.reviews, fromPrice: x.price, currency: x.cur, duration: x.dur });
+    const raw = await aiCall([{ role: 'user', content: `Trip (JSON): ${JSON.stringify(tripContext())}\n\nWhat the traveller asked: ${aiHist.filter(m => m.role === 'user').slice(-1)[0]?.html || ''}\n\nOptions (JSON): ${JSON.stringify(brief)}` }], AI_PICK);
+    const o = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); reply = String(o.reply || ''); picks = (o.picks || []).filter(p => items[p.id]).slice(0, 3);
+  } catch (e) {}
+  const picked = new Set(picks.map(p => p.id)); let html = reply ? `<p style="margin:0 0 8px">${esc(reply)}</p>` : '';
+  for (const r of res) { const mine = Object.entries(items).filter(([, x]) => r.list.includes(x)), top = picks.filter(p => mine.some(([id]) => id === p.id)), rest = mine.filter(([id]) => !picked.has(id)).slice(0, Math.max(0, 3 - top.length));
+    const head = r.kind === 'hotels' ? `🏨 Stays in ${esc(r.city.name)}${r.near ? ' near ' + esc(r.near) : ''}` : r.kind === 'tours' ? `🎟️ Tours and tickets: ${esc(r.q)}` : `🚗 Rental cars from ${esc(r.c.from.name)}${r.c.to && r.c.to.name !== r.c.from.name ? ' to ' + esc(r.c.to.name) : ''}`;
+    html += `<div class="aibook"><b>${head}</b>${top.map(p => bookCard(items[p.id], p.why)).join('')}${rest.map(([, x]) => bookCard(x)).join('')}
+      ${r.kind === 'cars' ? `<small>${esc(r.c.d1)} ${esc(r.c.t1)} to ${esc(r.c.d2)} ${esc(r.c.t2)}</small>` : !r.list.length && r.kind !== 'cars' ? `<small>${r.live ? 'Nothing matched exactly. Compare more:' : 'Compare live prices for your dates:'}</small>` : '<small>More options:</small>'}
+      <div class="ra">${r.links.map(([n, u]) => `<a class="mini" target="_blank" rel="noopener sponsored" href="${esc(u)}">${esc(n)} ↗</a>`).join('')}</div></div>`; }
+  track('ai:book');
+  aiHist.push({ role: 'user', content: 'Amova showed the traveller these booking options: ' + res.map(r => r.kind + ' ' + (r.list.map(x => x.name || x.title).slice(0, 5).join(', ') || '(search links)')).join('; '), show: false },
+    { role: 'assistant', content: JSON.stringify({ reply: reply || 'Here are options to book.', actions: [] }), html: html + AFF_NOTE, show: true });
 }
 function openAskLog() { const log = $('#askLog'); if (!log) return; log.innerHTML = aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join(''); log.scrollTop = 1e9; }
 function openAIConnect(prov) {

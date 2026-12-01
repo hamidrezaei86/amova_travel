@@ -606,3 +606,33 @@ test('partner codes from the server turn plain links into commission links', asy
   expect(r.trip).toContain('Allianceid=111'); expect(r.trip).toContain('SID=222'); expect(r.viator).toContain('pid=P00123'); expect(r.gyg).toContain('partner_id=ABC12'); expect(r.dcars).toContain('a_aid=amova');
   expect(r.marker).toBe(''); expect(r.after).not.toContain('aid='); expect(r.offAgain).toBe(false);
 });
+
+test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partners and recommends them with partner links', async ({ page }) => {
+  const errors = await offline(page, { api: 200 }); const asks = [];
+  await page.route('**/api.anthropic.com/v1/messages', r => { const b = JSON.parse(r.request().postData()); asks.push(b);
+    const text = /Pick the 2-3/.test(b.system) ? JSON.stringify({ reply: 'Hotel Artemide is the best base: central and refundable.', picks: [{ id: 'h0', why: 'Central, refundable, near your sights' }, { id: 't2', why: 'Skip the line at the Colosseum' }] })
+      : JSON.stringify({ reply: 'Let me check stays, tours and cars for you.', actions: [{ type: 'find_hotels', city: 'Roma' }, { type: 'find_tours', query: 'Colosseum', city: 'Roma' }, { type: 'find_cars' }] });
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text }] }) }); });
+  let rates = null;
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/hotel-rates', r => { rates = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, currency: 'CAD', hotels: [
+    { name: 'Hotel Artemide', lat: 41.9003, lng: 12.4935, stars: 4, available: true, total: 900, cur: 'CAD', refundable: true },
+    { name: 'Hotel Centro Budget', lat: 41.8990, lng: 12.4960, stars: 2, available: true, total: 300, cur: 'CAD' }] }) }); });
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/tours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, tours: [{ src: 'viator', title: 'Colosseum skip-the-line tour', url: 'https://www.viator.com/tours/x?pid=P00123', rating: 4.7, reviews: 900, price: 59, cur: 'USD', dur: '3 h' }] }) }));
+  await open(page); await demoTrip(page);
+  await page.evaluate(() => { AFF.booking.aid = '1234567'; AFF.dcars.aid = 'amova'; AFF.viator.pid = 'P00123'; S.ai = { prov: 'claude', key: 'sk-ant-test', model: 'claude-sonnet-5-5' }; save(); openAsk(); });
+  await page.fill('#askQ', 'Where should we stay, what should we book, and we need a car'); await page.click('#askGo');
+  const box = page.locator('#askLog .msg.assistant').last();
+  await expect(box.locator('.aibook')).toHaveCount(3);
+  await expect(box).toContainText('Hotel Artemide is the best base');
+  const top = box.locator('.aibook').first().locator('.aiopt').first();
+  await expect(top).toContainText('Central, refundable, near your sights'); await expect(top).toContainText('Hotel Artemide'); await expect(top).toContainText('Free cancellation');
+  await expect(top.locator('a', { hasText: 'Booking.com' })).toHaveAttribute('href', /aid=1234567/);
+  const { ci, co } = await page.evaluate(() => stayOf({ city: cities()[0].id })); expect(rates.checkin).toBe(ci); expect(rates.checkout).toBe(co);
+  await expect(box.locator('.aibook').nth(1)).toContainText('Skip the line at the Colosseum');
+  await expect(box.locator('.aibook').nth(1).locator('a.tour')).toHaveAttribute('href', /pid=P00123/);
+  await expect(box.locator('.aibook').nth(2).locator('a', { hasText: 'Discover Cars' })).toHaveAttribute('href', /a_aid=amova/);
+  await expect(box).toContainText('partner links');
+  expect(asks.length).toBe(2); expect(asks[1].messages[0].content).toContain('Hotel Artemide');
+  await page.screenshot({ path: 'test-results/ask-amova-booking.png' });
+  expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
+});
