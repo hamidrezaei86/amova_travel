@@ -13,7 +13,8 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 // - /transit/near: live public transport departures near a point (Transit API, when its key is set; kept under the free 1,500 calls a month)
 // - /hotel-rates: live room prices for the trip dates (LiteAPI, when its key is set)
 // - /admin/export, /admin/import: weekly off-site backup and restore (admin keys only)
-// - /pay/webhook, /me/pro: Amova Pro purchases through Stripe payment links (Stripe-signed) and the signed-in user's Pro status
+// - /pay/checkout, /pay/portal, /pay/webhook, /me/pro: Amova Pro and Business through Stripe (branded checkout, the customer's own billing
+//   page, Stripe-signed webhooks that grant, renew, cancel and refund plans and email the customer) and the signed-in user's Pro status
 // - every busy route has an hourly cap per address (see CAPS) so one bad actor can't use up the free plan
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
 const ORIGINS = ['https://amovatravel.com', 'https://www.amovatravel.com', 'capacitor://localhost', 'http://localhost', 'http://localhost:8080'];
@@ -35,7 +36,8 @@ const SEATS = 10, normEmail = e => String(e || '').trim().toLowerCase(), okEmail
 async function orgOf(env, uid) { const id = await env.AMOVA.get('orgof:' + uid); return id ? JSON.parse(await env.AMOVA.get('org:' + id) || 'null') : null; }
 async function bizPlan(env, org) { const r = JSON.parse(await env.AMOVA.get('pro:' + (org.payer || org.owner)) || 'null') || {}; return { active: r.plan === 'business' && r.until > Date.now(), until: r.until || 0, canceled: !!r.canceled }; }
 // Stripe payments: Amova's own payment links and prices (only these unlock Pro or Business)
-const AMOVA_LINKS = ['plink_1UfbLM2ZaGvtISUkKjhAzgFE', 'plink_1UfbLN2ZaGvtISUkYGQaYqXQ', 'plink_1UfwNn2ZaGvtISUkumOH04zO'];
+const BIZ_LINKS = ['plink_1UfwNn2ZaGvtISUkumOH04zO', 'plink_1Uhlvp2ZaGvtISUkJFJsstbO'];   // Business: old link, current link
+const AMOVA_LINKS = ['plink_1UfbLM2ZaGvtISUkKjhAzgFE', 'plink_1UfbLN2ZaGvtISUkYGQaYqXQ', 'plink_1Uhlvo2ZaGvtISUkmkYomVII', ...BIZ_LINKS];   // Pro yearly (old), Trip Pass, Pro yearly (current)
 const AMOVA_PRICES = ['price_1UfbLC2ZaGvtISUkKaQ2ZZad', 'price_1UfbLD2ZaGvtISUkSwzetuvG', 'price_1UfwNg2ZaGvtISUksqowJxHP'];
 const STRIPE_IPS = ['3.18.12.63', '3.130.192.231', '13.235.14.237', '13.235.122.149', '18.211.135.69', '35.154.171.200', '52.15.183.38', '54.88.130.119', '54.88.130.237', '54.187.174.169', '54.187.205.235', '54.187.216.72'];
 let ipCache = null;
@@ -46,14 +48,16 @@ async function stripeIps(env) {   // Stripe's published webhook addresses, refre
 function ours(o, type) {   // is this Stripe object a purchase of Amova Pro, Trip Pass or Business?
   if (type === 'checkout.session.completed') return AMOVA_LINKS.includes(o.payment_link);
   if (type === 'invoice.paid') return (o.lines?.data || []).some(l => AMOVA_PRICES.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
-  if (type === 'customer.subscription.deleted') return (o.items?.data || []).some(i => AMOVA_PRICES.includes(i.price?.id));
+  if (type === 'invoice.payment_failed') return (o.lines?.data || []).some(l => AMOVA_PRICES.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
+  if (type === 'customer.subscription.deleted' || type === 'customer.subscription.updated') return (o.items?.data || []).some(i => AMOVA_PRICES.includes(i.price?.id));
+  if (type === 'charge.refunded') return /AMOVA/.test(o.calculated_statement_descriptor || o.statement_descriptor || '');
   return false; }
 const roleOf = (o, uid) => o.owner === uid ? 'owner' : (o.members.find(m => m.uid === uid && m.status === 'active')?.role === 'coowner' ? 'coowner' : 'member');
 const orgOut = (o, uid) => { const admin = roleOf(o, uid) !== 'member';
   return { id: o.id, name: o.name, address: o.address, country: o.country, taxId: o.taxId, costCentre: o.costCentre, approver: o.approver, currency: o.currency, owner: o.owner === uid, role: roleOf(o, uid), ownerName: o.ownerName || '', ownerEmail: admin ? o.ownerEmail || '' : undefined, payerIsOwner: (o.payer || o.owner) === o.owner,
     members: admin ? o.members.map(m => ({ name: m.name, email: m.email, status: m.status, role: m.role || 'traveller', invitedAt: m.invitedAt, joinedAt: m.joinedAt || 0, link: m.status === 'invited' ? m.token : undefined })) : undefined, seats: SEATS }; };
 const escH = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const mailHtml = ({ pre, title, lines = [], cta, link, foot }) => M.layout({ pre, title, lines, cta, link, why: foot });   // the older call form, in the new design
+const mailHtml =({ pre, title, lines = [], cta, link, foot }) => M.layout({ pre, title, lines, cta, link, why: foot });   // the older call form, in the new design
 async function sendMail(env, to, m, once) {   // m = a template from emails.js; through Resend, from support@amovatravel.com; quiet if email is not set up
   if (typeof m === 'string') { m = { subject: m, html: once }; once = undefined; }   // older form: sendMail(env, to, subject, mailHtml({...}))
   to = [].concat(to || []).filter(Boolean); if (!env.RESEND_KEY || !to.length || !m) return false;   // once: an id (e.g. Stripe's event id) so a retried event is not emailed twice
@@ -61,6 +65,26 @@ async function sendMail(env, to, m, once) {   // m = a template from emails.js; 
     if (r.ok) { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); }   // monthly count for the running-costs check (Resend free: 3,000 a month)
     return r.ok; } catch (e) { return false; }
 }
+async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
+  const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + env.STRIPE_KEY, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
+  const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error?.message || 'stripe ' + r.status }; }
+const PLAN_NAME = { year: 'Amova Pro (yearly)', pass: 'Amova Trip Pass (30 days)', business: 'Amova Business (yearly)' };
+const money = (cents, cur) => (cur ? String(cur).toUpperCase() + ' ' : '$') + ((+cents || 0) / 100).toFixed(2);
+const dayOf = t => new Date(t).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Vancouver' });
+async function payMail(env, uid, kind, d) {   // Amova's own emails about a payment; Stripe's receipt (with tax) is linked, not copied
+  const u = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, to = d.to || u.email; if (!to) return false;
+  const hi = `Hello${u.name ? ' ' + escH(String(u.name).split(' ')[0]) : ''},`, plan = PLAN_NAME[d.plan] || 'Amova Pro', label = d.plan === 'business' ? 'Amova Business' : 'Amova Pro';
+  const rcpt = d.receipt ? `Your receipt with tax details: <a href="${escH(d.receipt)}" style="color:#0b7d70">view or download it</a>.` : '';
+  const T = {   // payment emails, drawn in emails.js's layout through mailHtml
+    welcome: [`Welcome to ${label}`, [hi, `Thank you. <b>${plan}</b> is now on for your Amova account${d.until ? `, until <b>${dayOf(d.until)}</b>` : ''}.`, d.amount != null ? `Paid: <b>${money(d.amount, d.currency)}</b> (tax included where it applies).` : '', rcpt,
+      d.plan === 'business' ? 'Open Amova, go to Settings, then Amova Business to name your company and invite up to 10 travellers.' : 'Offline maps, live editing, calendar sync and cost breakdowns are ready in the app.', d.plan === 'pass' ? 'The Trip Pass does not renew.' : 'It renews each year. You can cancel any time in Settings, then Manage billing.'], 'Open Amova'],
+    renewed: [`${label} renewed`, [hi, `<b>${plan}</b> renewed and now runs until <b>${dayOf(d.until)}</b>.`, d.amount != null ? `Paid: <b>${money(d.amount, d.currency)}</b>.` : '', rcpt, 'To change your card or cancel, open Amova, then Settings, then Manage billing.'], 'Open Amova'],
+    failed: [`We couldn't renew ${label}`, [hi, `Your card was declined when we tried to renew <b>${plan}</b>. Stripe will try again over the next few days.`, 'To keep your plan, update your card: open Amova, then Settings, then Manage billing.'], 'Update my card'],
+    canceled: [`${label} will end on ${dayOf(d.until)}`, [hi, `Your plan is canceled and will not renew. You keep every ${label} feature until <b>${dayOf(d.until)}</b>, then your account moves to Amova Free. Your trips stay.`, 'Changed your mind? Open Amova, then Settings, then Manage billing, and choose Renew.'], 'Open Amova'],
+    ended: [`${label} has ended`, [hi, `Your <b>${plan}</b> has ended and your account is now on Amova Free. Your trips and places are all still there.`, 'You can upgrade again any time from Settings.'], 'Open Amova'],
+    refunded: [`Your refund for ${label}`, [hi, `We refunded <b>${money(d.amount, d.currency)}</b> to your card. Banks usually show it within 5 to 10 business days.`, d.ended ? `${label} is now off and your account is on Amova Free. Your trips stay.` : '', rcpt ? rcpt.replace('Your receipt', 'Your updated receipt') : ''], 'Open Amova'] };
+  const [title, lines, cta] = T[kind];
+  return sendMail(env, to, title, mailHtml({ title, label, lines: lines.filter(Boolean), cta, link: 'https://amovatravel.com/', foot: 'Questions about a payment? Reply to this email.' })); }
 const adminEmails = o => [o.ownerEmail, ...o.members.filter(m => m.role === 'coowner' && m.status === 'active').map(m => m.email)].filter(Boolean);
 const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'support@amovasolutions.com'];
 async function session(req, env) {
@@ -377,6 +401,17 @@ export default {
         if (!r.ok || !j.url) return json(req, { enabled: true, error: j.error?.message || 'checkout failed' }, 502);
         return json(req, { enabled: true, url: j.url });
       }
+      if (p === '/pay/portal' && req.method === 'POST') {   // the signed-in customer's own Stripe billing page: card, invoices, receipts, cancel
+        if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
+        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app opens Stripe's sign-in-by-email page instead
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}; if (!r.customer) return json(req, { enabled: true, error: 'no purchases on this account' }, 404);
+        const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
+        const j = await stripe(env, 'POST', 'billing_portal/sessions', { customer: r.customer, return_url: back });
+        return j.url ? json(req, { enabled: true, url: j.url }) : json(req, { enabled: true, error: j.error || 'portal failed' }, 502);
+      }
       if (p === '/pay/webhook' && req.method === 'POST') {   // Stripe tells Amova a payment went through; only Stripe-signed messages count
         const body = await req.text(); let ev;
         if (env.STRIPE_WHSEC) {   // with Stripe's signing secret: check the signature
@@ -392,30 +427,59 @@ export default {
         }
         const o = ev.data?.object || {}, DAY = 864e5;
         const load = async uid => JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}, keep = (uid, r) => env.AMOVA.put('pro:' + uid, JSON.stringify(r));
-        const person = async (uid, fallback) => { const u = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}; return { name: u.name || '', email: u.email || fallback || '' }; };   // who to email about a payment
+        if (await env.AMOVA.get('sev:' + ev.id)) return json(req, { ok: true, duplicate: true });   // Stripe can send an event twice
+        const seen = () => ev.id ? env.AMOVA.put('sev:' + ev.id, '1', { expirationTtl: 7 * 86400 }) : null;
         if (ev.type === 'checkout.session.completed' && o.client_reference_id) {
           let uid = ''; try { uid = new TextDecoder().decode(unb64u(o.client_reference_id)); } catch (x) {} if (!/^(google|microsoft|apple):[\w.@-]{1,120}$/.test(uid)) return json(req, { ok: true, skipped: 'unknown account' });
           if (o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return json(req, { ok: true, skipped: 'unpaid' });
           const r = await load(uid), base = Math.max(Date.now(), r.until || 0);
-          const biz = (o.metadata || {}).plan === 'business';
-          if (o.mode === 'subscription') Object.assign(r, { plan: biz ? 'business' : 'year', until: Math.max(r.until || 0, Date.now() + 367 * DAY), sub: o.subscription || r.sub, canceled: false });
-          else Object.assign(r, { plan: r.plan === 'year' && r.until > Date.now() ? 'year' : 'pass', until: base + 30 * DAY });
+          const biz = (o.metadata || {}).plan === 'business' || BIZ_LINKS.includes(o.payment_link);   // the Business payment link, or Amova's own Business checkout
+          if (o.mode === 'subscription') Object.assign(r, { plan: biz ? 'business' : 'year', until: Math.max(r.until || 0, Date.now() + 367 * DAY), sub: o.subscription || r.sub, canceled: false, refunded: false });
+          else Object.assign(r, { plan: r.plan === 'year' && r.until > Date.now() ? 'year' : 'pass', until: base + 30 * DAY, refunded: false, pi: o.payment_intent || r.pi });
           if (o.customer) { r.customer = o.customer; await env.AMOVA.put('cus:' + o.customer, uid); }
-          r.at = Date.now(); await keep(uid, r);
-          const who = await person(uid, o.customer_details?.email), paid = { name: who.name, until: r.until, amount: o.amount_total != null ? o.amount_total / 100 : 0, currency: o.currency };
-          await sendMail(env, who.email, o.mode === 'subscription' ? (biz ? M.businessStart(paid) : M.proYear(paid)) : M.tripPass(paid), 'pay:' + ev.id);
+          r.at = Date.now(); await keep(uid, r); await seen();
+          let receipt = '';   // Stripe's hosted receipt or invoice, when Stripe's key is set
+          if (env.STRIPE_KEY) { if (o.invoice) receipt = (await stripe(env, 'GET', 'invoices/' + o.invoice)).hosted_invoice_url || '';
+            else if (o.payment_intent) { const pi = await stripe(env, 'GET', 'payment_intents/' + o.payment_intent + '?expand[]=latest_charge'); receipt = pi.latest_charge?.receipt_url || ''; } }
+          await payMail(env, uid, 'welcome', { plan: o.mode === 'subscription' ? (biz ? 'business' : 'year') : 'pass', until: r.until, amount: o.amount_total, currency: o.currency, to: o.customer_details?.email, receipt });
           return json(req, { ok: true });
         }
-        if ((ev.type === 'invoice.paid' || ev.type === 'customer.subscription.deleted') && o.customer) {
-          const uid = await env.AMOVA.get('cus:' + o.customer); if (!uid) return json(req, { ok: true, skipped: 'unknown customer' });
-          const r = await load(uid);
-          if (ev.type === 'invoice.paid') { const end = Math.max(0, ...(o.lines?.data || []).map(l => +l.period?.end || 0)); if (end) Object.assign(r, { plan: r.plan === 'business' ? 'business' : 'year', until: Math.max(r.until || 0, end * 1000 + 2 * DAY), canceled: false }); }
-          else r.canceled = true;   // stays Pro until the paid year ends
-          r.at = Date.now(); await keep(uid, r);
-          const who = await person(uid, o.customer_email);   // renewals only: the first invoice is covered by the welcome-to-Pro email
-          if (ev.type === 'invoice.paid' && o.billing_reason === 'subscription_cycle') await sendMail(env, who.email, M.renewed({ name: who.name, plan: r.plan, until: r.until, amount: (o.amount_paid || 0) / 100, currency: o.currency }), 'pay:' + ev.id);
-          if (ev.type === 'customer.subscription.deleted') await sendMail(env, who.email, M.canceled({ name: who.name, plan: r.plan, until: r.until }), 'pay:' + ev.id);
+        const uid = o.customer ? await env.AMOVA.get('cus:' + o.customer) : null;
+        if (!uid) return json(req, { ok: true, skipped: o.customer ? 'unknown customer' : ev.type });
+        const r = await load(uid), plan = r.plan === 'business' ? 'business' : r.plan === 'pass' ? 'pass' : 'year';
+        if (ev.type === 'invoice.paid') {   // a yearly plan renewed (the first invoice comes with checkout.session.completed)
+          const end = Math.max(0, ...(o.lines?.data || []).map(l => +l.period?.end || 0));
+          if (end) Object.assign(r, { plan: r.plan === 'business' ? 'business' : 'year', until: Math.max(r.until || 0, end * 1000 + 2 * DAY), canceled: false, refunded: false });
+          r.at = Date.now(); await keep(uid, r); await seen();
+          if (o.billing_reason === 'subscription_cycle') await payMail(env, uid, 'renewed', { plan: r.plan, until: r.until, amount: o.amount_paid, currency: o.currency, to: o.customer_email, receipt: o.hosted_invoice_url });
           return json(req, { ok: true });
+        }
+        if (ev.type === 'invoice.payment_failed') { await seen(); if (o.billing_reason === 'subscription_cycle') await payMail(env, uid, 'failed', { plan, to: o.customer_email }); return json(req, { ok: true }); }
+        if (ev.type === 'customer.subscription.updated') {   // cancel (or undo cancel) at the end of the paid year, from the billing page
+          if (r.sub && o.id !== r.sub) return json(req, { ok: true, skipped: 'older subscription' });
+          const was = !!r.canceled, now = !!(o.cancel_at_period_end || o.cancel_at);
+          r.canceled = now; r.at = Date.now(); await keep(uid, r); await seen();
+          if (now && !was && r.until > Date.now()) await payMail(env, uid, 'canceled', { plan, until: r.until });
+          return json(req, { ok: true });
+        }
+        if (ev.type === 'customer.subscription.deleted') {   // the subscription ended: unpaid, or canceled and its year is over; a refund ends it at once
+          if (r.sub && o.id !== r.sub) return json(req, { ok: true, skipped: 'older subscription' });
+          r.canceled = true; if (r.refunded || o.status === 'unpaid' || o.cancellation_details?.reason === 'payment_failed') r.until = Math.min(r.until || 0, Date.now());
+          r.at = Date.now(); await keep(uid, r); await seen();
+          if (!r.refunded && r.until <= Date.now() + DAY) await payMail(env, uid, 'ended', { plan });
+          return json(req, { ok: true });
+        }
+        if (ev.type === 'charge.refunded') {   // a refund from Stripe's dashboard: a full refund ends what it paid for; a partial refund is goodwill and keeps the plan
+          const full = o.refunded || (o.amount_refunded >= o.amount), last = (o.refunds?.data || [])[0]?.amount ?? o.amount_refunded;
+          let ended = false;
+          if (full) {
+            if (o.payment_intent && o.payment_intent === r.pi) { r.until = Math.max(Date.now(), (r.until || 0) - 30 * DAY); ended = r.until <= Date.now(); }   // a Trip Pass: take its 30 days back
+            else if (r.sub) { ended = true; r.until = Date.now(); r.canceled = true; if (env.STRIPE_KEY) await stripe(env, 'DELETE', 'subscriptions/' + r.sub); }   // the yearly plan: stop it now
+            if (ended) r.refunded = true;
+          }
+          r.at = Date.now(); await keep(uid, r); await seen();
+          await payMail(env, uid, 'refunded', { plan, amount: last, currency: o.currency, to: o.billing_details?.email || o.receipt_email, ended, receipt: o.receipt_url });
+          return json(req, { ok: true, ended });
         }
         return json(req, { ok: true, ignored: ev.type });
       }
