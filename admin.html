@@ -16,7 +16,7 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
 <div id="out"></div>
 </main>
 <script>
-const API = 'https://safar-api.hamid-ebb.workers.dev', esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const API = 'https://amova-travel-api.hamid-ebb.workers.dev', esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const COLS = [['Visits', d => d.ev?.open], ['Plans viewed', d => d.ev?.['step:plan']], ['Guided days', d => d.ev?.['step:go']], ['Sign-ins', d => (d.ev?.['signin:google'] || 0) + (d.ev?.['signin:microsoft'] || 0)], ['Shares', d => d.ev?.share], ['AI connector', d => d.ev?.['mcp:post']], ['Feedback', d => d.feedback], ['Server requests', d => d.requests]];
 // Running costs (checklist #65): what each service costs this month, how close the free allowances are, and what to do at the limit
 const usd = n => '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);

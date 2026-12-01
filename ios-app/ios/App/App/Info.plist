@@ -40,7 +40,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.amova.safar.go</string>
+			<string>com.amova.travel.go</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>amova</string>

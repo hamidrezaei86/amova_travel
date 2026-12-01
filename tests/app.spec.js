@@ -87,7 +87,7 @@ test('no serious accessibility problems on any screen', async ({ page }) => {
 
 test('a crash is reported once to the Amova server, without trip data', async ({ page }) => {
   await offline(page); const sent = [];
-  await page.route('**/safar-api.hamid-ebb.workers.dev/err', r => { sent.push(r.request().postData()); r.fulfill({ body: '{}' }); });
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/err', r => { sent.push(r.request().postData()); r.fulfill({ body: '{}' }); });
   await open(page); await skipWelcome(page);
   await page.evaluate(() => { for (let i = 0; i < 3; i++) setTimeout(() => { throw new Error('test boom'); }, 10 * i); });
   await page.waitForTimeout(600);
@@ -122,7 +122,7 @@ test('map switches to the backup style when the main map service is down', async
 
 test('feedback form sends the message to the Amova server', async ({ page }) => {
   await offline(page); let body = null;
-  await page.route('**/safar-api.hamid-ebb.workers.dev/feedback', r => { body = JSON.parse(r.request().postData()); r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); });
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/feedback', r => { body = JSON.parse(r.request().postData()); r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); });
   await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#fbOpen');
   await expect(page.locator('#fbSheet')).toHaveClass(/\bon\b/);
   await page.fill('#fbMsg', 'Love the rental car option'); await page.click('#fbSend');
@@ -157,7 +157,7 @@ test('Add to calendar writes the plan into the connected Google calendar', async
 
 test('opening hours from OpenStreetMap set visit times and flag closed days', async ({ page }) => {
   await offline(page);
-  await page.route('**/safar-api.hamid-ebb.workers.dev/cache/overpass', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ elements: [
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/cache/overpass', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ elements: [
     { type: 'way', center: { lat: 41.8902, lon: 12.4922 }, tags: { name: 'Colosseo', 'name:en': 'Colosseum', opening_hours: 'Mo-Su 08:30-19:15' } },
     { type: 'node', lat: 41.8986, lon: 12.4769, tags: { name: 'Pantheon', opening_hours: 'Mo-Su 09:00-19:00; ' + ['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(Date.now() + 864e5).getDay()] + ' off' } }] }) }));
   await open(page); await demoTrip(page);
@@ -184,7 +184,7 @@ test('Save map offline stores the trip area map pieces', async ({ page }) => {
 
 test('live trip: a companion with the edit link changes the trip and the owner sees it', async ({ browser }) => {
   const rooms = {}; let n = 0;
-  const mockLive = async page => { await offline(page); await page.route(/safar-api\.hamid-ebb\.workers\.dev\/live/, async r => {
+  const mockLive = async page => { await offline(page); await page.route(/amova-travel-api\.hamid-ebb\.workers\.dev\/live/, async r => {
     const req = r.request(), u = new URL(req.url()), m = u.pathname.match(/^\/live\/?([^/]*)$/), key = req.headers()['x-live-key'], J = (b, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(b) });
     if (req.method() === 'POST') { const id = 'room' + (++n) + 'abcd'; rooms[id] = { trip: JSON.parse(req.postData()).trip, rev: 1 }; return J({ id, edit: 'editkey123456', owner: 'ownerkey123456', rev: 1 }); }
     const room = rooms[m[1]]; if (!room) return J({ error: 'not found' }, 404);
@@ -277,7 +277,7 @@ test('hotel prices: live prices from the Amova server, compare links with trip d
   const errors = await offline(page); let asked = null;
   const H = (name, lat, lng) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { name, osm_value: 'hotel', district: 'Monti' } });
   await page.route(/photon\.komoot\.io\/api\/\?.*osm_tag=tourism%3Ahotel|photon\.komoot\.io\/api\/\?.*osm_tag=tourism:hotel/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [H('Hotel Artemide', 41.9003, 12.4935), H('Hotel Quirinale', 41.9009, 12.4951)] }) }));
-  await page.route('**/safar-api.hamid-ebb.workers.dev/hotel-rates', r => { asked = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, currency: 'CAD', hotels: [
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/hotel-rates', r => { asked = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, currency: 'CAD', hotels: [
     { name: 'Hotel Artemide', lat: 41.9003, lng: 12.4935, available: true, total: 900, cur: 'CAD', refundable: true },
     { name: 'Hotel Quirinale', lat: 41.9009, lng: 12.4951, available: false },
     { name: 'Hotel Centro Budget', lat: 41.8990, lng: 12.4960, stars: 2, available: true, total: 300, cur: 'CAD', refundable: false }] }) }); });
@@ -302,7 +302,7 @@ test('hotel prices: live prices from the Amova server, compare links with trip d
 test('hotel prices stay hidden until the server has a price source; compare links still work', async ({ page }) => {
   const errors = await offline(page);
   await page.route(/photon\.komoot\.io\/api\/\?.*osm_tag=tourism/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [12.4935, 41.9003] }, properties: { name: 'Hotel Artemide', osm_value: 'hotel' } }] }) }));
-  await page.route('**/safar-api.hamid-ebb.workers.dev/hotel-rates', r => r.fulfill({ contentType: 'application/json', body: '{"enabled":false}' }));
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/hotel-rates', r => r.fulfill({ contentType: 'application/json', body: '{"enabled":false}' }));
   await open(page); await demoTrip(page);
   await page.click('.step[data-step="stay"]');
   const art = page.locator('.hcard', { hasText: 'Hotel Artemide' });
@@ -358,7 +358,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
   expect(await page.evaluate(() => isPro())).toBe(true);   // payments off → everything free
   await page.evaluate(() => { PAY.year = 'https://buy.stripe.com/test_year'; PAY.pass = 'https://buy.stripe.com/test_pass'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); S.account = { provider: 'google', email: 'a@b.com', name: 'A' }; });
-  await page.route('**/safar-api.hamid-ebb.workers.dev/me/pro', r => r.fulfill({ contentType: 'application/json', body: '{"pro":false}' }));
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/me/pro', r => r.fulfill({ contentType: 'application/json', body: '{"pro":false}' }));
   await page.click('#offl');
   await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/);
   await expect(page.locator('#proIn')).toContainText('Offline maps is part of Amova Pro.');
@@ -369,7 +369,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   const u = new URL(went); expect(u.pathname).toBe('/test_pass');
   expect(Buffer.from(u.searchParams.get('client_reference_id'), 'base64url').toString()).toBe('google:42');
   expect(u.searchParams.get('prefilled_email')).toBe('a@b.com');
-  let asked = null; await page.route('**/safar-api.hamid-ebb.workers.dev/pay/checkout', r => { asked = r.request().postDataJSON(); r.fulfill({ contentType: 'application/json', body: '{"enabled":true,"url":"https://checkout.stripe.com/c/pay/cs_test_amova"}' }); });
+  let asked = null; await page.route('**/amova-travel-api.hamid-ebb.workers.dev/pay/checkout', r => { asked = r.request().postDataJSON(); r.fulfill({ contentType: 'application/json', body: '{"enabled":true,"url":"https://checkout.stripe.com/c/pay/cs_test_amova"}' }); });
   let branded = null; await page.route('https://checkout.stripe.com/**', r => { branded = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.goBack().catch(() => {}); await open(page); await page.evaluate(() => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); openPaywall(); });
   await page.$eval('#proIn [data-buy="year"]', e => e.click());
@@ -380,7 +380,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
 test('Amova Pro: a paid account unlocks the features and Settings shows the plan', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page);
-  await page.route('**/safar-api.hamid-ebb.workers.dev/me/pro', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ pro: true, plan: 'year', until: Date.now() + 300 * 864e5 }) }));
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/me/pro', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ pro: true, plan: 'year', until: Date.now() + 300 * 864e5 }) }));
   await open(page); await demoTrip(page);
   await page.evaluate(async () => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); await refreshPro(); });
   expect(await page.evaluate(() => isPro())).toBe(true);
@@ -392,7 +392,7 @@ test('Transit: on a metro or bus leg, Go shows live departures near you with Tra
   stagingOnly();
   const errors = await offline(page);
   let key = true;
-  await page.route('**/safar-api.hamid-ebb.workers.dev/transit/near**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(key ? { enabled: true, routes: [{ name: 'M1', color: '0055aa', text: 'ffffff', headsign: 'Duomo', stop: 'Cairoli', dist: 140, times: [{ t: Date.now() / 1000 + 240, rt: true }] }] } : { enabled: false }) }));
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/transit/near**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(key ? { enabled: true, routes: [{ name: 'M1', color: '0055aa', text: 'ffffff', headsign: 'Duomo', stop: 'Cairoli', dist: 140, times: [{ t: Date.now() / 1000 + 240, rt: true }] }] } : { enabled: false }) }));
   await open(page);
   const first = await page.evaluate(async () => { transitCard({ lm: 'metro' }, { lat: 45.468, lng: 9.18 }); await new Promise(r => setTimeout(r, 600)); return transitCard({ lm: 'metro' }, { lat: 45.468, lng: 9.18 }); });
   expect(first).toContain('Departures near you'); expect(first).toContain('M1'); expect(first).toContain('4 min'); expect(first).toContain('alt="Powered by Transit"');
@@ -452,7 +452,7 @@ test('Business trips and payment information: business details and cards (last 4
 
 test('Partner links carry Amova\'s partner codes once set, and Explore shows tours and tickets', async ({ page }) => {
   const errors = await offline(page, { api: 200 });
-  await page.route('**/safar-api.hamid-ebb.workers.dev/tours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, tours: [{ title: 'Colosseum skip-the-line tour', url: 'https://www.viator.com/tours/x', rating: 4.7, reviews: 900, price: 59, cur: 'USD', dur: '3 h' }] }) }));
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/tours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, tours: [{ title: 'Colosseum skip-the-line tour', url: 'https://www.viator.com/tours/x', rating: 4.7, reviews: 900, price: 59, cur: 'USD', dur: '3 h' }] }) }));
   await open(page);
   const plain = await page.evaluate(() => [aff('booking', 'https://www.booking.com/x'), aff('viator', 'https://www.viator.com/a')]);
   expect(plain).toEqual(['https://www.booking.com/x', 'https://www.viator.com/a']);
@@ -472,7 +472,7 @@ test('Partner links carry Amova\'s partner codes once set, and Explore shows tou
 
 test('Amova Business: co-owners, handing over ownership, and booking travel for a traveller', async ({ page }) => {
   stagingOnly();
-  const errors = await offline(page); const API = '**/safar-api.hamid-ebb.workers.dev';
+  const errors = await offline(page); const API = '**/amova-travel-api.hamid-ebb.workers.dev';
   let org = { id: 'o1', name: 'Amova', owner: true, role: 'owner', ownerName: 'Hamid', ownerEmail: 'hamid@amova.com', seats: 10, members: [{ name: 'Roja', email: 'roja@amova.com', status: 'active', role: 'traveller' }] }, co = null, xfer = null, booked = null;
   await page.route(API + '/org', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ org, role: org.role, active: true }) }));
   await page.route(API + '/org/coowner', r => { co = r.request().postDataJSON(); org = { ...org, members: [{ ...org.members[0], role: co.coowner ? 'coowner' : 'traveller' }] }; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, org }) }); });
@@ -501,7 +501,7 @@ test('Amova Business: co-owners, handing over ownership, and booking travel for 
 
 test('Amova Business: a traveller keeps Personal and Business apart, adds a company booking and attaches a receipt', async ({ page }) => {
   stagingOnly();
-  const errors = await offline(page); const API = '**/safar-api.hamid-ebb.workers.dev';
+  const errors = await offline(page); const API = '**/amova-travel-api.hamid-ebb.workers.dev';
   const org = { id: 'o1', name: 'Amova', owner: false, role: 'member', ownerName: 'Hamid', seats: 10 }; let put = null, up = null, sent = null;
   await page.route(API + '/org', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ org, role: 'member', active: true }) }));
   await page.route(API + '/org/bookings', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ bookings: [{ id: 'b1abcdef', email: 'roja@amova.com', name: 'Roja', kind: 'car', title: 'Hertz compact', city: 'Rome', start: '2026-12-01T10:00', cost: 90, cur: 'EUR', added: false }] }) }));
@@ -559,9 +559,9 @@ test('Amova Business: the owner adds a traveller, sees reports and downloads the
   const errors = await offline(page);
   let org = { id: 'o1', name: 'Amova Solutions Inc.', owner: true, seats: 10, members: [] }, added = null, sent = null;
   const R = [{ id: 'r1abcdef', name: 'Roja', email: 'roja@amova.com', title: 'Trip to Rome', purpose: 'Client', from: '2026-12-01', to: '2026-12-04', currency: 'EUR', total: 510.5, status: 'submitted', submitted: Date.now(), items: [{ date: '2026-12-01', cat: 'Hotel', desc: 'Hotel', amount: 450, cur: 'EUR', card: '' }] }];
-  await page.route('**/safar-api.hamid-ebb.workers.dev/org', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ org, role: 'owner', active: true }) }));
-  await page.route('**/safar-api.hamid-ebb.workers.dev/org/members', r => { added = r.request().postDataJSON(); org = { ...org, members: [{ name: added.name, email: added.email, status: 'invited', link: 'tok1234567890' }] }; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, link: 'x?join=tok1234567890', emailed: true, org }) }); });
-  await page.route('**/safar-api.hamid-ebb.workers.dev/org/reports', r => { if (r.request().method() === 'POST') { sent = r.request().postDataJSON(); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, report: { ...R[0], id: 'r2abcdef', title: sent.title, total: 120, items: sent.items } }) }); } r.fulfill({ contentType: 'application/json', body: JSON.stringify({ reports: R }) }); });
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/org', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ org, role: 'owner', active: true }) }));
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/org/members', r => { added = r.request().postDataJSON(); org = { ...org, members: [{ name: added.name, email: added.email, status: 'invited', link: 'tok1234567890' }] }; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, link: 'x?join=tok1234567890', emailed: true, org }) }); });
+  await page.route('**/amova-travel-api.hamid-ebb.workers.dev/org/reports', r => { if (r.request().method() === 'POST') { sent = r.request().postDataJSON(); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, report: { ...R[0], id: 'r2abcdef', title: sent.title, total: 120, items: sent.items } }) }); } r.fulfill({ contentType: 'application/json', body: JSON.stringify({ reports: R }) }); });
   await open(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); openTeam('team'); });
   await expect(page.locator('#teamIn')).toContainText('0 of 10 travellers');

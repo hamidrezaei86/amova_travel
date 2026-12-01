@@ -1,4 +1,4 @@
-package com.amova.safar;
+package com.amova.travel;
 
 import com.getcapacitor.BridgeActivity;
 
