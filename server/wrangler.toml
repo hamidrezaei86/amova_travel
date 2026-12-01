@@ -1,14 +1,13 @@
-# Safar's server. Deployed automatically by Cloudflare (Workers Builds) when main changes; root directory: server
-name = "safar-api"
+# Amova's server. Deployed automatically by Cloudflare (Workers Builds) when main changes; root directory: server
+name = "safar-api"   # internal Cloudflare worker name (cannot be renamed); public address is api.amovatravel.com
 main = "worker.js"
 compatibility_date = "2026-11-21"
 workers_dev = true
-# route safar.amovasolutions.com/* is attached in the Cloudflare dashboard (forwards to amovatravel.com)
 account_id = "ebb451cce8a1ce4d745b22b6bc7f9898"
 keep_vars = true   # never wipe variables or secrets set in the dashboard (Stripe, LiteAPI)
 
 [[kv_namespaces]]
-binding = "SAFAR"
+binding = "AMOVA"
 id = "4ce4ec01a7aa4d7c87f5e21758a907f4"
 
 [observability]

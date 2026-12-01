@@ -1,4 +1,4 @@
-// Safar automated tests. Run: cd tests && npm test   (SAFAR_PAGE=staging/ to test the staging copy)
+// Amova automated tests. Run: cd tests && npm test   (AMOVA_PAGE=staging/ to test the staging copy)
 const { defineConfig, devices } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: '.', testMatch: /.*\.spec\.js/, timeout: 45000, retries: process.env.CI ? 1 : 0,

@@ -20,5 +20,5 @@ async function offline(page, opts = {}) {
   });
   return errors;
 }
-const open = (page, q = '') => page.goto((process.env.SAFAR_PAGE || '') + '?test=1' + q);
+const open = (page, q = '') => page.goto((process.env.AMOVA_PAGE || '') + '?test=1' + q);
 module.exports = { offline, open };

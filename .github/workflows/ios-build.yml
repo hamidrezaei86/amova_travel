@@ -1,4 +1,4 @@
-# Builds the Safar iPhone/iPad app on a Mac in the cloud (no App Store upload, no signing).
+# Builds the Amova iPhone/iPad app on a Mac in the cloud (no App Store upload, no signing).
 # Proves the app and its lock-screen widget compile, and keeps a Simulator copy you can open on any Mac.
 name: iOS build
 on:
@@ -33,6 +33,6 @@ jobs:
         run: |
           APP=$(find build/sim/Build/Products -name 'App.app' -maxdepth 2 | head -1)
           ls "$APP/PlugIns" || true
-          cd "$(dirname "$APP")" && ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/Safar-simulator.zip"
+          cd "$(dirname "$APP")" && ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/Amova-simulator.zip"
       - uses: actions/upload-artifact@v4
-        with: { name: Safar-iOS-simulator, path: Safar-simulator.zip, retention-days: 30 }
+        with: { name: Amova-iOS-simulator, path: Amova-simulator.zip, retention-days: 30 }

@@ -1,4 +1,4 @@
-# Builds the Safar Android app in the cloud (no Google Play upload).
+# Builds the Amova Android app in the cloud (no Google Play upload).
 # The result is an .apk you can install straight onto an Android phone (Settings may ask you to allow "install unknown apps").
 name: Android build
 on:
@@ -26,6 +26,6 @@ jobs:
       - name: Build the Android app (installable test copy)
         run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - name: Name the file
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Safar-Android.apk"
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Amova-Android.apk"
       - uses: actions/upload-artifact@v4
-        with: { name: Safar-Android, path: Safar-Android.apk, retention-days: 30 }
+        with: { name: Amova-Android, path: Amova-Android.apk, retention-days: 30 }

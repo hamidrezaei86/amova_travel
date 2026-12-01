@@ -1,8 +1,8 @@
 {
-  "name": "safar-app",
+  "name": "amova-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Safar iPhone, iPad and Android apps (Capacitor wrapper around the Safar web app)",
+  "description": "Amova iPhone, iPad and Android apps (Capacitor wrapper around the Amova web app)",
   "scripts": {
     "copy-web": "node scripts/copy-web.js",
     "sync": "npm run copy-web && npx cap sync ios",

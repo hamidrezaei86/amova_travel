@@ -1,4 +1,4 @@
-# Runs the Safar test suite on every change, against the staging copy and the live page.
+# Runs the Amova test suite on every change, against the staging copy and the live page.
 name: Tests
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         working-directory: tests
       - run: npx playwright test
         working-directory: tests
-        env: { CI: '1', SAFAR_PAGE: '${{ matrix.page }}' }
+        env: { CI: '1', AMOVA_PAGE: '${{ matrix.page }}' }
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: 'report-${{ strategy.job-index }}', path: tests/playwright-report, retention-days: 14 }

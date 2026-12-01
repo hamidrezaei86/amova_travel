@@ -16,8 +16,8 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Release signing: read from a keystore.properties file that is never committed (path in SAFAR_KEYSTORE_PROPS).
-    def ksFile = file(System.getenv("SAFAR_KEYSTORE_PROPS") ?: "keystore.properties")
+    // Release signing: read from a keystore.properties file that is never committed (path in AMOVA_KEYSTORE_PROPS).
+    def ksFile = file(System.getenv("AMOVA_KEYSTORE_PROPS") ?: "keystore.properties")
     def ks = new Properties()
     if (ksFile.exists()) { ks.load(new FileInputStream(ksFile)) }
     signingConfigs {

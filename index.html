@@ -6,27 +6,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Amova"><meta name="theme-color" content="#eef1f5">
 <title>Amova Travel — trip planner</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="safar-icon-180.png"><link rel="icon" type="image/png" sizes="180x180" href="safar-icon-180.png"><link rel="icon" type="image/svg+xml" href="safar-icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="safar-icon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="safar-icon-64.png"><link rel="shortcut icon" href="safar-icon.ico"><meta name="apple-mobile-web-app-title" content="Amova"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c1633"><meta name="description" content="Amova plans your trip day by day — cities, sights, hotels, meals and breaks — then guides you through it on the day."><meta property="og:type" content="website"><meta property="og:title" content="Amova Travel — trip planner"><meta property="og:description" content="Your trip, planned day by day, and a guide that walks it with you."><meta property="og:url" content="https://amovatravel.com/"><meta property="og:image" content="https://amovatravel.com/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="amova-icon-180.png"><link rel="icon" type="image/png" sizes="180x180" href="amova-icon-180.png"><link rel="icon" type="image/svg+xml" href="amova-icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="amova-icon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="amova-icon-64.png"><link rel="shortcut icon" href="amova-icon.ico"><meta name="apple-mobile-web-app-title" content="Amova"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c1633"><meta name="description" content="Amova plans your trip day by day — cities, sights, hotels, meals and breaks — then guides you through it on the day."><meta property="og:type" content="website"><meta property="og:title" content="Amova Travel — trip planner"><meta property="og:description" content="Your trip, planned day by day, and a guide that walks it with you."><meta property="og:url" content="https://amovatravel.com/"><meta property="og:image" content="https://amovatravel.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'">
+<script>try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(/^safar/i.test(k)){const n=k.replace(/^safar/i,m=>m==='SAFAR'?'AMOVA':m[0]==='S'?'Amova':'amova');if(localStorage.getItem(n)==null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k);}}}catch(e){}</script>
 <script>
 // Language: English, French, Spanish, Farsi or Arabic (right to left). Chosen in Settings; first visit follows the phone's language.
-window.SAFAR_LANGS = { en: 'English', fr: 'Français', es: 'Español', fa: 'فارسی', ar: 'العربية' };
-window.LANG = (() => { try { const l = localStorage.getItem('safar_lang'); if (l && SAFAR_LANGS[l]) return l; } catch (e) {} const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return SAFAR_LANGS[n] ? n : 'en'; })();
+window.AMOVA_LANGS = { en: 'English', fr: 'Français', es: 'Español', fa: 'فارسی', ar: 'العربية' };
+window.LANG = (() => { try { const l = localStorage.getItem('amova_lang'); if (l && AMOVA_LANGS[l]) return l; } catch (e) {} const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return AMOVA_LANGS[n] ? n : 'en'; })();
 window.LOC = { en: undefined, fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR-u-ca-gregory-nu-latn', ar: 'ar-u-nu-latn' }[LANG];
 document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') document.documentElement.dir = 'rtl';
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
-window.SAFAR_V = '2026.11.30-1611';
+window.AMOVA_V = '2026.11.30-1721';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
-    const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.SAFAR_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
+    const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
     if (!(navigator.sendBeacon && navigator.sendBeacon(URL0, new Blob([body], { type: 'text/plain' })))) fetch(URL0, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) {} };
   addEventListener('error', e => { if (e.message) send(e.message, e.error?.stack || (e.filename || '') + ':' + (e.lineno || '') + ':' + (e.colno || '')); });
   addEventListener('unhandledrejection', e => { const r = e.reason; if (r == null || r?.name === 'AbortError') return; send('Unhandled: ' + (r?.message || r), r?.stack); });
-  window.safarReport = send; })();
+  window.amovaReport = send; })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js" onerror="window.mlBackup=new Promise(function(ok){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';s.onload=s.onerror=ok;document.head.appendChild(s)})"></script>
 <style>
@@ -389,7 +390,7 @@ b,small,.mid,.bx,.hb,.card .t,.dcard b,.hero h3,.hero>span,.opt,.hub,.pkrow,.dro
 .hpinc{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#129c8c;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,107,255,.25),0 2px 6px rgba(0,0,0,.3)}
 .haer{position:absolute;right:10px;bottom:10px;background:rgba(14,21,37,.6);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:7px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 
-/* ask safar */
+/* ask amova */
 .askbar{display:flex;align-items:center;gap:9px;width:100%;border:1px solid var(--line);background:linear-gradient(135deg,rgba(47,107,255,.08),rgba(255,255,255,.9));border-radius:14px;padding:11px 14px;margin:2px 0 12px;cursor:pointer;color:var(--ink);font-weight:600;box-shadow:var(--sh1)}
 .askbar svg{color:var(--accent)}.askbar small{margin-left:auto;color:var(--soft);font-weight:500;font-size:12px}
 .askhead{display:flex;align-items:center;gap:10px}.askhead h2{margin:0}.aibadge{margin-left:auto;font-size:12px;font-weight:600;color:var(--soft);background:#f1f4f8;border-radius:8px;padding:4px 8px}
@@ -1002,7 +1003,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'where', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
 const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
-let WS = (() => { try { return localStorage.getItem('safar.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
+let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
 // migrate single-city trips
@@ -1039,7 +1040,7 @@ let map = null, mapOK = false; const DATA = { route: fc([]), track: fc([]) };
 function fc(f) { return { type: 'FeatureCollection', features: f }; }
 const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] };
 // Amova's map palette: warm sand land, Mediterranean water, lush parks, soft roads, terracotta buildings
-function safarPalette() {
+function amovaPalette() {
   const set = (id, prop, v) => { try { if (map.getLayer(id)) map.setPaintProperty(id, prop, v); } catch (e) {} };
   const each = (re, prop, v) => map.getStyle().layers.forEach(l => { if (re.test(l.id)) set(l.id, prop, v); });
   set('background', 'background-color', '#f7efe3');
@@ -1067,7 +1068,7 @@ function initMap() {
   let loaded = false, si = 0, fb;
   const next = () => { if (loaded) return; si++; clearTimeout(fb); map.setStyle(si < STYLES.length ? STYLES[si] : RASTER); if (si < STYLES.length) fb = setTimeout(next, 8000); };
   fb = setTimeout(next, 8000);
-  map.on('style.load', () => { loaded = true; clearTimeout(fb); safarPalette(); addLayers(); });
+  map.on('style.load', () => { loaded = true; clearTimeout(fb); amovaPalette(); addLayers(); });
   map.on('error', e => { const u = String(e?.error?.message || '') + ' ' + String(e?.error?.url || ''); if (!loaded && /openfreemap|versatiles/.test(u)) next(); });
 }
 function addLayers() {
@@ -1105,7 +1106,7 @@ function track(e) { if (EV_SENT.has(e) || TEST || navigator.doNotTrack === '1' |
   try { navigator.sendBeacon?.(API + '/ev', new Blob([JSON.stringify({ e })], { type: 'text/plain' })); } catch (x) {}
   const r = refCode(); if (r && /^(buy|link|app|open):?/.test(e) && !/^ref/.test(e)) track('ref' + e.split(':')[0] + ':' + r); }
 // Creator links: amovatravel.com/?ref=name is remembered on this device and counted with visits, partner clicks, installs and purchases.
-function refCode() { try { const m = /[?&]ref=([a-z0-9-]{2,30})(&|$)/i.exec(location.search); if (m) localStorage.setItem('safar_ref', m[1].toLowerCase()); return localStorage.getItem('safar_ref') || ''; } catch (e) { return ''; } }
+function refCode() { try { const m = /[?&]ref=([a-z0-9-]{2,30})(&|$)/i.exec(location.search); if (m) localStorage.setItem('amova_ref', m[1].toLowerCase()); return localStorage.getItem('amova_ref') || ''; } catch (e) { return ''; } }
 const SESS_KEY = SKEY + '_sess';
 const cloudSess = () => { try { return localStorage.getItem(SESS_KEY) || ''; } catch (e) { return ''; } };
 async function apiFetch(path, init, ms) { const sess = cloudSess(); return fetchT(API + path, ms || 15000, { ...(init || {}), headers: { ...(init?.headers || {}), ...(sess ? { Authorization: 'Bearer ' + sess } : {}) } }); }
@@ -1387,7 +1388,7 @@ function openFeedback() {
     <div style="display:flex;gap:8px;margin-top:12px"><button class="cta teal" id="fbSend">Send</button><button class="cta ghost" data-close>Cancel</button></div>`;
   $('#fbSend').onclick = async () => { const m = $('#fbMsg').value.trim(); if (m.length < 3) return toast('Write a few words first');
     $('#fbSend').disabled = true;
-    try { const r = await fetchT(API + '/feedback', 15000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m, mail: $('#fbMail').value.trim().slice(0, 120), v: window.SAFAR_V, step: S.step, cities: cities().length }) });
+    try { const r = await fetchT(API + '/feedback', 15000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m, mail: $('#fbMail').value.trim().slice(0, 120), v: window.AMOVA_V, step: S.step, cities: cities().length }) });
       if (!r.ok) throw 0; $('#fbSheet').classList.remove('on'); toast('Thanks — feedback sent'); }
     catch (e) { $('#fbSend').disabled = false; toast('Could not send. Check your connection and try again.'); } };
   $('#fbSheet').classList.add('on'); setTimeout(() => $('#fbMsg')?.focus(), 80);
@@ -1698,7 +1699,7 @@ async function addAirbnb() {
   changed(); renderStay(); drawStay(); renderFoot(); toast('🏡 Your Airbnb is your base in ' + cur().name);
 }
 // ---- travel preferences: hotel and flight defaults on this device, used by every hotel and flight search ----
-const PREF_KEY = 'safar.prefs', PREF0 = { hotel: { stars: 0, min: '', max: '', am: [], type: 'any', chains: '', loyalty: '' }, flight: { home: '', cabin: 'economy', stops: 'any', bags: '1', seat: 'any', airlines: '', avoid: '', alliance: 'any', time: 'any' } };
+const PREF_KEY = 'amova.prefs', PREF0 = { hotel: { stars: 0, min: '', max: '', am: [], type: 'any', chains: '', loyalty: '' }, flight: { home: '', cabin: 'economy', stops: 'any', bags: '1', seat: 'any', airlines: '', avoid: '', alliance: 'any', time: 'any' } };
 let PREF = (() => { try { const j = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (j) return { hotel: { ...PREF0.hotel, ...j.hotel }, flight: { ...PREF0.flight, ...j.flight } }; } catch (e) {} return JSON.parse(JSON.stringify(PREF0)); })();
 const AMEN = [['breakfast', '🍳 Breakfast', 'mealplan=1'], ['cancel', '↩️ Free cancellation', 'fc=2'], ['wifi', '📶 Wi-Fi', 'hotelfacility=107'], ['parking', '🅿️ Parking', 'hotelfacility=2'], ['pool', '🏊 Pool', 'hotelfacility=433'], ['gym', '🏋️ Gym', 'hotelfacility=11'], ['spa', '💆 Spa', 'hotelfacility=54'], ['ac', '❄️ Air conditioning', 'hotelfacility=109'], ['pets', '🐾 Pets allowed', 'hotelfacility=4'], ['kitchen', '🍽️ Kitchen', ''], ['access', '♿ Accessible', '']];
 const HTYPES = [['any', 'Any'], ['hotel', 'Hotel', 204], ['apartment', 'Apartment', 201], ['bnb', 'B&B / guesthouse', 208], ['hostel', 'Hostel', 203]];
@@ -2247,7 +2248,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pk]'
 function drawExtras(di) { clearMk('extra'); logFor(di).x.forEach(x => addMk('extra', x.lat, x.lng, '📍', 'cafe', 'background:#efeaff', () => pop(x.lat, x.lng, `<b>${esc(x.name)}</b><br>unplanned stop`), x.name)); }
 // exports
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
-function exportIcs() { const ctx = buildCtx(), days = buildDays(), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//safar//EN'], dt = (ds, m) => ds.replace(/-/g, '') + 'T' + Core.fmt(m).replace(':', '') + '00';
+function exportIcs() { const ctx = buildCtx(), days = buildDays(), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//amova//EN'], dt = (ds, m) => ds.replace(/-/g, '') + 'T' + Core.fmt(m).replace(':', '') + '00';
   days.forEach((d, di) => daySim(ctx, days, di).sim.ev.forEach(e => { if (e.type !== 'visit') return; const p = S.places[e.idx]; L.push('BEGIN:VEVENT', 'UID:' + p.id + di + '@amovatravel.com', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + dt(d.date, e.start), 'DTEND:' + dt(d.date, e.end), 'SUMMARY:' + p.name.replace(/[,;]/g, ' '), 'GEO:' + p.lat + ';' + p.lng, 'END:VEVENT'); }));
   L.push('END:VCALENDAR'); download('trip.ics', L.join('\r\n'), 'text/calendar'); }
 
@@ -2272,7 +2273,7 @@ async function addToCalendar() {
     const ids = [];
     for (const [i, e] of evs.entries()) { if (i) await sleep(120);
       const body = l.prov === 'google'
-        ? { summary: e.title, location: e.where, description: e.note, start: { dateTime: e.start, timeZone: e.tz }, end: { dateTime: e.end, timeZone: e.tz }, extendedProperties: { private: { safar: '1' } }, reminders: { useDefault: false } }
+        ? { summary: e.title, location: e.where, description: e.note, start: { dateTime: e.start, timeZone: e.tz }, end: { dateTime: e.end, timeZone: e.tz }, extendedProperties: { private: { amova: '1' } }, reminders: { useDefault: false } }
         : { subject: e.title, location: { displayName: e.where }, body: { contentType: 'text', content: e.note }, start: { dateTime: e.start, timeZone: e.tz }, end: { dateTime: e.end, timeZone: e.tz }, isReminderOn: false };
       const r = await fetch(l.prov === 'google' ? G : M, { method: 'POST', headers: H, body: JSON.stringify(body) }).then(r => r.json());
       if (r.error) throw new Error(r.error.message || 'Calendar refused the event'); ids.push(r.id); }
@@ -2284,7 +2285,7 @@ async function addToCalendar() {
 
 // ================= offline maps =================
 // Saves the street map for every city on the trip (plus the map library, fonts and icons) so the map, plan and navigation work with no signal.
-const OFF_CACHE = 'safar-offline-v1';
+const OFF_CACHE = 'amova-offline-v1';
 const lon2t = (lng, z) => Math.floor((lng + 180) / 360 * 2 ** z), lat2t = (lat, z) => Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z);
 function cityBox(c) { const pts = [c, ...S.places.filter(p => p.city === c.id)], pad = 0.02;
   let [w, so, e, n] = [Math.min(...pts.map(p => p.lng)), Math.min(...pts.map(p => p.lat)), Math.max(...pts.map(p => p.lng)), Math.max(...pts.map(p => p.lat))];
@@ -2476,7 +2477,7 @@ function navUpdate(here) {
 }
 // ---- iPhone lock screen and Dynamic Island (Live Activity) while Go navigation runs; only in the iOS app ----
 const LA = { on: false, last: '', at: 0 };
-const laPlugin = () => isNative() && window.Capacitor?.Plugins?.SafarLiveActivity;
+const laPlugin = () => isNative() && window.Capacitor?.Plugins?.AmovaLiveActivity;
 function liveSync(x) {
   const P = laPlugin(); if (!P) return;
   if (!x) { if (LA.on) { LA.on = false; LA.last = ''; P.end().catch(() => {}); } return; }
@@ -2693,12 +2694,12 @@ const isNative = () => !!window.Capacitor?.isNativePlatform?.();
 // --- Google (Google Identity Services token flow; native app uses the system browser) ---
 // When the browser blocks the sign-in window, Google sign-in runs in this tab instead and comes back here.
 function googleRedirect(scope, hint) {
-  try { sessionStorage.setItem('safar_g_redirect', JSON.stringify({ at: Date.now(), hash: location.hash.startsWith('#access_token') ? '' : location.hash })); } catch (e) {}
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: AUTH_CFG.google, redirect_uri: location.origin + '/', response_type: 'token', scope, include_granted_scopes: 'true', state: 'safar-g', prompt: 'select_account', ...(hint ? { login_hint: hint } : {}) });
+  try { sessionStorage.setItem('amova_g_redirect', JSON.stringify({ at: Date.now(), hash: location.hash.startsWith('#access_token') ? '' : location.hash })); } catch (e) {}
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: AUTH_CFG.google, redirect_uri: location.origin + '/', response_type: 'token', scope, include_granted_scopes: 'true', state: 'amova-g', prompt: 'select_account', ...(hint ? { login_hint: hint } : {}) });
 }
 async function googleRedirectReturn() {
-  const h = new URLSearchParams(location.hash.slice(1)); if (h.get('state') !== 'safar-g' || !h.get('access_token')) return;
-  let back = ''; try { back = JSON.parse(sessionStorage.getItem('safar_g_redirect') || '{}').hash || ''; sessionStorage.removeItem('safar_g_redirect'); } catch (e) {}
+  const h = new URLSearchParams(location.hash.slice(1)); if (h.get('state') !== 'amova-g' || !h.get('access_token')) return;
+  let back = ''; try { back = JSON.parse(sessionStorage.getItem('amova_g_redirect') || '{}').hash || ''; sessionStorage.removeItem('amova_g_redirect'); } catch (e) {}
   history.replaceState(null, '', location.pathname + location.search + back);
   const t = { token: h.get('access_token'), exp: Date.now() + ((+h.get('expires_in') || 3600) - 60) * 1000, scope: h.get('scope') || '' };
   try { const u = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + t.token } }).then(r => r.json());
@@ -2724,9 +2725,9 @@ const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
 async function pkce() { const v = b64url(crypto.getRandomValues(new Uint8Array(48))); return { v, c: b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))) }; }
 function popupCode(url, state) {
   return new Promise((ok, no) => {
-    const w = window.open(url, 'safar_auth', 'width=480,height=640'); if (!w) return no(new Error('Allow pop-ups for Amova to sign in'));
+    const w = window.open(url, 'amova_auth', 'width=480,height=640'); if (!w) return no(new Error('Allow pop-ups for Amova to sign in'));
     const done = (fn, v) => { clearInterval(t); removeEventListener('message', on); try { w.close(); } catch (e) {} fn(v); };
-    const on = e => { if (e.origin !== location.origin || e.data?.safarAuth == null) return; const d = e.data; if (d.state !== state) return; d.error ? done(no, new Error(d.error_description || d.error)) : done(ok, d.code); };
+    const on = e => { if (e.origin !== location.origin || e.data?.amovaAuth == null) return; const d = e.data; if (d.state !== state) return; d.error ? done(no, new Error(d.error_description || d.error)) : done(ok, d.code); };
     addEventListener('message', on);
     const t = setInterval(() => { if (w.closed) done(no, new Error('Sign-in window closed')); }, 600);
   });
@@ -3578,7 +3579,7 @@ function openPaywall(feat) { const signed = !!cloudSess(), st = proState();
     <div style="margin-top:14px"><button class="cta ghost" data-close>Not now</button></div>`;
   $('#proSheet').classList.add('on'); track('paywall:' + (feat || 'open')); }
 $('#proIn').addEventListener('click', async e => { if (e.target.closest('[data-bizplan]')) { $('#proSheet').classList.remove('on'); openTeam('team'); return; } const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return; const kind = b.dataset.buy; track('buy:' + kind); b.disabled = true;
-  try {   // Safar-branded checkout from the server; the plain Stripe payment link if the server can't make one
+  try {   // Amova-branded checkout from the server; the plain Stripe payment link if the server can't make one
     const r = await apiFetch('/pay/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, email: S.account?.email || '', back: location.origin + location.pathname }) }, 10000);
     const j = r.ok ? await r.json() : {}; if (j.url) { location.href = j.url; return; }
   } catch (x) {} location.href = payUrl(kind); });
@@ -3595,7 +3596,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-pro]')) { 
   for (let i = 0; i < 20; i++) { await sleep(3000); const j = await refreshPro(); if (j.pro) { toast('⭐ Amova Pro is on'); renderPro(); return; } }
   toast('Payment received. Pro will turn on shortly; reopen Settings in a minute'); })();
 // ---- business use and payment information: kept on this device; used for business-trip expense reports (#70) ----
-const BIZ_KEY = 'safar.biz', BIZ0 = { on: false, company: '', address: '', country: '', taxId: '', costCentre: '', employeeId: '', purpose: '', approver: '', currency: '', cards: [] };
+const BIZ_KEY = 'amova.biz', BIZ0 = { on: false, company: '', address: '', country: '', taxId: '', costCentre: '', employeeId: '', purpose: '', approver: '', currency: '', cards: [] };
 let BIZ = (() => { try { return { ...BIZ0, ...JSON.parse(localStorage.getItem(BIZ_KEY) || '{}') }; } catch (e) { return { ...BIZ0 }; } })();
 function saveBiz() { try { localStorage.setItem(BIZ_KEY, JSON.stringify(BIZ)); } catch (e) {} renderBizSum(); }
 function renderBizSum() { try { renderWS(); } catch (e) {} const a = $('#bizSum'), b = $('#paySum'); if (a) a.textContent = BIZ.on ? (BIZ.company.trim() || 'On — add your company') : 'Off';
@@ -3649,7 +3650,7 @@ $('#bizIn').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === '
 $('#bizIn').addEventListener('input', e => { const i = e.target.closest('[data-bz]'); if (i) { BIZ[i.dataset.bz] = i.value; saveBiz(); return; } if (e.target.id === 'cdLast') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
 renderBizSum();
 // ---- Amova Business: a company account with up to 10 travellers (server: /org) ----
-const ORG_KEY = SKEY + '_org', JOIN_KEY = 'safar.join', XCATS = ['Flight', 'Hotel', 'Car rental', 'Transit', 'Taxi', 'Meals', 'Activities', 'Other'];
+const ORG_KEY = SKEY + '_org', JOIN_KEY = 'amova.join', XCATS = ['Flight', 'Hotel', 'Car rental', 'Transit', 'Taxi', 'Meals', 'Activities', 'Other'];
 let ORG = (() => { try { return JSON.parse(localStorage.getItem(ORG_KEY) || 'null') || {}; } catch (e) { return {}; } })(), teamTab = 'team', TEAMX = { trips: null, reports: null, bookings: null, draft: null, busy: false };
 const orgApi = async (path, method = 'GET', body) => { const r = await apiFetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }, 15000); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong; try again'); return j; };
 function keepOrg(j) { setTimeout(() => { try { renderPro(); } catch (e) {} }, 0); ORG = { org: j.org || null, role: j.role || j.org?.role || (j.org ? (j.org.owner ? 'owner' : 'member') : ''), active: j.active ?? ORG.active, canCreate: !!j.canCreate || (!!ORG.canCreate && !j.org), until: j.until ?? ORG.until, at: Date.now() }; try { localStorage.setItem(ORG_KEY, JSON.stringify(ORG)); } catch (e) {} renderTeamSum(); }
@@ -3660,7 +3661,7 @@ function openTeam(tab) { teamTab = tab || teamTab; $('#setSheet').classList.remo
 async function loadTeam(what) { try { const j = await orgApi('/org/' + what); TEAMX[what] = j[what]; } catch (e) { TEAMX[what] = []; toast(e.message); } if ($('#teamSheet').classList.contains('on')) renderTeam(); }
 const isAdm = () => ORG.role === 'owner' || ORG.role === 'coowner';
 const ROLEN = { owner: 'Main owner', coowner: 'Co-owner', traveller: 'Traveller' };
-const LREP_KEY = 'safar.reports';   // cost reports for a business account with no company on Amova: kept on this device
+const LREP_KEY = 'amova.reports';   // cost reports for a business account with no company on Amova: kept on this device
 let LREP = (() => { try { return JSON.parse(localStorage.getItem(LREP_KEY) || '[]'); } catch (e) { return []; } })();
 const saveLrep = () => { try { localStorage.setItem(LREP_KEY, JSON.stringify(LREP.slice(0, 60))); } catch (e) { toast('This device is out of space for receipts; remove an old report'); } };
 let BKD = null;   // the owner's "book for a traveller" form
@@ -3670,7 +3671,7 @@ function reportDraft() { const ds = tripDates(), cur = BIZ.currency || ORG.org?.
   return { title: names.length ? 'Trip to ' + names.join(', ') : 'Business trip', purpose: S.purpose || BIZ.purpose || '', from: ds[0] || '', to: ds.at(-1) || '', cities: names.join(', '), currency: cur, items: items.length ? items : [{ date: '', cat: 'Other', desc: '', amount: '', tax: '', cur, card: '' }] }; }
 function reportsCsv(list) { const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Report', 'Traveller', 'Email', 'Trip', 'Purpose', 'From', 'To', 'Status', 'Submitted', 'Date', 'Category', 'Description', 'Amount', 'Tax', 'Currency', 'Paid with', 'Receipt']];
   list.forEach(r => r.items.forEach(i => rows.push([r.id, r.name, r.email, r.title, r.purpose, r.from, r.to, r.status, new Date(r.submitted).toISOString().slice(0, 10), i.date, i.cat, i.desc, i.amount, i.tax || 0, i.cur, i.card, i.receipt || i.rdata ? 'yes' : ''])));
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `safar-cost-reports-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `amova-cost-reports-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 // ---- the printable cost report (opens the print dialog; "Save as PDF" makes the PDF) ----
 function reportHtml(r, co, rc = {}) { const e = esc, cur = r.currency, by = {}, num = v => (+v || 0).toFixed(2);
   r.items.forEach(i => { const k = i.cat + '|' + i.cur; by[k] = (by[k] || 0) + (+i.amount || 0); });
@@ -3688,7 +3689,7 @@ h2{font-size:10.5pt;margin:14px 0 5px;color:#0c1633;border-bottom:2px solid #0b7
 .appr{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}.sig{border-top:1px solid #1c2333;padding-top:4px;margin-top:22px;font-size:8.5pt;color:#5b6475}.status{display:inline-block;padding:2px 9px;border-radius:99px;font-weight:600;font-size:8.5pt;background:${r.status === 'approved' || r.status === 'paid' ? '#dcf3ec;color:#0b6b5f' : r.status === 'returned' ? '#fbe3e3;color:#9b2c2c' : '#fff1d6;color:#8a5a00'}}
 .sum{display:flex;flex-wrap:wrap;gap:6px}.sum div{border:1px solid #e1e5ec;border-radius:6px;padding:5px 10px;min-width:92px}.sum span{display:block;font-size:7.5pt;color:#5b6475}.sum .st{background:#0c1633;color:#fff;border-color:#0c1633}.sum .st span{color:#c9d3ea}.ap{page-break-inside:avoid;break-inside:avoid}.rc{page-break-before:always}.rc figure{margin:0 0 14px;page-break-inside:avoid}.rc img{max-width:100%;max-height:112mm;border:1px solid #e6e9ef;border-radius:4px}.rc figcaption{font-size:8.5pt;color:#5b6475;margin-bottom:4px}.ft{margin-top:14px;font-size:7.5pt;color:#8a93a3;display:flex;justify-content:space-between}.rn{display:inline-block;min-width:18px;text-align:center;background:#0c1633;color:#fff;border-radius:3px;font-size:7.5pt;font-weight:700}
 </style></head><body>
-<div class="band"><div><div class="wm">safar<i>.</i></div><small>Travel cost report</small></div></div>
+<div class="band"><div><div class="wm">amova<i>.</i></div><small>Travel cost report</small></div></div>
 <h1>${e(r.title)}</h1><p class="sub">${e(r.name || '')}${r.email ? ' · ' + e(r.email) : ''}</p>
 <dl>${kv('Trip dates', [r.from, r.to].filter(Boolean).join(' to '))}${kv('Cities', r.cities)}${kv('Business purpose', r.purpose)}${kv('Cost centre', co.costCentre)}${kv('Employee ID', r.employeeId)}${kv('Report number', r.id)}${kv('Submitted', r.submitted ? new Date(r.submitted).toISOString().slice(0, 10) : '')}${kv('Report currency', cur)}</dl>
 <h2>Summary by category</h2><div class="sum">${Object.entries(by).map(([k, v]) => { const [c, u] = k.split('|'); return `<div><span>${e(c)}</span><b>${u} ${num(v)}</b></div>`; }).join('')}${Object.entries(tots).map(([u, v]) => `<div class="st"><span>Total</span><b>${u} ${num(v)}</b></div>`).join('')}</div>
@@ -3705,7 +3706,7 @@ async function printReport(r) { const co = ORG.org && r.uid !== undefined ? ORG.
   const html = reportHtml({ ...r, employeeId: r.employeeId || BIZ.employeeId }, co, rc); let f = $('#printFrame'); if (f) f.remove();
   f = document.createElement('iframe'); f.id = 'printFrame'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f);
   f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'safar-cost-report.html'; a.click(); } }, 400); }
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'amova-cost-report.html'; a.click(); } }, 400); }
 // receipts: photos are shrunk on the phone before they're kept or sent
 function shrinkImage(file) { return new Promise((ok, no) => { if (file.type === 'application/pdf') { if (file.size > 1.4e6) return no(new Error('That PDF is over 1.4 MB; take a photo of the receipt instead')); const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(new Error('Could not read the file')); fr.readAsDataURL(file); return; }
   const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .72)); };
@@ -3810,7 +3811,7 @@ $('#teamIn').addEventListener('click', async e => { const q = s => e.target.clos
   if (q('[data-tdone]')) { $('#teamSheet').classList.remove('on'); $('#setSheet').classList.add('on'); TEAMX.draft = null; BKD = null; return; }
   if (q('[data-ttab]')) { teamTab = q('[data-ttab]').dataset.ttab; TEAMX.draft = null; BKD = null; renderTeam(); if (teamTab === 'trips' || teamTab === 'reports') loadTeam(teamTab); if (teamTab === 'book') loadTeam('bookings'); return; }
   if (q('[data-tlocal]')) { teamTab = 'local'; renderTeam(); return; }
-  if (q('[data-wsbiz]')) { const to = q('[data-wsbiz]').dataset.wsbiz || 'biz'; localStorage.setItem('safar.reopen', 'team:' + teamTab); switchWS(to); return; }
+  if (q('[data-wsbiz]')) { const to = q('[data-wsbiz]').dataset.wsbiz || 'biz'; localStorage.setItem('amova.reopen', 'team:' + teamTab); switchWS(to); return; }
   if (q('[data-buy-biz]')) { const b = q('[data-buy-biz]'); b.disabled = true; track('buy:business');
     try { const r = await apiFetch('/pay/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'business', email: S.account?.email || '', back: location.origin + location.pathname }) }, 10000); const j = r.ok ? await r.json() : {}; if (j.url) { location.href = j.url; return; } } catch (x) {}
     location.href = payUrl('business'); return; }
@@ -3864,7 +3865,7 @@ $('#teamIn').addEventListener('change', async e => { const t = e.target, d = TEA
   if (t.dataset.xrc != null && d && t.files?.[0]) { const i = d.items[+t.dataset.xrc]; let data; try { data = await shrinkImage(t.files[0]); } catch (x) { toast(x.message); return; }
     if (teamTab === 'local') { i.rdata = data; renderTeam(); toast('Receipt attached'); return; }
     i.uploading = true; i.rdata = data; renderTeam(); try { const j = await orgApi('/org/receipts', 'POST', { data, name: t.files[0].name }); i.receipt = j.id; toast('Receipt attached'); } catch (x) { delete i.rdata; toast(x.message); } delete i.uploading; renderTeam(); } });
-(() => { const r = localStorage.getItem('safar.reopen'); if (!r) return; localStorage.removeItem('safar.reopen'); const [, tab] = r.split(':'); setTimeout(() => { openTeam(tab); if (tab === 'book') loadTeam('bookings'); }, 900); })();
+(() => { const r = localStorage.getItem('amova.reopen'); if (!r) return; localStorage.removeItem('amova.reopen'); const [, tab] = r.split(':'); setTimeout(() => { openTeam(tab); if (tab === 'book') loadTeam('bookings'); }, 900); })();
 function confirmInline(b, label) { if (b.dataset.armed) return true; b.dataset.armed = 1; const t = b.textContent; b.textContent = label; setTimeout(() => { delete b.dataset.armed; b.textContent = t; }, 3000); return false; }
 renderTeamSum(); setTimeout(refreshOrg, 3500);
 // ---- install Amova as an app (Android, desktop Chrome/Edge: the browser's own prompt; iPhone/iPad: Add to Home Screen) ----
@@ -3884,7 +3885,7 @@ renderInstall();
 function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { return WS === 'biz'; } }
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
   b.classList.toggle('biz', WS === 'biz'); b.innerHTML = WS === 'biz' ? '💼 Business' : '🧳 Personal'; b.title = WS === 'biz' ? 'Business section: shared with your company. Tap for Personal.' : 'Personal section: private. Tap for Business.'; }
-async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('safar.ws', to); } catch (e) {}
+async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
   try { localStorage.setItem(TKEY(), JSON.stringify(n && n.v === 2 ? { ...n, ...keep, settings: { ...DEF, ...n.settings, gkey: keep.settings?.gkey || '' } } : { ...blank(), ...keep })); } catch (e) {}
@@ -3920,7 +3921,7 @@ async function remSchedule() {
       if (L.length) await P.schedule({ notifications: L.map((r, i) => ({ id: 7000 + i, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, extra: { go: 1 } })) });
       S.remIds = L.map((_, i) => 7000 + i); save(); } catch (e) {} return; }
   remWeb.forEach(clearTimeout); remWeb = L.filter(r => r.at - Date.now() < 864e5).map(r => setTimeout(() => {
-    if (window.Notification?.permission === 'granted') { try { new Notification(r.title, { body: r.body, icon: 'safar-icon-180.png', tag: 'safar-leave' }); } catch (e) { toast('⏰ ' + r.title); } } else toast('⏰ ' + r.title); }, r.at - Date.now()));
+    if (window.Notification?.permission === 'granted') { try { new Notification(r.title, { body: r.body, icon: 'amova-icon-180.png', tag: 'amova-leave' }); } catch (e) { toast('⏰ ' + r.title); } } else toast('⏰ ' + r.title); }, r.at - Date.now()));
 }
 $('#remPref')?.addEventListener('click', async e => { const b = e.target.closest('[data-rem]'); if (!b) return; const v = +b.dataset.rem; S.settings.remind = v; save(); renderRem();
   if (v) { try { const P = LN(); if (P) { const r = await P.requestPermissions(); if (r.display !== 'granted') toast('Turn on notifications for Amova in Settings to get reminders'); }
@@ -4000,7 +4001,7 @@ $('#gear').onclick = () => { renderRhythm(); renderPrefs(); renderConn(); render
   $('#dayBases').innerHTML = '<p style="font-size:13px;color:var(--soft)">Hotels are chosen per city in Stay.</p>'; if (0) $('#dayBases').innerHTML = b.length > 0 ? tripDates().map((d, i) => `<div class="row" style="padding:8px 12px"><div class="mid"><b>Day ${i + 1} · ${dayShort(i)}</b></div><select data-db="${d}" style="border:0;background:var(--cream);border-radius:10px;padding:6px">${b.map(p => `<option value="${p.id}" ${(S.dayCfg[d]?.base || b[0].id) === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('') + '<p style="font-size:12px;color:var(--soft)">Changing city? Add another hotel in Stay with “Already booked?”.</p>' : '<p style="font-size:13px;color:var(--soft)">Pick a hotel first.</p>';
   $('#setSheet').classList.add('on'); };
 $('#setSheet').addEventListener('change', e => { const k = e.target.dataset.s; if (k) { S.settings[k] = e.target.type === 'number' ? +e.target.value : e.target.value; save(); } const d = e.target.dataset.db; if (d) { S.dayCfg[d] = { base: e.target.value }; save(); } });
-$('#exp').onclick = () => { const t = tripForCloud(); t.track = S.track; download('safar-trip.json', JSON.stringify(t), 'application/json'); };
+$('#exp').onclick = () => { const t = tripForCloud(); t.track = S.track; download('amova-trip.json', JSON.stringify(t), 'application/json'); };
 $('#imp').onchange = async e => { try { const j = cleanTrip(JSON.parse(await e.target.files[0].text())); if (!j.cities.length) throw 0; S = { ...blank(), ...j, settings: { ...DEF, ...j.settings, gkey: S.settings?.gkey || '' }, ai: S.ai, links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked }; saveNow(); location.reload(); } catch (err) { toast('Not an Amova trip file'); } };
 $('#reset').onclick = () => { if (!$('#reset').dataset.a) { $('#reset').dataset.a = 1; $('#reset').textContent = 'Tap again'; return; } S = freshTrip(); S.updatedAt = Date.now(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {}
   const done = () => location.reload(); if (!cloudSess()) return done();
@@ -4065,7 +4066,7 @@ function placeTabs() { const st = $('.steps'), top = $('.top'), g = $('#gear'); 
 placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
-if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^safar:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
+if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
@@ -4115,8 +4116,8 @@ function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) retu
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
 (() => {
-  const sel = $('#langSel'); sel.innerHTML = Object.entries(SAFAR_LANGS).map(([k, v]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${v}</option>`).join('');
-  sel.onchange = () => { try { localStorage.setItem('safar_lang', sel.value); } catch (e) {} track('lang:' + sel.value); location.reload(); };
+  const sel = $('#langSel'); sel.innerHTML = Object.entries(AMOVA_LANGS).map(([k, v]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${v}</option>`).join('');
+  sel.onchange = () => { try { localStorage.setItem('amova_lang', sel.value); } catch (e) {} track('lang:' + sel.value); location.reload(); };
   if (LI == null) return;
   const SKIP = 'script,style,.maplibregl-ctrl-attrib,input,textarea,select#langSel,[data-notr]';
   const doText = n => { const p = n.parentElement; if (!p || p.closest(SKIP)) return; const v = n.nodeValue; if (v === n.__tr) return; const r = t(v); if (r !== v) { n.__tr = r; n.nodeValue = r; } };

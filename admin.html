@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Amova Travel — owner dashboard</title>
-<link rel="icon" href="safar-icon-32.png">
+<link rel="icon" href="amova-icon-32.png">
 <style>
 body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;background:#f5f6f4;margin:0;padding:20px}
 main{max-width:860px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}p.s{color:#5f6673;margin:0 0 16px}
@@ -19,7 +19,7 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
 const API = 'https://safar-api.hamid-ebb.workers.dev', esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const COLS = [['Visits', d => d.ev?.open], ['Plans viewed', d => d.ev?.['step:plan']], ['Guided days', d => d.ev?.['step:go']], ['Sign-ins', d => (d.ev?.['signin:google'] || 0) + (d.ev?.['signin:microsoft'] || 0)], ['Shares', d => d.ev?.share], ['AI connector', d => d.ev?.['mcp:post']], ['Feedback', d => d.feedback], ['Server requests', d => d.requests]];
 async function load() {
-  const k = document.getElementById('k').value.trim(); if (!k) return; try { localStorage.setItem('safar_admin', k); } catch (e) {}
+  const k = document.getElementById('k').value.trim(); if (!k) return; try { localStorage.setItem('amova_admin', k); } catch (e) {}
   const out = document.getElementById('out'); out.textContent = 'Loading…';
   try { const r = await fetch(API + '/admin?days=30', { headers: { 'X-Admin-Key': k } }); if (r.status === 403) throw new Error('That key is not right.'); const j = await r.json();
     const sum = f => j.days.reduce((s, d) => s + (+f(d) || 0), 0), links = {};
@@ -31,5 +31,5 @@ async function load() {
   } catch (e) { out.innerHTML = `<p class="err">${esc(e.message || 'Could not load.')}</p>`; }
 }
 document.getElementById('f').onsubmit = e => { e.preventDefault(); load(); };
-try { const k = localStorage.getItem('safar_admin'); if (k) { document.getElementById('k').value = k; load(); } } catch (e) {}
+try { const k = localStorage.getItem('amova_admin'); if (k) { document.getElementById('k').value = k; load(); } } catch (e) {}
 </script></body></html>

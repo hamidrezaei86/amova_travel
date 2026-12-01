@@ -1,4 +1,4 @@
-# Every hour: checks the outside services Safar depends on, the Safar server's free-plan usage,
+# Every hour: checks the outside services Amova depends on, the Amova server's free-plan usage,
 # and new app crashes. Opens a GitHub issue (GitHub emails you) when something needs attention,
 # and closes it again by itself once everything is back to normal.
 name: Monitor

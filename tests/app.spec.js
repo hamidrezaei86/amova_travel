@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { offline, open } = require('./helpers');
 // Features that are on the staging copy only until they are published: their tests skip on the live page.
-const stagingOnly = () => test.skip(!/staging/.test(process.env.SAFAR_PAGE || ''), 'staging-only feature (not published yet)');
+const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''), 'staging-only feature (not published yet)');
 
 async function skipWelcome(page) {
   await page.click('#welSkip');
@@ -178,7 +178,7 @@ test('Save map offline stores the trip area map pieces', async ({ page }) => {
   await page.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ body: '/* lib */', contentType: 'text/javascript' }));
   await open(page); await page.evaluate(() => { if (typeof PRO_KEY !== 'undefined') localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 1e10, plan: 'year' })); }); await demoTrip(page); await page.click('.step[data-step="plan"]'); await page.click('#offl');
   await expect(page.locator('#offl')).toHaveText('Map saved offline ✓', { timeout: 30000 });
-  const n = await page.evaluate(async () => (await (await caches.open('safar-offline-v1')).keys()).filter(r => r.url.endsWith('.pbf') && r.url.includes('/planet/v1/14/')).length);
+  const n = await page.evaluate(async () => (await (await caches.open('amova-offline-v1')).keys()).filter(r => r.url.endsWith('.pbf') && r.url.includes('/planet/v1/14/')).length);
   expect(n).toBeGreaterThan(4);
 });
 
@@ -205,7 +205,7 @@ test('live trip: a companion with the edit link changes the trip and the owner s
 });
 
 test('Farsi: the app switches language and reads right to left', async ({ page }) => {
-  const errors = await offline(page); await page.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('safar_lang', 'fa'); } });
+  const errors = await offline(page); await page.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('amova_lang', 'fa'); } });
   await open(page); await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#welIn h2')).toHaveText('به Amova خوش آمدید');
   await page.click('#welSkip'); await page.locator('#welIn button', { hasText: 'الان نه' }).click(); await page.click('#gear');
@@ -297,7 +297,7 @@ test('iPhone Live Activity: Go navigation sends the next stop to the lock screen
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
   await page.click('.step[data-step="go"]');
   await page.evaluate(() => { window.__la = []; const rec = n => b => { window.__la.push([n, b]); return Promise.resolve(n === 'start' ? { started: true } : { ok: true }); };
-    window.Capacitor = { isNativePlatform: () => true, Plugins: { SafarLiveActivity: { start: rec('start'), update: rec('update'), end: rec('end') } } }; });
+    window.Capacitor = { isNativePlatform: () => true, Plugins: { AmovaLiveActivity: { start: rec('start'), update: rec('update'), end: rec('end') } } }; });
   await page.click('#navStart');
   await page.evaluate(() => { const t = navTarget(); navUpdate({ lat: t.p.lat + 0.004, lng: t.p.lng }); });
   await expect.poll(() => page.evaluate(() => window.__la.length)).toBeGreaterThan(0);
@@ -348,11 +348,11 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   const u = new URL(went); expect(u.pathname).toBe('/test_pass');
   expect(Buffer.from(u.searchParams.get('client_reference_id'), 'base64url').toString()).toBe('google:42');
   expect(u.searchParams.get('prefilled_email')).toBe('a@b.com');
-  let asked = null; await page.route('**/safar-api.hamid-ebb.workers.dev/pay/checkout', r => { asked = r.request().postDataJSON(); r.fulfill({ contentType: 'application/json', body: '{"enabled":true,"url":"https://checkout.stripe.com/c/pay/cs_test_safar"}' }); });
+  let asked = null; await page.route('**/safar-api.hamid-ebb.workers.dev/pay/checkout', r => { asked = r.request().postDataJSON(); r.fulfill({ contentType: 'application/json', body: '{"enabled":true,"url":"https://checkout.stripe.com/c/pay/cs_test_amova"}' }); });
   let branded = null; await page.route('https://checkout.stripe.com/**', r => { branded = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.goBack().catch(() => {}); await open(page); await page.evaluate(() => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); openPaywall(); });
   await page.$eval('#proIn [data-buy="year"]', e => e.click());
-  await expect.poll(() => branded).toContain('cs_test_safar'); expect(asked.kind).toBe('year');
+  await expect.poll(() => branded).toContain('cs_test_amova'); expect(asked.kind).toBe('year');
   expect(errors).toEqual([]);
 });
 
@@ -395,7 +395,7 @@ test('Travel preferences: hotel and flight defaults are saved, shape the search 
   await page.$eval('#prefIn [data-ps="flight.stops"][data-v="0"]', e => e.click());
   await page.$eval('#prefIn [data-pi="flight.airlines"]', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, 'Air Canada');
   const r = await page.evaluate(() => ({
-    saved: JSON.parse(localStorage.getItem('safar.prefs')),
+    saved: JSON.parse(localStorage.getItem('amova.prefs')),
     book: decodeURIComponent(bookingFilters()),
     fly: flightPrefWords(),
     fit: hotelFits({ name: 'A', stars: 4, kind: 'hotel', rate: { night: 250 } }), nofit: hotelFits({ name: 'B', stars: 3, kind: 'hotel' }),
@@ -421,7 +421,7 @@ test('Business trips and payment information: business details and cards (last 4
   await page.$eval('#cdLast', e => { e.value = '4242424242424242'; e.dispatchEvent(new Event('input', { bubbles: true })); });
   expect(await page.$eval('#cdLast', e => e.value)).toBe('4242');
   await page.$eval('[data-csave]', e => e.click());
-  const biz = await page.evaluate(() => JSON.parse(localStorage.getItem('safar.biz')));
+  const biz = await page.evaluate(() => JSON.parse(localStorage.getItem('amova.biz')));
   expect(biz.on).toBe(true); expect(biz.company).toBe('Amova Solutions Inc.');
   expect(biz.cards).toEqual([{ label: 'Work Visa', last4: '4242', kind: 'visa', corp: true, dflt: true }]);
   expect(JSON.stringify(biz)).not.toContain('42424242');
@@ -435,11 +435,11 @@ test('Partner links carry Amova\'s partner codes once set, and Explore shows tou
   await open(page);
   const plain = await page.evaluate(() => [aff('booking', 'https://www.booking.com/x'), aff('viator', 'https://www.viator.com/a')]);
   expect(plain).toEqual(['https://www.booking.com/x', 'https://www.viator.com/a']);
-  const tagged = await page.evaluate(() => { Object.assign(AFF.booking, { awinmid: '6776', awinaffid: '123' }); AFF.expedia.camref = 'CR1'; AFF.dcars.aid = 'safar'; AFF.viator.pid = 'P00123'; AFF.gyg.pid = 'GYG1'; Object.assign(AFF.tp, { marker: '999', kiwi: '647' });
+  const tagged = await page.evaluate(() => { Object.assign(AFF.booking, { awinmid: '6776', awinaffid: '123' }); AFF.expedia.camref = 'CR1'; AFF.dcars.aid = 'amova'; AFF.viator.pid = 'P00123'; AFF.gyg.pid = 'GYG1'; Object.assign(AFF.tp, { marker: '999', kiwi: '647' });
     return [aff('booking', 'https://www.booking.com/x'), aff('expedia', 'https://www.expedia.com/h'), aff('dcars', 'https://www.discovercars.com/search?location=FCO'), aff('viator', 'https://www.viator.com/a'), aff('gyg', 'https://www.getyourguide.com/s/?q=rome'), aff('kiwi', 'https://www.kiwi.com/deep?from=YVR'), aff('trip', 'https://www.trip.com/x')]; });
   expect(tagged[0]).toBe('https://www.awin1.com/cread.php?awinmid=6776&awinaffid=123&ued=' + encodeURIComponent('https://www.booking.com/x'));
   expect(tagged[1]).toContain('prf.hn/click/camref:CR1/destination:');
-  expect(tagged[2]).toContain('a_aid=safar'); expect(tagged[3]).toContain('pid=P00123'); expect(tagged[4]).toContain('partner_id=GYG1');
+  expect(tagged[2]).toContain('a_aid=amova'); expect(tagged[3]).toContain('pid=P00123'); expect(tagged[4]).toContain('partner_id=GYG1');
   expect(tagged[5]).toContain('tp.media/r?marker=999&p=647'); expect(tagged[6]).toBe('https://www.trip.com/x');
   await page.evaluate(() => { S.cities = [{ id: 'c1', name: 'Rome', lat: 41.9, lng: 12.5, nights: 3 }]; S.cur = 'c1'; saveNow(); go('explore'); });
   await expect(page.locator('#exTours')).toContainText('Tours and tickets in Rome');
@@ -529,7 +529,7 @@ test('Cost reports without a company account: save, print to PDF and CSV', async
   await page.$eval('[data-rpdf]', e => e.click());
   await expect.poll(() => page.evaluate(() => document.querySelector('#printFrame')?.contentDocument?.body?.textContent || '')).toContain('Trip to Rome');
   const dl = page.waitForEvent('download'); await page.$eval('[data-rlcsv]', e => e.click()); expect((await dl).suggestedFilename()).toMatch(/\.csv$/);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('safar.reports')).length)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('amova.reports')).length)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -549,7 +549,7 @@ test('Amova Business: the owner adds a traveller, sees reports and downloads the
   expect(added).toMatchObject({ name: 'Sara Ahmadi', email: 'sara@amova.com' });
   await page.$eval('[data-ttab="reports"]', e => e.click());
   await expect(page.locator('#teamIn')).toContainText('Trip to Rome');
-  const dl = page.waitForEvent('download'); await page.$eval('[data-rcsv]', e => e.click()); expect((await dl).suggestedFilename()).toMatch(/^safar-cost-reports-.*\.csv$/);
+  const dl = page.waitForEvent('download'); await page.$eval('[data-rcsv]', e => e.click()); expect((await dl).suggestedFilename()).toMatch(/^amova-cost-reports-.*\.csv$/);
   await page.$eval('[data-rnew]', e => e.click());
   await page.$eval('#teamIn [data-xk="desc"]', e => { e.value = 'Taxi to client'; e.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.$eval('#teamIn [data-xk="amount"]', e => { e.value = '120'; e.dispatchEvent(new Event('input', { bubbles: true })); });

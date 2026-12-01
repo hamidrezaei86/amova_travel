@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Safar</string>
+	<string>Amova Travel</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -43,7 +43,7 @@
 			<string>com.amova.safar.go</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>safar</string>
+				<string>amova</string>
 			</array>
 		</dict>
 	</array>
@@ -59,9 +59,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Safar follows your route during the trip so it can adjust your plan, even when the screen is off.</string>
+	<string>Amova follows your route during the trip so it can adjust your plan, even when the screen is off.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Safar uses your location to guide you to your next stop and keep your day on track.</string>
+	<string>Amova uses your location to guide you to your next stop and keep your day on track.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
