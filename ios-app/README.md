@@ -9,7 +9,7 @@ The iOS app wraps the Safar web app (the `index.html` at the top of this repo) i
 
 **In the Simulator, no Apple account needed:** every change is built on a Mac in the cloud (GitHub → Actions → "iOS build"). Download the **Safar-iOS-simulator** file from the latest run, unzip it, open Xcode → Open Developer Tool → Simulator, pick an iPhone or iPad, and drag **App.app** onto it.
 
-**On your own iPhone or iPad:** clone the repo once (see below), then double-click **run-on-mac.command** in the `ios-app` folder. Xcode opens; choose your device at the top and press ▶︎ (first time: pick your Apple ID under Signing & Capabilities for both the **App** and **SafarWidgets** targets).
+**On your own iPhone or iPad:** clone the repo once (see below), then double-click **run-on-mac.command** in the `ios-app` folder. Xcode opens; choose your device at the top and press ▶︎ (first time: pick your Apple ID under Signing & Capabilities for both the **App** and **AmovaWidgets** targets).
 
 Nothing here uploads to the App Store.
 
@@ -73,9 +73,9 @@ Things Apple checks for this app:
 
 While Go navigation runs, Safar shows the next stop, the next turn, the distance and the arrival time on the lock screen and in the Dynamic Island (iPhone 14 Pro and later). Tapping it opens Go.
 
-- Code: `App/LiveActivityPlugin.swift` (the bridge the web app calls), `App/SafarActivityAttributes.swift` (what the banner shows, shared with the extension), `App/SafarViewController.swift` (registers the plugin), and the `SafarWidgets` extension (the banner itself).
+- Code: `App/LiveActivityPlugin.swift` (the bridge the web app calls), `App/AmovaActivityAttributes.swift` (what the banner shows, shared with the extension), `App/AmovaViewController.swift` (registers the plugin), and the `AmovaWidgets` extension (the banner itself).
 - Needs iOS 16.2 or later. Older iPhones simply don't show it.
-- First build: in Xcode, select the **SafarWidgets** target → Signing & Capabilities → pick the same Team as the App target. Bundle ID `com.amova.safar.widgets`.
+- First build: in Xcode, select the **AmovaWidgets** target → Signing & Capabilities → pick the same Team as the App target. Bundle ID `com.amova.safar.widgets`.
 - People can switch it off in Settings → Safar → Live Activities.
 - Updates arrive while Safar is open (or just locked during navigation); the arrival countdown keeps ticking on the lock screen by itself.
 
