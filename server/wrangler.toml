@@ -2,7 +2,7 @@
 name = "safar-api"   # internal Cloudflare worker name (cannot be renamed); public address is api.amovatravel.com
 main = "worker.js"
 compatibility_date = "2026-11-21"
-workers_dev = true
+workers_dev = true   # keep the old workers.dev address answering for apps and connectors that still use it
 account_id = "ebb451cce8a1ce4d745b22b6bc7f9898"
 keep_vars = true   # never wipe variables or secrets set in the dashboard (Stripe, LiteAPI)
 

@@ -21,7 +21,7 @@ document.documentElement.lang = LANG; if (LANG === 'fa' || LANG === 'ar') docume
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
 window.AMOVA_V = '2026.11.30-1721-staging';
-(() => { const seen = new Set(); let n = 0; const URL0 = 'https://safar-api.hamid-ebb.workers.dev/err';
+(() => { const seen = new Set(); let n = 0; const URL0 = 'https://api.amovatravel.com/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
     if (!(navigator.sendBeacon && navigator.sendBeacon(URL0, new Blob([body], { type: 'text/plain' })))) fetch(URL0, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) {} };
@@ -1099,7 +1099,7 @@ function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new ma
 async function photon(q, n, extra) { const c = cur() || { lat: 0, lng: 0 }; const r = await fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&limit=${n || 6}${cur() ? `&lat=${c.lat}&lon=${c.lng}` : ''}${extra || ''}`, 10000); const j = await r.json();
   return (j.features || []).map(f => { const p = f.properties; return { name: p.name || p.street || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.city || p.county, p.state, p.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), extent: p.extent, type: p.osm_value }; }); }
 // ---- Amova server (Cloudflare): trip sync across devices, account deletion, fast cached map lookups ----
-const API = 'https://safar-api.hamid-ebb.workers.dev';
+const API = 'https://api.amovatravel.com';
 // Anonymous usage counts: an event name only (e.g. "plan"), at most once per kind per visit. No cookies, no IDs, nothing about the trip or the person.
 const EV_SENT = new Set(), TEST = /[?&]test=1/.test(location.search);
 function track(e) { if (EV_SENT.has(e) || TEST || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return; EV_SENT.add(e);
