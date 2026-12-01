@@ -10,5 +10,8 @@ keep_vars = true   # never wipe variables or secrets set in the dashboard (Strip
 binding = "AMOVA"
 id = "4ce4ec01a7aa4d7c87f5e21758a907f4"
 
+[triggers]
+crons = ["41 * * * *"]   # hourly watch (worker.js: watch); emails support@ when the site or a core service is down
+
 [observability]
 enabled = true
