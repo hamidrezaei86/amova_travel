@@ -6,6 +6,7 @@ Key facts:
 - Free plan: day-by-day plans with opening hours, rain-aware days, book-ahead warnings, guided days, printable day sheets, read-only sharing.
 - Amova Pro: US$29.99 a year, or US$6.99 for a 30-day Trip Pass. Adds offline maps for every trip city, unlimited booking import from Gmail and Outlook, and live shared trips.
 - Amova Business: US$175 a year for up to 10 travellers.
+- Voice trip brief: users describe a trip out loud; their connected Claude or ChatGPT sets cities, nights, dates, pace, food and hotel budget, and Amova plans each day.
 - Booking import: reads flight, train, hotel and Airbnb confirmations from Gmail or Outlook on the user's device; emails are not stored on Amova's server.
 - Hotels, tours and rental cars link to partners (Expedia, Hotels.com, GetYourGuide, Viator, Discover Cars). Some are affiliate links.
 - AI assistants: Amova has a remote MCP connector at https://api.amovatravel.com/mcp (no sign-in) with tools plan_trip, find_hotels, find_tours, find_car_rentals, find_sights, search and fetch. It is listed in the Claude connector directory.
