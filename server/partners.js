@@ -8,7 +8,8 @@ export async function partnerCodes(kv) { try { return JSON.parse(await kv.get('c
 export function affLink(P, brand, url) { try {
   const b = P.booking || {}, e = P.expedia || {}, t = P.trip || {}, v = P.viator || {}, tp = P.tp || {};
   if (brand === 'booking' && b.awinaffid && b.awinmid) return `https://www.awin1.com/cread.php?awinmid=${b.awinmid}&awinaffid=${b.awinaffid}&ued=${encodeURIComponent(url)}`;
-  if ((brand === 'expedia' || brand === 'hotels') && e.camref) return `https://prf.hn/click/camref:${e.camref}/destination:${encodeURIComponent(url)}`;
+  const ec = brand === 'hotels' ? (P.hotels || {}) : e;   // Expedia and Hotels.com each have their own camref + creativeref (Expedia Group link builder)
+  if ((brand === 'expedia' || brand === 'hotels') && ec.camref) return `${new URL(url).origin}/affiliate?${brand === 'expedia' ? 'siteid=1&' : ''}landingPage=${encodeURIComponent(url)}&camref=${ec.camref}${ec.creativeref ? '&creativeref=' + ec.creativeref : ''}`;
   const u = new URL(url);
   if (brand === 'booking' && b.aid) { u.searchParams.set('aid', b.aid); u.searchParams.set('label', 'amova-ai'); }
   if ((brand === 'expedia' || brand === 'hotels') && e.params) new URLSearchParams(e.params.replace(/^[?&]/, '')).forEach((val, k) => u.searchParams.set(k, val));

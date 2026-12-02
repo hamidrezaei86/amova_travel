@@ -1318,7 +1318,8 @@ function hubChips(c, mode, which, legId, sel) { const list = S.hubs?.[c.id + ':'
 // the server's /partners at start, so a newly approved program earns from the next app open, with no rebuild. Empty = plain link, no commission.
 const AFF_DEFAULT = {
   booking:  { aid: '', awinmid: '', awinaffid: '' },   // Booking.com: direct Affiliate Partner Programme (aid) or via Awin; ~4% on stays
-  expedia:  { camref: '', params: '' },             // Expedia and Hotels.com: Expedia Group Affiliate Program (params = the tracking part of a link it makes) or Partnerize (camref)
+  expedia:  { camref: '', creativeref: '', params: '' },   // Expedia: Expedia Group Affiliate Program link builder (camref + creativeref; params = older tracking-part format)
+  hotels:   { camref: '', creativeref: '' },        // Hotels.com: same program, its own camref + creativeref from the link builder
   trip:     { allianceid: '', sid: '' },            // Trip.com direct affiliate programme (hotels, flights, cars); Travelpayouts below is the other way in
   dcars:    { aid: '' },                            // Discover Cars: 70% of its rental profit, 365-day cookie
   viator:   { pid: '', mcid: '42383' },             // Viator: 8% on tours and tickets, 30 days
@@ -1332,7 +1333,8 @@ try { setPartners(JSON.parse(localStorage.getItem('amova_partners') || 'null'));
 fetchT(API + '/partners', 8000).then(r => r.ok ? r.json() : null).then(j => { if (!j?.partners) return; setPartners(j.partners); try { localStorage.setItem('amova_partners', JSON.stringify(j.partners)); } catch (e) {} }).catch(() => {});
 function aff(brand, url) { try {
   if (brand === 'booking' && AFF.booking.awinaffid) return `https://www.awin1.com/cread.php?awinmid=${AFF.booking.awinmid}&awinaffid=${AFF.booking.awinaffid}&ued=${encodeURIComponent(url)}`;
-  if ((brand === 'expedia' || brand === 'hotels') && AFF.expedia.camref) return `https://prf.hn/click/camref:${AFF.expedia.camref}/destination:${encodeURIComponent(url)}`;
+  if ((brand === 'expedia' || brand === 'hotels') && AFF[brand].camref) { const c = AFF[brand], o = new URL(url).origin;   // Expedia Group link-builder format: <site>/affiliate?landingPage=…&camref=…&creativeref=…
+    return `${o}/affiliate?${brand === 'expedia' ? 'siteid=1&' : ''}landingPage=${encodeURIComponent(url)}&camref=${c.camref}${c.creativeref ? '&creativeref=' + c.creativeref : ''}`; }
   const u = new URL(url);
   if (brand === 'booking' && AFF.booking.aid) { u.searchParams.set('aid', AFF.booking.aid); u.searchParams.set('label', 'amova'); }
   if ((brand === 'expedia' || brand === 'hotels') && AFF.expedia.params) new URLSearchParams(AFF.expedia.params.replace(/^[?&]/, '')).forEach((v, k) => u.searchParams.set(k, v));
@@ -1342,7 +1344,7 @@ function aff(brand, url) { try {
   if (brand === 'gyg' && AFF.gyg.pid) { u.searchParams.set('partner_id', AFF.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
   if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) return `https://tp.media/r?marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&u=${encodeURIComponent(u.toString())}`;
   return u.toString(); } catch (e) { return url; } }
-const affOn = () => !!(AFF.booking.awinaffid || AFF.booking.aid || AFF.expedia.camref || AFF.expedia.params || (AFF.trip.allianceid && AFF.trip.sid) || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
+const affOn = () => !!(AFF.booking.awinaffid || AFF.booking.aid || AFF.expedia.camref || AFF.expedia.params || AFF.hotels.camref || (AFF.trip.allianceid && AFF.trip.sid) || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
 const AFF_NOTE = '<p class="affnote">Some links are partner links: Amova may earn a small commission at no cost to you.</p>';
 // tours and tickets for a place or a city (Viator, GetYourGuide, Klook, Tiqets)
 function tourLinks(q) { const t = encodeURIComponent(q); return [['Viator', aff('viator', `https://www.viator.com/searchResults/all?text=${t}`)], ['GetYourGuide', aff('gyg', `https://www.getyourguide.com/s/?q=${t}`)], ['Tiqets', aff('tiqets', `https://www.tiqets.com/en/search?q=${t}`)], ['Klook', aff('klook', `https://www.klook.com/search/result/?query=${t}`)]]; }
