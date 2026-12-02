@@ -125,7 +125,7 @@ let USE = { requests: 0, kvReads: 0, kvWrites: 0 }, USE_AT = Date.now(), ERRS = 
 const ADMIN_HASH = 'PAx4Lz0E8hWLpB6ZVe3VP-pfkAXWJ7f_mGfobHdYvaY';   // SHA-256 of the admin key (the key itself is not stored here)
 // Partner programs: public tracking codes (not secrets) that the owner pastes in the dashboard; the app adds them to its links so bookings earn a commission.
 // Values: letters, digits and - _ . : = & % only (a partner code never has anything else).
-const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['camref', 'params'], trip: ['allianceid', 'sid'], viator: ['pid', 'mcid'], gyg: ['pid'], dcars: ['aid'],
+const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['camref', 'creativeref', 'params'], hotels: ['camref', 'creativeref'], trip: ['allianceid', 'sid'], viator: ['pid', 'mcid'], gyg: ['pid'], dcars: ['aid'],
   tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
 function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries(PARTNER_FIELDS)) { out[k] = {}; for (const f of fs) { const v = String(j?.[k]?.[f] ?? '').trim().slice(0, 200); if (v && !/^[\w.:=&%-]+$/.test(v)) throw new Error(`${k}.${f} has characters a partner code never has`); if (v) out[k][f] = v; } } return out; }
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');

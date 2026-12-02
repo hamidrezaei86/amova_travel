@@ -60,7 +60,8 @@ async function load() {
 // Partner codes: paste each code as the partner's dashboard shows it; the app uses them in its links from the next open (no rebuild)
 const PLAB = {
   booking: ['Booking.com', { aid: 'Affiliate ID (aid), direct programme', awinmid: 'Awin advertiser ID (awinmid), if via Awin', awinaffid: 'Awin publisher ID (awinaffid), if via Awin' }],
-  expedia: ['Expedia and Hotels.com', { params: 'Tracking part of a link from the Expedia Group Affiliate link builder (everything after ?)', camref: 'Partnerize camref, if via Partnerize' }],
+  expedia: ['Expedia', { camref: 'camref from an Expedia link made in the Expedia Group link builder', creativeref: 'creativeref from the same link', params: 'Older format: tracking part of a link (everything after ?)' }],
+  hotels: ['Hotels.com', { camref: 'camref from a Hotels.com link made in the Expedia Group link builder', creativeref: 'creativeref from the same link' }],
   trip: ['Trip.com (direct)', { allianceid: 'Alliance ID', sid: 'SID' }],
   viator: ['Viator', { pid: 'Partner ID (pid, starts with P00)', mcid: 'Campaign ID (mcid)' }],
   gyg: ['GetYourGuide', { pid: 'Partner ID' }],
