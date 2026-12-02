@@ -3,4 +3,21 @@ Disallow: /staging/
 Disallow: /admin.html
 Disallow: /auth.html
 
+# AI search and assistant crawlers are welcome
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+Allow: /
+Disallow: /staging/
+Disallow: /admin.html
+Disallow: /auth.html
+
 Sitemap: https://amovatravel.com/sitemap.xml

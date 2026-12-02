@@ -68,7 +68,7 @@ test('settings work as a dialog from the keyboard', async ({ page }) => {
 });
 
 test('day rhythm can be changed with arrow keys', async ({ page }) => {
-  await offline(page); await open(page); await skipWelcome(page); await page.click('#gear');
+  await offline(page); await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#stb-rhythm');
   const h = page.locator('#rhTrk [data-rh="start"]'); const before = await h.getAttribute('aria-valuenow');
   await h.focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#rhTrk [data-rh="start"]')).toHaveAttribute('aria-valuenow', String(+before + 15));
@@ -342,7 +342,7 @@ test('leave-time reminders: the phone gets "Leave in 10 min for …" at the righ
     requestPermissions: async () => ({ display: 'granted' }), cancel: async () => ({}), schedule: async o => { window.__sched.push(...o.notifications); return {}; } } } };
     S.cities.forEach(c => c.tz = 'Europe/Rome'); const d = new Date(Date.now() + 3 * 864e5); S.settings.startDate = d.toISOString().slice(0, 10); save(); });
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
-  await page.click('#gear'); await page.click('[data-rem="10"]');
+  await page.click('#gear'); await page.click('#stb-rhythm'); await page.click('[data-rem="10"]');
   await expect.poll(() => page.evaluate(() => window.__sched.length)).toBeGreaterThan(2);
   const first = await page.evaluate(() => { const n = window.__sched[0], ctx = buildCtx(), days = buildDays(), leg = daySim(ctx, days, 0).sim.ev.find(e => e.type === 'leg' && e.min >= 3 && S.places[e.to]?.type !== 'base');
     return { title: n.title, at: +new Date(n.schedule.at), want: zonedMs(days[0].date, Math.round(leg.start - 10), 'Europe/Rome'), name: S.places[leg.to].name }; });
@@ -637,4 +637,19 @@ test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partne
   expect(asks.length).toBe(2); expect(asks[1].messages[0].content).toContain('Hotel Artemide');
   await page.screenshot({ path: 'test-results/ask-amova-booking.png' });
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
+});
+
+test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
+  await open(page); await skipWelcome(page); await page.click('#gear');
+  const tabs = page.locator('#setSheet [role="tab"]');
+  await expect(tabs).toHaveText([/Account/, /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
+  await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#foodPref')).toBeHidden();
+  await page.click('#stb-prefs'); await expect(page.locator('#foodPref')).toBeVisible(); await expect(page.locator('#stamPref')).toBeVisible(); await expect(page.locator('#prefHotels')).toBeVisible();
+  await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
+  await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#stb-rhythm')).toBeFocused(); await expect(page.locator('#rhythm')).toBeVisible();
+  await page.click('#stb-map'); await expect(page.locator('select[data-s="nav"]')).toBeVisible();
+  await page.click('#stb-pay'); await expect(page.locator('#payOpen')).toBeVisible();
+  await page.click('#stb-biz'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toBeVisible();
+  await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
 });
