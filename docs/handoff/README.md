@@ -34,7 +34,7 @@ Plans: Free; **Amova Pro** $29.99/yr or **Trip Pass** $6.99 for 30 days; **Amova
 | Site | https://amovatravel.com (GitHub Pages from `main`; staging at /staging/) |
 | App source | `src/app.html` → `python3 build.py staging` (staging only) or `python3 build.py` (staging + live `index.html`) |
 | Server | Cloudflare Worker **amova-travel-api** (`server/worker.js`, `server/mcp.js`, `server/emails.js`, `server/partners.js`), URL api.amovatravel.com (also amova-travel-api.hamid-ebb.workers.dev). Workers Builds deploys it from `main`. KV binding `AMOVA` (namespace amova-travel-data). |
-| Old worker | **safar-api**: now only a forwarder (service binding to amova-travel-api), no builds, no cron. Delete when its traffic is ~0. |
+| Old worker | **safar-api**: deleted 2 Dec 2026 (Hamid's go). Only amova-travel-api remains. |
 | Owner dashboard | /admin.html (Partner codes → KV `cfg:partners`, loaded by the app at /partners, no rebuild) |
 | AI connector (MCP) | /mcp on the worker: plan_trip, find_sights, find_hotels, find_tours, find_car_rentals, search, fetch. Works in Claude and ChatGPT. |
 | Tests | `cd tests && npm ci && npx playwright test --trace off`; server: `node server/mcp.test.mjs`, `node server/passending.test.mjs` (CI job `server`) |
@@ -85,4 +85,4 @@ Notes for code work:
 7. Pick the 90-day marketing budget (#82). Publish trip costs to live when ready (#66).
 
 ## 7. Still old by necessity
-Google Cloud project ID safar-515422; safar-api forwarder worker; Microsoft callback scheme msauth.com.amova.safar://auth until item 6 is done.
+Google Cloud project ID safar-515422; Microsoft callback scheme msauth.com.amova.safar://auth until item 6 is done.
