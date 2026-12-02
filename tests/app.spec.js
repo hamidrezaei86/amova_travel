@@ -459,7 +459,8 @@ test('Partner links carry Amova\'s partner codes once set, and Explore shows tou
   const tagged = await page.evaluate(() => { Object.assign(AFF.booking, { awinmid: '6776', awinaffid: '123' }); AFF.expedia.camref = 'CR1'; AFF.dcars.aid = 'amova'; AFF.viator.pid = 'P00123'; AFF.gyg.pid = 'GYG1'; Object.assign(AFF.tp, { marker: '999', kiwi: '647' });
     return [aff('booking', 'https://www.booking.com/x'), aff('expedia', 'https://www.expedia.com/h'), aff('dcars', 'https://www.discovercars.com/search?location=FCO'), aff('viator', 'https://www.viator.com/a'), aff('gyg', 'https://www.getyourguide.com/s/?q=rome'), aff('kiwi', 'https://www.kiwi.com/deep?from=YVR'), aff('trip', 'https://www.trip.com/x')]; });
   expect(tagged[0]).toBe('https://www.awin1.com/cread.php?awinmid=6776&awinaffid=123&ued=' + encodeURIComponent('https://www.booking.com/x'));
-  expect(tagged[1]).toContain('prf.hn/click/camref:CR1/destination:');
+  expect(tagged[1]).toContain('/affiliate?siteid=1&landingPage=');   // Expedia Group link-builder format
+  expect(tagged[1]).toContain('&camref=CR1');
   expect(tagged[2]).toContain('a_aid=amova'); expect(tagged[3]).toContain('pid=P00123'); expect(tagged[4]).toContain('partner_id=GYG1');
   expect(tagged[5]).toContain('tp.media/r?marker=999&p=647'); expect(tagged[6]).toBe('https://www.trip.com/x');
   await page.evaluate(() => { S.cities = [{ id: 'c1', name: 'Rome', lat: 41.9, lng: 12.5, nights: 3 }]; S.cur = 'c1'; saveNow(); go('explore'); });
