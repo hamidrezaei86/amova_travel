@@ -11,6 +11,7 @@ Key facts:
 - AI assistants: Amova has a remote MCP connector at https://api.amovatravel.com/mcp (no sign-in) with tools plan_trip, find_hotels, find_tours, find_car_rentals, find_sights, search and fetch. It is listed in the Claude connector directory.
 
 ## Pages
+- [City itineraries](https://amovatravel.com/guides/): day-by-day plans for Paris, Rome, London, Barcelona, Amsterdam, Lisbon, Florence, Venice, Prague, Istanbul, Tokyo and New York
 - [About Amova](https://amovatravel.com/about.html): what Amova does, how it works, pricing and apps
 - [Help and FAQ](https://amovatravel.com/help.html): planning, bookings, offline use, sharing, languages
 - [Privacy Policy](https://amovatravel.com/privacy.html): what is collected and how to delete it
