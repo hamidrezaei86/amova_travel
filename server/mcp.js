@@ -247,7 +247,7 @@ async function handle(m, env) {
     switch (m.method) {
       case 'initialize': return reply(m.id, { protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: INFO, instructions: INSTR });
       case 'ping': return reply(m.id, {});
-      case 'tools/list': return reply(m.id, { tools: TOOLS });
+      case 'tools/list': return reply(m.id, { tools: TOOLS.map(t => ({ ...t, annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
       case 'tools/call': try { return reply(m.id, await callTool(m.params?.name, m.params?.arguments || {}, env)); }
         catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + e.message }], isError: true }); }
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
