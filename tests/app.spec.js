@@ -98,7 +98,8 @@ test('a crash is reported once to the Amova server, without trip data', async ({
 test('rental car: compare links use trip dates, and a booked car shows in the plan', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="where"]');
-  await page.click('[data-car="want"]');
+  await expect(page.locator('[data-car="want"]')).toHaveCount(0);   // one-city trip: no car prompt until the traveller picks driving
+  await page.click('#mode .pill[data-v="drive"]');
   const kayak = page.locator('#carBox a', { hasText: 'KAYAK' });
   const d1 = await page.evaluate(() => tripDates()[0]);
   await expect(kayak).toHaveAttribute('href', new RegExp('kayak\\.com/cars/Roma.*/' + d1 + '-10h/'));
