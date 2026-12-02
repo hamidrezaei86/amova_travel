@@ -17,7 +17,7 @@ def stage(s):
         if old not in s:
             sys.exit('build: marker not found: ' + old[:60])
         s = s.replace(old, new, 1)
-    sub('<title>Amova Travel — trip planner</title>\n', '<title>Amova Travel (staging)</title>\n<base href="../"><meta name="robots" content="noindex">')
+    sub('<title>Amova Travel — free day-by-day trip planner and itinerary builder</title>\n', '<title>Amova Travel (staging)</title>\n<base href="../"><meta name="robots" content="noindex">')
     s, n = re.subn(r"(window\.AMOVA_V = '[^']*)';", r"\1-staging';", s, count=1)
     if not n: sys.exit('build: version marker not found')
     sub("'roam_v2';   //", "'roam_v2_staging';   // staging never touches the live trip   //")
