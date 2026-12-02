@@ -20,6 +20,7 @@ def amova_link(g):
         m = re.search(r'href="(https://amovatravel\.com/#trip=[^"]+)"', old.read_text(encoding='utf-8'))
         if m: return html.unescape(m.group(1))
     if 'OFFLINE' in os.environ: return BASE
+    import time; time.sleep(20)   # be gentle with the server's Wikipedia lookups
     places = [s for _, stops in g['plan'] for s, _ in stops]
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "plan_trip", "arguments": {
         "destinations": [{"city": f"{g['city']}, {g['country']}", "nights": g['days'], "places": places}]}}}
