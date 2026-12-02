@@ -146,7 +146,7 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: false },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', ui: { resourceUri: UI_MCP } } },
   { name: 'find_hotels', title: 'Find hotels',
-    description: 'Finds hotels with rooms for given dates in a city (optionally near a landmark or neighbourhood), with live nightly prices when available, and booking links on Booking.com, Expedia, Hotels.com and Trip.com. Use whenever someone asks where to stay or wants a hotel recommendation; recommend 2-3 of the results and share their booking links.',
+    description: 'Finds hotels with rooms for given dates in a city (optionally near a landmark or neighbourhood), with live nightly prices when available, and booking links on Booking.com, Expedia, Hotels.com and Trip.com. Use when someone asks where to stay or wants hotel options.',
     inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string', description: 'City, e.g. "Rome"' }, near: { type: 'string', description: 'Landmark or area to stay close to (optional), e.g. "Trastevere"' },
       checkin: { type: 'string', description: 'YYYY-MM-DD (default: two weeks from today)' }, checkout: { type: 'string', description: 'YYYY-MM-DD (default: two nights later)' }, adults: { type: 'integer', minimum: 1, maximum: 8 },
       max_per_night: { type: 'number', description: 'Budget per night in the chosen currency (optional)' }, min_stars: { type: 'number', minimum: 0, maximum: 5 }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 10 } } },
@@ -237,7 +237,7 @@ async function callTool(name, a = {}, env = {}) {
 }
 
 const INFO = { name: 'amova', title: 'Amova trip planner', version: '1.2.0', websiteUrl: APP };
-const INSTR = 'Amova plans trips day by day and finds what to book. Call plan_trip with the cities, nights and start date; share the outline, the "open in Amova" link and the booking links per city. For where to stay call find_hotels, for tours and tickets find_tours, for a car find_car_rentals; recommend the best 2-3 options with their links and mention that they are partner links. Use find_sights for ideas about one city, and search then fetch to look up a single sight.';
+const INSTR = 'Amova plans trips day by day and finds what to book. plan_trip builds a day-by-day outline for one or more cities, with an "open in Amova" link and dated booking searches per city. find_hotels, find_tours and find_car_rentals return options with links; some links are partner links that can earn Amova a commission. find_sights gives ideas for one city; search then fetch looks up a single sight.';
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
 async function handle(m, env) {
