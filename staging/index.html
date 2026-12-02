@@ -2762,7 +2762,7 @@ const AUTH_CFG = {
   microsoft: '34a6eda6-18b0-4109-8f99-d64b5dc01647',   // Entra app "Amova" (single-page app)
   googleIOS: '233536196878-vlslvl02cq3n8ir3t198h6nm5bv3nmfv.apps.googleusercontent.com',   // iOS app client (registered for com.amova.safar; custom-scheme sign-in still works with the new app ID)
   bundle: 'com.amova.travel',
-  msRedirect: 'msauth.com.amova.safar://auth',   // Microsoft sign-in callback registered in Entra; switch to msauth.com.amova.travel://auth once that redirect is added there
+  msRedirect: 'msauth.com.amova.travel://auth',   // Microsoft sign-in callback registered in Entra (iOS/macOS platform, bundle com.amova.travel)
   apple: '',                // Sign in with Apple Services ID — needs the Apple Developer account
   redirect: location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html' };
 const G_SCOPES = 'openid email profile https://www.googleapis.com/auth/calendar.events'   // Gmail read access paused until Google's CASA security assessment (checklist #86); Gmail users import bookings by dropping .eml files, M_SCOPES = 'openid profile email offline_access User.Read Mail.Read Calendars.ReadWrite';
