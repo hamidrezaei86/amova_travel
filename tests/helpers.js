@@ -15,7 +15,7 @@ async function offline(page, opts = {}) {
     if (u.includes('tiles.openfreemap.org/styles')) return route.fulfill({ body: FX('style.json'), contentType: 'application/json' });
     if (u.includes('photon.komoot.io/api') && /q=rom/i.test(u)) return route.fulfill({ body: FX('photon-rome.json'), contentType: 'application/json' });
     if (u.includes('photon.komoot.io') || u.includes('nominatim')) return route.fulfill({ body: '{"type":"FeatureCollection","features":[]}', contentType: 'application/json' });
-    if (u.includes('amova-travel-api.hamid-ebb.workers.dev')) return route.fulfill({ status: opts.api || 503, body: '{"error":"offline in tests"}', contentType: 'application/json' });
+    if (u.includes('api.amovatravel.com')) return route.fulfill({ status: opts.api || 503, body: '{"error":"offline in tests"}', contentType: 'application/json' });
     return route.abort();
   });
   return errors;

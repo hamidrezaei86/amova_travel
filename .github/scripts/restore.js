@@ -1,7 +1,7 @@
 // Puts a backup back on the Amova server. By default only fills in what is missing (never overwrites newer data).
 //   AMOVA_ADMIN_KEY=… node restore.js backup/amova-2026-12-06.bin backup-private-key.pem [--overwrite]
 const fs = require('fs'), { open, counts } = require('./backup.js');
-const API = process.env.AMOVA_API || 'https://amova-travel-api.hamid-ebb.workers.dev';
+const API = process.env.AMOVA_API || 'https://api.amovatravel.com';
 (async () => {
   const d = open(fs.readFileSync(process.argv[2]), fs.readFileSync(process.argv[3])), over = process.argv.includes('--overwrite'); let n = 0;
   console.log('restoring backup from', d.at, counts(d));

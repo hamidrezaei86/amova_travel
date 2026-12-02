@@ -33,7 +33,7 @@ Plans: Free; **Amova Pro** $29.99/yr or **Trip Pass** $6.99 for 30 days; **Amova
 |---|---|
 | Site | https://amovatravel.com (GitHub Pages from `main`; staging at /staging/) |
 | App source | `src/app.html` → `python3 build.py staging` (staging only) or `python3 build.py` (staging + live `index.html`) |
-| Server | Cloudflare Worker **amova-travel-api** (`server/worker.js`, `server/mcp.js`, `server/emails.js`, `server/partners.js`), URL amova-travel-api.hamid-ebb.workers.dev. Workers Builds deploys it from `main`. KV binding `AMOVA` (namespace amova-travel-data). |
+| Server | Cloudflare Worker **amova-travel-api** (`server/worker.js`, `server/mcp.js`, `server/emails.js`, `server/partners.js`), URL api.amovatravel.com (also amova-travel-api.hamid-ebb.workers.dev). Workers Builds deploys it from `main`. KV binding `AMOVA` (namespace amova-travel-data). |
 | Old worker | **safar-api**: now only a forwarder (service binding to amova-travel-api), no builds, no cron. Delete when its traffic is ~0. |
 | Owner dashboard | /admin.html (Partner codes → KV `cfg:partners`, loaded by the app at /partners, no rebuild) |
 | AI connector (MCP) | /mcp on the worker: plan_trip, find_sights, find_hotels, find_tours, find_car_rentals, search, fetch. Works in Claude and ChatGPT. |
