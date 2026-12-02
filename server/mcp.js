@@ -236,7 +236,7 @@ async function callTool(name, a = {}, env = {}) {
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
 
-const INFO = { name: 'amova', title: 'Amova trip planner', version: '1.2.0', websiteUrl: APP };
+const INFO = { name: 'amova', title: 'Amova trip planner', version: '1.2.0', websiteUrl: APP, icons: [{ src: 'https://amovatravel.com/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/amova-icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] };
 const INSTR = 'Amova plans trips day by day and finds what to book. plan_trip builds a day-by-day outline for one or more cities, with an "open in Amova" link and dated booking searches per city. find_hotels, find_tours and find_car_rentals return options with links; some links are partner links that can earn Amova a commission. find_sights gives ideas for one city; search then fetch looks up a single sight.';
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 

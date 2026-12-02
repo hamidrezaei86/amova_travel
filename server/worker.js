@@ -223,6 +223,9 @@ export default {
         await env.AMOVA.put('fb:' + (9e15 - Date.now()) + ':' + Math.random().toString(36).slice(2, 7), JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 365 });
         USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
       }
+      // the Compass icon for this host (the Claude directory and other favicon fetchers read it from the connector's own domain)
+      const ICONS = { '/favicon.ico': 'amova-icon.ico', '/favicon.svg': 'amova-icon.svg', '/apple-touch-icon.png': 'amova-icon-180.png', '/icon.png': 'icon-512.png' };
+      if (ICONS[p] && req.method === 'GET') return Response.redirect('https://amovatravel.com/' + ICONS[p], 301);
       if (p === '/admin') {
         const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
         const n = Math.max(1, Math.min(60, +url.searchParams.get('days') || 30)), days = [...Array(n)].map((_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
