@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Connect an app to Amova Travel</title>
+<link rel="icon" type="image/png" href="icon-192.png?v=compass"><link rel="apple-touch-icon" href="icon-180.png?v=compass">
+<style>
+:root{--ink:#14204a;--soft:#55607f;--paper:#f7f3ea;--line:#e3dccb;--teal:#0b7d70;--gold:#e9b04a;--navy:#0c1633}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;padding:20px}
+.card{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px 28px;box-shadow:0 24px 60px -30px rgba(12,22,51,.35)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}.top img{width:46px;height:46px;border-radius:12px}.top b{font-size:19px}
+h1{font-size:22px;line-height:1.25;margin:0 0 10px}p{margin:0 0 14px;color:var(--soft)}
+ul{margin:0 0 18px;padding-left:20px;color:var(--ink)}li{margin:4px 0}
+.who{background:var(--paper);border-radius:12px;padding:10px 14px;font-size:14.5px;margin-bottom:18px}
+.btns{display:flex;gap:10px}button,.b{flex:1;border:0;border-radius:12px;padding:13px 16px;font:700 16px inherit;font-family:inherit;cursor:pointer;text-align:center;text-decoration:none}
+.go{background:var(--teal);color:#fff}.no{background:#eef0f5;color:var(--ink)}button:disabled{opacity:.6;cursor:default}
+.small{font-size:13px;color:var(--soft);margin-top:16px}.err{color:#b42318}
+</style></head><body>
+<main class="card" id="c">
+  <div class="top"><img src="icon-192.png?v=compass" alt=""><b>Amova Travel</b></div>
+  <p>Loading…</p>
+</main>
+<script>
+// Consent page for apps that connect to Amova (OAuth, see server/oauth.js). Uses the Amova sign-in already on this device.
+const API = 'https://api.amovatravel.com', id = new URLSearchParams(location.search).get('id') || '', c = document.getElementById('c');
+const esc = t => String(t ?? '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+const sess = () => { try { return localStorage.getItem('roam_v2_sess') || ''; } catch (e) { return ''; } };
+const me = () => { try { return JSON.parse(localStorage.getItem('roam_v2') || '{}').account || {}; } catch (e) { return {}; } };
+const head = '<div class="top"><img src="icon-192.png?v=compass" alt=""><b>Amova Travel</b></div>';
+const show = h => { c.innerHTML = head + h; };
+async function start() {
+  if (!/^[A-Za-z0-9_-]{10,30}$/.test(id)) return show('<h1>This link is not complete</h1><p>Start again from the app you are connecting (for example, connect Amova again in Claude).</p>');
+  let r; try { r = await (await fetch(API + '/oauth/request?id=' + encodeURIComponent(id))).json(); } catch (e) { return show('<h1>Amova could not be reached</h1><p>Check your connection and reload this page.</p>'); }
+  if (!r.app) return show('<h1>This request has expired</h1><p>It is valid for 15 minutes. Start again from the app you are connecting.</p>');
+  const app = esc(r.app), host = esc(r.host);
+  if (!sess()) {
+    try { sessionStorage.setItem('amova.connect', id); localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); } catch (e) {}
+    return show(`<h1>Sign in to connect ${app}</h1><p><b>${app}</b> (${host}) wants to use your Amova Travel account. Sign in to Amova first; you'll come back here to allow it.</p>
+      <div class="btns"><a class="b go" href="/?connect=${encodeURIComponent(id)}">Sign in to Amova</a></div><p class="small">New to Amova? Signing in creates your free account.</p>`);
+  }
+  const u = me();
+  show(`<h1>Allow ${app} to use your Amova account?</h1>
+    <p><b>${app}</b> (${host}) will be able to:</p>
+    <ul><li>See the trip saved in your Amova account</li><li>Save trips you plan with it to your account (your previous trip is kept as a backup)</li></ul>
+    <div class="who">Signed in as <b>${esc(u.name || u.email || 'your Amova account')}</b>${u.email && u.name ? ' · ' + esc(u.email) : ''}</div>
+    <div class="btns"><button class="no" id="no">Cancel</button><button class="go" id="ok">Allow</button></div>
+    <p class="small">It can't see your email, calendar, payments or AI keys. You can remove it any time in Amova (Settings → Account → Connected apps) or in ${app}. <a href="privacy.html">Privacy</a></p><p class="err" id="e"></p>`);
+  const ans = async allow => { document.getElementById('ok').disabled = document.getElementById('no').disabled = true;
+    try { const x = await fetch(API + '/oauth/approve', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sess() }, body: JSON.stringify({ id, allow }) }); const j = await x.json();
+      if (x.status === 401) { localStorage.removeItem('roam_v2_sess'); return start(); }
+      if (!j.redirect) throw new Error(j.error || 'failed');
+      show(allow ? `<h1>Connected</h1><p>Returning you to ${app}…</p>` : `<h1>Not connected</h1><p>Returning you to ${app}…</p>`); location.replace(j.redirect);
+    } catch (e) { document.getElementById('e').textContent = 'Could not finish: ' + e.message; document.getElementById('ok').disabled = document.getElementById('no').disabled = false; } };
+  document.getElementById('ok').onclick = () => ans(true); document.getElementById('no').onclick = () => ans(false);
+}
+start();
+</script>
+</body></html>

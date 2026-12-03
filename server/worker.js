@@ -1,4 +1,5 @@
 import { mcp } from './mcp.js';
+import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
 import { partnerCodes, searchTours, searchHotelRates } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
@@ -159,7 +160,7 @@ async function githubBackupJob(req) {
   } catch (e) { return false; }
 }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 120, overpass: 300, auth: 30, 'trip-put': 600, export: 200 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, overpass: 300, auth: 30, 'trip-put': 600, export: 200 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -214,7 +215,17 @@ export default {
         return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } }); }
       if (p === '/' && (req.headers.get('Accept') || '').includes('text/html')) return new Response('<!doctype html><html><head><meta charset="utf-8"><title>Amova Travel API</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head><body><p>Amova Travel API. The app is at <a href="https://amovatravel.com">amovatravel.com</a>; the Claude and ChatGPT connector is at /mcp.</p></body></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
       if (p === '/' || p === '/health') return json(req, { ok: true, service: 'amova', v: 7 });
-      if (p === '/mcp') { if (req.method === 'POST' && overCap(req, 'mcp')) return tooMany(req, 'mcp'); const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1; return mcp(req, env); }
+      if (p.startsWith('/.well-known/oauth') || p === '/.well-known/openid-configuration' || p.startsWith('/oauth/')) {
+        if (p === '/oauth/approve' && overCap(req, 'oauth')) return tooMany(req, 'oauth');   // only the person's own browser is capped; register and token calls come from shared app servers
+        const r = await oauth(req, env, url, { session: r2 => session(r2, env), key: await skey(env) }); if (r) return r;
+      }
+      if (p === '/mcp') { const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1;
+        // the connector needs an Amova sign-in: without a valid token, the client is told where to sign in (OAuth, see oauth.js)
+        const who = req.method === 'POST' ? await bearer(req, await skey(env)) : null;
+        if (req.method === 'POST' && !who) return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to Amova to use this connector' } }), { status: 401, headers: { 'Content-Type': 'application/json', 'WWW-Authenticate': CHALLENGE, 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'WWW-Authenticate' } });
+        // capped per signed-in person, not per address: every Claude user's calls come from Anthropic's servers
+        if (who && overCap({ headers: { get: () => 'u:' + who.uid } }, 'mcp')) return tooMany(req, 'mcp');
+        return mcp(req, env, who); }
       if (p === '/ev' && req.method === 'POST') {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
@@ -626,7 +637,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:'].map(k => env.AMOVA.delete(k + uid)));   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

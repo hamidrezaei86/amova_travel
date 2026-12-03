@@ -1160,7 +1160,7 @@ async function cloudPull() {
 }
 async function cloudSignIn(prov, token, idt) { track("signin:" + prov);
   if (!token || (prov !== 'google' && prov !== 'microsoft') || (prov === 'microsoft' && !idt)) return;
-  try { const r = await fetchT(API + '/auth', 12000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: prov, token, id_token: idt || undefined }) }); if (!r.ok) return; const j = await r.json(); localStorage.setItem(SESS_KEY, j.session); S.syncHash = ''; S.syncedAt = 0; await cloudPull(); } catch (e) {}
+  try { const r = await fetchT(API + '/auth', 12000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: prov, token, id_token: idt || undefined }) }); if (!r.ok) return; const j = await r.json(); localStorage.setItem(SESS_KEY, j.session); S.syncHash = ''; S.syncedAt = 0; if (typeof connectGo === 'function' && connectGo()) return; await cloudPull(); } catch (e) {}
 }
 async function cloudStart() {   // already signed in from before the server existed: connect quietly with a still-valid token
   if (cloudSess()) return cloudPull(); const a = S.account; if (!a || a.provider === 'apple') return;
@@ -2986,8 +2986,14 @@ function openBookings() {
   found = []; $('#impIn').innerHTML = `<h2>Your bookings</h2><p style="color:var(--soft);margin-top:-4px">Flights, trains and hotel stays from your email and calendar.</p><div id="bkLog"></div><div id="impOut"></div><div style="margin-top:14px"><button class="cta" data-close>Done</button></div>`;
   $('#setSheet').classList.remove('on'); $('#impSheet').classList.add('on');
 }
+async function renderApps() {   // apps connected to this account through the Amova connector (Claude, ChatGPT); remove one to end its access
+  const box = $('#appsBox'); if (!box || !cloudSess() || window.AMOVA_EMBED) return;
+  let g = []; try { const r = await apiFetch('/oauth/grants'); if (!r.ok) return; g = (await r.json()).grants || []; } catch (e) { return; }
+  box.innerHTML = g.length ? `<div style="margin:12px 2px 4px;font-size:12px;font-weight:600;color:var(--soft)">Connected apps</div>` + g.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>${esc(x.host)} · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini x" data-ungrant="${esc(x.id)}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('') : '';
+  box.querySelectorAll('[data-ungrant]').forEach(b => b.onclick = async () => { if (!confirm('Remove this app\'s access to your Amova account?')) return; try { await apiFetch('/oauth/grants', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove: b.dataset.ungrant }) }); toast('Removed. It can no longer use your account.'); renderApps(); } catch (e) { toast('Could not reach Amova'); } });
+}
 function renderAccount() {
-  const a = S.account, box = $('#acctBox'); if (!box) return;
+  const a = S.account, box = $('#acctBox'); if (!box) return; setTimeout(renderApps, 0);
   const ic = p => `<span class="pic">${ICON[p]}</span>`;
   const main = l => a && l.prov === a.provider && l.email === a.email, full = l => l.prov === 'apple' || (l.mail && l.calw);
   const ls = links().filter(l => l.prov !== 'apple').sort((x, y) => main(y) - main(x));
@@ -2997,6 +3003,7 @@ function renderAccount() {
   const addRow = `<div class="prow addr"><span class="addl">Add account</span><button class="mini addb" data-add="google" aria-label="Add a Google account">${ICON.google}</button><button class="mini addb" data-add="microsoft" aria-label="Add a Microsoft account">${ICON.microsoft}</button></div>`;
   box.innerHTML = a ? `<div class="links">${ls.map(row).join('')}${addRow}</div>
       <div class="note" id="acctNote" style="display:none;font-size:13px;margin:8px 0"></div>
+      <div id="appsBox"></div>
       <small style="display:block;color:var(--soft);font-size:12px;margin:10px 2px 0">Amova finds your flights, hotels and Airbnb stays in your email and calendar, and adds your plans to your calendar. ${cloudSess() ? 'Your trip syncs between your devices.' : 'Your trip is saved on this device.'}</small>
       <div class="acctfoot"><span><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></span><a href="#" id="delAcct">Delete account</a></div>`
     : `<div class="signin"><b>Sign in to Amova</b><small>Amova finds your flights and hotel bookings in your email and calendar, and keeps your trips with your account.</small>${signBtns()}<small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
@@ -4468,7 +4475,15 @@ function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) retu
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.kb && e.target === document.activeElement) { e.preventDefault(); e.target.click(); }
   });
 })();
-initMap(); go(cities().length ? S.step : 'where'); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=')) setTimeout(welcome, 600); if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
+// Connecting an app (Claude, ChatGPT) to this account: amovatravel.com/?connect=<id> comes from connect.html; sign in here, then go back there to allow it
+function connectGo() { try { const c = JSON.parse(localStorage.getItem('amova.connect') || 'null'); if (!c || Date.now() - c.at > 900000) { localStorage.removeItem('amova.connect'); return false; }
+  if (!cloudSess()) return false; localStorage.removeItem('amova.connect'); location.href = 'connect.html?id=' + encodeURIComponent(c.id); return true; } catch (e) { return false; } }
+function connectStart() { const id = new URLSearchParams(location.search).get('connect'); if (!/^[A-Za-z0-9_-]{10,30}$/.test(id || '')) return false;
+  try { localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (connectGo()) return true;
+  $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
+const CONNECTING = !window.AMOVA_EMBED && connectStart();
+initMap(); go(cities().length ? S.step : 'where'); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING) setTimeout(welcome, 600); if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
 </script>
 </body>
 </html>
