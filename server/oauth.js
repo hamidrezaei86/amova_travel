@@ -12,6 +12,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
 const sha = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 async function sign(key, data) { const k = await crypto.subtle.importKey('raw', enc.encode('mcp-oauth:' + key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, enc.encode(data))); }
+const same = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };   // constant-time compare
 const J = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type,Authorization,Mcp-Protocol-Version', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', ...extra } });
 const err = (error, description, status = 400) => J({ error, error_description: description }, status);
 const PAGE_CORS = { 'Access-Control-Allow-Origin': 'https://amovatravel.com', Vary: 'Origin' };
@@ -45,7 +46,7 @@ async function issue(kv, key, uid, cid, scope) {
 // the signed-in Amova person behind an MCP request, or null
 export async function bearer(req, key) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); const [v, body, sig] = t.split('.');
-  if (v !== 'amv1' || !body || !sig || await sign(key, body) !== sig) return null;
+  if (v !== 'amv1' || !body || !sig || !same(await sign(key, body), sig)) return null;
   try { const c = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0)))); return c.e > Date.now() / 1000 && c.u ? { uid: c.u, client: c.c, scope: c.s } : null; } catch (e) { return null; }
 }
 
@@ -100,7 +101,7 @@ export async function oauth(req, env, url, h) {
       const k = 'oco:' + await sha(f.get('code') || '-'), c = JSON.parse(await kv.get(k) || 'null'); if (!c) return err('invalid_grant', 'code expired or already used');
       await kv.delete(k);
       if (c.cid !== cid || c.ru !== f.get('redirect_uri')) return err('invalid_grant', 'code was issued to another app or address');
-      if (await sha(f.get('code_verifier') || '') !== c.ch) return err('invalid_grant', 'PKCE check failed');
+      if (!same(await sha(f.get('code_verifier') || ''), c.ch)) return err('invalid_grant', 'PKCE check failed');
       return J(await issue(kv, h.key, c.uid, c.cid, c.scope));
     }
     if (gt === 'refresh_token') {

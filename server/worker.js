@@ -160,7 +160,7 @@ async function githubBackupJob(req) {
   } catch (e) { return false; }
 }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, overpass: 300, auth: 30, 'trip-put': 600, export: 200 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -216,7 +216,8 @@ export default {
       if (p === '/' && (req.headers.get('Accept') || '').includes('text/html')) return new Response('<!doctype html><html><head><meta charset="utf-8"><title>Amova Travel API</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head><body><p>Amova Travel API. The app is at <a href="https://amovatravel.com">amovatravel.com</a>; the Claude and ChatGPT connector is at /mcp.</p></body></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
       if (p === '/' || p === '/health') return json(req, { ok: true, service: 'amova', v: 7 });
       if (p.startsWith('/.well-known/oauth') || p === '/.well-known/openid-configuration' || p.startsWith('/oauth/')) {
-        if (p === '/oauth/approve' && overCap(req, 'oauth')) return tooMany(req, 'oauth');   // only the person's own browser is capped; register and token calls come from shared app servers
+        if (p === '/oauth/approve' && overCap(req, 'oauth')) return tooMany(req, 'oauth');   // the person's own browser
+        if ((p === '/oauth/register' || p === '/oauth/authorize') && overCap(req, 'oauth-new')) return tooMany(req, 'oauth-new');   // each writes to storage: generous cap, since Claude's servers share addresses
         const r = await oauth(req, env, url, { session: r2 => session(r2, env), key: await skey(env) }); if (r) return r;
       }
       if (p === '/mcp') { const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1;

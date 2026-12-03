@@ -20,7 +20,7 @@
     if (/^https?:/.test(u) && (a.target === '_blank' || new URL(u).origin !== location.origin)) { e.preventDefault(); e.stopPropagation(); req('ui/open-link', { url: u }).catch(function () {}); }
   }, true);
 
-  function refit() { setTimeout(function () { try { if (map) { map.resize(); refresh(true); } } catch (e) {} }, 700); }
+  function refit() { [700, 2500, 6000].forEach(function (t) { setTimeout(function () { try { if (map) { map.resize(); refresh(true); } } catch (e) {} }, t); }); }   // again later: the map style may still be loading at first
   var lastW = 0, lastH = 0; setInterval(function () { if (innerWidth !== lastW || innerHeight !== lastH) { lastW = innerWidth; lastH = innerHeight; refit(); } }, 1000);
   var NEED = 'Not signed in to Amova yet. Call get_my_trip (it asks the person to sign in to Amova), then call amova_save_to_account again.';
   function curHash() { return hashStr(JSON.stringify(tripForCloud())); }
@@ -32,7 +32,8 @@
       if (r && !r.isError) { AUTO = true; savedHash = h; bar(); return 'Saved to ' + (ACC ? ACC + '\'s' : 'your') + ' Amova account. Later changes save on their own.'; }
       return NEED; }, function () { saving = false; return NEED; });
   }
-  setInterval(function () { if (AUTO && ACC && cities().length && !saving && curHash() !== savedHash) saveToAccount(); }, 5000);
+  var lastChange = 0, lastSeen = '';   // autosave 20 s after the last change, so a burst of edits is one save (the server's storage has a daily write limit)
+  setInterval(function () { if (!AUTO || !cities().length || saving) return; var h = curHash(); if (h === savedHash) return; if (h !== lastSeen) { lastSeen = h; lastChange = Date.now(); return; } if (Date.now() - lastChange >= 20000) saveToAccount(); }, 5000);
   function summary() {
     var c = cities(); if (!c.length) return 'No trip yet.' + (ACC ? ' Signed in as ' + ACC + '.' : '');
     var st = S.settings || {}, n = c.reduce(function (s, x) { return s + (+x.nights || 0); }, 0);
