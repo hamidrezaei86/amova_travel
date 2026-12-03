@@ -2,6 +2,7 @@
 // Tools: plan_trip (day-by-day outline + a link that opens the trip in Amova, with where-to-stay, tour and car links per city), find_sights,
 // and the booking tools find_hotels, find_tours, find_car_rentals (live results from Amova's partners when their keys are set; partner links always).
 import { EVENT, EVT_T, EXCL, PLACE } from './sightfilters.js';
+import { WIDGET } from './mcp-widget.js';
 import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates } from './partners.js';
 
 const APP = 'https://amovatravel.com/';
@@ -67,13 +68,16 @@ async function planTrip(a, P = {}) {
   if (!dests.length) throw new Error('Give at least one destination, for example {"city": "Rome", "nights": 3}.');
   const pace = PER_DAY[a.pace] ? a.pace : 'balanced', start = isoOk(a.start_date) ? a.start_date : addDays(new Date().toISOString().slice(0, 10), 14);
   const cities = [], places = [], lines = [], itinerary = [], book = [], adults = Math.max(1, Math.min(8, +a.adults || 2)); let dayNo = 0, nightNo = 0;
+  const LIKE = { museums: 'museum', museum: 'museum', art: 'gallery', galleries: 'gallery', churches: 'church', church: 'church', parks: 'park', gardens: 'garden', castles: 'castle', palaces: 'palace', viewpoints: 'tower', views: 'tower', history: 'ancient', ruins: 'ruin', architecture: 'palace', squares: 'square', markets: 'market', bridges: 'bridge' };
+  const likes = [...new Set((Array.isArray(a.interests) ? a.interests : []).slice(0, 8).map(x => String(x).toLowerCase().trim()).map(x => LIKE[x] || x.replace(/s$/, '')).filter(x => x.length > 2))];
   for (const d of dests) {
     const nights = Math.max(1, Math.min(14, Math.round(+d.nights || 2)));
     const c = await geocode(String(d.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${d.city}".`);
     const cid = 'c' + slug(c.name) + cities.length; cities.push({ id: cid, name: c.name, sub: c.sub, lat: c.lat, lng: c.lng, ...(c.extent ? { extent: c.extent } : {}), nights });
     const want = (Array.isArray(d.places) ? d.places : []).slice(0, 25).map(x => String(x).slice(0, 120)).filter(Boolean);
     const asked = (await Promise.all(want.map(q => geocode(q, c).catch(() => null)))).filter(p => p && hav(p, c) < 60000).map(p => { const [, emoji, minutes] = kind(p.name); return { name: p.name, lat: p.lat, lng: p.lng, emoji, minutes, asked: true }; });
-    const top = await findSights(c, nights * PER_DAY[pace] + 6).catch(() => []);
+    let top = await findSights(c, nights * PER_DAY[pace] + 14).catch(() => []);
+    if (likes.length) top = top.map((t, i) => ({ t, s: i - (likes.some(w => (t.name + ' ' + t.about).toLowerCase().includes(w)) ? 12 : 0) })).sort((x, y) => x.s - y.s).map(x => x.t);
     const pool = asked.concat(top.filter(t => !asked.some(q => hav(q, t) < 120))).slice(0, nights * PER_DAY[pace]);
     pool.forEach((p, i) => places.push({ id: 'p' + cities.length + '_' + i, city: cid, name: p.name.slice(0, 200), lat: p.lat, lng: p.lng, type: 'stop', duration: p.minutes, priority: p.asked || i < nights * 3 ? 'must' : 'nice', open: '', close: '', fixed: '', pin: '', emoji: p.emoji, img: '', wid: p.wid || null, cat: '', auto: false }));
     const ci = addDays(start, nightNo), co = addDays(start, nightNo += nights), where = c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : '');
@@ -89,45 +93,16 @@ async function planTrip(a, P = {}) {
   const md = L => L.map(x => `[${x.partner}](${x.url})`).join(' · ');
   const booking = book.map(b => `- **${b.city}** (${b.checkin} to ${b.checkout}): stays on ${md(b.stays)}; tours on ${md(b.tours)}`).concat(car ? [`- **Rental car** ${car.pickup} to ${car.dropoff}: ${md(car.links)}`] : []);
   return { text: `${lines.join('\n')}\n\n### Book it\n${booking.join('\n')}\n(Partner links: Amova may earn a commission at no cost to the traveller. Call find_hotels, find_tours or find_car_rentals for live options.)\n\nThis outline groups nearby sights by day. Open the trip in Amova, choose a hotel, and Amova works out exact times, meals, breaks, routes and live navigation:\n${link}`,
-    data: { start_date: start, pace, days: dayNo, cities: cities.map(c => ({ name: c.name, nights: c.nights })), itinerary, book, ...(car ? { car } : {}), open_in_amova: link } };
+    data: { params: { destinations: dests.map((d, i) => ({ city: String(d.city).slice(0, 100), nights: cities[i]?.nights || 2 })), start_date: start, pace, travel_mode: MODES[a.travel_mode] ? a.travel_mode : 'walk', adults, interests: likes, hotel_max_per_night: +a.hotel_max_per_night > 0 ? +a.hotel_max_per_night : null, hotel_min_stars: +a.hotel_min_stars || 0 }, start_date: start, pace, days: dayNo, cities: cities.map(c => ({ name: c.name, nights: c.nights })), itinerary, book, ...(car ? { car } : {}), open_in_amova: link } };
 }
 
-// Trip card shown inside ChatGPT (Apps SDK, text/html+skybridge) and Claude (MCP Apps, text/html;profile=mcp-app).
-const WIDGET = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-:root{--ink:#0c1633;--teal:#0b7d70;--gold:#e9b04a;--paper:#f7f3ea;--line:#e4dccb;--muted:#5b6478}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:transparent}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.top{background:var(--ink);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
-.top b{font:600 19px/1.2 Georgia,serif;display:block}.top small{color:#c9d2e8}
-.logo{width:34px;height:34px;border-radius:9px;background:#14224d;display:grid;place-items:center;font-weight:700}
-.days{padding:6px 18px 4px;max-height:420px;overflow:auto}
-.day{padding:12px 0;border-bottom:1px solid var(--line)}.day:last-child{border:0}
-.dh{display:flex;justify-content:space-between;gap:8px;font-weight:600}.dh span{color:var(--muted);font-weight:500;font-size:12.5px}
-ul{margin:6px 0 0;padding:0;list-style:none}li{padding:2px 0}li i{font-style:normal;color:var(--muted);font-size:12.5px}
-.foot{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);background:#fff}
-.foot small{color:var(--muted)}button{border:0;border-radius:999px;background:var(--teal);color:#fff;font:600 14px/1 inherit;padding:11px 18px;cursor:pointer}
-.empty{padding:20px 18px;color:var(--muted)}
-.book{padding:10px 18px 12px;border-top:1px solid var(--line);font-size:13px}.book b{display:block;margin-bottom:4px}.book div{padding:2px 0}.book a{color:var(--teal);cursor:pointer;text-decoration:underline}.book small{display:block;color:var(--muted);margin-top:4px}
-</style></head><body><div class="card" id="root"><div class="empty">Planning your trip…</div></div><script>
-const root=document.getElementById('root');let link='';const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function fmt(d){try{return new Date(d+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}catch(e){return d}}
-function draw(o){if(!o||!o.itinerary)return;link=o.open_in_amova||'';const route=(o.cities||[]).map(c=>esc(c.name)).join(' → ');
-root.innerHTML='<div class="top"><div class="logo"><svg width="26" height="26" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="256" r="172" fill="none" stroke="#d9a441" stroke-width="26"/><g transform="rotate(35 256 256)"><path d="M256 96 L298 256 L214 256Z" fill="#e9b452"/><path d="M256 416 L298 256 L214 256Z" fill="#2fbfae"/></g><circle cx="256" cy="256" r="24" fill="#f4ead8"/></svg></div><div><b>'+route+'</b><small>'+o.days+' days from '+esc(fmt(o.start_date))+' · '+esc(o.pace)+' pace</small></div></div><div class="days">'+o.itinerary.map(d=>'<div class="day"><div class="dh">Day '+d.day+' · '+esc(d.city)+'<span>'+esc(fmt(d.date))+' · '+(d.km<1?'under 1':d.km)+' km</span></div><ul>'+d.stops.map(s=>'<li>'+esc(s.emoji)+' '+esc(s.name)+' <i>about '+s.minutes+' min</i></li>').join('')+'</ul></div>').join('')+'</div>'+bookHtml(o)+'<div class="foot"><small>Open it to add a hotel, exact times, meals and navigation.</small><button id="go">Open in Amova</button></div>';
-document.getElementById('go').onclick=()=>openUrl(link);root.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>openUrl(a.dataset.u));notifySize();}
-function bookHtml(o){const L=x=>(x||[]).map(l=>'<a data-u="'+esc(l.url)+'">'+esc(l.partner)+'</a>').join(' · ');const rows=(o.book||[]).map(b=>'<div>'+esc(b.city)+': stay on '+L(b.stays)+' · tours on '+L(b.tours)+'</div>');if(o.car)rows.push('<div>Rental car: '+L(o.car.links)+'</div>');return rows.length?'<div class="book"><b>Book it</b>'+rows.join('')+'<small>Partner links: Amova may earn a commission at no cost to you.</small></div>':'';}
-let rid=1;const pending={};function rpc(method,params){const id=rid++;parent.postMessage({jsonrpc:'2.0',id,method,params},'*');return new Promise(r=>pending[id]=r);}
-function openUrl(u){if(!u)return;if(window.openai&&window.openai.openExternal){window.openai.openExternal({href:u});return}rpc('ui/open-link',{url:u}).catch(()=>{});try{window.open(u,'_blank')}catch(e){}}
-function notifySize(){if(window.openai)return;try{parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{height:document.documentElement.scrollHeight}},'*')}catch(e){}}
-if(window.openai){draw(window.openai.toolOutput);window.addEventListener('openai:set_globals',e=>draw((e.detail&&e.detail.globals&&e.detail.globals.toolOutput)||window.openai.toolOutput));}
-else{window.addEventListener('message',e=>{const m=e.data;if(!m||m.jsonrpc!=='2.0')return;if(m.id&&pending[m.id]){pending[m.id](m.result);delete pending[m.id];return}
-if(m.method==='ui/notifications/tool-result')draw(m.params&&(m.params.structuredContent||(m.params.result&&m.params.result.structuredContent)));});
-rpc('ui/initialize',{appInfo:{name:'Amova trip card',version:'1.0.0'},appCapabilities:{},protocolVersion:'2025-11-21'}).then(()=>parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*'));}
-</script></body></html>`;
-const UI_OPENAI = 'ui://widget/amova-trip-v1.html', UI_MCP = 'ui://amova/trip-card-v1.html';
+// Interactive trip planner shown inside ChatGPT (Apps SDK, text/html+skybridge) and Claude (MCP Apps, text/html;profile=mcp-app):
+// edit cities, nights, dates, travellers, pace and transport, re-plan, and browse stays, tours and cars without leaving the chat.
+const UI_OPENAI = 'ui://widget/amova-trip-v2.html', UI_MCP = 'ui://amova/trip-planner-v2.html';
 const CSP = { connect_domains: [], resource_domains: [] };
 const RESOURCES = [
-  { uri: UI_OPENAI, name: 'Amova trip card', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'A day-by-day trip outline with a button that opens the full plan in Amova.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://amovatravel.com' } },
-  { uri: UI_MCP, name: 'Amova trip card', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } }];
+  { uri: UI_OPENAI, name: 'Amova trip planner', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'An interactive trip planner: the traveller can change cities, nights, dates, travellers, pace and transport, re-plan, and browse hotels, tours and rental cars with booking links. No need to repeat its contents.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://amovatravel.com' } },
+  { uri: UI_MCP, name: 'Amova trip planner', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } }];
 async function wikiPage(id) {
   const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
   const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
@@ -142,24 +117,30 @@ const TOOLS = [
       start_date: { type: 'string', description: 'First day, YYYY-MM-DD (default: two weeks from today)' },
       pace: { type: 'string', enum: ['relaxed', 'balanced', 'packed'], description: 'How full each day is (default balanced)' },
       travel_mode: { type: 'string', enum: ['walk', 'transit', 'drive'], description: 'How they get around (default walk; drive adds rental-car links)' },
-      adults: { type: 'integer', minimum: 1, maximum: 8, description: 'Travellers, for the hotel links (default 2)' } } },
+      adults: { type: 'integer', minimum: 1, maximum: 8, description: 'Travellers, for the hotel links (default 2)' },
+      interests: { type: 'array', items: { type: 'string' }, description: 'What the traveller loves, e.g. ["museums", "food", "viewpoints", "churches", "parks"]; matching sights come first (optional)' },
+      hotel_max_per_night: { type: 'number', description: 'Hotel budget per night, for the stay searches (optional)' },
+      hotel_min_stars: { type: 'number', minimum: 0, maximum: 5, description: 'Minimum hotel stars (optional)' } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: false },
-    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', ui: { resourceUri: UI_MCP } } },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', 'openai/widgetAccessible': true, ui: { resourceUri: UI_MCP, visibility: ['model', 'app'] } } },
   { name: 'find_hotels', title: 'Find hotels',
     description: 'Finds hotels with rooms for given dates in a city (optionally near a landmark or neighbourhood), with live nightly prices when available, and booking links on Booking.com, Expedia, Hotels.com and Trip.com. Use when someone asks where to stay or wants hotel options.',
     inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string', description: 'City, e.g. "Rome"' }, near: { type: 'string', description: 'Landmark or area to stay close to (optional), e.g. "Trastevere"' },
       checkin: { type: 'string', description: 'YYYY-MM-DD (default: two weeks from today)' }, checkout: { type: 'string', description: 'YYYY-MM-DD (default: two nights later)' }, adults: { type: 'integer', minimum: 1, maximum: 8 },
       max_per_night: { type: 'number', description: 'Budget per night in the chosen currency (optional)' }, min_stars: { type: 'number', minimum: 0, maximum: 5 }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 10 } } },
-    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/widgetAccessible': true, ui: { visibility: ['model', 'app'] } } },
   { name: 'find_tours', title: 'Find tours and tickets',
     description: 'Finds bookable tours, skip-the-line tickets and activities (Viator and GetYourGuide) for a sight, a city or an interest, with ratings, prices and booking links. Use when someone asks about tours, tickets, day trips or things to book.',
     inputSchema: { type: 'object', required: ['query'], properties: { query: { type: 'string', description: 'e.g. "Colosseum", "food tour Lisbon", "day trip from Kyoto"' }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 12 } } },
-    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/widgetAccessible': true, ui: { visibility: ['model', 'app'] } } },
   { name: 'find_car_rentals', title: 'Find rental cars',
     description: 'Builds dated rental-car searches (Discover Cars, Expedia) for a pick-up place and dates, including one-way rentals. Use when someone needs a car for a road trip or from an airport.',
     inputSchema: { type: 'object', required: ['pickup'], properties: { pickup: { type: 'string', description: 'City or airport code, e.g. "Lisbon" or "LIS"' }, dropoff: { type: 'string', description: 'Return place if different (one way)' },
       pickup_date: { type: 'string', description: 'YYYY-MM-DD' }, dropoff_date: { type: 'string', description: 'YYYY-MM-DD' }, pickup_time: { type: 'string', description: 'HH:MM, default 10:00' }, dropoff_time: { type: 'string', description: 'HH:MM, default 10:00' } } },
-    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/widgetAccessible': true, ui: { visibility: ['model', 'app'] } } },
   { name: 'find_sights', title: 'Find top sights in a city',
     description: 'Lists the best-known sights in or near a city (from Wikipedia), with a one-line description, coordinates and a suggested visit length.',
     inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 40, description: 'How many (default 15)' } } },
@@ -236,8 +217,8 @@ async function callTool(name, a = {}, env = {}) {
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
 
-const INFO = { name: 'amova', title: 'Amova trip planner', version: '1.2.0', websiteUrl: APP, icons: [{ src: 'https://amovatravel.com/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/amova-icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = 'Amova plans trips day by day and finds what to book. plan_trip builds a day-by-day outline for one or more cities, with an "open in Amova" link and dated booking searches per city. find_hotels, find_tours and find_car_rentals return options with links; some links are partner links that can earn Amova a commission. find_sights gives ideas for one city; search then fetch looks up a single sight.';
+const INFO = { name: 'amova', title: 'Amova trip planner', version: '1.3.0', websiteUrl: APP, icons: [{ src: 'https://amovatravel.com/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/amova-icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] };
+const INSTR = 'Amova plans trips day by day and finds what to book. When someone describes a trip (typed or by voice), turn it into plan_trip arguments: cities in order with nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. plan_trip shows an interactive planner where the traveller can change cities, nights, dates, travellers, pace and transport and browse stays, tours and cars, so keep your reply short and do not repeat the itinerary. Bookings are completed and paid on the partner sites the links open. find_hotels, find_tours and find_car_rentals return options with links; some links are partner links that can earn Amova a commission. find_sights gives ideas for one city; search then fetch looks up a single sight.';
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
 async function handle(m, env) {
