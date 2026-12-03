@@ -16,20 +16,23 @@ const J = (body, status = 200, extra = {}) => new Response(JSON.stringify(body),
 const err = (error, description, status = 400) => J({ error, error_description: description }, status);
 const PAGE_CORS = { 'Access-Control-Allow-Origin': 'https://amovatravel.com', Vary: 'Origin' };
 // where a client may send the person back to: any https address, or a loopback address for local tools
+const LOOP = ['localhost', '127.0.0.1', '[::1]'];
+// is the requested return address one the app registered? Loopback addresses (Claude Code) match on any port (RFC 8252 7.3)
+const sameRedirect = (list, ru) => list.some(r => { if (r === ru) return true; try { const a = new URL(r), b = new URL(ru); return a.protocol === 'http:' && b.protocol === 'http:' && LOOP.includes(a.hostname) && a.hostname === b.hostname && a.pathname === b.pathname && a.search === b.search; } catch (e) { return false; } });
 const okRedirect = u => { try { const x = new URL(u); return !x.hash && (x.protocol === 'https:' || (x.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(x.hostname))); } catch (e) { return false; } };
 
 export const PROTECTED = { resource: RESOURCE, authorization_servers: [ISSUER], scopes_supported: [SCOPE], bearer_methods_supported: ['header'], resource_name: 'Amova Travel', resource_documentation: 'https://amovatravel.com/help.html' };
 export const META = { issuer: ISSUER, authorization_endpoint: ISSUER + '/oauth/authorize', token_endpoint: ISSUER + '/oauth/token', registration_endpoint: ISSUER + '/oauth/register', revocation_endpoint: ISSUER + '/oauth/revoke',
   response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'],
   scopes_supported: [SCOPE], client_id_metadata_document_supported: true, service_documentation: 'https://amovatravel.com/help.html' };
-export const CHALLENGE = `Bearer resource_metadata="${ISSUER}/.well-known/oauth-protected-resource", scope="${SCOPE}"`;
+export const CHALLENGE = `Bearer error="invalid_token", error_description="Sign in to Amova to use your account", resource_metadata="${ISSUER}/.well-known/oauth-protected-resource", scope="${SCOPE}"`;
 
 async function client(kv, id) {
   if (/^https:\/\//.test(id || '')) {   // client ID metadata document: the id is a URL that describes the client
     try { const u = new URL(id); if (u.pathname === '/' ) return null;
       const r = await fetch(id, { headers: { Accept: 'application/json' }, cf: { cacheTtl: 3600 } }); if (!r.ok) return null; const t = await r.text(); if (t.length > 20000) return null; const d = JSON.parse(t);
       if (d.client_id !== id || !Array.isArray(d.redirect_uris)) return null;
-      return { name: String(d.client_name || u.hostname).slice(0, 80), redirect_uris: d.redirect_uris.filter(okRedirect).slice(0, 10), host: u.hostname };
+      return { name: u.hostname === 'claude.ai' ? 'Claude' : u.hostname === 'chatgpt.com' ? 'ChatGPT' : u.hostname, redirect_uris: d.redirect_uris.filter(okRedirect).slice(0, 10), host: u.hostname };
     } catch (e) { return null; } }
   if (!/^[A-Za-z0-9_-]{10,40}$/.test(id || '')) return null;
   return JSON.parse(await kv.get('ocl:' + id) || 'null');
@@ -65,7 +68,7 @@ export async function oauth(req, env, url, h) {
   if (p === '/oauth/authorize' && req.method === 'GET') {
     const q = url.searchParams, cid = q.get('client_id') || '', ru = q.get('redirect_uri') || '', c = await client(kv, cid);
     if (!c) return new Response('Unknown app. Remove the Amova connector and add it again.', { status: 400 });
-    if (!c.redirect_uris.includes(ru)) return new Response('This return address is not registered for the app.', { status: 400 });
+    if (!sameRedirect(c.redirect_uris, ru)) return new Response('This return address is not registered for the app.', { status: 400 });
     const back = (e, d) => { const u = new URL(ru); u.searchParams.set('error', e); if (d) u.searchParams.set('error_description', d); if (q.get('state')) u.searchParams.set('state', q.get('state')); u.searchParams.set('iss', ISSUER); return Response.redirect(u.toString(), 302); };
     if (q.get('response_type') !== 'code') return back('unsupported_response_type');
     if (q.get('code_challenge_method') !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(q.get('code_challenge') || '')) return back('invalid_request', 'PKCE with S256 is required');
