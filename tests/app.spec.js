@@ -654,23 +654,29 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
 });
 
-test('Voice trip brief: speech becomes text, the connected AI sets up cities, pace and food, Amova plans and suggests stays', async ({ page }) => {
+test('Voice conversation: speak the trip, the connected AI sets it up, Amova plans and answers out loud, then a spoken change updates the plan', async ({ page }) => {
   const errors = await offline(page); const asks = [];
-  await page.addInitScript(() => { window.SpeechRecognition = class { start() { setTimeout(() => { this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: 'Three relaxed days in Rome in May, we love local food, hotel under 200 dollars' }], { isFinal: true })] }); }, 50); setTimeout(() => this.onend?.(), 120); } stop() { this.onend?.(); } }; });
-  await page.route('**/api.anthropic.com/v1/messages', r => { const b = JSON.parse(r.request().postData()); asks.push(b);
-    const text = /spoken trip description/.test(b.system) ? JSON.stringify({ reply: 'Three easy days in Rome, set up with local food and stays under $200.', ready: true, startDate: '2099-05-10', travellers: 2, cities: [{ city: 'Rome, Italy', nights: 3, mustSee: [] }], pace: 'relaxed', stamina: 'easy', modes: ['walk', 'metro'], foods: ['local'], dayStart: null, dayEnd: null, hotel: { minStars: 3, maxPerNight: 200, near: null }, tours: [], car: false })
-      : /Pick the 2-3/.test(b.system) ? JSON.stringify({ reply: 'Pick a central stay.', picks: [] }) : JSON.stringify({ reply: 'ok', actions: [] });
+  await page.addInitScript(() => {
+    const said = ['Three relaxed days in Rome in May, we love local food, hotel under 200 dollars', 'make Rome four nights', 'thanks, that is all'];
+    window.__spoken = []; window.__heard = 0;
+    window.SpeechRecognition = class { start() { const t = said[window.__heard++] || ''; setTimeout(() => { if (t) this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.(); }, 40); } stop() { this.onend?.(); } abort() {} };
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, 'speechSynthesis', { value: { speaking: false, getVoices: () => [], cancel() {}, speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend?.(), 20); } } });
+  });
+  await page.route('**/api.anthropic.com/v1/messages', r => { const b = JSON.parse(r.request().postData()); asks.push(b); const m = b.messages[0].content;
+    const text = /spoken trip description/.test(b.system) ? JSON.stringify({ reply: 'Three easy days in Rome with local food. Want hotels near the centre?', ready: true, startDate: '2099-05-10', travellers: 2, cities: [{ city: 'Rome, Italy', nights: 3, mustSee: [] }], pace: 'relaxed', stamina: 'easy', modes: ['walk', 'metro'], foods: ['local'], dayStart: null, dayEnd: null, hotel: { minStars: 3, maxPerNight: 200, near: null }, tours: [], car: false })
+      : /User \(spoken\): make Rome four nights/.test(m) ? JSON.stringify({ reply: 'Rome is now four nights.', actions: [{ type: 'set_nights', city: 'Roma', nights: 4 }] })
+      : /User \(spoken\): thanks/.test(m) ? JSON.stringify({ reply: 'Enjoy Rome!', actions: [], end: true }) : JSON.stringify({ reply: 'ok', actions: [] });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text }] }) }); });
   await open(page); await page.click('#welSkip'); const not = page.locator('#welIn button', { hasText: 'Not now' }); if (await not.count()) await not.click();
   await page.evaluate(() => { S.ai = { prov: 'claude', key: 'sk-ant-test', model: 'claude-sonnet-5-5' }; save(); });
   await page.click('#voiceOpen'); await expect(page.locator('#voiceSheet')).toHaveClass(/\bon\b/);
-  await page.click('#vMic'); await expect(page.locator('#vText')).toHaveValue(/Three relaxed days in Rome/);
-  await page.click('#vGo');
-  await expect(page.locator('#askSheet')).toHaveClass(/\bon\b/, { timeout: 15000 });
-  await expect(page.locator('#askLog')).toContainText('Three easy days in Rome');
-  const st = await page.evaluate(() => ({ cities: cities().map(c => [c.name, c.nights]), pace: S.settings.pace, stamina: S.settings.stamina, foods: S.settings.foods, start: S.settings.startDate, modes: S.settings.modes, guests: S.settings.guests, step: S.step, max: PREF.hotel.max, stars: PREF.hotel.stars }));
-  expect(st.cities[0][1]).toBe(3); expect(st.pace).toBe('relaxed'); expect(st.stamina).toBe('easy'); expect(st.foods).toEqual(['local']); expect(st.start).toBe('2099-05-10');
-  expect(st.modes).toEqual(['walk', 'metro']); expect(st.guests).toBe(2); expect(st.step).toBe('plan'); expect(st.max).toBe('200'); expect(st.stars).toBe(3);
-  expect(asks[0].messages[0].content).toContain('Three relaxed days in Rome');
+  await page.click('#vMic');
+  await expect(page.locator('#vLog')).toContainText('Enjoy Rome!', { timeout: 20000 });
+  const st = await page.evaluate(() => ({ cities: cities().map(c => c.nights), pace: S.settings.pace, foods: S.settings.foods, start: S.settings.startDate, step: S.step, max: PREF.hotel.max, spoken: window.__spoken, heard: window.__heard }));
+  expect(st.cities).toEqual([4]); expect(st.pace).toBe('relaxed'); expect(st.foods).toEqual(['local']); expect(st.start).toBe('2099-05-10'); expect(st.step).toBe('plan'); expect(st.max).toBe('200');
+  expect(st.spoken).toEqual(['Three easy days in Rome with local food. Want hotels near the centre?', 'Rome is now four nights.', 'Enjoy Rome!']); expect(st.heard).toBe(3);
+  await expect(page.locator('#vState')).toContainText('Paused');
+  expect(asks.length).toBe(3); expect(asks[1].messages[0].content).toContain('Current trip (JSON)');
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
