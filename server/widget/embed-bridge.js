@@ -22,13 +22,15 @@
 
   function refit() { setTimeout(function () { try { if (map) { map.resize(); refresh(true); } } catch (e) {} }, 700); }
   var lastW = 0, lastH = 0; setInterval(function () { if (innerWidth !== lastW || innerHeight !== lastH) { lastW = innerWidth; lastH = innerHeight; refit(); } }, 1000);
+  var NEED = 'Not signed in to Amova yet. Call get_my_trip (it asks the person to sign in to Amova), then call amova_save_to_account again.';
   function curHash() { return hashStr(JSON.stringify(tripForCloud())); }
   function saveToAccount() {
-    if (!ACC) return Promise.resolve('Not signed in to Amova.'); if (!cities().length) return Promise.resolve('There is no trip to save yet.'); if (saving) return Promise.resolve('Saving…');
+    if (!cities().length) return Promise.resolve('There is no trip to save yet.'); if (saving) return Promise.resolve('Saving…');
     saving = true; var h = curHash();
     return req('tools/call', { name: 'save_trip', arguments: { trip: tripForCloud(), updated: Date.now() } }).then(function (r) { saving = false;
-      if (r && !r.isError) { AUTO = true; savedHash = h; bar(); return 'Saved to ' + ACC + '\'s Amova account. Later changes save on their own.'; }
-      return 'Could not save: ' + ((r && r.content && r.content[0] && r.content[0].text) || 'unknown error'); }, function (e) { saving = false; return 'Could not save: ' + e.message; });
+      var am = r && r._meta && r._meta.amova; if (am && am.account) ACC = am.account.name || ACC;
+      if (r && !r.isError) { AUTO = true; savedHash = h; bar(); return 'Saved to ' + (ACC ? ACC + '\'s' : 'your') + ' Amova account. Later changes save on their own.'; }
+      return NEED; }, function () { saving = false; return NEED; });
   }
   setInterval(function () { if (AUTO && ACC && cities().length && !saving && curHash() !== savedHash) saveToAccount(); }, 5000);
   function summary() {
@@ -122,8 +124,8 @@
     if (!full) note('ui/notifications/size-changed', { height: Math.min(760, Math.max(560, document.documentElement.scrollHeight)) }); }
   var sv = document.createElement('button'); sv.id = 'embedSave'; sv.type = 'button'; sv.hidden = true;
   sv.style.cssText = 'position:fixed;z-index:9999;top:10px;left:64px;border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0b7d70;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
-  sv.onclick = function () { if (!AUTO) saveToAccount().then(function (t) { try { toast(t); } catch (e) {} }); };
-  function bar() { sv.hidden = !ACC || !cities().length; sv.textContent = AUTO ? '✓ Saved to my Amova' : '☁ Save to my Amova'; sv.style.background = AUTO ? 'rgba(12,22,51,.85)' : '#0b7d70'; sv.style.cursor = AUTO ? 'default' : 'pointer'; }
+  sv.onclick = function () { if (AUTO) return; saveToAccount().then(function (t) { if (t === NEED) { req('ui/message', { role: 'user', content: [{ type: 'text', text: 'Save this trip to my Amova account.' }] }).catch(function () { try { toast('Ask Claude: "Save this trip to my Amova account"'); } catch (e) {} }); } else { try { toast(t); } catch (e) {} } }); };
+  function bar() { sv.hidden = !cities().length; sv.textContent = AUTO ? '✓ Saved to my Amova' : '☁ Save to my Amova'; sv.style.background = AUTO ? 'rgba(12,22,51,.85)' : '#0b7d70'; sv.style.cursor = AUTO ? 'default' : 'pointer'; }
   setInterval(bar, 2000);
   document.body.appendChild(fs); document.body.appendChild(sv);
   req('ui/initialize', { appInfo: { name: 'Amova Travel', version: '3.0.0' }, appCapabilities: { tools: { listChanged: true }, availableDisplayModes: ['inline', 'fullscreen'] }, protocolVersion: '2025-11-21' })

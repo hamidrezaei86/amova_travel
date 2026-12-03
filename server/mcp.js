@@ -119,15 +119,15 @@ async function wikiPage(id) {
 }
 const TOOLS = [
   { name: 'get_my_trip', title: 'Read my Amova trip',
-    description: 'Reads the trip saved in the person\'s Amova account (cities, nights, dates, travellers and the places for each city). To show it, call open_amova.',
+    description: 'Reads the trip saved in the person\'s Amova account (cities, nights, dates, travellers and the places for each city); asks them to sign in to Amova if needed. To show it, call open_amova with saved: true.',
     inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true } },
   { name: 'save_trip', title: 'Save the trip to my Amova account',
     description: 'Used by the Amova app in the chat: saves the trip that is open there to the person\'s Amova account, keeping the previous one as a backup.',
     inputSchema: { type: 'object', required: ['trip'], properties: { trip: { type: 'object' }, updated: { type: 'number' } } },
     annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: false, idempotentHint: true }, _meta: { ui: { visibility: ['app'] } } },
   { name: 'open_amova', title: 'Open Amova',
-    description: 'Opens the full Amova Travel app in the chat with the person\'s saved Amova trip, or with a trip from an Amova trip link. Once it is open, the app\'s own tools (amova_set_up_trip, amova_change_trip, amova_show, amova_find, amova_get_trip, amova_save_to_account) change what it shows.',
-    inputSchema: { type: 'object', properties: { trip_link: { type: 'string', description: 'An amovatravel.com link with #trip=… (optional)' } } },
+    description: 'Opens the full Amova Travel app in the chat: empty, with a trip from an Amova trip link, or (saved: true) with the trip saved in the person\'s Amova account. Once it is open, the app\'s own tools (amova_set_up_trip, amova_change_trip, amova_show, amova_find, amova_get_trip, amova_save_to_account) change what it shows.',
+    inputSchema: { type: 'object', properties: { trip_link: { type: 'string', description: 'An amovatravel.com link with #trip=… (optional)' }, saved: { type: 'boolean', description: 'true: open the trip saved in the person\'s Amova account (asks them to sign in to Amova if needed)' } } },
     annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
     _meta: { ui: { resourceUri: UI_APP, visibility: ['model'] } } },
   { name: 'plan_trip', title: 'Plan a trip with Amova',
@@ -233,7 +233,7 @@ async function callTool(name, a = {}, env = {}, who = null) {
       if (Date.now() - (o.saved || 0) > 1800000) await env.AMOVA.put('trip-prev:' + who.uid, old); }   // one earlier copy as a backup, like the app
     await env.AMOVA.put('trip:' + who.uid, JSON.stringify({ trip: t, updated: +a.updated || Date.now(), saved: Date.now() }));
     return { content: [{ type: 'text', text: 'Saved to the Amova account: ' + tripLine(t) }], structuredContent: { saved: true } }; }
-  if (name === 'open_amova' && !a.trip_link && who) { const r = await myTrip(env, who);
+  if (name === 'open_amova' && !a.trip_link && who && a.saved !== false) { const r = await myTrip(env, who);
     if (r?.trip?.cities?.length) return { content: [{ type: 'text', text: 'Amova is open in the chat with the trip saved in the account: ' + tripLine(r.trip) + '. Changes made here are saved to the account.' }], _meta: { amova: { trip: r.trip, updated: r.updated || 0, fromAccount: true } } }; }
   const P = env.AMOVA ? await partnerCodes(env.AMOVA) : {};
   if (name === 'find_hotels') return findHotels(a, env, P);
@@ -259,7 +259,7 @@ async function callTool(name, a = {}, env = {}, who = null) {
 
 const INFO = { name: 'amova', title: 'Amova Travel', version: '2.1.0', websiteUrl: 'https://www.amovatravel.com/',   // www: Claude shows Google's favicon for this domain, and Google's copy for the bare domain is still the old logo
    icons: [{ src: 'https://amovatravel.com/icon-512.png?v=compass', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/icon-192.png?v=compass', mimeType: 'image/png', sizes: ['192x192'] }, { src: 'https://amovatravel.com/favicon.svg?v=compass', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = 'Amova plans trips day by day and finds what to book. The person is signed in to their Amova account. In Claude, plan_trip and open_amova open the whole Amova app in the chat; open_amova with no link opens the trip saved in their account, and get_my_trip reads it. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it, amova_save_to_account to save a new trip to their account (it replaces the saved one, which is kept as a backup, so ask first). The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
+const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. In Claude, plan_trip and open_amova open the whole Amova app in the chat. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
 const hashTrip = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
@@ -286,13 +286,18 @@ async function handle(m, env, who) {
 }
 
 const MH = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST,GET,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Accept,Authorization,Mcp-Session-Id,Mcp-Protocol-Version', 'Access-Control-Expose-Headers': 'Mcp-Session-Id', 'Cache-Control': 'no-store' };
-export async function mcp(req, env = {}, who = null) {
+// tools that use the person's Amova account; called without a sign-in they get HTTP 401, and Claude shows Connect, then retries the call (lazy sign-in)
+const ACCOUNT_TOOLS = new Set(['get_my_trip', 'save_trip']);
+const needsAccount = m => m && m.method === 'tools/call' && (ACCOUNT_TOOLS.has(m.params?.name) || (m.params?.name === 'open_amova' && m.params?.arguments?.saved === true));
+export async function mcp(req, env = {}, who = null, challenge = '') {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: MH });
   if (req.method === 'GET') return new Response(JSON.stringify({ name: INFO.title, transport: 'streamable-http', endpoint: '/mcp', tools: TOOLS.map(t => t.name) }), { status: req.headers.get('Accept')?.includes('text/event-stream') ? 405 : 200, headers: { ...MH, 'Content-Type': 'application/json', Allow: 'POST' } });
   if (req.method === 'DELETE') return new Response(null, { status: 204, headers: MH });
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: MH });
   const t = await req.text(); if (t.length > 1600000) return new Response('Too large', { status: 413, headers: MH });
   let body; try { body = JSON.parse(t); } catch (e) { return new Response(JSON.stringify(fail(null, -32700, 'Parse error')), { status: 400, headers: { ...MH, 'Content-Type': 'application/json' } }); }
+  if (!who && challenge && (Array.isArray(body) ? body : [body]).some(needsAccount))
+    return new Response(JSON.stringify({ error: 'invalid_token', error_description: 'Sign in to Amova to use your account' }), { status: 401, headers: { ...MH, 'Content-Type': 'application/json', 'WWW-Authenticate': challenge, 'Access-Control-Expose-Headers': 'WWW-Authenticate,Mcp-Session-Id' } });
   const out = Array.isArray(body) ? (await Promise.all(body.map(m => handle(m, env, who)))).filter(Boolean) : await handle(body, env, who);
   if (!out || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202, headers: MH });
   return new Response(JSON.stringify(out), { headers: { ...MH, 'Content-Type': 'application/json' } });

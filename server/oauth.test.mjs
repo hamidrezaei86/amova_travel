@@ -1,6 +1,6 @@
 // Offline check of the connector sign-in (oauth.js) and the signed-in tools in mcp.js. Run: node server/oauth.test.mjs
 import assert from 'node:assert/strict';
-import { oauth, bearer, META, PROTECTED } from './oauth.js';
+import { oauth, bearer, META, PROTECTED, CHALLENGE } from './oauth.js';
 import { mcp } from './mcp.js';
 const store = new Map(), AMOVA = { get: async k => store.has(k) ? store.get(k) : null, put: async (k, v) => { store.set(k, v); }, delete: async k => { store.delete(k); }, list: async () => ({ keys: [] }) };
 const env = { AMOVA }, KEY = 'test-key', UID = 'google:123';
@@ -48,6 +48,16 @@ const sv = await rpc('tools/call', { name: 'save_trip', arguments: { trip } }); 
 assert.match((await rpc('tools/call', { name: 'get_my_trip', arguments: {} })).content[0].text, /Rome \(3 nights\)[\s\S]*Colosseum/);
 const op = await rpc('tools/call', { name: 'open_amova', arguments: {} }); assert.equal(op._meta.amova.trip.cities[0].name, 'Rome');
 const bad = await rpc('tools/call', { name: 'save_trip', arguments: { trip: { ...trip, account: { x: 1 } } } }); assert.equal(bad.isError, true);
+
+// lazy sign-in: planning works without an account; account tools answer 401 with the challenge
+const anon = async (method, params) => mcp(new Request('https://api.amovatravel.com/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }), env, null, CHALLENGE);
+assert.equal((await anon('tools/list', {})).status, 200);
+let g = await anon('tools/call', { name: 'get_my_trip', arguments: {} }); assert.equal(g.status, 401); assert.match(g.headers.get('WWW-Authenticate'), /resource_metadata=/);
+assert.equal((await anon('tools/call', { name: 'open_amova', arguments: { saved: true } })).status, 401);
+assert.equal((await anon('tools/call', { name: 'open_amova', arguments: {} })).status, 200);
+// Claude Code: loopback return address on any port
+const cc = await (await call('/oauth/register', { method: 'POST', body: JSON.stringify({ client_name: 'Claude Code', redirect_uris: ['http://localhost/callback'] }) })).json();
+assert.equal((await call(`/oauth/authorize?response_type=code&client_id=${cc.client_id}&redirect_uri=${encodeURIComponent('http://localhost:3118/callback')}&code_challenge=${challenge}&code_challenge_method=S256`)).status, 302);
 
 // removing the app in Amova stops refresh
 await call('/oauth/grants', { method: 'POST', headers: { Authorization: 'Bearer app-session' }, body: JSON.stringify({ remove: reg.client_id }) });

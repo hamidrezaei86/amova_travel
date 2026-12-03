@@ -220,12 +220,11 @@ export default {
         const r = await oauth(req, env, url, { session: r2 => session(r2, env), key: await skey(env) }); if (r) return r;
       }
       if (p === '/mcp') { const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1;
-        // the connector needs an Amova sign-in: without a valid token, the client is told where to sign in (OAuth, see oauth.js)
+        // sign-in is lazy: planning tools work without an account; mcp.js answers 401 (CHALLENGE) only for the tools that use the person's Amova account
         const who = req.method === 'POST' ? await bearer(req, await skey(env)) : null;
-        if (req.method === 'POST' && !who) return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to Amova to use this connector' } }), { status: 401, headers: { 'Content-Type': 'application/json', 'WWW-Authenticate': CHALLENGE, 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'WWW-Authenticate' } });
         // capped per signed-in person, not per address: every Claude user's calls come from Anthropic's servers
         if (who && overCap({ headers: { get: () => 'u:' + who.uid } }, 'mcp')) return tooMany(req, 'mcp');
-        return mcp(req, env, who); }
+        return mcp(req, env, who, CHALLENGE); }
       if (p === '/ev' && req.method === 'POST') {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
