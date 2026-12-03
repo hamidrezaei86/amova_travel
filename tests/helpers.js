@@ -10,8 +10,10 @@ async function offline(page, opts = {}) {
   await page.route('**/*', route => {
     const u = route.request().url();
     if (u.startsWith('http://localhost:8080/')) return route.fallback();
-    if (/maplibre-gl\.min\.js$/.test(u)) return route.fulfill({ path: path.join(ML, 'maplibre-gl.js'), contentType: 'text/javascript' });
-    if (/maplibre-gl\.min\.css$/.test(u)) return route.fulfill({ path: path.join(ML, 'maplibre-gl.css'), contentType: 'text/css' });
+    // the page pins the map library with integrity hashes: cdnjs's minified copy fails here, so the page's own fallback (jsDelivr's npm copy, byte-identical to node_modules) is used
+    if (/maplibre-gl\.min\.(js|css)$/.test(u)) return route.abort();
+    if (/maplibre-gl@4\.7\.1\/dist\/maplibre-gl\.js$/.test(u)) return route.fulfill({ path: path.join(ML, 'maplibre-gl.js'), contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (/maplibre-gl@4\.7\.1\/dist\/maplibre-gl\.css$/.test(u)) return route.fulfill({ path: path.join(ML, 'maplibre-gl.css'), contentType: 'text/css', headers: { 'Access-Control-Allow-Origin': '*' } });
     if (u.includes('tiles.openfreemap.org/styles')) return route.fulfill({ body: FX('style.json'), contentType: 'application/json' });
     if (u.includes('photon.komoot.io/api') && /q=rom/i.test(u)) return route.fulfill({ body: FX('photon-rome.json'), contentType: 'application/json' });
     if (u.includes('photon.komoot.io') || u.includes('nominatim')) return route.fulfill({ body: '{"type":"FeatureCollection","features":[]}', contentType: 'application/json' });

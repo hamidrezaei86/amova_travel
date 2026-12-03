@@ -20,6 +20,7 @@ ul{margin:0 0 18px;padding-left:20px;color:var(--ink)}li{margin:4px 0}
 </main>
 <script>
 // Consent page for apps that connect to Amova (OAuth, see server/oauth.js). Uses the Amova sign-in already on this device.
+if (window.top !== window.self) { document.body.innerHTML = ''; try { window.top.location = location.href; } catch (e) {} throw new Error('framed'); }   // never shown inside another site (clickjacking)
 const API = 'https://api.amovatravel.com', id = new URLSearchParams(location.search).get('id') || '', c = document.getElementById('c');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
 const sess = () => { try { return localStorage.getItem('roam_v2_sess') || ''; } catch (e) { return ''; } };
@@ -31,6 +32,7 @@ async function start() {
   let r; try { r = await (await fetch(API + '/oauth/request?id=' + encodeURIComponent(id))).json(); } catch (e) { return show('<h1>Amova could not be reached</h1><p>Check your connection and reload this page.</p>'); }
   if (!r.app) return show('<h1>This request has expired</h1><p>It is valid for 15 minutes. Start again from the app you are connecting.</p>');
   const app = esc(r.app), host = esc(r.host);
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(r.host || '');
   if (!sess()) {
     try { sessionStorage.setItem('amova.connect', id); localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); } catch (e) {}
     return show(`<h1>Sign in to connect ${app}</h1><p><b>${app}</b> (${host}) wants to use your Amova Travel account. Sign in to Amova first; you'll come back here to allow it.</p>
@@ -40,6 +42,7 @@ async function start() {
   show(`<h1>Allow ${app} to use your Amova account?</h1>
     <p><b>${app}</b> (${host}) will be able to:</p>
     <ul><li>See the trip saved in your Amova account</li><li>Save trips you plan with it to your account (your previous trip is kept as a backup)</li></ul>
+    ${local ? '<p class="err">This app runs on this computer (' + host + '). Only allow it if you started it yourself, for example Claude Code.</p>' : ''}
     <div class="who">Signed in as <b>${esc(u.name || u.email || 'your Amova account')}</b>${u.email && u.name ? ' · ' + esc(u.email) : ''}</div>
     <div class="btns"><button class="no" id="no">Cancel</button><button class="go" id="ok">Allow</button></div>
     <p class="small">It can't see your email, calendar, payments or AI keys. You can remove it any time in Amova (Settings → Account → Connected apps) or in ${app}. <a href="privacy.html">Privacy</a></p><p class="err" id="e"></p>`);
