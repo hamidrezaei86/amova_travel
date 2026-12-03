@@ -2820,6 +2820,8 @@ async function googleRedirectReturn() {
 setTimeout(googleRedirectReturn, 600);
 async function googleToken(scope, hint) {
   if (isNative()) return nativeOAuth('google', scope, hint);
+  // ?signin=page: Google sign-in in this tab instead of a pop-up (screen recordings, pop-up blockers); remembered for the visit
+  try { if (/[?&]signin=page\b/.test(location.search)) sessionStorage.setItem('amova_g_page', '1'); if (sessionStorage.getItem('amova_g_page')) { googleRedirect(scope, hint); throw Object.assign(new Error('Opening Google sign-in…'), { redirecting: true }); } } catch (e) { if (e.redirecting) throw e; }
   await loadScript('https://accounts.google.com/gsi/client');
   return new Promise((ok, no) => {
     const c = google.accounts.oauth2.initTokenClient({ client_id: AUTH_CFG.google, scope, include_granted_scopes: true, login_hint: hint || undefined,
