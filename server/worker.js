@@ -27,7 +27,10 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function hmac(key, data) { const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, enc.encode(data))); }
 async function sha(s) { return b64u(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
-function cors(req) { const o = req.headers.get('Origin') || ''; return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Admin-Key,X-Live-Key', 'Access-Control-Max-Age': '86400', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }; }
+// The Amova app shown inside Claude (MCP Apps view) runs from a sandbox origin on claudemcpcontent.com. Sign-in uses bearer tokens, not cookies, so this adds no credentialed access.
+const EMBED_ORIGIN = /^https:\/\/[a-z0-9-]+\.claudemcpcontent\.com$/;
+const okOrigin = req => { const o = req.headers.get('Origin') || ''; return ORIGINS.includes(o) || EMBED_ORIGIN.test(o); };
+function cors(req) { const o = req.headers.get('Origin') || ''; return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) || EMBED_ORIGIN.test(o) ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Admin-Key,X-Live-Key', 'Access-Control-Max-Age': '86400', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }; }
 const json = (req, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors(req) } });
 let KEY;
 async function skey(env) { if (KEY) return KEY; KEY = env.SESSION_KEY || await env.AMOVA.get('cfg:session_key'); if (!KEY) { KEY = b64u(crypto.getRandomValues(new Uint8Array(32))); await env.AMOVA.put('cfg:session_key', KEY); } return KEY; }
@@ -205,15 +208,20 @@ export default {
     const later = f => ctx?.waitUntil ? ctx.waitUntil(f.catch(() => {})) : f.catch(() => {});
     later(flushUse({ AMOVA: raw }));
     try {
+      // the compass logo, so apps that show this server's icon (Claude's connector list) find the current one
+      const ICONS = { '/favicon.ico': 'favicon.ico', '/favicon.svg': 'favicon.svg', '/favicon.png': 'icon-192.png', '/apple-touch-icon.png': 'icon-180.png', '/icon.png': 'icon-512.png' };
+      if (ICONS[p] && req.method === 'GET') { const r = await fetch('https://amovatravel.com/' + ICONS[p], { cf: { cacheTtl: 86400 } });
+        return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } }); }
+      if (p === '/' && (req.headers.get('Accept') || '').includes('text/html')) return new Response('<!doctype html><html><head><meta charset="utf-8"><title>Amova Travel API</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head><body><p>Amova Travel API. The app is at <a href="https://amovatravel.com">amovatravel.com</a>; the Claude and ChatGPT connector is at /mcp.</p></body></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
       if (p === '/' || p === '/health') return json(req, { ok: true, service: 'amova', v: 7 });
       if (p === '/mcp') { if (req.method === 'POST' && overCap(req, 'mcp')) return tooMany(req, 'mcp'); const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1; return mcp(req, env); }
       if (p === '/ev' && req.method === 'POST') {
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
         if (b.length < 300 && /^[a-z]+(:[a-z0-9.-]{1,40})?$/.test(e)) EV[e] = (EV[e] || 0) + 1; return json(req, { ok: true });
       }
       if (p === '/feedback' && req.method === 'POST') {
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const ip = req.headers.get('CF-Connecting-IP') || '?', fk = ip + '|' + Math.floor(Date.now() / 36e5);
         if ((FB_N[fk] = (FB_N[fk] || 0) + 1) > 5) return json(req, { error: 'too many messages, try again later' }, 429);
         if (Object.keys(FB_N).length > 5000) FB_N = {};
@@ -261,7 +269,7 @@ export default {
         return json(req, { restored: n });
       }
       if (p === '/err' && req.method === 'POST') {
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); if (b.length > 4000) return json(req, { error: 'too long' }, 413);
         const j = JSON.parse(b), m = clean(j.m).slice(0, 300); if (!m) return json(req, { ok: true });
         const s = clean(j.s).split('\n').slice(0, 5).join('\n').slice(0, 700), h = (await sha(m + '|' + s.split('\n')[1])).slice(0, 12), now = Date.now();
@@ -279,7 +287,7 @@ export default {
       }
       if (p === '/transit/near' && req.method === 'GET') {   // routes and live departures near a point (Transit API); off until the TRANSIT_KEY secret is set
         if (overCap(req, 'transit')) return tooMany(req, 'transit');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const TKEY = env.TRANSIT_KEY || env.TRANSIENT_KEY;   // the dashboard saved it as TRANSIENT_KEY
         if (!TKEY) return json(req, { enabled: false });
         const lat = +url.searchParams.get('lat'), lon = +url.searchParams.get('lon');
@@ -315,7 +323,7 @@ export default {
       }
       if (p === '/hotel-rates' && req.method === 'POST') {    // live hotel prices for a city (LiteAPI); off until the LITEAPI_KEY secret is set
         if (overCap(req, 'hotel-rates')) return tooMany(req, 'hotel-rates');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (!env.LITEAPI_KEY) return json(req, { enabled: false });
         const b = await req.text(); if (b.length > 20000) return json(req, { error: 'too long' }, 413);
         const j = JSON.parse(b), ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
@@ -328,7 +336,7 @@ export default {
       }
       if (p === '/live' && req.method === 'POST') {          // start a live shared trip
         if (overCap(req, 'live-new')) return tooMany(req, 'live-new');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const t = await req.text(); if (t.length > 1500000) return json(req, { error: 'trip too large' }, 413);
         const j = JSON.parse(t); if (!okTrip(j.trip)) return json(req, { error: 'not a Amova trip' }, 400);
         const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n))), id = rnd(9), edit = rnd(12), owner = rnd(12);
@@ -373,7 +381,7 @@ export default {
       }
       if (p === '/pay/checkout' && req.method === 'POST') {   // a Amova-branded Stripe checkout for the signed-in user (payment links can't carry Amova's look)
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app falls back to the plain payment links
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         let b = {}; try { b = await req.json(); } catch (x) {}
@@ -398,7 +406,7 @@ export default {
       }
       if (p === '/pay/portal' && req.method === 'POST') {   // the signed-in customer's own Stripe billing page: card, invoices, receipts, cancel
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app opens Stripe's sign-in-by-email page instead
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         let b = {}; try { b = await req.json(); } catch (x) {}
@@ -480,7 +488,7 @@ export default {
       }
       if (p.startsWith('/org')) {   // Amova Business: company profile, owners, travellers, invitations, bookings, business trips and cost reports
         if (overCap(req, 'org')) return tooMany(req, 'org');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const me = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, body = req.method === 'GET' ? {} : await req.json().catch(() => ({}));
         let org = await orgOf(env, uid); const save = o => env.AMOVA.put('org:' + o.id, JSON.stringify(o));
@@ -624,7 +632,7 @@ export default {
       }
       if (p === '/cache/overpass' && req.method === 'POST') {
         if (overCap(req, 'overpass')) return tooMany(req, 'overpass');
-        if (!ORIGINS.includes(req.headers.get('Origin') || '')) return json(req, { error: 'not allowed' }, 403);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const q = await req.text(); if (q.length > 20000 || !/^\s*\[out:json\]/.test(q)) return json(req, { error: 'bad query' }, 400);
         const key = 'op:' + await sha(q), hit = await env.AMOVA.get(key);
         if (hit) return new Response(hit, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'hit', ...cors(req) } });

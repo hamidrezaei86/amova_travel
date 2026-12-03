@@ -3,6 +3,7 @@
 // and the booking tools find_hotels, find_tours, find_car_rentals (live results from Amova's partners when their keys are set; partner links always).
 import { EVENT, EVT_T, EXCL, PLACE } from './sightfilters.js';
 import { WIDGET } from './mcp-widget.js';
+import { APP as APP_HTML } from './mcp-app.js';
 import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates } from './partners.js';
 
 const APP = 'https://amovatravel.com/';
@@ -100,14 +101,28 @@ async function planTrip(a, P = {}) {
 // edit cities, nights, dates, travellers, pace and transport, re-plan, and browse stays, tours and cars without leaving the chat.
 const UI_OPENAI = 'ui://widget/amova-trip-v2.html', UI_MCP = 'ui://amova/trip-planner-v2.html';
 const CSP = { connect_domains: [], resource_domains: [] };
+// The whole Amova app, shown inside Claude (MCP Apps). It runs from its own sandbox origin, so every host it reaches is listed here.
+const UI_APP = 'ui://amova/app-v3.html';
+const APP_CSP = {
+  connectDomains: ['https://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
+    'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee', 'https://*.wikipedia.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org',
+    'https://api.open-meteo.com', 'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://api.anthropic.com', 'https://api.openai.com', 'https://places.googleapis.com', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com'],
+  resourceDomains: ['https://amovatravel.com', 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://upload.wikimedia.org', 'https://commons.wikimedia.org',
+    'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com', 'https://places.googleapis.com'] };
 const RESOURCES = [
   { uri: UI_OPENAI, name: 'Amova trip planner', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'An interactive trip planner: the traveller can change cities, nights, dates, travellers, pace and transport, re-plan, and browse hotels, tours and rental cars with booking links. No need to repeat its contents.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://amovatravel.com' } },
-  { uri: UI_MCP, name: 'Amova trip planner', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } }];
+  { uri: UI_MCP, name: 'Amova trip planner', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } },
+  { uri: UI_APP, name: 'Amova Travel', mimeType: 'text/html;profile=mcp-app', html: () => APP_HTML, _meta: { ui: { prefersBorder: false, csp: APP_CSP } } }];
 async function wikiPage(id) {
   const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
   const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
 }
 const TOOLS = [
+  { name: 'open_amova', title: 'Open Amova',
+    description: 'Opens the full Amova Travel app in the chat, empty or with a trip from an Amova trip link. Once it is open, the app\'s own tools (amova_set_up_trip, amova_change_trip, amova_show, amova_find, amova_get_trip) change what it shows.',
+    inputSchema: { type: 'object', properties: { trip_link: { type: 'string', description: 'An amovatravel.com link with #trip=… (optional)' } } },
+    annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
+    _meta: { ui: { resourceUri: UI_APP, visibility: ['model'] } } },
   { name: 'plan_trip', title: 'Plan a trip with Amova',
     description: 'Plans a multi-city trip day by day: finds the best-known sights in each city, groups nearby ones into days, and returns an outline, dated where-to-stay and tour links for each city (plus rental cars for a road trip), and a link that opens the full plan in the Amova app (with timings, meals, breaks, routes and navigation). Use when someone wants an itinerary.',
     inputSchema: { type: 'object', required: ['destinations'], properties: {
@@ -122,7 +137,7 @@ const TOOLS = [
       hotel_max_per_night: { type: 'number', description: 'Hotel budget per night, for the stay searches (optional)' },
       hotel_min_stars: { type: 'number', minimum: 0, maximum: 5, description: 'Minimum hotel stars (optional)' } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: false },
-    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', 'openai/widgetAccessible': true, ui: { resourceUri: UI_MCP, visibility: ['model', 'app'] } } },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] } } },
   { name: 'find_hotels', title: 'Find hotels',
     description: 'Finds hotels with rooms for given dates in a city (optionally near a landmark or neighbourhood), with live nightly prices when available, and booking links on Booking.com, Expedia, Hotels.com and Trip.com. Use when someone asks where to stay or wants hotel options.',
     inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string', description: 'City, e.g. "Rome"' }, near: { type: 'string', description: 'Landmark or area to stay close to (optional), e.g. "Trastevere"' },
@@ -201,6 +216,8 @@ async function callTool(name, a = {}, env = {}) {
   if (name === 'find_hotels') return findHotels(a, env, P);
   if (name === 'find_tours') return findTours(a, env, P);
   if (name === 'find_car_rentals') return findCars(a, P);
+  if (name === 'open_amova') { const l = /^https:\/\/amovatravel\.com\/[^\s]*#trip=[A-Za-z0-9_-]+$/.test(a.trip_link || '') ? a.trip_link : null;
+    return { content: [{ type: 'text', text: 'Amova is open in the chat' + (l ? ' with the trip.' : '.') + ' Use the amova_* app tools to set up or change the trip; keep replies short, the app shows the details.' }], structuredContent: l ? { open_in_amova: l } : {} }; }
   if (name === 'plan_trip') { const r = await planTrip(a, P); return { content: [{ type: 'text', text: r.text }], structuredContent: r.data }; }
   if (name === 'find_sights') { const c = await geocode(String(a.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${a.city}".`);
     const list = await findSights(c, Math.max(1, Math.min(40, +a.limit || 15)));
@@ -217,8 +234,8 @@ async function callTool(name, a = {}, env = {}) {
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
 
-const INFO = { name: 'amova', title: 'Amova trip planner', version: '1.3.0', websiteUrl: APP, icons: [{ src: 'https://amovatravel.com/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/amova-icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = 'Amova plans trips day by day and finds what to book. When someone describes a trip (typed or by voice), turn it into plan_trip arguments: cities in order with nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. plan_trip shows an interactive planner where the traveller can change cities, nights, dates, travellers, pace and transport and browse stays, tours and cars, so keep your reply short and do not repeat the itinerary. Bookings are completed and paid on the partner sites the links open. find_hotels, find_tours and find_car_rentals return options with links; some links are partner links that can earn Amova a commission. find_sights gives ideas for one city; search then fetch looks up a single sight.';
+const INFO = { name: 'amova', title: 'Amova Travel', version: '2.0.0', websiteUrl: APP, icons: [{ src: 'https://amovatravel.com/icon-512.png?v=compass', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/icon-192.png?v=compass', mimeType: 'image/png', sizes: ['192x192'] }, { src: 'https://amovatravel.com/favicon.svg?v=compass', mimeType: 'image/svg+xml', sizes: ['any'] }] };
+const INSTR = 'Amova plans trips day by day and finds what to book. In Claude, plan_trip and open_amova open the whole Amova app in the chat. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
 async function handle(m, env) {
@@ -234,7 +251,7 @@ async function handle(m, env) {
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
       case 'resources/templates/list': return reply(m.id, { resourceTemplates: [] });
       case 'resources/read': { const r = RESOURCES.find(x => x.uri === m.params?.uri); if (!r) return fail(m.id, -32002, 'Resource not found');
-        return reply(m.id, { contents: [{ uri: r.uri, mimeType: r.mimeType, text: WIDGET, _meta: r._meta }] }); }
+        return reply(m.id, { contents: [{ uri: r.uri, mimeType: r.mimeType, text: r.html ? r.html() : WIDGET, _meta: r._meta }] }); }
       case 'prompts/list': return reply(m.id, { prompts: [] });
       default: return isNote ? null : fail(m.id, -32601, 'Method not found: ' + m.method);
     }
