@@ -2274,7 +2274,7 @@ async function drawPlanMap(fitIt = true) {
 // picker: alternatives for one coffee/lunch/dinner slot, shown on the map
 function spotPicker(key, lat, lng) {
   const di = +key.split(':')[0], ctx = buildCtx(), days = buildDays(), pd = PL().days[di];
-  const e = daySim(ctx, days, di).sim.ev.find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key); if (!e) return;
+  const e = (daySim(ctx, days, di).sim.ev || []).find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key); if (!e) return;
   const list = spotsFor(e, pd) || [], pk = pickFor(di, e, pd), title = e.type === 'lunch' ? '🍝 Lunch' : e.type === 'dinner' ? '🍷 Dinner' : '☕ Coffee break';
   const html = `<div class="pk"><b>${title} · ${Core.fmt(e.start)}</b>${list.map(x => `<button class="pkrow ${pk && pk.name === x.name ? 'on' : ''}" data-pk="${esc(key)}" data-name="${esc(x.name)}"><span>${x.kind === 'restaurant' ? '🍽️' : x.kind === 'ice_cream' ? '🍦' : '☕'}</span><span><b>${esc(x.name)}</b><small>${x.cuisine ? esc(x.cuisine) + ' · ' : ''}${walkMin(x.d)} min walk</small></span>${pk && pk.name === x.name ? '<i>✓</i>' : ''}</button>`).join('')}<button class="pkrow" data-pk="${esc(key)}" data-name="none"><span>🚫</span><span><b>Skip this stop</b></span></button></div>`;
   pop(lat, lng, html); hoverSpots(list, key);
@@ -2285,7 +2285,7 @@ function drawExtras(di) { clearMk('extra'); logFor(di).x.forEach(x => addMk('ext
 // exports
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 function exportIcs() { const ctx = buildCtx(), days = buildDays(), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//amova//EN'], dt = (ds, m) => ds.replace(/-/g, '') + 'T' + Core.fmt(m).replace(':', '') + '00';
-  days.forEach((d, di) => daySim(ctx, days, di).sim.ev.forEach(e => { if (e.type !== 'visit') return; const p = S.places[e.idx]; L.push('BEGIN:VEVENT', 'UID:' + p.id + di + '@amovatravel.com', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + dt(d.date, e.start), 'DTEND:' + dt(d.date, e.end), 'SUMMARY:' + p.name.replace(/[,;]/g, ' '), 'GEO:' + p.lat + ';' + p.lng, 'END:VEVENT'); }));
+  days.forEach((d, di) => (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type !== 'visit') return; const p = S.places[e.idx]; L.push('BEGIN:VEVENT', 'UID:' + p.id + di + '@amovatravel.com', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + dt(d.date, e.start), 'DTEND:' + dt(d.date, e.end), 'SUMMARY:' + p.name.replace(/[,;]/g, ' '), 'GEO:' + p.lat + ';' + p.lng, 'END:VEVENT'); }));
   L.push('END:VCALENDAR'); download('trip.ics', L.join('\r\n'), 'text/calendar'); }
 
 // Add to calendar: writes the plan straight into the signed-in Google or Outlook calendar (replacing what Amova added before); otherwise downloads a calendar file.
@@ -2300,7 +2300,7 @@ async function addToCalendar() {
   try {
     const tok = await linkToken(l, true), H = { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, ctx = buildCtx(), days = buildDays(), evs = [];
     for (let di = 0; di < days.length; di++) { const c = dayCity(di), tz = await cityTz(c), d = days[di];
-      daySim(ctx, days, di).sim.ev.forEach(e => { if (e.type !== 'visit') return; const p = S.places[e.idx];
+      (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type !== 'visit') return; const p = S.places[e.idx];
         evs.push({ title: p.name, start: d.date + 'T' + Core.fmt(e.start) + ':00', end: d.date + 'T' + Core.fmt(e.end) + ':00', tz, where: p.addr || `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`, note: `Day ${di + 1} in ${c?.name || ''} · planned with Amova` }); }); }
     if (!evs.length) { toast('Make a plan first'); return; }
     const key = l.prov + ':' + l.email; S.calAdded ||= {}; const prev = S.calAdded[key] || [];
@@ -2351,7 +2351,7 @@ async function saveOffline() {
   finally { btn.disabled = false; }
 }
 function copyPlan() { const ctx = buildCtx(), days = buildDays(); let t = cities().map(c => c.name).join(' → ') + '\n';
-  days.forEach((d, di) => { t += `\nDay ${di + 1} · ${dayTitle(di)} (${dayShort(di)})\n`; const pd = PL().days[di]; daySim(ctx, days, di).sim.ev.forEach(e => { if (e.type === 'visit') t += `${Core.fmt(e.start)}  ${S.places[e.idx].name}\n`; else if (e.type === 'break' || isMeal(e.type)) { const pk = pickFor(di, e, pd); t += `${Core.fmt(e.start)}  ${e.type === 'break' ? 'Coffee' : e.type === 'lunch' ? 'Lunch' : 'Dinner'}${pk ? ' at ' + pk.name : ''}\n`; } }); });
+  days.forEach((d, di) => { t += `\nDay ${di + 1} · ${dayTitle(di)} (${dayShort(di)})\n`; const pd = PL().days[di]; (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type === 'visit') t += `${Core.fmt(e.start)}  ${S.places[e.idx].name}\n`; else if (e.type === 'break' || isMeal(e.type)) { const pk = pickFor(di, e, pd); t += `${Core.fmt(e.start)}  ${e.type === 'break' ? 'Coffee' : e.type === 'lunch' ? 'Lunch' : 'Dinner'}${pk ? ' at ' + pk.name : ''}\n`; } }); });
   navigator.clipboard.writeText(t).then(() => toast('Copied ✓'), () => toast('Copy blocked')); }
 
 
@@ -2382,7 +2382,7 @@ function printDays() {
 let watchId = null, sim = null, simTimer = null;
 const nowClock = () => sim ? sim.clock : (new Date().getHours() * 60 + new Date().getMinutes() + new Date().getSeconds() / 60);
 function dayOrder(di) { if (!S.plans || S.planHash !== planHash()) return []; const ctx = buildCtx(), days = buildDays(); if (!days[di]) return [];
-  return daySim(ctx, days, di).sim.ev.filter(e => e.type === 'visit').map(e => ({ id: S.places[e.idx].id, arrive: e.arrive, start: e.start, end: e.end, idx: e.idx })); }
+  return (daySim(ctx, days, di).sim.ev || []).filter(e => e.type === 'visit').map(e => ({ id: S.places[e.idx].id, arrive: e.arrive, start: e.start, end: e.end, idx: e.idx })); }
 function renderGo() {
   if (!S.plans || S.planHash !== planHash()) { $('#goOut').innerHTML = `<h2>Ready when you are</h2><p style="color:var(--soft)">Make a plan first.</p>`; return; }
   const days = buildDays(); let di = S.track.day;
@@ -3433,7 +3433,7 @@ function tripContext() {
   return { trip: cities().map((c, i) => ({ city: c.name, nights: nightsOf(c), hotel: baseOf(c.id)?.name || null })), startDate: S.settings.startDate,
     preferences: { pace: S.settings.pace, stamina: S.settings.stamina, food: S.settings.foods || [], travel: S.settings.mode, dayStarts: S.settings.dayStart, dayEnds: S.settings.dayEnd },
     viewing: { step: S.step, city: cur()?.name, day: S.step === 'plan' ? planDay + 1 : null },
-    days: ctx ? days.map((d, di) => ({ day: di + 1, date: d.date, city: dayCity(di).name, schedule: daySim(ctx, days, di).sim.ev.filter(e => e.type === 'visit' || e.type === 'break' || isMeal(e.type)).map(e => e.type === 'visit' ? `${Core.fmt(e.start)} ${S.places[e.idx].name} (${S.places[e.idx].duration} min)` : `${Core.fmt(e.start)} ${e.type}${pickFor(di, e, PL().days[di]) ? ' at ' + pickFor(di, e, PL().days[di]).name : ''}`) })) : [],
+    days: ctx ? days.map((d, di) => ({ day: di + 1, date: d.date, city: dayCity(di).name, schedule: (daySim(ctx, days, di).sim.ev || []).filter(e => e.type === 'visit' || e.type === 'break' || isMeal(e.type)).map(e => e.type === 'visit' ? `${Core.fmt(e.start)} ${S.places[e.idx].name} (${S.places[e.idx].duration} min)` : `${Core.fmt(e.start)} ${e.type}${pickFor(di, e, PL().days[di]) ? ' at ' + pickFor(di, e, PL().days[di]).name : ''}`) })) : [],
     picked: stops().map(p => ({ name: p.name, city: cities().find(c => c.id === p.city)?.name, mustSee: p.priority === 'must' })),
     notScheduled: S.plans ? PL().unassigned.map(id => pById(id)?.name).filter(Boolean) : [] };
 }
@@ -3479,7 +3479,7 @@ async function aiApply(actions) {
       else if (a.type === 'remove_place') { const p = findPlace(a.name); if (!p) continue; p.skip = true; p.pin = ''; if (S.plans) PL().days.forEach(d => { d.seq = d.seq.filter(x => x !== p.id); if (d.replan) d.replan.seq = d.replan.seq.filter(x => x !== p.id); }); if (S.plans && !PL().unassigned.includes(p.id)) PL().unassigned.push(p.id); done.push(`➖ ${p.name}`); }
       else if (a.type === 'move_place') { const p = findPlace(a.name), di = (+a.day || 1) - 1; if (!p || !S.plans || !PL().days[di]) continue; PL().days.forEach(d => d.seq = d.seq.filter(x => x !== p.id)); p.skip = false; p.pin = di; PL().days[di].seq.push(p.id); PL().unassigned = PL().unassigned.filter(x => x !== p.id); touched.add(di); done.push(`↪️ ${p.name} → day ${a.day}`); }
       else if (a.type === 'set_meal') { const di = (+a.day || 1) - 1; if (!S.plans || !PL().days[di]) continue; const ctx = buildCtx(), want = a.meal === 'coffee' ? 'break' : a.meal;
-        const e = daySim(ctx, buildDays(), di).sim.ev.find(x => x.type === want); if (!e) { done.push(`⚠️ No ${a.meal} slot on day ${a.day}`); continue; }
+        const e = (daySim(ctx, buildDays(), di).sim.ev || []).find(x => x.type === want); if (!e) { done.push(`⚠️ No ${a.meal} slot on day ${a.day}`); continue; }
         const g = await geoNear(a.name, a.city || dayCity(di).name); if (!g) { done.push(`⚠️ Couldn't find ${a.name}`); continue; }
         const at = atPos(e, PL().days[di]), list = spotsFor(e, PL().days[di]) || []; const item = { name: a.name, lat: g.lat, lng: g.lng, kind: a.meal === 'coffee' ? 'cafe' : 'restaurant', cuisine: '', d: Core.hav(at, g), like: 0 };
         spotCache[e.type + '|' + at.lat.toFixed(4) + ',' + at.lng.toFixed(4)] = [item, ...list.filter(x => x.name !== a.name)]; S.picks[brkKey(di, e)] = a.name; done.push(`🍽️ ${a.meal} → ${a.name}`); }
@@ -3771,7 +3771,7 @@ let spotView = null, spotList = [];
 async function openSpot(key) { spotView = key; if (S.step !== 'plan') { planDay = +key.split(':')[0]; go('plan'); return; } renderPlan(false); $('#body').scrollTop = 0; }
 async function renderSpot() {
   const key = spotView, di = +key.split(':')[0], ctx = buildCtx(), days = buildDays(), pd = PL().days[di];
-  const e = daySim(ctx, days, di).sim.ev.find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key); if (!e) { spotView = null; return renderPlan(false); }
+  const e = (daySim(ctx, days, di).sim.ev || []).find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key); if (!e) { spotView = null; return renderPlan(false); }
   spotAt = (() => { const d = new Date((days[di]?.date || new Date().toLocaleDateString('en-CA')) + 'T00:00:00'); d.setMinutes(Math.round(e.start)); return d; })();
   const at = atPos(e, pd), meal = isMeal(e.type), title = e.type === 'lunch' ? 'Lunch' : e.type === 'dinner' ? 'Dinner' : 'Coffee break', pk = pickFor(di, e, pd);
   $('#planOut').innerHTML = `<button class="back" id="spBack">‹ Day ${di + 1}</button><h2>${title} · ${Core.fmt(e.start)}</h2><p class="note" style="margin-top:-6px">Near ${esc(e.at === -1 ? 'your location' : S.places[e.at]?.name)} · ${Math.round(e.end - e.start)} min</p>
@@ -3839,7 +3839,7 @@ function spotCard(x, i, sel) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-spi]'); if (!b || !spotView) return;
-  const key = spotView, di = +key.split(':')[0], pd = PL().days[di], ctx = buildCtx(), ev = daySim(ctx, buildDays(), di).sim.ev.find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key);
+  const key = spotView, di = +key.split(':')[0], pd = PL().days[di], ctx = buildCtx(), ev = (daySim(ctx, buildDays(), di).sim.ev || []).find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key);
   if (b.dataset.spi === 'none') { S.picks[key] = 'none'; toast('Skipped'); }
   else { const x = spotList[+b.dataset.spi], at = atPos(ev, pd), ck = ev.type + '|' + at.lat.toFixed(4) + ',' + at.lng.toFixed(4);
     spotCache[ck] = [x, ...(spotCache[ck] || []).filter(y => !sameName(y.name, x.name))]; S.picks[key] = x.name; toast(`${x.name} chosen`); }
@@ -4235,7 +4235,7 @@ function remList() {   // upcoming reminders from the current plan
   const lead = remLead(); if (!lead || !S.plans || S.planHash !== planHash()) return [];
   const ctx = buildCtx(), days = buildDays(), out = [], now = Date.now();
   days.forEach((d, di) => { const c = dayCity(di), tz = c?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    daySim(ctx, days, di).sim.ev.forEach(e => { if (e.type !== 'leg' || !(e.min >= 3)) return; const p = S.places[e.to]; if (!p || p.type === 'base') return;
+    (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type !== 'leg' || !(e.min >= 3)) return; const p = S.places[e.to]; if (!p || p.type === 'base') return;
       const at = zonedMs(d.date, Math.round(e.start - lead), tz); if (at < now + 30000) return;
       out.push({ at, title: `Leave in ${lead} min for ${p.name}`, body: `About ${fmtDur(e.min)} to get there · planned ${Core.fmt(e.end)}`, day: di }); }); });
   return out.sort((a, b) => a.at - b.at).slice(0, 60);   // iPhone keeps at most 64 pending
@@ -4271,7 +4271,7 @@ $('#setSheet').addEventListener('click', e => {
   else $('#impNow').onclick = ev => { ev.preventDefault(); $('#setSheet').classList.remove('on'); openImport(); };
 });
 function aiSummary() { let t = `Here is my trip plan from Amova. Help me improve it.\n\nTrip: ${cities().map(c => `${c.name} (${nightsOf(c)} nights)`).join(' → ')}, starting ${S.settings.startDate}. Pace: ${S.settings.pace}. Stamina: ${S.settings.stamina}. Food I love: ${(S.settings.foods || []).join(', ') || 'anything'}.\n`;
-  if (S.plans && S.planHash === planHash()) { const ctx = buildCtx(), days = buildDays(); days.forEach((d, di) => { t += `\nDay ${di + 1} (${d.date}, ${dayCity(di).name}):\n`; daySim(ctx, days, di).sim.ev.forEach(e => { if (e.type === 'visit') t += `- ${Core.fmt(e.start)} ${S.places[e.idx].name}\n`; else if (e.type === 'break' || isMeal(e.type)) { const pk = pickFor(di, e, PL().days[di]); t += `- ${Core.fmt(e.start)} ${e.type}${pk ? ' at ' + pk.name : ''}\n`; } }); }); }
+  if (S.plans && S.planHash === planHash()) { const ctx = buildCtx(), days = buildDays(); days.forEach((d, di) => { t += `\nDay ${di + 1} (${d.date}, ${dayCity(di).name}):\n`; (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type === 'visit') t += `- ${Core.fmt(e.start)} ${S.places[e.idx].name}\n`; else if (e.type === 'break' || isMeal(e.type)) { const pk = pickFor(di, e, PL().days[di]); t += `- ${Core.fmt(e.start)} ${e.type}${pk ? ' at ' + pk.name : ''}\n`; } }); }); }
   else t += '\nPlaces I picked: ' + stops().map(p => p.name).join(', ') + '\n';
   return t; }
 if (/[?&]dev=1/.test(location.search)) $('#gBox').style.display = '';   // developer-only: platform keys will live on the server
