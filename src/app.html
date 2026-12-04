@@ -2803,7 +2803,7 @@ const isNative = () => !!window.Capacitor?.isNativePlatform?.();
 // When the browser blocks the sign-in window, Google sign-in runs in this tab instead and comes back here.
 function googleRedirect(scope, hint) {
   try { sessionStorage.setItem('amova_g_redirect', JSON.stringify({ at: Date.now(), hash: location.hash.startsWith('#access_token') ? '' : location.hash })); } catch (e) {}
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: AUTH_CFG.google, redirect_uri: location.origin + '/', response_type: 'token', scope, include_granted_scopes: 'true', state: 'amova-g', prompt: 'select_account', ...(hint ? { login_hint: hint } : {}) });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: AUTH_CFG.google, redirect_uri: location.origin + '/', response_type: 'token', scope, include_granted_scopes: 'true', state: 'amova-g', prompt: sessionStorage.getItem('amova_g_page') ? 'consent select_account' : 'select_account', ...(hint ? { login_hint: hint } : {}) });
 }
 async function googleRedirectReturn() {
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('state') !== 'amova-g' || !h.get('access_token')) return;
