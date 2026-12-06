@@ -754,6 +754,23 @@ test('Audio guide: 🎧 on a planned stop plays the guide in the phone voice, wi
   expect(errors).toEqual([]);
 });
 
+test('Preferences: night owl moves the day, avoiding crowds lowers the busiest sights, and searches teach interests', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-prefs');
+  const before = await page.evaluate(() => [S.settings.dayStart, S.settings.dayEnd]);
+  await page.click('#chronoPref [data-sv="chrono:late"]');
+  const after = await page.evaluate(() => [S.settings.dayStart, S.settings.dayEnd, S.settings.dinnerStart]);
+  expect(after[0] > before[0]).toBe(true); expect(after[2]).toBe('20:00');
+  await page.click('#crowdPref [data-sv="crowds:avoid"]');
+  expect(await page.evaluate(() => rankSugg([{ name: 'Huge', cat: 'landmark', views: 200000 }, { name: 'Quiet', cat: 'landmark', views: 90000 }])[0].name)).toBe('Quiet');
+  await page.evaluate(() => { memSearch('science museum for the kids'); memSearch('planetarium'); });
+  await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Interested in science');
+  await expect(page.locator('#memBox')).toContainText('A night owl');
+  expect(await page.evaluate(() => JSON.stringify(MEM))).not.toContain('planetarium');
+  expect(errors).toEqual([]);
+});
+
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');

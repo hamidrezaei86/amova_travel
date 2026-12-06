@@ -761,6 +761,9 @@ html,body{background:var(--sky)}
   <div class="stab" id="stab-prefs" role="tabpanel" aria-labelledby="stb-prefs" hidden>
   <div class="lbl">Food you love</div><div class="seg" id="foodPref"></div>
   <div class="lbl">Your stamina</div><div class="seg" id="stamPref"></div>
+  <div class="lbl">Your days</div><div class="seg" id="chronoPref"></div>
+  <div class="lbl">Crowds</div><div class="seg" id="crowdPref"></div>
+  <div class="lbl">Evenings</div><div class="seg" id="nightPref"></div>
   <div class="lbl">Travel preferences</div>
   <div class="prefrow"><button class="prefbtn" id="prefBudget" onclick="$('#setSheet').classList.remove('on');openCosts()"><span class="pi">💰</span><span class="pt"><b>Budget and style</b><small id="prefBudSum">Comfort</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefHotels"><span class="pi">🏨</span><span class="pt"><b>Hotels</b><small id="prefHotelSum">Any</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefFlights"><span class="pi">✈️</span><span class="pt"><b>Flights</b><small id="prefFlightSum">Any</small></span><span class="pa">›</span></button></div>
   <div class="lbl">AI engine</div>
@@ -1706,12 +1709,12 @@ function parseLink(s) {
   if ((m = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(s))) return { lat: +m[1], lng: +m[2], name: nm() };
   const n = q('name') || q('q') || nameFromPath(u); return n ? { name: n } : null;
 }
-$('#q').addEventListener('keydown', e => { const v = e.target.value.trim(); if (e.key === 'Enter' && aiOn() && v.length > 2 && !/^https?:\/\//.test(v)) { clearTimeout(qT); aiFind(v); } });
+$('#q').addEventListener('keydown', e => { const v = e.target.value.trim(); if (e.key === 'Enter' && v.length > 2 && !/^https?:\/\//.test(v)) memSearch(v); if (e.key === 'Enter' && aiOn() && v.length > 2 && !/^https?:\/\//.test(v)) { clearTimeout(qT); aiFind(v); } });
 let qT; $('#q').addEventListener('input', e => { clearTimeout(qT); const v = e.target.value.trim(); const D = $('#qDrop');
   if (/^https?:\/\//.test(v)) { const r = parseLink(v); D._r = r && r.lat != null ? [{ ...r, sub: 'from link' }] : []; D.innerHTML = r?.short ? '<div><small>Short links can\'t be read — open it and copy the full URL</small></div>' : r && r.lat != null ? `<div data-i="0">➕ <b>${esc(r.name)}</b> <small>from link</small></div>` : r?.name ? `<div><small>Searching “${esc(r.name)}”…</small></div>` : '<div><small>Couldn\'t read that link</small></div>'; D.style.display = 'block'; if (r?.name && r.lat == null) { e.target.value = r.name; e.target.dispatchEvent(new Event('input')); } return; }
   if (v.length < 3) return D.style.display = 'none';
   qT = setTimeout(async () => { try { const r = await photon(v); D._r = r; D.innerHTML = r.map((x, i) => `<div data-i="${i}">➕ <b>${esc(x.name)}</b> <small>${esc(x.sub)}</small></div>`).join('') || '<div><small>No results</small></div>'; D.style.display = 'block'; } catch (err) {} }, 300); });
-$('#qDrop').addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (!d) return; const r = $('#qDrop')._r[+d.dataset.i]; $('#qDrop').style.display = 'none'; $('#q').value = '';
+$('#qDrop').addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (!d) return; memSearch($('#q').value); const r = $('#qDrop')._r[+d.dataset.i]; $('#qDrop').style.display = 'none'; $('#q').value = '';
   if (addPlace({ ...r, emoji: r.emoji || '📍', duration: r.dur || 60 })) { toast('Added ' + r.name + ' ✓'); changed(); renderExplore(); drawExplore(false); renderFoot(); map?.flyTo({ center: [r.lng, r.lat], zoom: 15, padding: pad() }); } else toast('Already in your list'); });
 
 // ================= STAY =================
@@ -1748,7 +1751,7 @@ async function loadHotels(force) {
     const byName = new Map(res.map(h => [h.name.toLowerCase(), h]));
     el.forEach(x => { const t = x.tags, nm = (t['name:en'] || t.name || '').toLowerCase(); if (!nm) return; let h = byName.get(nm) || byName.get((t.name || '').toLowerCase());
       if (!h) { h = { name: t['name:en'] || t.name, lat: x.lat ?? x.center?.lat, lng: x.lon ?? x.center?.lon, kind: t.tourism }; if (!h.lat) return; res.push(h); byName.set(nm, h); }
-      Object.assign(h, { stars: parseFloat(t.stars) || h.stars || 0, web: t.website || t['contact:website'] || h.web || '', rooms: +t.rooms || 0, wifi: /yes|wlan|wifi/.test(t.internet_access || ''), access: t.wheelchair === 'yes',
+      Object.assign(h, { stars: parseFloat(t.stars) || h.stars || 0, web: t.website || t['contact:website'] || h.web || '', rooms: +t.rooms || 0, wifi: /yes|wlan|wifi/.test(t.internet_access || ''), access: t.wheelchair === 'yes', pets: /yes|leashed/.test(t.dog || t.pets || '') ? 'yes' : /^no/.test(t.dog || t.pets || '') ? 'no' : '',
         area: t['addr:suburb'] || h.area || t['addr:street'] || '', brand: t.brand || '', img: h.img || (t.image && /^https?:/.test(t.image) ? t.image : ''), commons: t.wikimedia_commons || '', wd: t.wikidata || '' }); });
   } catch (e) {}
   hotelsLoading = false;
@@ -1914,13 +1917,20 @@ function famRule(P) { const r = {}, tm = v => Core.toMin(v) ?? 0;
     if (n.includes('stroller')) add({ walk: 20 }); if (n.includes('stepfree')) add({ walk: 15, be: 90 }); if (n.includes('early')) add({ end: '18:30', dinner: '17:30' }); });
   return r; }
 // Apply the family's limits on top of the chosen pace (Relaxed / Balanced / Packed). Turning it off puts the pace's own times back.
-function famLimits(st) { st = st || S.settings; const P = famParty(st), base = PACE[st.pace] || PACE.balanced, tm = v => Core.toMin(v) ?? 0;
+// Morning person or night owl moves the chosen pace's day earlier or later (and dinner with it); family limits still apply on top.
+const DAYPREF = { chrono: [['either', 'Either'], ['early', 'Morning person'], ['late', 'Night owl']], crowds: [['fine', "Don't mind crowds"], ['avoid', 'Avoid crowds']], nightlife: [['either', 'Either'], ['out', 'Nightlife'], ['quiet', 'Quiet evenings']] };
+function dayBase(st) { const b = { ...(PACE[st.pace] || PACE.balanced), dinnerStart: DEF.dinnerStart }, sh = (t, m) => Core.fmt(Math.max(360, Math.min(23 * 60 + 30, (Core.toMin(t) ?? 540) + m)));
+  if (st.chrono === 'early') Object.assign(b, { dayStart: sh(b.dayStart, -60), dayEnd: sh(b.dayEnd, -60), dinnerStart: '18:30' });
+  if (st.chrono === 'late') Object.assign(b, { dayStart: sh(b.dayStart, 60), dayEnd: sh(b.dayEnd, 90), dinnerStart: '20:00' });
+  if (st.nightlife === 'out' && st.chrono !== 'early') b.dayEnd = sh(b.dayEnd, 30);
+  return b; }
+function famLimits(st) { st = st || S.settings; const P = famParty(st), base = dayBase(st), tm = v => Core.toMin(v) ?? 0;
   const r = famRule(P); st.famOn = !!(P.length && st.famAuto !== false && Object.keys(r).length);   // adults with no special needs: nothing to change
-  if (!st.famOn) { if (st.famSet) { Object.assign(st, base); st.dinnerStart = DEF.dinnerStart; st.restDur = 0; st.famSet = false; } st.walkCap = 0; st.famTarget = 0; return; }
+  if (!st.famOn) { if (st.famSet || st.chrono) { Object.assign(st, base); st.restDur = 0; st.famSet = false; } st.walkCap = 0; st.famTarget = 0; return; }
   Object.assign(st, base);
   if (r.start && tm(r.start) > tm(st.dayStart)) st.dayStart = r.start; if (r.end && tm(r.end) < tm(st.dayEnd)) st.dayEnd = r.end;
   if (r.be) st.breakEvery = Math.min(+st.breakEvery || 999, r.be); if (r.bd) st.breakDur = Math.max(+st.breakDur || 0, r.bd); if (r.lunch) st.lunchDur = Math.max(+st.lunchDur || 0, r.lunch);
-  st.dinnerStart = r.dinner && tm(r.dinner) < tm(DEF.dinnerStart) ? r.dinner : DEF.dinnerStart; st.restDur = r.rest || 0; st.walkCap = r.walk || 0; st.famTarget = r.target || 0; st.famSet = true; }
+  st.dinnerStart = r.dinner && tm(r.dinner) < tm(base.dinnerStart) ? r.dinner : base.dinnerStart; st.restDur = r.rest || 0; st.walkCap = r.walk || 0; st.famTarget = r.target || 0; st.famSet = true; }
 function famSeed(st) { if (!FAM?.members.length) return; st.party = FAM.members.map(famOf); if (humans(st.party).length) st.guests = humans(st.party).length; famLimits(st); }
 function famApply() { const st = S.settings; st.party = famWho().map(famOf); if (humans(st.party).length) st.guests = humans(st.party).length;
   famLimits(); for (const k in spotCache) delete spotCache[k]; save(); }
@@ -1928,7 +1938,7 @@ function famSave() { try { localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); }
 // what the family settings change, in short phrases (each its own line so it can be translated)
 function famSummary(st) { st = st || S.settings; if (!st.famOn) return []; const o = [`Days ${st.dayStart}–${st.dayEnd}`];
   if (+st.restDur) o.push(`Rest after lunch (${st.restDur} min)`); if (+st.breakEvery) o.push(`A break every ${st.breakEvery} min`);
-  if (st.dinnerStart !== DEF.dinnerStart) o.push(`Dinner around ${st.dinnerStart}`); if (+st.walkCap) o.push(`Walks up to ${st.walkCap} min`); if (+st.famTarget) o.push(`About ${st.famTarget} sights a day`); return o; }
+  if (st.dinnerStart !== dayBase(st).dinnerStart) o.push(`Dinner around ${st.dinnerStart}`); if (+st.walkCap) o.push(`Walks up to ${st.walkCap} min`); if (+st.famTarget) o.push(`About ${st.famTarget} sights a day`); return o; }
 function petFlag(p) { if (!petsOut(famParty()).length || !p) return ''; return ['museum', 'church', 'kids'].includes(p.cat) || /museum|gallery|cathedral|basilica|church|zoo|aquarium/i.test(p.name) ? ' · <span class="petno">🐾 <span>Pets usually not allowed</span></span>' : ''; }
 const famSpans = st => famSummary(st).map(x => `<span>${esc(x)}</span>`).join(' · ');
 function famNote() { if (!S.settings.famOn) return ''; return `<div class="famnote"><span><b>👨‍👩‍👧 <span>Planned around your travelers</span></b><br><small>${famSpans()}</small></span><button class="mini" onclick="openFamily()">Change</button></div>`; }
@@ -2058,7 +2068,7 @@ function hotelCard(x, i, sel) {
     <div class="hb"><b>${esc(x.name)}</b><small>${KIND[x.kind] || 'Stay'}${x.area ? ' · ' + esc(x.area) : ''}${x.brand && x.brand !== x.name ? ' · ' + esc(x.brand) : ''}</small>
     ${x.rating ? `<div class="smeta" style="margin-top:4px">${stars(x.rating)}${x.reviewsN ? `<span>(${x.reviewsN.toLocaleString()} reviews)</span>` : ''}${x.price ? `<span>· ${x.price}</span>` : ''}</div>` : ''}
     ${x.reviews?.[0]?.text ? `<p class="rev">“${esc(x.reviews[0].text.slice(0, 140))}${x.reviews[0].text.length > 140 ? '…' : ''}” <span>— ${esc(x.reviews[0].who)}</span></p>` : ''}
-    <div class="hchips"><span>🚶 ~${Math.max(1, x.walk || 1)} min to your picks</span>${x.wifi ? '<span>📶 Wi-Fi</span>' : ''}${x.access ? '<span>♿ Accessible</span>' : ''}${x.rooms ? `<span>🛏️ ${x.rooms} rooms</span>` : ''}</div>
+    <div class="hchips"><span>🚶 ~${Math.max(1, x.walk || 1)} min to your picks</span>${x.wifi ? '<span>📶 Wi-Fi</span>' : ''}${x.access ? '<span>♿ Accessible</span>' : ''}${famParty().some(isPet) && x.pets ? (x.pets === 'yes' ? '<span>🐾 Pets welcome</span>' : '<span>🐾 No pets</span>') : ''}${x.rooms ? `<span>🛏️ ${x.rooms} rooms</span>` : ''}</div>
     ${hotelFits(x) ? '<span class="hfit">✓ Fits your preferences</span>' : ''}${(b => b ? b.ok ? '<span class="hfit">💰 <span>Within your budget</span></span>' : `<span class="hfit over">💰 <span>Over budget by</span> ${money(b.by, myCurrency())} <span>a night</span></span>` : '')(hotelBud(x))}
     ${rateLine(x)}
     <div class="hbtns"><a class="mini" target="_blank" rel="noopener" href="${bookUrl(x)}">Book ↗</a><button class="mini" data-cmp="${esc(x.name)}" aria-expanded="${cmpOpen === x.name}">Compare prices</button>${x.gurl ? `<a class="mini" target="_blank" rel="noopener" href="${esc(x.gurl)}">Reviews</a>` : ''}${x.web ? `<a class="mini" target="_blank" rel="noopener" href="${esc(x.web)}">Website</a>` : ''}<button class="mini teal" data-base="${i}">${sel ? 'Chosen ✓' : 'Stay here'}</button></div>
@@ -2568,6 +2578,7 @@ async function saveOffline() {
       if (++done % 20 === 0) btn.textContent = `Saving map… ${Math.round(done / urls.size * 100)}%`; } };
     await Promise.all(Array.from({ length: 6 }, worker));
     navigator.storage?.persist?.().catch(() => {});
+    btn.textContent = 'Saving audio guides…'; await saveGuidesOffline().catch(() => 0);
     S.offline = { at: Date.now(), cities: cities().map(c => c.id), mb: Math.round(bytes / 1048576 * 10) / 10 }; saveNow(); track('offline');
     btn.textContent = 'Map saved offline ✓'; toast(`🗺️ Map saved for offline use (${S.offline.mb} MB${fail ? `, ${fail} pieces missed — try again on Wi-Fi` : ''})`);
   } catch (e) { btn.textContent = 'Save map offline'; toast('Could not save the map — check your connection and try again'); }
@@ -2905,10 +2916,12 @@ async function memPull() { if (!cloudSess()) return; try { const r = await apiFe
 function memNote(text, src) { text = String(text || '').trim().replace(/\s+/g, ' ').slice(0, 200); if (text.length < 3) return false;
   if (MEM.notes.some(n => n.text.toLowerCase() === text.toLowerCase())) return false; MEM.notes.unshift({ id: uid(), text, src: src || 'you', at: Date.now() }); MEM.notes = MEM.notes.slice(0, 80); memSave(); return true; }
 // learning from choices: small counters, never the places themselves
+function memSearch(q) { const t = String(q || ''); if (t.length < 3) return; const hit = FINT.filter(f => f[3].test(t)).map(f => f[0]); if (!hit.length) return; MEM.sig.int = MEM.sig.int || {}; hit.forEach(k => MEM.sig.int[k] = (MEM.sig.int[k] || 0) + 1); memSave(); }
+const memIntF = x => { const I = MEM.sig.int || {}; let f = 1; for (const [k, , , re] of FINT) if (I[k] >= 2 && re.test(x.name + ' ' + (x.desc || '') + ' ' + x.cat)) f *= 1.25; return Math.min(f, 2); };
 function memLearn(kind, v) { const g = MEM.sig; if (v == null || v === '') return;
   if (kind === 'pick' || kind === 'skip') g[kind][v] = (g[kind][v] || 0) + 1;
   else if (kind === 'hotel') { g.hotels.unshift(v); g.hotels = g.hotels.slice(0, 20); }
-  else if (kind === 'pace' || kind === 'style') g[kind][v] = (g[kind][v] || 0) + 1;
+  else if (['pace', 'style', 'chrono', 'crowds', 'nightlife'].includes(kind)) { g[kind] = g[kind] || {}; g[kind][v] = (g[kind][v] || 0) + 1; }
   memSave(); }
 const CATNAME = k => (CATS.find(c => c.k === k)?.n || k).toLowerCase();
 function memLearned() { const g = MEM.sig, o = [], top = obj => Object.entries(obj).sort((a, b) => b[1] - a[1])[0];
@@ -2918,12 +2931,16 @@ function memLearned() { const g = MEM.sig, o = [], top = obj => Object.entries(o
   const nt = g.hotels.filter(h => +h.night && h.cur).map(h => fxTo(+h.night, h.cur, myCurrency())).sort((a, b) => a - b); if (nt.length >= 2) o.push({ k: 'night', t: `Hotels around ${money(Math.round(nt[nt.length >> 1]), myCurrency())} a night` });
   const pc = top(g.pace); if (pc && pc[1] >= 2) o.push({ k: 'pace', t: `Likes ${pc[0]} days` });
   const sy = top(g.style); if (sy && sy[1] >= 1) o.push({ k: 'style', t: `Travels ${BSTYLE[sy[0]]?.n.toLowerCase() || sy[0]}` });
+  const ch = top(g.chrono || {}); if (ch && ch[0] !== 'either') o.push({ k: 'chrono', t: ch[0] === 'early' ? 'A morning person' : 'A night owl' });
+  const cr = top(g.crowds || {}); if (cr && cr[0] === 'avoid') o.push({ k: 'crowds', t: 'Prefers to avoid crowds' });
+  const nl = top(g.nightlife || {}); if (nl && nl[0] !== 'either') o.push({ k: 'nightlife', t: nl[0] === 'out' ? 'Enjoys nightlife' : 'Likes quiet evenings' });
+  const it = Object.entries(g.int || {}).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3); it.forEach(([k]) => o.push({ k: 'int:' + k, t: `Interested in ${(FINT.find(f => f[0] === k)?.[2] || k).toLowerCase()}` }));
   return o.filter(x => !MEM.off.includes(x.k)); }
 function memForAI() { return [...MEM.notes.map(n => n.text), ...memLearned().map(x => x.t)].slice(0, 40); }
 function memFactor(x) { const g = MEM.sig, p = g.pick[x.cat] || 0, s = g.skip[x.cat] || 0; if (MEM.off.includes('pick:' + x.cat) && MEM.off.includes('skip:' + x.cat)) return 1; return Math.max(.5, Math.min(2.5, (1 + .15 * p) / (1 + .25 * s))); }
 // suggestions ranked for who's coming and what this traveller tends to pick
 function rankSugg(L) { const P = S.settings.party?.length && S.settings.famAuto !== false ? famParty() : [], learn = Object.keys(MEM.sig.pick).length || Object.keys(MEM.sig.skip).length;
-  if (!P.length && !learn) return L; const sc = new Map(L.map(x => [x, famScore(x, P) * memFactor(x)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }
+  const calm = S.settings.crowds === 'avoid'; if (!P.length && !learn && !calm) return L; const sc = new Map(L.map(x => [x, famScore(x, P) * memFactor(x) * (calm ? (x.views > 100000 ? .65 : x.views > 40000 ? .8 : 1.05) : 1) * memIntF(x)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }
 const MEM_PROMPT = 'Please list everything you remember about how I like to travel: places and kinds of trips I enjoy, pace, budget, hotels, flights, food and diet, who I travel with (ages only, no names), things I avoid, and accessibility needs. One short line each, no names, no contact details.';
 const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From Claude or ChatGPT' };
 function renderMemory() { const el = $('#memBox'); if (!el) return; const L = memLearned();
@@ -2942,7 +2959,7 @@ function renderMemory() { const el = $('#memBox'); if (!el) return; const L = me
     <p class="lead" style="margin-top:10px">${cloudSess() ? 'Saved to your Amova account so it follows you to every device.' : 'Saved on this device. Sign in to keep it on every device.'} <a href="privacy.html#memory" target="_blank" rel="noopener">Privacy</a></p></div>`; }
 $('#memBox').addEventListener('click', async e => { const t = e.target;
   const d = t.closest('[data-mdel]'); if (d) { MEM.notes = MEM.notes.filter(n => n.id !== d.dataset.mdel); memSave(); renderMemory(); return; }
-  const o = t.closest('[data-moff]'); if (o) { const k = o.dataset.moff; MEM.off.push(k); if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); memSave(); renderMemory(); return; }
+  const o = t.closest('[data-moff]'); if (o) { const k = o.dataset.moff; MEM.off.push(k); if (k.startsWith('int:')) delete (MEM.sig.int || {})[k.slice(4)]; else if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); memSave(); renderMemory(); return; }
   if (t.closest('#memAddB')) { if (memNote($('#memAdd').value, 'you')) { track('memory:add'); renderMemory(); } return; }
   if (t.closest('#memCopy')) { try { await navigator.clipboard.writeText(MEM_PROMPT); toast('Copied — paste it into Claude or ChatGPT'); } catch (x) { toast(MEM_PROMPT); } return; }
   if (t.closest('#memImp')) { const txt = $('#memPaste').value.trim(); if (!txt) return; let lines = [];
@@ -2959,8 +2976,10 @@ setTimeout(memPull, 2500);
 // server and kept); everyone else hears the phone's own voice, free and offline.
 const GUIDE = { a: null, on: false, paused: false, voice: '', name: '', id: '', text: '', busy: false, show: false, ready: null };
 const guideKids = () => (S.settings.party || []).some(m => YOUNG.includes(m.age));
-async function guideText(p) { const city = cities().find(c => c.id === p.city)?.name || '';
+const GOFF_KEY = 'amova.guides', goff = () => { try { return JSON.parse(localStorage.getItem(GOFF_KEY) || '{}'); } catch (e) { return {}; } };
+async function guideText(p) { const city = cities().find(c => c.id === p.city)?.name || '', k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'), off = goff()[k]; if (off && !navigator.onLine) return off;
   try { const r = await fetchT(API + '/guide', 20000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: p.name, wid: p.wid || '', lang: LANG, kids: guideKids(), city }) }); if (r.ok) { const j = await r.json(); if (j.text) return j; } } catch (e) {}
+  if (off) return off;
   for (const l of [...new Set([LANG, 'en'])]) { try { const r = await fetchT(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(p.name.replace(/ /g, '_'))}`, 10000); if (r.ok) { const j = await r.json(); if (j.extract && j.type !== 'disambiguation') return { text: j.extract, by: 'wikipedia', source: j.content_urls?.desktop?.page || '' }; } } catch (e) {} }
   return null; }
 function guideVoice() { const vs = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(LANG)); return vs.find(v => /premium|enhanced|natural|neural/i.test(v.name)) || vs.find(v => /google|siri|samantha|daniel/i.test(v.name)) || vs[0] || null; }
@@ -2973,12 +2992,22 @@ async function playGuide(id) { const p = pById(id); if (!p || p.type === 'base')
   const g = await guideText(p); if (GUIDE.id !== id) return;
   if (!g) { GUIDE.busy = false; renderGuide(); toast('No guide for this place yet'); return; }
   GUIDE.text = g.text; GUIDE.src = g.source || ''; let used = '';
-  if (isPro() && cloudSess() && !isNative()) { try { const r = await apiFetch('/guide/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: g.text }) }, 60000);
+  const offA = !navigator.onLine && isPro() && 'caches' in window ? await caches.open(OFF_CACHE).then(c => c.match(guideAudioUrl(g.text))).catch(() => null) : null;
+  if (offA) { const a = new Audio(URL.createObjectURL(await offA.blob())); a.onended = () => { GUIDE.on = false; renderGuide(); }; GUIDE.a = a; used = 'amova'; try { await a.play(); } catch (e) { GUIDE.ready = a; } }
+  if (!used && isPro() && cloudSess() && !isNative()) { try { const r = await apiFetch('/guide/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: g.text, lang: LANG }) }, 60000);
     if (GUIDE.id !== id) return;
     if (r.ok && /audio/.test(r.headers.get('Content-Type') || '')) { const a = new Audio(URL.createObjectURL(await r.blob())); a.onended = () => { GUIDE.on = false; renderGuide(); }; GUIDE.a = a; used = 'amova';
       try { await a.play(); } catch (e) { GUIDE.ready = a; } } } catch (e) {} }
   if (!used && speakGuide(g.text)) used = 'device';
   Object.assign(GUIDE, { busy: false, on: !!used && !GUIDE.ready, voice: used }); renderGuide(); track('guide:' + (used || 'text')); }
+const guideAudioUrl = text => 'https://amova.offline/guide/' + hashStr(text) + '.mp3';
+// with the offline map: every planned place's guide text (and, with Pro, its recording) is kept on the phone
+async function saveGuidesOffline() { const store = goff(), ps = S.places.filter(p => p.type !== 'base' && !p.skip).slice(0, 60); let n = 0; const cache = 'caches' in window ? await caches.open(OFF_CACHE) : null;
+  for (const p of ps) { const k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'); let g = store[k];
+    if (!g) { g = await guideText(p).catch(() => null); if (g) { store[k] = { text: g.text, source: g.source || '' }; n++; } }
+    if (g && cache && isPro() && cloudSess() && !(await cache.match(guideAudioUrl(g.text)))) { try { const r = await apiFetch('/guide/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: g.text, lang: LANG }) }, 60000); if (r.ok && /audio/.test(r.headers.get('Content-Type') || '')) await cache.put(guideAudioUrl(g.text), new Response(await r.blob(), { headers: { 'Content-Type': 'audio/mpeg' } })); } catch (e) {} }
+    await sleep(150); }
+  try { localStorage.setItem(GOFF_KEY, JSON.stringify(store)); } catch (e) {} return n; }
 function renderGuide() { let el = $('#guideBar'); if (!el) { el = document.createElement('div'); el.id = 'guideBar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Audio guide'); document.body.appendChild(el); }
   if (!GUIDE.show) { el.innerHTML = ''; el.hidden = true; return; } el.hidden = false; const G = GUIDE;
   el.innerHTML = `<div class="gbar"><span class="gic" aria-hidden="true">🎧</span><div class="gmid"><b>${esc(G.name)}</b><small>${G.busy ? '<span>Preparing your guide…</span>' : G.voice === 'amova' ? '<span>Amova voice</span> · <span>AI narration</span>' : G.voice === 'device' ? '<span>Phone voice</span>' : '<span>Audio guide</span>'}</small></div>
@@ -3825,7 +3854,7 @@ const aiOn = () => !!(aiCfg().key && aiCfg().prov);
 function tripContext() {
   const ctx = S.plans && S.matrix && S.planHash === planHash() ? buildCtx() : null, days = ctx ? buildDays() : [];
   return { trip: cities().map((c, i) => ({ city: c.name, nights: nightsOf(c), hotel: baseOf(c.id)?.name || null })), startDate: S.settings.startDate,
-    preferences: { pace: S.settings.pace, stamina: S.settings.stamina, food: S.settings.foods || [], travel: S.settings.mode, dayStarts: S.settings.dayStart, dayEnds: S.settings.dayEnd, memory: memForAI(), travellers: famForAI(), budget: +S.settings.budget ? { total: +S.settings.budget, currency: myCurrency(), estimated: tripCosts().total } : null, style: S.settings.style || 'comfort' },
+    preferences: { pace: S.settings.pace, stamina: S.settings.stamina, food: S.settings.foods || [], travel: S.settings.mode, dayStarts: S.settings.dayStart, dayEnds: S.settings.dayEnd, memory: memForAI(), days: S.settings.chrono || 'either', crowds: S.settings.crowds || 'fine', evenings: S.settings.nightlife || 'either', travellers: famForAI(), budget: +S.settings.budget ? { total: +S.settings.budget, currency: myCurrency(), estimated: tripCosts().total } : null, style: S.settings.style || 'comfort' },
     viewing: { step: S.step, city: cur()?.name, day: S.step === 'plan' ? planDay + 1 : null },
     days: ctx ? days.map((d, di) => ({ day: di + 1, date: d.date, city: dayCity(di).name, schedule: (daySim(ctx, days, di).sim.ev || []).filter(e => e.type === 'visit' || e.type === 'break' || isMeal(e.type)).map(e => e.type === 'visit' ? `${Core.fmt(e.start)} ${S.places[e.idx].name} (${S.places[e.idx].duration} min)` : `${Core.fmt(e.start)} ${e.type}${pickFor(di, e, PL().days[di]) ? ' at ' + pickFor(di, e, PL().days[di]).name : ''}`) })) : [],
     picked: stops().map(p => ({ name: p.name, city: cities().find(c => c.id === p.city)?.name, mustSee: p.priority === 'must' })),
@@ -3954,6 +3983,7 @@ Reply ONLY with JSON:
  "budget":N or null (the whole trip, in the traveller's currency),
  "remember":["lasting travel preferences the traveller stated (not trip facts), max 15 words each, no names or health details"],
  "style":"budget|comfort|luxury or null",
+ "chrono":"early|late or null (morning person or night owl)","crowds":"avoid or null","nightlife":"out|quiet or null",
  "tours":["activities to book, max 2"],
  "car":true|false}
 Rules: cities in travel order; if only a country or region is given, choose 1-4 well-matched cities and split the nights sensibly; if only a total length is given, split it across cities; default nights 3. Leave a field null when the traveller said nothing about it. Set "ready":false (and cities []) only when no destination at all can be inferred; then the reply asks one short question. Use real places a map search can find.`;
@@ -4066,7 +4096,8 @@ async function applyTripSetup(o, geo) {
   if (+o.travellers > 0 && !famParty(st).length) st.guests = Math.min(20, Math.round(+o.travellers));
   (Array.isArray(o.remember) ? o.remember : []).slice(0, 6).forEach(n => memNote(n, 'said'));
   if (+o.budget > 0) st.budget = Math.round(+o.budget); if (BSTYLE[o.style]) st.style = o.style;
-  if (PACE[o.pace]) { st.pace = o.pace; Object.assign(st, PACE[o.pace]); }
+  if (['early', 'late'].includes(o.chrono)) st.chrono = o.chrono; if (o.crowds === 'avoid') st.crowds = 'avoid'; if (['out', 'quiet'].includes(o.nightlife)) st.nightlife = o.nightlife;
+  if (PACE[o.pace]) { st.pace = o.pace; Object.assign(st, dayBase({ ...st, pace: o.pace })); }
   if (STAMINA[o.stamina]) st.stamina = o.stamina;
   const md = (o.modes || []).filter(x => ['walk', 'metro', 'bus', 'taxi', 'uber', 'drive'].includes(x)); if (md.length) { st.modes = md; st.mode = md.includes('walk') || !md.includes('drive') && !md.includes('taxi') && !md.includes('uber') ? 'foot' : 'car'; }
   const fd = (o.foods || []).filter(x => FOODS.some(f => f[0] === x)); if (fd.length) st.foods = fd;
@@ -4279,6 +4310,8 @@ function renderPrefs() {
   renderAccount(); renderFamily();
   const f = S.settings.foods || []; $('#foodPref').innerHTML = FOODS.map(([k, n]) => `<button class="pill sm ${f.includes(k) ? 'on' : ''}" data-food="${k}">${n}</button>`).join('');
   renderRem(); renderPro();
+  const seg = (id, key, opts) => { $(id).innerHTML = opts.map(([k, n]) => `<button class="pill sm ${(S.settings[key] || opts[0][0]) === k ? 'on' : ''}" data-sv="${key}:${k}">${n}</button>`).join(''); };
+  seg('#chronoPref', 'chrono', DAYPREF.chrono); seg('#crowdPref', 'crowds', DAYPREF.crowds); seg('#nightPref', 'nightlife', DAYPREF.nightlife);
   $('#stamPref').innerHTML = Object.entries(STAMINA).map(([k, v]) => `<button class="pill sm ${S.settings.stamina === k ? 'on' : ''}" data-stam="${k}">${v.n} <span style="opacity:.7;font-weight:500">· ${v.note}</span></button>`).join('');
 }
 // ---- Amova Pro: paid on the web through Stripe payment links; the server records it against the signed-in account ----
@@ -4660,6 +4693,8 @@ $('#remPref')?.addEventListener('click', async e => { const b = e.target.closest
       else if (window.Notification && Notification.permission === 'default') await Notification.requestPermission(); } catch (er) {} }
   remSchedule(); if (v) { const n = remList().length; toast(n ? `${n} reminder${n === 1 ? '' : 's'} set` : 'Reminders on — they start once your trip days have a plan'); } });
 $('#foodPref').onclick = e => { const b = e.target.closest('[data-food]'); if (!b) return; const f = S.settings.foods ||= []; const i = f.indexOf(b.dataset.food); i >= 0 ? f.splice(i, 1) : f.push(b.dataset.food); for (const k in spotCache) delete spotCache[k]; save(); renderTravelPrefs(); };
+['#chronoPref', '#crowdPref', '#nightPref'].forEach(id => $(id).onclick = e => { const b = e.target.closest('[data-sv]'); if (!b) return; const [k, v] = b.dataset.sv.split(':'); S.settings[k] = v; memLearn(k, v);
+  if (k === 'chrono') famLimits(); for (const c in spotCache) delete spotCache[c]; save(); renderPrefs(); });
 $('#stamPref').onclick = e => { const b = e.target.closest('[data-stam]'); if (!b) return; S.settings.stamina = b.dataset.stam; save(); renderTravelPrefs(); };
 const CONN_NOTE = {
   Uber: 'When a hop is too far to walk, Amova offers “Book Uber”: it opens the Uber app with your pickup and the next stop already filled in, so it\'s one tap to request. Booking the ride for you without that tap needs Uber\'s approval of Amova as a partner app.',
@@ -4919,9 +4954,14 @@ Object.assign(I18N, {
   'Listen to the audio guide': ['Écouter le guide audio', 'Escuchar la audioguía', 'گوش دادن به راهنمای صوتی', 'استمع إلى الدليل الصوتي'], 'Audio guide': ['Guide audio', 'Audioguía', 'راهنمای صوتی', 'الدليل الصوتي'],
   'Preparing your guide…': ['Préparation du guide…', 'Preparando tu guía…', 'در حال آماده‌سازی راهنما…', 'جارٍ تجهيز الدليل…'], 'Amova voice': ['Voix Amova', 'Voz de Amova', 'صدای Amova', 'صوت Amova'], 'AI narration': ['Narration IA', 'Narración con IA', 'روایت هوش مصنوعی', 'سرد بالذكاء الاصطناعي'], 'Phone voice': ['Voix du téléphone', 'Voz del teléfono', 'صدای گوشی', 'صوت الهاتف'],
   'Play': ['Lire', 'Reproducir', 'پخش', 'تشغيل'], 'Pause': ['Pause', 'Pausa', 'توقف', 'إيقاف مؤقت'], 'Read': ['Lire le texte', 'Leer', 'متن', 'اقرأ'], 'Hear it in the Amova voice with Pro': ['Écoutez-le avec la voix Amova grâce à Pro', 'Escúchalo con la voz de Amova en Pro', 'با پرو آن را با صدای Amova بشنوید', 'استمع إليه بصوت Amova مع Pro'],
-  'No guide for this place yet': ['Pas encore de guide pour ce lieu', 'Aún no hay guía para este lugar', 'هنوز برای این مکان راهنمایی نیست', 'لا يوجد دليل لهذا المكان بعد'], 'Play the guide when I arrive': ['Lancer le guide à mon arrivée', 'Reproducir la guía al llegar', 'پخش راهنما هنگام رسیدن', 'شغّل الدليل عند وصولي'],
+  'No guide for this place yet': ['Pas encore de guide pour ce lieu', 'Aún no hay guía para este lugar', 'هنوز برای این مکان راهنمایی نیست', 'لا يوجد دليل لهذا المكان بعد'], 'Saving audio guides…': ['Enregistrement des guides audio…', 'Guardando audioguías…', 'در حال ذخیرهٔ راهنماهای صوتی…', 'جارٍ حفظ الأدلة الصوتية…'], 'Pets welcome': ['Animaux bienvenus', 'Se admiten mascotas', 'حیوان خانگی پذیرفته می‌شود', 'الحيوانات مرحّب بها'], 'No pets': ['Animaux non admis', 'No se admiten mascotas', 'بدون حیوان خانگی', 'لا حيوانات'], 'Play the guide when I arrive': ['Lancer le guide à mon arrivée', 'Reproducir la guía al llegar', 'پخش راهنما هنگام رسیدن', 'شغّل الدليل عند وصولي'],
   "Tap “I'm here” in Go and the story of the place starts": ['Touchez « Je suis là » dans Go et l\'histoire du lieu commence', 'Toca «Estoy aquí» en Ir y empieza la historia del lugar', 'در «برو» روی «اینجا هستم» بزنید تا داستان مکان شروع شود', 'انقر «أنا هنا» في «انطلق» لتبدأ قصة المكان']
 });
+Object.assign(I18N, { 'Your days': ['Vos journées', 'Tus días', 'روزهای شما', 'أيامك'], 'Either': ['Peu importe', 'Me da igual', 'فرقی ندارد', 'لا فرق'], 'Morning person': ['Du matin', 'Madrugador', 'سحرخیز', 'شخص صباحي'], 'Night owl': ['Couche-tard', 'Noctámbulo', 'شب‌زنده‌دار', 'شخص ليلي'],
+  'Crowds': ['Foule', 'Multitudes', 'شلوغی', 'الزحام'], "Don't mind crowds": ['La foule ne me gêne pas', 'No me importan las multitudes', 'شلوغی برایم مهم نیست', 'لا يزعجني الزحام'], 'Avoid crowds': ['Éviter la foule', 'Evitar multitudes', 'دوری از شلوغی', 'تجنّب الزحام'],
+  'Evenings': ['Soirées', 'Noches', 'شب‌ها', 'الأمسيات'], 'Nightlife': ['Vie nocturne', 'Vida nocturna', 'زندگی شبانه', 'الحياة الليلية'], 'Quiet evenings': ['Soirées calmes', 'Noches tranquilas', 'شب‌های آرام', 'أمسيات هادئة'],
+  'A morning person': ['Du matin', 'Madrugador', 'سحرخیز', 'شخص صباحي'], 'A night owl': ['Couche-tard', 'Noctámbulo', 'شب‌زنده‌دار', 'شخص ليلي'], 'Prefers to avoid crowds': ['Préfère éviter la foule', 'Prefiere evitar multitudes', 'ترجیح می‌دهد از شلوغی دور باشد', 'يفضّل تجنّب الزحام'], 'Enjoys nightlife': ['Aime la vie nocturne', 'Disfruta la vida nocturna', 'زندگی شبانه را دوست دارد', 'يستمتع بالحياة الليلية'], 'Likes quiet evenings': ['Aime les soirées calmes', 'Le gustan las noches tranquilas', 'شب‌های آرام را دوست دارد', 'يحب الأمسيات الهادئة'] });
+I18P.push([/^Interested in (.+)$/, ['Intéressé par : $1', 'Le interesa: $1', 'علاقه‌مند به $1', 'مهتم بـ$1']]);
 // durations, minutes and ways of travelling inside short labels like "🚶 12 min · 920 m" or "1h 26m"
 const UNITS = [
   [[/(\d+)h (\d+)m\b/g, '$1 h $2'], [/(\d+)h\b/g, '$1 h'], [/ · metro\b/g, ' · métro'], [/ · walk\b/g, ' · à pied']],

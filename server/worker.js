@@ -423,7 +423,7 @@ export default {
         const pro = OWNER_PRO.includes(String(who.email || '').toLowerCase()) || (pr && pr.until > Date.now()) || (og && (await bizPlan(env, og)).active);
         if (!pro) return json(req, { error: 'Amova Pro', pro: false }, 402);
         const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 2600).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
-        const voice = env.ELEVENLABS_VOICE || 'kuxD3mGBNQTfhNrW8t8u', ak = 'gaud:' + await sha(voice + '|' + text);
+        const voice = b.lang === 'fa' ? (env.ELEVENLABS_VOICE_FA || 'CvhzeyJaTBB4N7aWZ2l9') : (env.ELEVENLABS_VOICE || 'kuxD3mGBNQTfhNrW8t8u'), ak = 'gaud:' + await sha(voice + '|' + text);
         const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });
         const hit = await env.AMOVA.get(ak, 'arrayBuffer'); if (hit) return audioOut(hit);
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }) });
