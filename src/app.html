@@ -619,6 +619,53 @@ h1,.wel h2,.hero h3,.big b{font-family:var(--serif)}
 .logo span{letter-spacing:-.02em}
 .ltag{display:inline-block;margin-left:.32em;font-size:.48em;font-weight:600;letter-spacing:.14em;text-transform:lowercase;vertical-align:.18em;-webkit-text-fill-color:#b8862f;color:#b8862f}
 .welh::after{content:"travel";margin-left:.3em;font-size:.42em;font-weight:600;letter-spacing:.14em;color:#b8862f;vertical-align:.22em}
+
+/* ===== Cloud nine: soft sky, pearl glass and buttons that feel like the start of a trip =====
+   Colours and fonts stay the brand's; this layer adds light, depth and motion. Motion stops when the phone asks for less. */
+:root{--pearl:linear-gradient(180deg,#ffffff 0%,#fbf8f2 55%,#f4efe4 100%);--sky:linear-gradient(180deg,#dfeaf6 0%,#eef3f8 38%,#faf5ec 78%,#f8eedb 100%);
+  --cloud:radial-gradient(60px 26px at 18% 62%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),radial-gradient(80px 34px at 30% 50%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),radial-gradient(70px 30px at 44% 64%,rgba(255,255,255,.92),rgba(255,255,255,0) 70%),radial-gradient(110px 40px at 74% 40%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),radial-gradient(80px 30px at 88% 56%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%);
+  --spring:cubic-bezier(.34,1.56,.64,1);--puff:drop-shadow(0 6px 10px rgba(120,150,190,.18));--glide:cubic-bezier(.22,1,.36,1);--halo:0 0 0 1px rgba(246,220,152,.45),0 14px 34px rgba(10,17,40,.28),0 0 28px rgba(217,164,65,.18)}
+html,body{background:var(--sky)}
+/* the panel and sheets: pearl glass with a soft cloud bank drifting across the top */
+#panel{background:var(--cloud) 0 -4px/100% 120px no-repeat,var(--cloud) 40% 34px/130% 110px no-repeat,linear-gradient(180deg,rgba(214,229,245,.85) 0,rgba(236,242,249,.85) 70px,rgba(255,255,255,.90) 150px,rgba(250,246,238,.88));box-shadow:0 30px 70px rgba(40,60,110,.18),0 6px 18px rgba(10,17,40,.08),inset 0 1px 0 #fff}
+.sheet{background:radial-gradient(120% 70% at 50% 0%,rgba(223,234,246,.55),rgba(10,17,40,.22) 75%);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.sheet .in{position:relative;background:var(--cloud) 0 -6px/100% 150px no-repeat,var(--cloud) 60% 46px/140% 120px no-repeat,linear-gradient(180deg,rgba(214,229,245,.95) 0,rgba(238,243,249,.96) 90px,rgba(255,255,255,.97) 190px,rgba(250,246,238,.96));border:1px solid rgba(255,255,255,.9);box-shadow:0 -10px 50px rgba(40,60,110,.20),inset 0 1px 0 #fff;animation:floatin .55s var(--glide) both}
+.sheet .in::before{content:"";position:absolute;left:30px;right:30px;top:0;height:1px;background:var(--gold-line);pointer-events:none}
+@keyframes floatin{0%{opacity:0;transform:translateY(46px) scale(.985)}60%{opacity:1}100%{opacity:1;transform:none}}
+.sheet.on{animation:skyin .35s ease both}@keyframes skyin{from{opacity:0}to{opacity:1}}
+/* every button floats a little and lands softly */
+.cta,.pill,.mini,.step,.prefbtn,.daytab,.opt,.add,.carask,.tgl,.iconbtn{transition:transform .35s var(--spring),box-shadow .35s var(--glide),background-color .3s ease,color .3s ease;-webkit-tap-highlight-color:transparent}
+.cta:active,.pill:active,.mini:active,.prefbtn:active,.daytab:active,.opt:active,.carask:active,.iconbtn:active{transform:scale(.96);transition-duration:.12s}
+@media (hover:hover){.pill:hover,.mini:hover,.prefbtn:hover,.daytab:hover,.carask:hover{transform:translateY(-2px)}}
+/* primary: midnight lacquer, a gold halo that breathes, and a ribbon of light that passes now and then */
+.cta{border-radius:999px;min-height:54px;letter-spacing:.005em;box-shadow:var(--halo),inset 0 1px 0 rgba(255,255,255,.14);animation:breathe 5.5s ease-in-out infinite}
+.cta::after{animation:ribbon 6.5s var(--glide) 1.2s infinite}
+@keyframes ribbon{0%,72%{left:-60%}100%{left:135%}}
+@keyframes breathe{0%,100%{box-shadow:var(--halo),inset 0 1px 0 rgba(255,255,255,.14)}50%{box-shadow:0 0 0 1px rgba(246,220,152,.7),0 18px 40px rgba(10,17,40,.30),0 0 38px rgba(217,164,65,.30),inset 0 1px 0 rgba(255,255,255,.18)}}
+@media (hover:hover){.cta:hover{transform:translateY(-3px)}}
+.cta.teal{background:radial-gradient(90% 120% at 15% 0%,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),linear-gradient(140deg,#0a6a60 0%,#0f8f80 55%,#27b3a2 100%);box-shadow:0 0 0 1px rgba(246,220,152,.40),0 14px 32px rgba(15,143,128,.32),0 0 30px rgba(106,230,214,.25);animation:breathe-t 5.5s ease-in-out infinite}
+@keyframes breathe-t{0%,100%{box-shadow:0 0 0 1px rgba(246,220,152,.40),0 14px 32px rgba(15,143,128,.32),0 0 30px rgba(106,230,214,.22)}50%{box-shadow:0 0 0 1px rgba(246,220,152,.7),0 18px 40px rgba(15,143,128,.36),0 0 44px rgba(106,230,214,.40)}}
+.cta.ghost{background:var(--pearl);animation:none;box-shadow:inset 0 0 0 1px rgba(217,164,65,.40),0 8px 22px rgba(40,60,110,.10),inset 0 1px 0 #fff}
+.cta:disabled{animation:none}
+/* choices: pearls, with a gold-lit midnight when chosen */
+.pill{background:var(--pearl);box-shadow:0 1px 0 #fff inset,0 0 0 1px rgba(20,32,74,.06),0 6px 16px rgba(40,60,110,.08)}
+.pill.on{background:radial-gradient(120% 140% at 20% 0%,rgba(246,220,152,.22),rgba(246,220,152,0) 50%),var(--night);box-shadow:0 0 0 1px rgba(246,220,152,.55),0 8px 20px rgba(10,17,40,.25),0 0 18px rgba(217,164,65,.22);animation:chosen .5s var(--spring)}
+@keyframes chosen{0%{transform:scale(.92)}100%{transform:scale(1)}}
+.mini{border-radius:999px}.mini:not(.teal):not(.coral){background:var(--pearl);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(20,32,74,.07),0 4px 12px rgba(40,60,110,.08)}
+.prefbtn,.tgl,.fmem,.card,.hcard,.carcard,.abnb{border-radius:20px;box-shadow:0 1px 0 #fff inset,0 0 0 1px rgba(20,32,74,.05),0 12px 30px rgba(40,60,110,.09)}
+.tgl[aria-checked="true"] .sw{background:linear-gradient(120deg,#0b7d70,#2bb5a3);box-shadow:0 0 14px rgba(106,230,214,.45)}
+.sw:after{transition:transform .45s var(--spring)}
+/* the tab bar: the chosen tab rides on a small cloud with a gold glow */
+.step.on{background:var(--pearl);box-shadow:0 0 0 1px rgba(246,220,152,.55),0 8px 20px rgba(40,60,110,.14),0 0 16px rgba(217,164,65,.18);animation:chosen .45s var(--spring)}
+@media (max-width:820px){.steps{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(248,243,233,.90))}}
+.iconbtn,.maplibregl-ctrl-group{background:var(--pearl)!important;box-shadow:0 0 0 1px rgba(246,220,152,.45),0 10px 24px rgba(40,60,110,.14)!important}
+.card.on .add{animation:pop .5s var(--spring)}@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+/* a touch leaves a soft bloom of light */
+.bloom{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(255,244,214,.75),rgba(246,220,152,.30) 40%,rgba(246,220,152,0) 70%);animation:bloom .7s var(--glide) forwards;z-index:0}
+.pill .bloom,.mini .bloom,.step .bloom,.prefbtn .bloom,.opt .bloom{background:radial-gradient(circle,rgba(217,164,65,.30),rgba(106,230,214,.14) 45%,rgba(255,255,255,0) 70%)}
+@keyframes bloom{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.pill,.mini,.step,.prefbtn,.opt{position:relative;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.cta,.cta.teal,.cta::after,.sheet .in,.sheet.on,.pill.on,.step.on,.card.on .add{animation:none!important}.bloom{display:none}}
 </style>
 </head>
 <body>
@@ -4661,6 +4708,14 @@ function connectStart() { const id = new URLSearchParams(location.search).get('c
   $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
 const CONNECTING = !window.AMOVA_EMBED && connectStart();
 initMap(); go(cities().length ? S.step : 'where'); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING) setTimeout(welcome, 600); if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
+</script>
+<script>
+// Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
+(() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('pointerdown', e => { if (calm.matches) return; const b = e.target.closest && e.target.closest(SEL); if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span'); s.className = 'bloom';
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left}px;top:${e.clientY - r.top}px`; s.setAttribute('aria-hidden', 'true'); s.dataset.notr = '';
+    b.appendChild(s); setTimeout(() => s.remove(), 750); }, { passive: true }); })();
 </script>
 </body>
 </html>
