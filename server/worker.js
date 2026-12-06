@@ -6,6 +6,7 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
 // - /me/trip: keeps each user's trip so it syncs between devices, plus one earlier copy as a safety backup
+// - /me/memory: the user's travel memory (notes they keep and preferences learned from their choices), synced between devices
 // - /me (DELETE): deletes the account and all its data
 // - /cache/overpass: remembers public map lookups (cafés, restaurants) so repeat requests are instant
 // - /err: receives short crash notes from the app (message and code location only) so problems get fixed
@@ -160,7 +161,7 @@ async function githubBackupJob(req) {
   } catch (e) { return false; }
 }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -389,6 +390,57 @@ export default {
           if (old) { const o = JSON.parse(old), was = o.trip?.cities?.length || 0, now = j.trip.cities.length; if ((was && !now) || Date.now() - (o.saved || 0) > 1800000) await env.AMOVA.put(WP + 'trip-prev:' + uid, old); if (was && !now && !j.clear) return json(req, { ok: true, kept: true }); }
           await env.AMOVA.put(WP + 'trip:' + uid, JSON.stringify({ trip: j.trip, updated: +j.updated || Date.now(), saved: Date.now() })); return json(req, { ok: true });
         }
+      }
+      if (p === '/guide' && req.method === 'POST') {   // the audio guide's words for a place: from Wikipedia, written up by Claude when ANTHROPIC_KEY is set; kept once per place, language and kind
+        if (overCap(req, 'guide')) return tooMany(req, 'guide');
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        const b = await req.json().catch(() => ({})), name = String(b.name || '').slice(0, 120).trim(), wid = /^\d{1,12}$/.test(String(b.wid || '')) ? String(b.wid) : '';
+        const lang = ['en', 'fr', 'es', 'fa', 'ar'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
+        if (!name) return json(req, { error: 'name needed' }, 400);
+        const gk = 'guide:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
+        const hit = await env.AMOVA.get(gk); if (hit) return json(req, JSON.parse(hit));
+        const W = 'https://en.wikipedia.org/w/api.php?format=json&action=query&prop=extracts%7Clanglinks&explaintext=1&exchars=6000&redirects=1&lllang=' + lang;
+        let page = null; try { const r = await fetch(W + (wid ? '&pageids=' + wid : '&titles=' + encodeURIComponent(name)), { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); page = Object.values((await r.json())?.query?.pages || {})[0] || null; } catch (x) {}
+        let facts = String(page?.extract || '').replace(/\n==[^=]+==\n/g, '\n').trim();
+        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !env.ANTHROPIC_KEY) facts = t.replace(/\n==[^=]+==\n/g, '\n').trim(); } catch (x) {} }
+        if (!facts) return json(req, { error: 'nothing known about this place yet' }, 404);
+        let text = '', by = 'wikipedia';
+        if (env.ANTHROPIC_KEY) { try {
+          const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic' }[lang];
+          const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions.`;
+          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 900, system: sys, messages: [{ role: 'user', content: `Place: ${name}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });
+          const j = await r.json(); text = (j.content || []).map(c => c.text || '').join('').trim(); if (text) by = 'claude'; } catch (x) {} }
+        if (!text) { const ss = facts.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g) || [facts]; text = ''; for (const x of ss) { if ((text + x).length > (kids ? 900 : 1600)) break; text += x; } text = text.trim(); }
+        const out = { name, lang, kids, text, by, source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
+        await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: 60 * 60 * 24 * 180 }); return json(req, out);
+      }
+      if (p === '/guide/audio' && req.method === 'POST') {   // Amova Pro: the guide read in Amova's own ElevenLabs voice; each text is voiced once and kept, so cost follows places, not listeners
+        if (overCap(req, 'guide-audio')) return tooMany(req, 'guide-audio');
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        if (!env.ELEVENLABS_KEY) return json(req, { enabled: false });
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in', pro: false }, 401);
+        const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'), og = await orgOf(env, uid);
+        const pro = OWNER_PRO.includes(String(who.email || '').toLowerCase()) || (pr && pr.until > Date.now()) || (og && (await bizPlan(env, og)).active);
+        if (!pro) return json(req, { error: 'Amova Pro', pro: false }, 402);
+        const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 2600).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
+        const voice = b.lang === 'fa' ? (env.ELEVENLABS_VOICE_FA || 'CvhzeyJaTBB4N7aWZ2l9') : (env.ELEVENLABS_VOICE || 'kuxD3mGBNQTfhNrW8t8u'), ak = 'gaud:' + await sha(voice + '|' + text);
+        const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });
+        const hit = await env.AMOVA.get(ak, 'arrayBuffer'); if (hit) return audioOut(hit);
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }) });
+        if (!r.ok) { EV['guide:voice-fail'] = (EV['guide:voice-fail'] || 0) + 1; return json(req, { error: 'voice ' + r.status }, 502); }
+        const buf = await r.arrayBuffer(); EV['guide:voiced'] = (EV['guide:voiced'] || 0) + 1; EV['guide:chars'] = (EV['guide:chars'] || 0) + text.length;
+        if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
+      }
+      if (p === '/me/memory') {   // the signed-in traveller's travel memory (notes they keep, preferences learned from their choices), so it follows them between devices
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') { const m = await env.AMOVA.get('mem:' + uid); return json(req, m ? JSON.parse(m) : { memory: null, updated: 0 }); }
+        if (req.method === 'PUT') {
+          if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
+          const b = await req.text(); if (b.length > 60000) return json(req, { error: 'memory too large' }, 413);
+          const j = JSON.parse(b); if (!j.memory || typeof j.memory !== 'object' || !Array.isArray(j.memory.notes)) return json(req, { error: 'not Amova memory' }, 400);
+          await env.AMOVA.put('mem:' + uid, JSON.stringify({ memory: j.memory, updated: +j.updated || Date.now() })); return json(req, { ok: true });
+        }
+        if (req.method === 'DELETE') { await env.AMOVA.delete('mem:' + uid); return json(req, { ok: true }); }
       }
       if (p === '/pay/checkout' && req.method === 'POST') {   // a Amova-branded Stripe checkout for the signed-in user (payment links can't carry Amova's look)
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
@@ -637,7 +689,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

@@ -639,13 +639,140 @@ test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partne
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
 
+test('Travelers: a family with a toddler gets gentler days, nap time, kid-friendly picks and the right hotel search, with no names or gender in the trip', async ({ page }) => {
+    const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-family');
+  await expect(page.locator('#famBox')).toContainText('Add the people you travel with');
+  await page.click('[data-fedit="new"]'); await expect(page.locator('#famSheet')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#famIn [data-frole="me"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#famIn')).not.toContainText(/\b(boy|girl|gender|male|female)\b/i);
+  expect(await axeViolations(page), 'traveler editor').toEqual([]);
+  await page.click('#famIn [data-fint="history"]'); await page.click('#famIn [data-fsave]');
+  await page.click('[data-fedit="new"]'); await page.fill('#famIn [data-fe="name"]', 'Mina');
+  await page.click('#famIn [data-frole="child"]'); await page.click('#famIn [data-fage="toddler"]');
+  await expect(page.locator('#famIn [data-fneed="stroller"]')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn [data-fneed="nap"]')).toHaveClass(/\bon\b/);
+  await page.click('#famIn [data-fint="animals"]'); await page.click('#famIn [data-fsave]');
+  await expect(page.locator('#famBox .fmem')).toHaveCount(2); await expect(page.locator('#famBox')).toContainText('Mina');
+  expect(await axeViolations(page), 'travelers tab').toEqual([]);
+  const fx = page.locator('#famBox .famfx').first();
+  await expect(fx).toContainText('Days 09:30–18:30'); await expect(fx).toContainText('Rest after lunch (90 min)'); await expect(fx).toContainText('Walks up to 15 min'); await expect(fx).toContainText('Dinner around 17:30');
+  const st = await page.evaluate(() => ({ party: S.settings.party, guests: S.settings.guests, booking: famBookingParty(), saved: localStorage.getItem('roam_v2_test') }));
+  expect(st.party.map(m => m.age)).toEqual(['adult', 'toddler']); expect(st.guests).toBe(2);
+  expect(st.saved).not.toContain('Mina'); for (const m of st.party) expect(Object.keys(m).sort()).toEqual(['age', 'int', 'needs', 'walk']);
+  expect(st.booking).toBe('&group_adults=1&group_children=1&age=2');
+  // kid-friendly picks rise to the top
+  expect(await page.evaluate(() => famRank([{ name: 'Galleria Borghese', cat: 'museum', desc: 'art gallery', views: 90000 }, { name: 'Bioparco di Roma', cat: 'kids', desc: 'zoo', views: 20000 }])[0].name)).toBe('Bioparco di Roma');
+  await page.click('#setSheet [data-close]'); await page.click('.step[data-step="plan"]');
+  await expect(page.locator('.famnote')).toContainText('Planned around your travelers', { timeout: 20000 });
+  await expect(page.locator('#panel')).toContainText('Rest and nap time');
+  // leaving the toddler at home puts the normal pace back
+  await page.click('.famnote button'); await page.locator('#famBox input[data-fwho]').nth(1).uncheck();
+  expect(await page.evaluate(() => [S.settings.famOn, S.settings.dayStart, S.settings.restDur, famBookingParty()])).toEqual([false, '09:00', 0, '&group_adults=1&group_children=0']);
+  expect(errors).toEqual([]);
+});
+
+test('Budget: the meter turns red when over, Fit my budget brings it back, and hotels show whether they fit', async ({ page }) => {
+    const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#budBar .budbar.unset')).toContainText('Set a trip budget', { timeout: 20000 });
+  await page.click('#budBar .budbar'); await expect(page.locator('#costSheet')).toHaveClass(/\bon\b/);
+  await page.click('#costIn [data-bstyle="luxury"]');
+  const est = await page.evaluate(() => tripCosts().total);
+  await page.fill('#budAmt', String(Math.round(est * 0.7))); await page.click('#budSave');
+  await expect(page.locator('#costIn .budstat.over')).toContainText('over budget');
+  await expect(page.locator('#budBar .budbar.over')).toBeVisible();
+  await page.click('#budFit');
+  const after = await page.evaluate(() => ({ style: S.settings.style, total: tripCosts().total, budget: S.settings.budget, cap: budNightCap(), max: PREF.hotel.max }));
+  expect(after.style).not.toBe('luxury'); expect(after.total).toBeLessThan(est);
+  expect(await page.evaluate(() => hotelBud({ rate: { night: 1, cur: myCurrency() } }))).toEqual(after.cap ? { ok: true } : null);
+  expect(errors).toEqual([]);
+});
+
+test('Confirm and book: one list of what to book, each item filled in, ticked off when booked', async ({ page }) => {
+    const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('.bookban')).toContainText('to book', { timeout: 20000 });
+  await page.click('.bookban button'); await expect(page.locator('#bookSheet')).toHaveClass(/\bon\b/);
+  const items = page.locator('#bookIn .bitem'); expect(await items.count()).toBeGreaterThan(2);
+  await expect(page.locator('#bookIn')).toContainText('Getting to Roma');
+  const hotelLink = await page.locator('#bookIn .bitem', { hasText: 'nights' }).first().locator('a').getAttribute('href');
+  expect(hotelLink).toContain('booking.com'); expect(hotelLink).toContain('checkin=');
+  const before = await page.locator('#bookIn .bitem.done').count();
+  await page.locator('#bookIn [data-bdone]').first().click();
+  await expect(page.locator('#bookIn .bitem.done')).toHaveCount(before + 1);
+  expect(errors).toEqual([]);
+});
+
+test('Memory: notes can be added, imported and forgotten; picks teach Amova and go to the AI with every request', async ({ page }) => {
+    const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Things Amova remembers');
+  await page.fill('#memAdd', 'We avoid early flights'); await page.click('#memAddB');
+  await expect(page.locator('#memBox')).toContainText('We avoid early flights');
+  await page.fill('#memPaste', '- Loves food markets\n- Prefers boutique hotels'); await page.click('#memImp');
+  await expect(page.locator('#memBox')).toContainText('Loves food markets'); await expect(page.locator('#memBox')).toContainText('From Claude or ChatGPT');
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) memLearn('pick', 'museum'); });
+  await page.click('#stb-prefs'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Often picks museums');
+  const ai = await page.evaluate(() => memForAI()); expect(ai).toContain('We avoid early flights'); expect(ai).toContain('Often picks museums');
+  expect(await page.evaluate(() => rankSugg([{ name: 'A park', cat: 'park', views: 1000 }, { name: 'A museum', cat: 'museum', views: 900 }])[0].name)).toBe('A museum');
+  await page.locator('#memBox [data-mdel]').first().click(); await expect(page.locator('#memBox .fmem.mem')).toHaveCount(3);
+  await page.click('#memWipe'); await page.click('#memWipe'); await expect(page.locator('#memBox')).toContainText('Nothing yet');
+  expect(errors).toEqual([]);
+});
+
+test('Pets and pictures: a dog changes hotel search, outdoor picks and flags museums; travelers get an icon or photo', async ({ page }) => {
+    const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-family');
+  await page.click('[data-fedit="new"]'); await page.click('#famIn [data-fsave]');
+  await page.click('[data-fedit="new"]'); await page.click('#famIn [data-frole="pet"]');
+  await expect(page.locator('#famIn [data-fage="dog"]')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn [data-fint]')).toHaveCount(0);
+  await page.click('#famIn [data-fsize="m"]'); await page.click('#famIn [data-ficon="🐾"]'); await expect(page.locator('#famIn .fav.big')).toHaveText('🐾');
+  await page.locator('#famIn [data-fphoto]').setInputFiles({ name: 'pet.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJAQoAHxcCAqD2uJ0AAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('#famIn .fav.big img')).toBeVisible();
+  await page.click('#famIn [data-fsave]');
+  await expect(page.locator('#famBox .fmem')).toHaveCount(2); await expect(page.locator('#famBox')).toContainText('Tips for traveling with a pet');
+  const r = await page.evaluate(() => ({ guests: S.settings.guests, booking: famBookingParty(), filt: decodeURIComponent(bookingFilters()), saved: localStorage.getItem('roam_v2_test'), rank: rankSugg([{ name: 'Museo X', cat: 'museum', views: 5000 }, { name: 'Parco Y', cat: 'park', views: 3000 }])[0].name, flag: petFlag({ name: 'Vatican Museums', cat: 'museum' }) }));
+  expect(r.guests).toBe(1); expect(r.booking).toBe('&group_adults=1&group_children=0'); expect(r.filt).toContain('hotelfacility=4');
+  expect(r.saved).not.toContain('data:image'); expect(r.rank).toBe('Parco Y'); expect(r.flag).toContain('Pets usually not allowed');
+  expect(errors).toEqual([]);
+});
+
+test('Audio guide: 🎧 on a planned stop plays the guide in the phone voice, with the text to read', async ({ page }) => {
+    const errors = await offline(page);
+  await page.route('**/api.amovatravel.com/guide', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'Welcome to the Colosseum. Look up at the arches first.', by: 'wikipedia', source: 'https://en.wikipedia.org/wiki/Colosseum' }) }));
+  await page.addInitScript(() => { window.__spoken = []; const S0 = window.speechSynthesis; if (S0) S0.speak = u => { window.__spoken.push(u.text); }; });
+  await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); const b = page.locator('#panel [data-guide]').first(); await expect(b).toBeVisible({ timeout: 20000 });
+  await b.click();
+  await expect(page.locator('#guideBar')).toContainText('Phone voice');
+  expect(await page.evaluate(() => window.__spoken.filter(Boolean))).toEqual(['Welcome to the Colosseum. Look up at the arches first.']);
+  await page.click('#guideBar [data-gctl="text"]'); await expect(page.locator('#guideBar .gtext')).toContainText('Look up at the arches');
+  await page.click('#guideBar [data-gctl="close"]'); await expect(page.locator('#guideBar')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('Preferences: night owl moves the day, avoiding crowds lowers the busiest sights, and searches teach interests', async ({ page }) => {
+    const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-prefs');
+  const before = await page.evaluate(() => [S.settings.dayStart, S.settings.dayEnd]);
+  await page.click('#chronoPref [data-sv="chrono:late"]');
+  const after = await page.evaluate(() => [S.settings.dayStart, S.settings.dayEnd, S.settings.dinnerStart]);
+  expect(after[0] > before[0]).toBe(true); expect(after[2]).toBe('20:00');
+  await page.click('#crowdPref [data-sv="crowds:avoid"]');
+  expect(await page.evaluate(() => rankSugg([{ name: 'Huge', cat: 'landmark', views: 200000 }, { name: 'Quiet', cat: 'landmark', views: 90000 }])[0].name)).toBe('Quiet');
+  await page.evaluate(() => { memSearch('science museum for the kids'); memSearch('planetarium'); });
+  await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Interested in science');
+  await expect(page.locator('#memBox')).toContainText('A night owl');
+  expect(await page.evaluate(() => JSON.stringify(MEM))).not.toContain('planetarium');
+  expect(errors).toEqual([]);
+});
+
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
-  await expect(tabs).toHaveText([/Account/, /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
+  const fam = true;   // Travelers and Memory are live
+  await expect(tabs).toHaveText([/Account/, ...(fam ? [/Travelers/, /Memory/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#foodPref')).toBeHidden();
   await page.click('#stb-prefs'); await expect(page.locator('#foodPref')).toBeVisible(); await expect(page.locator('#stamPref')).toBeVisible(); await expect(page.locator('#prefHotels')).toBeVisible();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
+  if (fam) { await page.click('#stb-family'); await expect(page.locator('#famBox')).toBeVisible(); }
   await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#stb-rhythm')).toBeFocused(); await expect(page.locator('#rhythm')).toBeVisible();
   await page.click('#stb-map'); await expect(page.locator('select[data-s="nav"]')).toBeVisible();

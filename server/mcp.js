@@ -118,6 +118,13 @@ async function wikiPage(id) {
   const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
 }
 const TOOLS = [
+  { name: 'get_my_travel_memory', title: 'Read my Amova travel memory',
+    description: 'Reads what Amova remembers about how the person likes to travel (notes they kept and preferences learned from their choices). Use it before planning so the trip fits them; asks them to sign in to Amova if needed.',
+    inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true } },
+  { name: 'remember_travel_preference', title: 'Save to my Amova travel memory',
+    description: 'Saves lasting travel preferences the person stated or confirmed (for example "avoids early flights", "loves food markets") to their Amova travel memory, so every future Amova plan uses them. Only preferences the person said or agreed to save; no names, contact or health details. Asks them to sign in to Amova if needed.',
+    inputSchema: { type: 'object', required: ['notes'], properties: { notes: { type: 'array', items: { type: 'string' }, maxItems: 10, description: 'Short preferences, max 15 words each' } } },
+    annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: false, idempotentHint: true } },
   { name: 'get_my_trip', title: 'Read my Amova trip',
     description: 'Reads the trip saved in the person\'s Amova account (cities, nights, dates, travellers and the places for each city); asks them to sign in to Amova if needed. To show it, call open_amova with saved: true.',
     inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true } },
@@ -223,6 +230,16 @@ const tripLine = t => { const c = t.cities || [], n = c.reduce((x, y) => x + (+y
   return c.length ? c.map(x => x.name + ' (' + x.nights + ' nights)').join(' → ') + '; ' + n + ' nights' + (st.startDate ? ' from ' + st.startDate : '') + (st.guests ? '; ' + st.guests + ' travellers' : '') : 'empty'; };
 async function myTrip(env, who) { const t = await env.AMOVA.get('trip:' + who.uid); return t ? JSON.parse(t) : null; }
 async function callTool(name, a = {}, env = {}, who = null) {
+  if (name === 'get_my_travel_memory') { if (!who) throw new Error('Sign in to Amova first.'); const m = JSON.parse(await env.AMOVA.get('mem:' + who.uid) || 'null')?.memory;
+    const notes = (m?.notes || []).map(n => n.text).slice(0, 60);
+    return { content: [{ type: 'text', text: notes.length ? 'Amova travel memory:\n- ' + notes.join('\n- ') : 'Amova has no travel memory for this person yet.' }], structuredContent: { notes } }; }
+  if (name === 'remember_travel_preference') { if (!who) throw new Error('Sign in to Amova first.');
+    const add = (Array.isArray(a.notes) ? a.notes : []).map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 200)).filter(x => x.length > 2).slice(0, 10);
+    if (!add.length) throw new Error('Nothing to save.');
+    const cur = JSON.parse(await env.AMOVA.get('mem:' + who.uid) || 'null'), m = cur?.memory || { notes: [], sig: {}, off: [] }, have = new Set(m.notes.map(n => n.text.toLowerCase()));
+    let n = 0; for (const t of add) if (!have.has(t.toLowerCase())) { m.notes.unshift({ id: Math.random().toString(36).slice(2, 9), text: t, src: 'said', at: Date.now() }); n++; }
+    m.notes = m.notes.slice(0, 80); m.updated = Date.now(); await env.AMOVA.put('mem:' + who.uid, JSON.stringify({ memory: m, updated: m.updated }));
+    return { content: [{ type: 'text', text: n ? `Saved ${n} to Amova travel memory.` : 'Already in Amova travel memory.' }], structuredContent: { saved: n } }; }
   if (name === 'get_my_trip') { if (!who) throw new Error('Sign in to Amova first.'); const r = await myTrip(env, who), t = r?.trip;
     if (!t?.cities?.length) return { content: [{ type: 'text', text: 'There is no trip in this Amova account yet.' }] };
     const by = id => t.places.filter(p => p.city === id && p.type !== 'base' && !p.skip).map(p => p.name);
@@ -259,7 +276,7 @@ async function callTool(name, a = {}, env = {}, who = null) {
 
 const INFO = { name: 'amova', title: 'Amova Travel', version: '2.1.0', websiteUrl: 'https://www.amovatravel.com/',   // www: Claude shows Google's favicon for this domain, and Google's copy for the bare domain is still the old logo
    icons: [{ src: 'https://amovatravel.com/icon-512.png?v=compass', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/icon-192.png?v=compass', mimeType: 'image/png', sizes: ['192x192'] }, { src: 'https://amovatravel.com/favicon.svg?v=compass', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. In Claude, plan_trip and open_amova open the whole Amova app in the chat. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
+const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. In Claude, plan_trip and open_amova open the whole Amova app in the chat. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
 const hashTrip = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
@@ -287,7 +304,7 @@ async function handle(m, env, who) {
 
 const MH = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST,GET,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Accept,Authorization,Mcp-Session-Id,Mcp-Protocol-Version', 'Access-Control-Expose-Headers': 'Mcp-Session-Id', 'Cache-Control': 'no-store' };
 // tools that use the person's Amova account; called without a sign-in they get HTTP 401, and Claude shows Connect, then retries the call (lazy sign-in)
-const ACCOUNT_TOOLS = new Set(['get_my_trip', 'save_trip']);
+const ACCOUNT_TOOLS = new Set(['get_my_trip', 'save_trip', 'get_my_travel_memory', 'remember_travel_preference']);
 const needsAccount = m => m && m.method === 'tools/call' && (ACCOUNT_TOOLS.has(m.params?.name) || (m.params?.name === 'open_amova' && m.params?.arguments?.saved === true));
 export async function mcp(req, env = {}, who = null, challenge = '') {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: MH });
