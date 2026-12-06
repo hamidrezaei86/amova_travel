@@ -6,6 +6,7 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
 // - /me/trip: keeps each user's trip so it syncs between devices, plus one earlier copy as a safety backup
+// - /me/memory: the user's travel memory (notes they keep and preferences learned from their choices), synced between devices
 // - /me (DELETE): deletes the account and all its data
 // - /cache/overpass: remembers public map lookups (cafés, restaurants) so repeat requests are instant
 // - /err: receives short crash notes from the app (message and code location only) so problems get fixed
@@ -390,6 +391,17 @@ export default {
           await env.AMOVA.put(WP + 'trip:' + uid, JSON.stringify({ trip: j.trip, updated: +j.updated || Date.now(), saved: Date.now() })); return json(req, { ok: true });
         }
       }
+      if (p === '/me/memory') {   // the signed-in traveller's travel memory (notes they keep, preferences learned from their choices), so it follows them between devices
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') { const m = await env.AMOVA.get('mem:' + uid); return json(req, m ? JSON.parse(m) : { memory: null, updated: 0 }); }
+        if (req.method === 'PUT') {
+          if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
+          const b = await req.text(); if (b.length > 60000) return json(req, { error: 'memory too large' }, 413);
+          const j = JSON.parse(b); if (!j.memory || typeof j.memory !== 'object' || !Array.isArray(j.memory.notes)) return json(req, { error: 'not Amova memory' }, 400);
+          await env.AMOVA.put('mem:' + uid, JSON.stringify({ memory: j.memory, updated: +j.updated || Date.now() })); return json(req, { ok: true });
+        }
+        if (req.method === 'DELETE') { await env.AMOVA.delete('mem:' + uid); return json(req, { ok: true }); }
+      }
       if (p === '/pay/checkout' && req.method === 'POST') {   // a Amova-branded Stripe checkout for the signed-in user (payment links can't carry Amova's look)
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
@@ -637,7 +649,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

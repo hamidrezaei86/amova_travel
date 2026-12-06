@@ -672,11 +672,60 @@ test('Travelers: a family with a toddler gets gentler days, nap time, kid-friend
   expect(errors).toEqual([]);
 });
 
+test('Budget: the meter turns red when over, Fit my budget brings it back, and hotels show whether they fit', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#budBar .budbar.unset')).toContainText('Set a trip budget', { timeout: 20000 });
+  await page.click('#budBar .budbar'); await expect(page.locator('#costSheet')).toHaveClass(/\bon\b/);
+  await page.click('#costIn [data-bstyle="luxury"]');
+  const est = await page.evaluate(() => tripCosts().total);
+  await page.fill('#budAmt', String(Math.round(est * 0.7))); await page.click('#budSave');
+  await expect(page.locator('#costIn .budstat.over')).toContainText('over budget');
+  await expect(page.locator('#budBar .budbar.over')).toBeVisible();
+  await page.click('#budFit');
+  const after = await page.evaluate(() => ({ style: S.settings.style, total: tripCosts().total, budget: S.settings.budget, cap: budNightCap(), max: PREF.hotel.max }));
+  expect(after.style).not.toBe('luxury'); expect(after.total).toBeLessThan(est);
+  expect(await page.evaluate(() => hotelBud({ rate: { night: 1, cur: myCurrency() } }))).toEqual(after.cap ? { ok: true } : null);
+  expect(errors).toEqual([]);
+});
+
+test('Confirm and book: one list of what to book, each item filled in, ticked off when booked', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('.bookban')).toContainText('to book', { timeout: 20000 });
+  await page.click('.bookban button'); await expect(page.locator('#bookSheet')).toHaveClass(/\bon\b/);
+  const items = page.locator('#bookIn .bitem'); expect(await items.count()).toBeGreaterThan(2);
+  await expect(page.locator('#bookIn')).toContainText('Getting to Roma');
+  const hotelLink = await page.locator('#bookIn .bitem', { hasText: 'nights' }).first().locator('a').getAttribute('href');
+  expect(hotelLink).toContain('booking.com'); expect(hotelLink).toContain('checkin=');
+  const before = await page.locator('#bookIn .bitem.done').count();
+  await page.locator('#bookIn [data-bdone]').first().click();
+  await expect(page.locator('#bookIn .bitem.done')).toHaveCount(before + 1);
+  expect(errors).toEqual([]);
+});
+
+test('Memory: notes can be added, imported and forgotten; picks teach Amova and go to the AI with every request', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Things Amova remembers');
+  await page.fill('#memAdd', 'We avoid early flights'); await page.click('#memAddB');
+  await expect(page.locator('#memBox')).toContainText('We avoid early flights');
+  await page.fill('#memPaste', '- Loves food markets\n- Prefers boutique hotels'); await page.click('#memImp');
+  await expect(page.locator('#memBox')).toContainText('Loves food markets'); await expect(page.locator('#memBox')).toContainText('From Claude or ChatGPT');
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) memLearn('pick', 'museum'); });
+  await page.click('#stb-prefs'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Often picks museums');
+  const ai = await page.evaluate(() => memForAI()); expect(ai).toContain('We avoid early flights'); expect(ai).toContain('Often picks museums');
+  expect(await page.evaluate(() => rankSugg([{ name: 'A park', cat: 'park', views: 1000 }, { name: 'A museum', cat: 'museum', views: 900 }])[0].name)).toBe('A museum');
+  await page.locator('#memBox [data-mdel]').first().click(); await expect(page.locator('#memBox .fmem.mem')).toHaveCount(3);
+  await page.click('#memWipe'); await page.click('#memWipe'); await expect(page.locator('#memBox')).toContainText('Nothing yet');
+  expect(errors).toEqual([]);
+});
+
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = /staging/.test(process.env.AMOVA_PAGE || '');   // Travelers is on staging until published
-  await expect(tabs).toHaveText([/Account/, ...(fam ? [/Travelers/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
+  await expect(tabs).toHaveText([/Account/, ...(fam ? [/Travelers/, /Memory/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#foodPref')).toBeHidden();
   await page.click('#stb-prefs'); await expect(page.locator('#foodPref')).toBeVisible(); await expect(page.locator('#stamPref')).toBeVisible(); await expect(page.locator('#prefHotels')).toBeVisible();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
