@@ -639,13 +639,48 @@ test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partne
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
 
+test('Travelers: a family with a toddler gets gentler days, nap time, kid-friendly picks and the right hotel search, with no names or gender in the trip', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-family');
+  await expect(page.locator('#famBox')).toContainText('Add the people you travel with');
+  await page.click('[data-fedit="new"]'); await expect(page.locator('#famSheet')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#famIn [data-frole="me"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#famIn')).not.toContainText(/\b(boy|girl|gender|male|female)\b/i);
+  expect(await axeViolations(page), 'traveler editor').toEqual([]);
+  await page.click('#famIn [data-fint="history"]'); await page.click('#famIn [data-fsave]');
+  await page.click('[data-fedit="new"]'); await page.fill('#famIn [data-fe="name"]', 'Mina');
+  await page.click('#famIn [data-frole="child"]'); await page.click('#famIn [data-fage="toddler"]');
+  await expect(page.locator('#famIn [data-fneed="stroller"]')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn [data-fneed="nap"]')).toHaveClass(/\bon\b/);
+  await page.click('#famIn [data-fint="animals"]'); await page.click('#famIn [data-fsave]');
+  await expect(page.locator('#famBox .fmem')).toHaveCount(2); await expect(page.locator('#famBox')).toContainText('Mina');
+  expect(await axeViolations(page), 'travelers tab').toEqual([]);
+  const fx = page.locator('#famBox .famfx').first();
+  await expect(fx).toContainText('Days 09:30–18:30'); await expect(fx).toContainText('Rest after lunch (90 min)'); await expect(fx).toContainText('Walks up to 15 min'); await expect(fx).toContainText('Dinner around 17:30');
+  const st = await page.evaluate(() => ({ party: S.settings.party, guests: S.settings.guests, booking: famBookingParty(), saved: localStorage.getItem('roam_v2_test') }));
+  expect(st.party.map(m => m.age)).toEqual(['adult', 'toddler']); expect(st.guests).toBe(2);
+  expect(st.saved).not.toContain('Mina'); for (const m of st.party) expect(Object.keys(m).sort()).toEqual(['age', 'int', 'needs', 'walk']);
+  expect(st.booking).toBe('&group_adults=1&group_children=1&age=2');
+  // kid-friendly picks rise to the top
+  expect(await page.evaluate(() => famRank([{ name: 'Galleria Borghese', cat: 'museum', desc: 'art gallery', views: 90000 }, { name: 'Bioparco di Roma', cat: 'kids', desc: 'zoo', views: 20000 }])[0].name)).toBe('Bioparco di Roma');
+  await page.click('#setSheet [data-close]'); await page.click('.step[data-step="plan"]');
+  await expect(page.locator('.famnote')).toContainText('Planned around your travelers', { timeout: 20000 });
+  await expect(page.locator('#panel')).toContainText('Rest and nap time');
+  // leaving the toddler at home puts the normal pace back
+  await page.click('.famnote button'); await page.locator('#famBox input[data-fwho]').nth(1).uncheck();
+  expect(await page.evaluate(() => [S.settings.famOn, S.settings.dayStart, S.settings.restDur, famBookingParty()])).toEqual([false, '09:00', 0, '&group_adults=1&group_children=0']);
+  expect(errors).toEqual([]);
+});
+
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
-  await expect(tabs).toHaveText([/Account/, /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
+  const fam = /staging/.test(process.env.AMOVA_PAGE || '');   // Travelers is on staging until published
+  await expect(tabs).toHaveText([/Account/, ...(fam ? [/Travelers/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#foodPref')).toBeHidden();
   await page.click('#stb-prefs'); await expect(page.locator('#foodPref')).toBeVisible(); await expect(page.locator('#stamPref')).toBeVisible(); await expect(page.locator('#prefHotels')).toBeVisible();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
+  if (fam) { await page.click('#stb-family'); await expect(page.locator('#famBox')).toBeVisible(); }
   await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#stb-rhythm')).toBeFocused(); await expect(page.locator('#rhythm')).toBeVisible();
   await page.click('#stb-map'); await expect(page.locator('select[data-s="nav"]')).toBeVisible();
