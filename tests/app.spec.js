@@ -721,6 +721,39 @@ test('Memory: notes can be added, imported and forgotten; picks teach Amova and 
   expect(errors).toEqual([]);
 });
 
+test('Pets and pictures: a dog changes hotel search, outdoor picks and flags museums; travelers get an icon or photo', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-family');
+  await page.click('[data-fedit="new"]'); await page.click('#famIn [data-fsave]');
+  await page.click('[data-fedit="new"]'); await page.click('#famIn [data-frole="pet"]');
+  await expect(page.locator('#famIn [data-fage="dog"]')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn [data-fint]')).toHaveCount(0);
+  await page.click('#famIn [data-fsize="m"]'); await page.click('#famIn [data-ficon="🐾"]'); await expect(page.locator('#famIn .fav.big')).toHaveText('🐾');
+  await page.locator('#famIn [data-fphoto]').setInputFiles({ name: 'pet.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJAQoAHxcCAqD2uJ0AAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('#famIn .fav.big img')).toBeVisible();
+  await page.click('#famIn [data-fsave]');
+  await expect(page.locator('#famBox .fmem')).toHaveCount(2); await expect(page.locator('#famBox')).toContainText('Tips for traveling with a pet');
+  const r = await page.evaluate(() => ({ guests: S.settings.guests, booking: famBookingParty(), filt: decodeURIComponent(bookingFilters()), saved: localStorage.getItem('roam_v2_test'), rank: rankSugg([{ name: 'Museo X', cat: 'museum', views: 5000 }, { name: 'Parco Y', cat: 'park', views: 3000 }])[0].name, flag: petFlag({ name: 'Vatican Museums', cat: 'museum' }) }));
+  expect(r.guests).toBe(1); expect(r.booking).toBe('&group_adults=1&group_children=0'); expect(r.filt).toContain('hotelfacility=4');
+  expect(r.saved).not.toContain('data:image'); expect(r.rank).toBe('Parco Y'); expect(r.flag).toContain('Pets usually not allowed');
+  expect(errors).toEqual([]);
+});
+
+test('Audio guide: 🎧 on a planned stop plays the guide in the phone voice, with the text to read', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page);
+  await page.route('**/api.amovatravel.com/guide', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'Welcome to the Colosseum. Look up at the arches first.', by: 'wikipedia', source: 'https://en.wikipedia.org/wiki/Colosseum' }) }));
+  await page.addInitScript(() => { window.__spoken = []; const S0 = window.speechSynthesis; if (S0) S0.speak = u => { window.__spoken.push(u.text); }; });
+  await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); const b = page.locator('#panel [data-guide]').first(); await expect(b).toBeVisible({ timeout: 20000 });
+  await b.click();
+  await expect(page.locator('#guideBar')).toContainText('Phone voice');
+  expect(await page.evaluate(() => window.__spoken.filter(Boolean))).toEqual(['Welcome to the Colosseum. Look up at the arches first.']);
+  await page.click('#guideBar [data-gctl="text"]'); await expect(page.locator('#guideBar .gtext')).toContainText('Look up at the arches');
+  await page.click('#guideBar [data-gctl="close"]'); await expect(page.locator('#guideBar')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
