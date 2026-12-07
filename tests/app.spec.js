@@ -882,13 +882,16 @@ test('Special dates and invites: a date per traveler goes to the server as month
   await open(page); await demoTrip(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, 'test-session'); FAM.members.push({ id: 'pt1', role: 'partner', age: 'adult', int: [], foods: [], needs: [], walk: '' }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
   await page.click('#gear'); await page.click('#stb-family'); await page.click('[data-fedit="pt1"]');
-  await expect(page.locator('#famIn')).toContainText('Your anniversary'); await expect(page.locator('#famIn')).toContainText('Let them add their own preferences');
-  await page.selectOption('#famIn [data-fmdm]', '03'); await page.selectOption('#famIn [data-fmdd]', '14');
+  const rows = page.locator('#famIn .fdate'); await expect(rows).toHaveCount(3);   // a partner: anniversary and birthday, plus one open row
+  await expect(rows.nth(0)).toContainText('Anniversary'); await expect(rows.nth(1)).toContainText('Birthday'); await expect(page.locator('#famIn')).toContainText('Let them add their own preferences');
+  await rows.nth(0).locator('[data-fdm]').selectOption('03'); await rows.nth(0).locator('[data-fdd]').selectOption('14');
+  await rows.nth(2).locator('select[data-fdt]').selectOption('firstdate'); await expect(rows).toHaveCount(4);
+  await rows.nth(2).locator('[data-fdm]').selectOption('09'); await rows.nth(2).locator('[data-fdd]').selectOption('02');
   await page.fill('#famIn [data-femail]', 'partner@example.com'); await page.click('#famIn [data-finvite]');
   await expect.poll(() => inviteBody).toEqual({ email: 'partner@example.com', mid: 'pt1', role: 'partner' });
   expect(await axeViolations(page), 'traveler editor with dates').toEqual([]);
   await page.click('#famIn [data-fsave]');
-  await expect.poll(() => datesBody, { timeout: 8000 }).toEqual({ on: true, dates: [{ k: 'pt1', occ: 'anniversary', who: 'partner', md: '03-14' }] });
+  await expect.poll(() => datesBody, { timeout: 8000 }).toEqual({ on: true, dates: [{ k: 'pt1-anniversary', occ: 'anniversary', what: 'anniversary', who: 'partner', md: '03-14' }, { k: 'pt1-firstdate', occ: 'anniversary', what: 'firstdate', who: 'partner', md: '09-02' }] });
   expect(JSON.stringify(datesBody)).not.toContain('example.com');
   // the invited partner's answers come back into their traveler
   serve = true; await page.evaluate(() => invPull()); await expect.poll(() => page.evaluate(() => { const m = FAM.members.find(x => x.id === 'pt1'); return [m.int, m.foods, m.walk, !!m.answered]; })).toEqual([['art'], ['vegan'], 'easy', true]);
@@ -904,4 +907,16 @@ test('Invite page: the invited traveler answers a few questions without an accou
   await page.selectOption('#bm', '06'); await page.selectOption('#bd', '21'); await page.click('#send');
   await expect(page.locator('h1')).toContainText('Thank you');
   expect(posted).toMatchObject({ pace: 'relaxed', int: ['art'], foods: ['vegan'], md: '06-21' });
+});
+
+test('Special dates follow who the traveler is: a child gets a birthday, a pet the day it joined, each with its own list', async ({ page }) => {
+  const errors = await offline(page); await open(page); await skipWelcome(page);
+  await page.evaluate(() => { FAM.members.push({ id: 'k1', role: 'child', age: 'kid', int: [], needs: [] }, { id: 'p1', role: 'pet', age: 'dog', int: [], needs: [] }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
+  await page.click('#gear'); await page.click('#stb-family');
+  await page.click('[data-fedit="k1"]'); let rows = page.locator('#famIn .fdate'); await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText('Birthday');
+  expect(await rows.nth(1).locator('select[data-fdt] option').allTextContents()).toEqual(['Add a date…', 'Birthday', 'Graduation', 'School break', 'Name day', 'Other special day']);
+  await page.click('#famIn [data-fsave]');
+  await page.click('[data-fedit="p1"]'); rows = page.locator('#famIn .fdate'); await expect(rows.nth(0)).toContainText('Joined the family');
+  expect(await rows.nth(1).locator('select[data-fdt] option').allTextContents()).toEqual(['Add a date…', 'Joined the family', 'Birthday', 'Other special day']);
+  expect(errors).toEqual([]);
 });

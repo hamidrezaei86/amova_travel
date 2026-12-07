@@ -215,7 +215,7 @@ export async function specialDates(env, now = Date.now()) {
           const mark = `sdm:${uid}:${x.k}:${new Date(at).getUTCFullYear()}:${lead}`; if (await kv.get(mark)) continue;
           u = u || JSON.parse(await kv.get('user:' + uid) || 'null') || {}; if (!u.email) break;
           const WHO = { partner: 'your partner', child: 'your child', pet: 'your pet', adult: 'a fellow traveler', elder: 'a grandparent' };
-          if (await sendMail(env, u.email, M.specialDate({ name: u.name, occ: x.occ, when: new Date(at).toISOString().slice(0, 10), months, who: WHO[x.who] || '' }), mark)) { await kv.put(mark, '1', { expirationTtl: 400 * 86400 }); sent++; } } }
+          if (await sendMail(env, u.email, M.specialDate({ name: u.name, occ: x.occ, what: x.what, when: new Date(at).toISOString().slice(0, 10), months, who: WHO[x.who] || '' }), mark)) { await kv.put(mark, '1', { expirationTtl: 400 * 86400 }); sent++; } } }
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
@@ -772,7 +772,7 @@ export default {
         if (req.method === 'GET') return json(req, JSON.parse(await env.AMOVA.get('dates:' + uid) || 'null') || { on: false, dates: [] });
         if (req.method !== 'PUT' || !okOrigin(req)) return json(req, { error: 'not found' }, 404);
         let b = {}; try { b = await req.json(); } catch (x) {}
-        const dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, 20).map(x => ({ k: String(x.k || '').slice(0, 24).replace(/[^\w-]/g, ''), occ: ['anniversary', 'birthday', 'mybirthday', 'petday'].includes(x.occ) ? x.occ : 'birthday', who: ['me', 'partner', 'child', 'pet', 'adult', 'elder'].includes(x.who) ? x.who : 'adult', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.md || '') ? x.md : '' })).filter(x => x.k && x.md);
+        const dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, 20).map(x => ({ k: String(x.k || '').slice(0, 24).replace(/[^\w-]/g, ''), occ: ['anniversary', 'birthday', 'mybirthday', 'petday', 'graduation', 'milestone', 'other'].includes(x.occ) ? x.occ : 'other', what: String(x.what || '').replace(/[^a-z]/g, '').slice(0, 16), who: ['me', 'partner', 'child', 'pet', 'adult', 'elder'].includes(x.who) ? x.who : 'adult', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.md || '') ? x.md : '' })).filter(x => x.k && x.md);
         await env.AMOVA.put('dates:' + uid, JSON.stringify({ on: !!b.on, dates, updated: Date.now() })); return json(req, { ok: true, count: dates.length });
       }
       if (p === '/fam/invite') {   // a traveller invites a fellow adult traveller by email to add their own preferences (the address is used once, not kept)
