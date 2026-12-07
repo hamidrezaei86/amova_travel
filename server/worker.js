@@ -529,7 +529,7 @@ export default {
           'branding_settings[icon][type]': 'url', 'branding_settings[icon][url]': 'https://amovatravel.com/icon-512.png',
           'metadata[app]': 'amova', 'metadata[plan]': kind,
           'custom_text[submit][message]': kind === 'year' ? "Renews each year; cancel any time from Amova Travel's Settings. By paying you agree to Amova Travel's terms: amovatravel.com/terms.html" : "One payment for 30 days of Amova Pro; it does not renew. By paying you agree to Amova Travel's terms: amovatravel.com/terms.html" });
-        if (kind === 'pass') { f.set('customer_creation', 'always'); f.set('invoice_creation[enabled]', 'true'); f.set('invoice_creation[invoice_data][description]', 'Amova Trip Pass: 30 days of Amova Pro'); f.set('payment_intent_data[statement_descriptor_suffix]', 'TRAVEL'); }
+        if (kind === 'pass') { f.set('customer_creation', 'always'); f.set('invoice_creation[enabled]', 'true'); f.set('invoice_creation[invoice_data][description]', 'Amova Trip Pass: 30 days of Amova Pro'); }
         else if (kind === 'business') { f.set('subscription_data[description]', 'Amova Business, yearly, up to 10 travellers'); f.set('subscription_data[metadata][plan]', 'business'); f.set('name_collection[business][enabled]', 'true'); f.set('billing_address_collection', 'required'); }
         else f.set('subscription_data[description]', 'Amova Pro, yearly');
         if (/^[^@\s]{1,64}@[^@\s]{1,190}$/.test(b.email || '')) f.set('customer_email', b.email);
