@@ -564,7 +564,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 .gtext{margin-top:6px;max-height:34vh;overflow:auto;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;box-shadow:0 10px 30px rgba(10,17,40,.18)}.gup{display:block;margin:6px auto 0;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4)}.glisten{margin:12px 0 4px}
 .fmem .fav img,.fav.big img{width:100%;height:100%;object-fit:cover;border-radius:50%}.favpick{display:flex;gap:12px;align-items:flex-start;margin:4px 0 8px}.fav.big{flex:none;width:64px;height:64px;border-radius:50%;background:var(--cream,#f6efe2);display:grid;place-items:center;font-size:34px;box-shadow:0 0 0 2px rgba(217,164,65,.5)}.pill.av{font-size:20px;padding:4px 8px;min-width:40px}.petno{color:#8a5a00}
 .ivtop{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--soft);font-weight:600;margin-bottom:6px}.ivbar{flex:1;height:5px;border-radius:3px;background:rgba(20,32,74,.08);overflow:hidden}.ivbar i{display:block;height:100%;background:linear-gradient(90deg,#0b7d70,#d9a441);border-radius:3px;transition:width .4s var(--glide,ease)}.ivopts .pill{font-size:14.5px;padding:10px 14px}
-.fmem.me{box-shadow:0 0 0 1.5px rgba(217,164,65,.55),0 12px 30px rgba(40,60,110,.09)}
+.fmem.fhl{box-shadow:0 0 0 1.5px rgba(217,164,65,.55),0 12px 30px rgba(40,60,110,.09)}
 .plantabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:2px}.plantabs::-webkit-scrollbar{display:none}.plantabs .pill{flex:none}
 .probadge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:6px;background:#0c1633;color:#fff;vertical-align:2px;margin-left:4px}
 /* plans: Free, Trip Pass, Pro side by side (stacked on phones) */
@@ -2001,7 +2001,7 @@ function famLine(m) { const a = famAge(m.age), ints = (m.int || []).map(k => FIN
 function renderFamily() { const el = $('#famBox'); if (!el || !FAM) return; const st = S.settings, M = FAM.members, who = famWho().map(m => m.id), kids = famKids();
   let h = `<div class="fam"><p class="lead">Add the people you travel with. Amova plans every day around all of you: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.</p>`;
   if (!M.length && famParty().length) h += `<div class="famfx"><b>This trip is planned for ${famParty().length} travelers</b><span>Add them here to change who's coming on this device.</span></div>`;
-  h += M.map(m => `<div class="fmem${m.role === 'me' ? ' me' : ''}"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><div class="fmid"><b>${m.role === 'me' ? esc(m.name || S.account?.name || 'You') : m.name ? esc(m.name) : FROLES.find(r => r[0] === m.role)?.[1] || 'Traveler'}</b><small>${m.role === 'me' ? '<span>You</span> · ' : ''}${famLine(m)}</small></div>
+  h += M.map(m => `<div class="fmem${m.role === 'me' ? ' fhl' : ''}"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><div class="fmid"><b>${m.role === 'me' ? esc(m.name || S.account?.name || 'You') : m.name ? esc(m.name) : FROLES.find(r => r[0] === m.role)?.[1] || 'Traveler'}</b><small>${m.role === 'me' ? '<span>You</span> · ' : ''}${famLine(m)}</small></div>
     <label class="fgo"><input type="checkbox" data-fwho="${m.id}" ${who.includes(m.id) ? 'checked' : ''}><span>On this trip</span></label><button class="mini" data-fedit="${m.id}">Edit</button></div>`).join('');
   h += `<button class="cta ghost" data-fedit="new" style="margin:4px 0 14px">+ Add a traveler</button>`;
   if (M.length) {
@@ -3223,7 +3223,7 @@ function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities(
   TLIB.forEach(x => (!x.start ? grp.undated : x.end && x.end < today ? grp.past : x.start <= today ? grp.now : grp.next).push(x));
   grp.next.sort((a, b) => a.start.localeCompare(b.start)); grp.past.sort((a, b) => b.start.localeCompare(a.start));
   const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
-  const row = x => `<div class="fmem trip${x.id === S.tripId ? ' me' : ''}"><span class="fav" aria-hidden="true">${x.id === S.tripId ? '📍' : '🧳'}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
+  const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="fav" aria-hidden="true">${x.id === S.tripId ? '📍' : '🧳'}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
     ${x.id === S.tripId ? '' : `<button class="mini teal" data-topen="${x.id}">Open</button>`}<button class="x" data-tdel="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div>`;
   const sec = (t, L) => L.length ? `<div class="lbl">${t}</div>${L.map(row).join('')}` : '';
   el.innerHTML = `<div class="fam"><button class="cta" data-tnew style="margin-bottom:12px">+ Plan a new trip</button>
