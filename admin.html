@@ -11,11 +11,14 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
 .tot{display:flex;flex-wrap:wrap;gap:10px}.tot div{background:#fff;border-radius:12px;padding:10px 14px;min-width:110px}.tot b{display:block;font-size:22px}.tot span{color:#5f6673;font-size:12.5px}
 </style></head><body><main>
 <h1>Amova — owner dashboard</h1>
-<p class="s">Anonymous use counts (no cookies, no IDs) and feedback sent from the app. Enter your admin key once; it stays in this browser.</p>
+<p class="s">Anonymous use counts (no cookies, no IDs) and feedback sent from the app. Opens by itself when you are signed in to Amova with one of Amova's own accounts in this browser; otherwise enter the admin key.</p>
 <form id="f"><input id="k" type="password" placeholder="Admin key" autocomplete="current-password" aria-label="Admin key"><button>Show</button></form>
 <div id="out"></div>
 </main>
 <script>
+// Signed in to Amova (same site) with one of Amova's own accounts? Then no admin key is needed.
+const SESS = (() => { try { return localStorage.getItem('roam_v2_sess') || ''; } catch (e) { return ''; } })();
+const hdr = (k, x) => ({ ...(x || {}), ...(k ? { 'X-Admin-Key': k } : {}), ...(SESS ? { Authorization: 'Bearer ' + SESS } : {}) });
 const API = 'https://api.amovatravel.com', esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const COLS = [['Visits', d => d.ev?.open], ['Plans viewed', d => d.ev?.['step:plan']], ['Guided days', d => d.ev?.['step:go']], ['Sign-ins', d => (d.ev?.['signin:google'] || 0) + (d.ev?.['signin:microsoft'] || 0)], ['Shares', d => d.ev?.share], ['AI connector', d => d.ev?.['mcp:post']], ['Feedback', d => d.feedback], ['Server requests', d => d.requests]];
 // Running costs (checklist #65): what each service costs this month, how close the free allowances are, and what to do at the limit
@@ -45,9 +48,9 @@ function costs(j) {
     <table><thead><tr><th>Service</th><th>Free allowance</th><th>Use</th><th>Status</th><th style="text-align:left">When it runs out</th></tr></thead><tbody>${rows.map(r => { const [s, c] = state(r); return `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td style="color:${c};font-weight:600">${measured(r) ? s : ''}</td><td style="text-align:left">${esc(r[6])}</td></tr>`; }).join('')}</tbody></table>`;
 }
 async function load() {
-  const k = document.getElementById('k').value.trim(); if (!k) return; try { localStorage.setItem('amova_admin', k); } catch (e) {}
+  const k = document.getElementById('k').value.trim(); if (!k && !SESS) return; if (k) try { localStorage.setItem('amova_admin', k); } catch (e) {}
   const out = document.getElementById('out'); out.textContent = 'Loading…';
-  try { const r = await fetch(API + '/admin?days=30', { headers: { 'X-Admin-Key': k } }); if (r.status === 403) throw new Error('That key is not right.'); const j = await r.json();
+  try { const r = await fetch(API + '/admin?days=30', { headers: hdr(k) }); if (r.status === 403) throw new Error(k ? 'That key is not right.' : 'Sign in to Amova with one of Amova\'s own accounts, or enter the admin key.'); const j = await r.json();
     const sum = f => j.days.reduce((s, d) => s + (+f(d) || 0), 0), links = {};
     j.days.forEach(d => Object.entries(d.ev || {}).forEach(([e, n]) => { if (e.startsWith('link:')) links[e.slice(5)] = (links[e.slice(5)] || 0) + n; }));
     out.innerHTML = costs(j) + `<h2>Last 30 days</h2><div class="tot">${COLS.slice(0, 7).map(([n, f]) => `<div><b>${sum(f)}</b><span>${n}</span></div>`).join('')}</div>
@@ -71,18 +74,18 @@ const PLAB = {
   uber: ['Uber', { client_id: 'Client ID' }],
 };
 async function partners(k) { const el = document.getElementById('pc'); if (!el) return;
-  try { const j = await (await fetch(API + '/admin/partners', { headers: { 'X-Admin-Key': k } })).json(), P = j.partners || {}, F = j.fields || {}, L = j.live || {};
+  try { const j = await (await fetch(API + '/admin/partners', { headers: hdr(k) })).json(), P = j.partners || {}, F = j.fields || {}, L = j.live || {};
     el.innerHTML = `<h2>Partner codes</h2><p class="s">Paste each code as the partner's dashboard shows it, then Save. Links in the app earn from the next time someone opens it. Live results: Viator tours ${L.viator ? 'on' : 'off'} · GetYourGuide tours ${L.gyg ? 'on' : 'off'} · hotel prices ${L.liteapi ? 'on' : 'off'} (API keys are set as server secrets in Cloudflare, not here).</p>
       <div class="fb">${Object.entries(F).map(([p, fs]) => `<p style="margin:10px 0 4px"><b>${esc(PLAB[p]?.[0] || p)}</b> ${fs.some(f => P[p]?.[f]) ? '✅' : '<small style="display:inline;color:#5f6673">not set</small>'}</p>${fs.map(f => `<label style="display:block;font-size:13px;color:#5f6673;margin:4px 0">${esc(PLAB[p]?.[1][f] || f)}<input data-p="${p}" data-f="${f}" value="${esc(P[p]?.[f] || '')}" style="display:block;width:100%;box-sizing:border-box;margin-top:2px" autocomplete="off" spellcheck="false"></label>`).join('')}`).join('')}
       <p style="margin-top:12px"><button id="psave">Save partner codes</button> <span id="pmsg" class="s"></span></p></div>`;
     document.getElementById('psave').onclick = async () => { const body = {}; document.querySelectorAll('#pc input[data-p]').forEach(i => { (body[i.dataset.p] = body[i.dataset.p] || {})[i.dataset.f] = i.value.trim(); });
       const m = document.getElementById('pmsg'); m.textContent = 'Saving…';
-      try { const r = await fetch(API + '/admin/partners', { method: 'POST', headers: { 'X-Admin-Key': k, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), x = await r.json(); if (!r.ok) throw new Error(x.error || 'Could not save.'); m.textContent = 'Saved.'; partners(k); }
+      try { const r = await fetch(API + '/admin/partners', { method: 'POST', headers: hdr(k, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) }), x = await r.json(); if (!r.ok) throw new Error(x.error || 'Could not save.'); m.textContent = 'Saved.'; partners(k); }
       catch (e) { m.textContent = e.message; m.className = 'err'; } };
   } catch (e) { el.innerHTML = '<p class="err">Could not load partner codes.</p>'; } }
 // Free Pro accounts: anyone signing in to Amova with one of these emails gets Amova Pro (AI included) without paying
 async function comp(k) { const el = document.getElementById('cp'); if (!el) return;
-  const call = async body => { const r = await fetch(API + '/admin/comp', body ? { method: 'POST', headers: { 'X-Admin-Key': k, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { 'X-Admin-Key': k } }), x = await r.json(); if (!r.ok) throw new Error(x.error || 'Could not save.'); return x; };
+  const call = async body => { const r = await fetch(API + '/admin/comp', body ? { method: 'POST', headers: hdr(k, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) } : { headers: hdr(k) }), x = await r.json(); if (!r.ok) throw new Error(x.error || 'Could not save.'); return x; };
   const draw = (j, msg = '') => { el.innerHTML = `<h2>Free Pro accounts</h2><p class="s">Anyone who signs in to Amova with one of these emails (Google or Microsoft) gets Amova Pro, AI included, without paying. Amova's own ${j.builtIn} addresses always have it. Changes apply at their next app open.</p>
       <div class="fb">${j.comp.length ? j.comp.map(e => `<p style="margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span>${esc(e)}</span><a href="#" data-rm="${esc(e)}" style="color:#b3261e">Remove</a></p>`).join('') : '<p class="s" style="margin:0">None added yet.</p>'}
       <form id="cf" style="margin:12px 0 0"><input id="ce" type="email" placeholder="email they sign in with" autocomplete="off" aria-label="Email to give Pro"><button>Give Pro</button></form><p id="cmsg" class="s" style="margin:6px 0 0">${esc(msg)}</p></div>`;
@@ -90,5 +93,5 @@ async function comp(k) { const el = document.getElementById('cp'); if (!el) retu
     el.querySelectorAll('[data-rm]').forEach(a => a.onclick = async e => { e.preventDefault(); try { draw(await call({ email: a.dataset.rm, remove: true }), 'Removed.'); } catch (x) { document.getElementById('cmsg').textContent = x.message; } }); };
   try { draw(await call()); } catch (e) { el.innerHTML = '<p class="err">Could not load free Pro accounts.</p>'; } }
 document.getElementById('f').onsubmit =e => { e.preventDefault(); load(); };
-try { const k = localStorage.getItem('amova_admin'); if (k) { document.getElementById('k').value = k; load(); } } catch (e) {}
+try { const k = localStorage.getItem('amova_admin'); if (k) document.getElementById('k').value = k; if (k || SESS) load(); } catch (e) {}
 </script></body></html>
