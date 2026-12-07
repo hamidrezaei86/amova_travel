@@ -113,6 +113,26 @@ export const tripPassEnding = ({ name, until }) => mail('Your Trip Pass ends soo
   rows: [['Ends on', esc(fmtDate(until))], ['Amova Pro yearly', '$29.99 a year, plus tax']],
   cta: 'See Pro options', link: SITE + '/?pro=1', why: WHY_PAY }, 'trip-pass-ending');
 
+// ---- special dates (birthdays, anniversaries, the day a pet joined the family): trip ideas 3 months and 1 month before ----
+const OCC = {
+  anniversary: { what: 'your anniversary', ideas: [['A city break for two', 'Lisbon, Paris or Quebec City: walkable, romantic, great food'], ['Wine country', 'Okanagan, Napa or Tuscany: tastings and a quiet farm stay'], ['Somewhere warm', 'Mexico, Hawaii or the Algarve: beach days and long dinners']] },
+  birthday: { what: 'a birthday', ideas: [['A trip they will remember', 'A city with a big park, a zoo or an aquarium for the day itself'], ['A weekend away', 'Two nights somewhere new, an easy drive or a short flight'], ['Their favourite things', 'Plan the day around what they love most']] },
+  mybirthday: { what: 'your birthday', ideas: [['Treat yourself', 'The trip you keep putting off: Amova plans every day around you'], ['A weekend escape', 'Two or three nights somewhere new'], ['Something different', 'A food city, a spa town or a mountain lodge']] },
+  petday: { what: 'the day your pet joined the family', ideas: [['A dog-friendly getaway', 'Trails, beaches and pet-friendly hotels'], ['A road trip', 'No crates in the hold: drive somewhere with parks to explore'], ['A cabin weekend', 'Quiet, outdoors and pets welcome']] } };
+const WHY_DATES = 'You get this email because you added this date to your travelers in Amova Travel and turned on trip ideas. Turn them off in Settings → Travelers.';
+export const specialDate = ({ name, occ, when, months, who }) => { const o = OCC[occ] || OCC.birthday, whose = who ? ` (${esc(who)})` : '';
+  return mail(`${months === 3 ? 'Three months' : 'One month'} until ${o.what}: trip ideas`, {
+    pre: `${fmtWhen(when)} is coming up. Here are a few ideas.`, badge: 'Special date', title: `${months === 3 ? 'Three months' : 'One month'} until ${o.what}${whose}`,
+    lines: [hello(name), months === 3 ? `${esc(fmtWhen(when))} is three months away: a good time to plan, while flights and hotels are still easy to find.` : `${esc(fmtWhen(when))} is a month away. There is still time for a trip, and Amova can plan every day of it.`],
+    rows: o.ideas.map(([a, b]) => [esc(a), esc(b)]), cta: 'Plan a trip with Amova', link: SITE + '/?from=date', why: WHY_DATES }, 'special-date'); };
+
+// ---- invite a fellow traveler to add their own preferences ----
+export const travelerInvite = ({ by, link }) => mail(`${String(by || 'Someone').split(/\s+/)[0]} is planning a trip with you`, {
+  pre: 'Two minutes: tell Amova how you like to travel.', badge: 'Amova Travel', title: 'Tell Amova how you like to travel',
+  lines: [`Hello,`, `${esc(String(by || 'Someone').split(/\s+/)[0])} added you as a fellow traveler on Amova Travel and would like the trips to suit you too.`, 'Answer a few quick questions: your pace, food, what you love and anything that makes travel easier for you. It takes about two minutes and needs no account.'],
+  cta: 'Add my preferences', link, after: ['Your answers go only to the person who invited you, for planning your trips together. The link works for 30 days.'],
+  why: 'You get this email because someone you travel with entered your address in Amova Travel. If you do not know them, ignore this email.' }, 'traveler-invite');
+
 // ---- Amova Business ----
 const WHY_BIZ = co => `You get this email because of your place on ${esc(co)}'s Amova Business account.`;
 export const bizInvite = ({ name, by, co, email, link }) => mail(`Join ${co} on Amova`, {
@@ -160,6 +180,8 @@ export const SAMPLES = {
   proYear: () => proYear({ name: 'Sam', until: Date.UTC(2027, 11, 1), amount: 31.49, currency: 'USD' }),
   tripPass: () => tripPass({ name: 'Sam', until: Date.UTC(2026, 11, 31), amount: 7.34, currency: 'USD' }),
   tripPassEnding: () => tripPassEnding({ name: 'Sam', until: Date.UTC(2026, 11, 31) }),
+  specialDate: () => specialDate({ name: 'Sam', occ: 'anniversary', when: '2027-03-14', months: 3, who: 'your partner' }),
+  travelerInvite: () => travelerInvite({ by: 'Sam Rivera', link: SITE + '/invite.html?t=sample' }),
   renewed: () => renewed({ name: 'Sam', plan: 'year', until: Date.UTC(2027, 11, 1), amount: 31.49, currency: 'USD' }),
   canceled: () => canceled({ name: 'Sam', plan: 'year', until: Date.UTC(2027, 11, 1) }),
   businessStart: () => businessStart({ name: 'Sam', until: Date.UTC(2027, 11, 1), amount: 183.75, currency: 'USD' }),

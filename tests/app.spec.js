@@ -873,3 +873,35 @@ test('Trips: Amova creates and names a trip when the first destination is added,
   expect(again).toEqual({ id: t.id, n: 1 });
   expect(errors).toEqual([]);
 });
+
+test('Special dates and invites: a date per traveler goes to the server as month-day only; an adult can be invited by email; their answers come back', async ({ page }) => {
+  const errors = await offline(page); let datesBody = null, inviteBody = null, serve = false;
+  await page.route('**/api.amovatravel.com/me/dates', r => { datesBody = JSON.parse(r.request().postData() || '{}'); r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await page.route('**/api.amovatravel.com/fam/invite', r => { inviteBody = JSON.parse(r.request().postData() || '{}'); r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await page.route('**/api.amovatravel.com/me/invites', r => r.fulfill({ contentType: 'application/json', body: r.request().method() === 'GET' ? JSON.stringify({ answers: !serve ? [] : [{ mid: 'pt1', ans: { int: ['art'], foods: ['vegan'], walk: 'easy', md: '06-21', needs: [] }, at: Date.now() }] }) : '{"ok":true}' }));
+  await open(page); await demoTrip(page);
+  await page.evaluate(() => { localStorage.setItem(SESS_KEY, 'test-session'); FAM.members.push({ id: 'pt1', role: 'partner', age: 'adult', int: [], foods: [], needs: [], walk: '' }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
+  await page.click('#gear'); await page.click('#stb-family'); await page.click('[data-fedit="pt1"]');
+  await expect(page.locator('#famIn')).toContainText('Your anniversary'); await expect(page.locator('#famIn')).toContainText('Let them add their own preferences');
+  await page.selectOption('#famIn [data-fmdm]', '03'); await page.selectOption('#famIn [data-fmdd]', '14');
+  await page.fill('#famIn [data-femail]', 'partner@example.com'); await page.click('#famIn [data-finvite]');
+  await expect.poll(() => inviteBody).toEqual({ email: 'partner@example.com', mid: 'pt1', role: 'partner' });
+  expect(await axeViolations(page), 'traveler editor with dates').toEqual([]);
+  await page.click('#famIn [data-fsave]');
+  await expect.poll(() => datesBody, { timeout: 8000 }).toEqual({ on: true, dates: [{ k: 'pt1', occ: 'anniversary', who: 'partner', md: '03-14' }] });
+  expect(JSON.stringify(datesBody)).not.toContain('example.com');
+  // the invited partner's answers come back into their traveler
+  serve = true; await page.evaluate(() => invPull()); await expect.poll(() => page.evaluate(() => { const m = FAM.members.find(x => x.id === 'pt1'); return [m.int, m.foods, m.walk, !!m.answered]; })).toEqual([['art'], ['vegan'], 'easy', true]);
+  expect(errors).toEqual([]);
+});
+
+test('Invite page: the invited traveler answers a few questions without an account', async ({ page }) => {
+  let posted = null;
+  await page.route('**/fam/invite?t=*', r => { if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ by: 'Sam', role: 'partner' }) }); posted = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await page.goto('invite.html?t=abcdefghijklmnop'); await expect(page.locator('h1')).toContainText('Tell Amova how you like to travel');
+  expect(await axeViolations(page), 'invite page').toEqual([]);
+  await page.click('.chip[data-k="pace"][data-v="relaxed"]'); await page.click('.chip[data-k="int"][data-v="art"]'); await page.click('.chip[data-k="foods"][data-v="vegan"]');
+  await page.selectOption('#bm', '06'); await page.selectOption('#bd', '21'); await page.click('#send');
+  await expect(page.locator('h1')).toContainText('Thank you');
+  expect(posted).toMatchObject({ pace: 'relaxed', int: ['art'], foods: ['vegan'], md: '06-21' });
+});

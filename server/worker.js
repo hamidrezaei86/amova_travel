@@ -200,9 +200,30 @@ export async function passEnding(env, now = Date.now()) {
   } while (cursor);
   return sent;
 }
+// ---- once a day, same run: special dates the traveller saved (birthdays, anniversaries, the day a pet joined), as month and day only.
+// Trip ideas go out 90 and 30 days before (a run missed by up to 2 days catches up); one email per date, lead and year (KV marker + idempotency key). ----
+export async function specialDates(env, now = Date.now()) {
+  const kv = env.AMOVA, DAY = 864e5; let cursor, sent = 0;
+  const until = md => { const t = new Date(now), y = t.getUTCFullYear(), [m, d] = md.split('-').map(Number); let at = Date.UTC(y, m - 1, d); if (at < Date.UTC(y, t.getUTCMonth(), t.getUTCDate())) at = Date.UTC(y + 1, m - 1, d); return [Math.round((at - Date.UTC(y, t.getUTCMonth(), t.getUTCDate())) / DAY), at]; };
+  do {
+    const page = await kv.list({ prefix: 'dates:', limit: 1000, cursor });
+    for (const { name: key } of page.keys) {
+      const r = JSON.parse(await kv.get(key) || 'null'); if (!r || !r.on || !Array.isArray(r.dates)) continue;
+      const uid = key.slice(6); let u = null;
+      for (const x of r.dates) { if (!/^\d{2}-\d{2}$/.test(x.md || '')) continue; const [days, at] = until(x.md);
+        for (const [lead, months] of [[90, 3], [30, 1]]) { if (!(days <= lead && days > lead - 3)) continue;
+          const mark = `sdm:${uid}:${x.k}:${new Date(at).getUTCFullYear()}:${lead}`; if (await kv.get(mark)) continue;
+          u = u || JSON.parse(await kv.get('user:' + uid) || 'null') || {}; if (!u.email) break;
+          const WHO = { partner: 'your partner', child: 'your child', pet: 'your pet', adult: 'a fellow traveler', elder: 'a grandparent' };
+          if (await sendMail(env, u.email, M.specialDate({ name: u.name, occ: x.occ, when: new Date(at).toISOString().slice(0, 10), months, who: WHO[x.who] || '' }), mark)) { await kv.put(mark, '1', { expirationTtl: 400 * 86400 }); sent++; } } }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return sent;
+}
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
-    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) ctx.waitUntil(passEnding(env, t).catch(() => {})); },
+    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -746,6 +767,45 @@ export default {
         }
         return json(req, { error: 'not found' }, 404);
       }
+      if (p === '/me/dates') {   // special dates for trip ideas: month-day only, with the occasion and who (no names, no years)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') return json(req, JSON.parse(await env.AMOVA.get('dates:' + uid) || 'null') || { on: false, dates: [] });
+        if (req.method !== 'PUT' || !okOrigin(req)) return json(req, { error: 'not found' }, 404);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, 20).map(x => ({ k: String(x.k || '').slice(0, 24).replace(/[^\w-]/g, ''), occ: ['anniversary', 'birthday', 'mybirthday', 'petday'].includes(x.occ) ? x.occ : 'birthday', who: ['me', 'partner', 'child', 'pet', 'adult', 'elder'].includes(x.who) ? x.who : 'adult', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.md || '') ? x.md : '' })).filter(x => x.k && x.md);
+        await env.AMOVA.put('dates:' + uid, JSON.stringify({ on: !!b.on, dates, updated: Date.now() })); return json(req, { ok: true, count: dates.length });
+      }
+      if (p === '/fam/invite') {   // a traveller invites a fellow adult traveller by email to add their own preferences (the address is used once, not kept)
+        if (overCap(req, 'invite')) return tooMany(req, 'invite');
+        const t = url.searchParams.get('t') || '';
+        if (t) {   // the invited person's side: no account needed, the token is the key
+          if (!/^[\w-]{12,40}$/.test(t)) return json(req, { error: 'This link is not valid.' }, 404);
+          const inv = JSON.parse(await env.AMOVA.get('inv:' + t) || 'null'); if (!inv) return json(req, { error: 'This link has expired. Ask for a new one.' }, 404);
+          if (req.method === 'GET') return json(req, { by: inv.by, role: inv.role, done: !!inv.done });
+          if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
+          if (inv.done) return json(req, { error: 'These answers were already sent. Thank you!' }, 409);
+          let a = {}; try { a = await req.json(); } catch (x) {}
+          const L = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => String(x).slice(0, 24).replace(/[^\w-]/g, '')).filter(Boolean);
+          const ans = { age: ['teen', 'adult', 'senior'].includes(a.age) ? a.age : '', int: L(a.int, 16), foods: L(a.foods, 16), needs: L(a.needs, 8), walk: ['easy', 'moderate', 'strong'].includes(a.walk) ? a.walk : '', pace: ['relaxed', 'balanced', 'packed'].includes(a.pace) ? a.pace : '', chrono: ['early', 'either', 'late'].includes(a.chrono) ? a.chrono : '', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(a.md || '') ? a.md : '', note: String(a.note || '').slice(0, 300) };
+          const list = JSON.parse(await env.AMOVA.get('invans:' + inv.uid) || '[]').filter(x => x.mid !== inv.mid); list.push({ mid: inv.mid, ans, at: Date.now() });
+          await env.AMOVA.put('invans:' + inv.uid, JSON.stringify(list.slice(-20))); await env.AMOVA.put('inv:' + t, JSON.stringify({ ...inv, done: Date.now() }), { expirationTtl: 7 * 86400 });
+          return json(req, { ok: true });
+        }
+        if (req.method !== 'POST' || !okOrigin(req)) return json(req, { error: 'not found' }, 404);
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'Sign in to invite a fellow traveler.' }, 401);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const to = String(b.email || '').trim().slice(0, 200), mid = String(b.mid || '').replace(/[^\w-]/g, '').slice(0, 24); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to) || !mid) return json(req, { error: 'Check the email address.' }, 400);
+        const me = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, tok = b64u(crypto.getRandomValues(new Uint8Array(18)));
+        await env.AMOVA.put('inv:' + tok, JSON.stringify({ uid, mid, role: ['partner', 'adult', 'elder'].includes(b.role) ? b.role : 'adult', by: String(me.name || '').split(/\s+/)[0] || 'A friend', at: Date.now() }), { expirationTtl: 30 * 86400 });
+        const ok = await sendMail(env, to, M.travelerInvite({ by: me.name || 'A friend', link: 'https://amovatravel.com/invite.html?t=' + tok }), 'invite:' + tok);
+        return ok ? json(req, { ok: true }) : json(req, { error: 'Could not send the email right now.' }, 502);
+      }
+      if (p === '/me/invites') {   // answers from invited travellers, collected by the app and then cleared
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') return json(req, { answers: JSON.parse(await env.AMOVA.get('invans:' + uid) || '[]') });
+        if (req.method === 'DELETE') { await env.AMOVA.delete('invans:' + uid); return json(req, { ok: true }); }
+        return json(req, { error: 'not found' }, 404);
+      }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
@@ -758,7 +818,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }
