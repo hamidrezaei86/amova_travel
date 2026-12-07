@@ -702,6 +702,48 @@ html,body{background:var(--sky)}
 @keyframes bloom{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .pill,.mini,.step,.prefbtn,.opt{position:relative;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.cta,.cta.teal,.cta::after,.sheet .in,.sheet.on,.pill.on,.step.on,.card.on .add{animation:none!important}.bloom{display:none}}
+
+/* ---- Talk to Amova: a midnight capsule with a living aurora orb, sound bars and a gold edge ---- */
+.voicebtn{position:relative;isolation:isolate;overflow:hidden;gap:14px;padding:14px 18px 14px 14px;margin:2px 0 16px;border:0;border-radius:999px;color:#fbf3dd;
+  background:radial-gradient(120% 160% at 0% 50%,rgba(106,230,214,.28),rgba(106,230,214,0) 45%),radial-gradient(90% 140% at 100% 0%,rgba(217,164,65,.22),rgba(217,164,65,0) 50%),linear-gradient(135deg,#0a1128 0%,#14224d 55%,#1d3270 100%);
+  box-shadow:0 0 0 1px rgba(246,220,152,.55),0 16px 38px rgba(10,17,40,.35),0 0 34px rgba(106,230,214,.22);transition:transform .45s var(--spring),box-shadow .45s var(--glide)}
+.voicebtn::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--va,0deg),rgba(246,220,152,.9),rgba(106,230,214,.9),rgba(246,220,152,.2),rgba(217,164,65,.95),rgba(246,220,152,.9));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:vspin 6s linear infinite;z-index:-1}
+@property --va{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes vspin{to{--va:360deg}}
+.voicebtn .vtxt{flex:1;min-width:0}.voicebtn b{font-size:16.5px;letter-spacing:.01em;color:#fff}.voicebtn small{color:rgba(251,243,221,.78)}
+.vorb{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:50%}
+.vcore{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from var(--va,0deg),#2bd3c0,#f6dc98,#6ae6d6,#d9a441,#2bd3c0);animation:vspin 4s linear infinite;filter:saturate(1.1);box-shadow:0 0 22px rgba(106,230,214,.55),inset 0 0 0 3px rgba(10,17,40,.25)}
+.vcore::after{content:"";position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#1f3a7d,#0a1128 70%)}
+.vorb svg{position:relative;z-index:1;color:#f6dc98!important;filter:drop-shadow(0 0 6px rgba(246,220,152,.6))}
+.vring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(106,230,214,.55);animation:vping 2.6s var(--glide) infinite}.vring.r2{animation-delay:1.3s}
+@keyframes vping{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.75);opacity:0}}
+.vwave{flex:none;display:flex;align-items:center;gap:3px;height:26px}.vwave i{display:block;width:3px;border-radius:3px;background:linear-gradient(#f6dc98,#6ae6d6);animation:vbar 1.2s ease-in-out infinite}
+.vwave i:nth-child(1){height:30%;animation-delay:-.2s}.vwave i:nth-child(2){height:70%;animation-delay:-.5s}.vwave i:nth-child(3){height:100%;animation-delay:-.1s}.vwave i:nth-child(4){height:60%;animation-delay:-.7s}.vwave i:nth-child(5){height:35%;animation-delay:-.35s}
+@keyframes vbar{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+@media (hover:hover){.voicebtn:hover{transform:translateY(-3px) scale(1.01);box-shadow:0 0 0 1px rgba(246,220,152,.85),0 24px 50px rgba(10,17,40,.42),0 0 52px rgba(106,230,214,.38)}.voicebtn:hover .vwave i{animation-duration:.6s}.voicebtn:hover .vring{animation-duration:1.4s}}
+.voicebtn:active{transform:scale(.97)}
+@media (max-width:420px){.vwave{display:none}}
+
+/* ---- hover, everywhere: light that follows the pointer, a soft lift on layered shadows, a gold edge, a clear focus ring ---- */
+.cta,.pill,.mini,.prefbtn,.tbtn,.sbtn,.voicebtn,.tier,.opt,.daytab,.carask{--mx:50%;--my:50%}
+.pill::before,.mini::before,.prefbtn::before,.tbtn::before,.sbtn::before,.opt::before,.daytab::before,.carask::before,.tier::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(160px circle at var(--mx) var(--my),rgba(246,220,152,.38),rgba(106,230,214,.14) 40%,rgba(255,255,255,0) 70%);transition:opacity .35s var(--glide)}
+.sbtn,.tbtn,.daytab,.carask,.tier{position:relative;overflow:hidden}
+.cta{background-image:radial-gradient(200px circle at var(--mx) var(--my),rgba(255,242,210,var(--ctaglow,0)),rgba(106,230,214,calc(var(--ctaglow,0) * .35)) 45%,rgba(106,230,214,0) 70%),var(--night-grad)!important}
+.cta.teal{background-image:radial-gradient(180px circle at var(--mx) var(--my),rgba(255,255,255,var(--ctaglow,0)),rgba(255,255,255,0) 65%),linear-gradient(140deg,#0a6a60 0%,#0f8f80 55%,#27b3a2 100%)!important}
+.cta.ghost{background-image:radial-gradient(180px circle at var(--mx) var(--my),rgba(217,164,65,var(--ctaglow,0)),rgba(217,164,65,0) 65%),var(--pearl)!important}
+@media (hover:hover){
+  .pill:hover::before,.mini:hover::before,.prefbtn:hover::before,.tbtn:hover::before,.sbtn:hover::before,.opt:hover::before,.daytab:hover::before,.carask:hover::before,.tier:hover::after{opacity:1}
+  .cta:hover{--ctaglow:.28;transform:translateY(-3px);box-shadow:0 0 0 1px rgba(246,220,152,.9),0 6px 12px rgba(10,17,40,.16),0 22px 44px rgba(10,17,40,.30),0 0 40px rgba(217,164,65,.30)}
+  .cta.ghost:hover{--ctaglow:.16}
+  .pill:hover,.mini:hover,.prefbtn:hover,.sbtn:hover,.daytab:hover,.carask:hover,.opt:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(217,164,65,.55),0 3px 8px rgba(20,32,74,.08),0 14px 30px rgba(40,60,110,.16)}
+  .pill.on:hover{box-shadow:0 0 0 1px rgba(246,220,152,.85),0 12px 26px rgba(10,17,40,.30),0 0 26px rgba(217,164,65,.32)}
+  .tbtn:hover{transform:translateY(-2px);filter:none;box-shadow:0 10px 26px rgba(11,125,112,.35)}.tbtn.gold:hover{box-shadow:0 10px 30px rgba(233,176,74,.45)}
+  .iconbtn:hover{transform:translateY(-2px) rotate(-6deg)}
+}
+.cta,.pill,.mini,.prefbtn,.tbtn,.sbtn,.daytab,.carask,.opt,.iconbtn{transition:transform .45s var(--spring),box-shadow .45s var(--glide),background-color .3s ease,color .3s ease,filter .3s ease}
+.cta:focus-visible,.pill:focus-visible,.mini:focus-visible,.prefbtn:focus-visible,.tbtn:focus-visible,.sbtn:focus-visible,.voicebtn:focus-visible,.stb:focus-visible,.step:focus-visible,.iconbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4.5px rgba(217,164,65,.95),0 0 24px rgba(217,164,65,.35)!important}
+@media (prefers-reduced-motion:reduce){.voicebtn::before,.vcore,.vring,.vwave i{animation:none!important}.voicebtn:hover,.cta:hover,.pill:hover,.mini:hover,.prefbtn:hover{transform:none!important}}
 </style>
 </head>
 <body>
@@ -731,7 +773,7 @@ html,body{background:var(--sky)}
       <div id="resume"></div>
       <div id="glance"></div>
       <h1>Plan your trip</h1>
-      <button class="voicebtn" id="voiceOpen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg><span><b>Talk to Amova</b><small>Say your trip — Amova sets it up, plans every day and answers you</small></span></button>
+      <button class="voicebtn" id="voiceOpen"><span class="vorb" aria-hidden="true"><span class="vring"></span><span class="vring r2"></span><span class="vcore"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></span><span class="vtxt"><b>Talk to Amova</b><small>Say your trip — Amova sets it up, plans every day and answers you</small></span><span class="vwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
       <button class="linkbtn" id="impWhere" style="margin:-4px 0 10px">Already booked? Find your flights & hotels automatically</button>
       <div class="endcard" id="arriveBox"></div>
       <div class="lbl">Cities you'll visit</div>
@@ -3314,6 +3356,9 @@ document.addEventListener('click', async e => { if (e.target.closest('#cardAdd')
   const dl = e.target.closest('[data-cdel]'); if (dl) { e.preventDefault(); if (dl.dataset.sure !== '1') { dl.dataset.sure = '1'; dl.textContent = 'Tap again to delete'; setTimeout(() => { if (dl.isConnected) { dl.dataset.sure = ''; dl.textContent = 'Delete'; } }, 4000); return; }
     try { const r = await apiFetch('/pay/methods?id=' + encodeURIComponent(dl.dataset.cdel), { method: 'DELETE' }, 15000); const j = await r.json().catch(() => ({})); if (r.ok) { toast('Card removed'); track('card:delete'); renderCards(); } else toast(j.error || 'Could not remove the card'); } catch (x) { toast('Could not remove the card'); } } });
 if (/[?&]card=saved/.test(location.search)) setTimeout(() => toast('💳 Card saved with Stripe'), 1200);
+// the light under a button follows the pointer (hover only; no work on touch)
+if (matchMedia('(hover:hover)').matches) document.addEventListener('pointermove', e => { const b = e.target.closest?.('.cta,.pill,.mini,.prefbtn,.tbtn,.sbtn,.voicebtn,.tier,.opt,.daytab,.carask'); if (!b) return;
+  const r = b.getBoundingClientRect(); b.style.setProperty('--mx', (e.clientX - r.left) + 'px'); b.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
 function tripCosts() {
   const cur = myCurrency(), cv = v => fxTo(v, 'USD', cur), cs = cities(), ppl = Math.max(1, +S.settings.guests || 2), rooms = Math.ceil(ppl / 2);
   const sty = bStyle(), lines = [], add = (cat, label, amount, kind, day) => { if (amount > 0) lines.push({ cat, label, amount: Math.round(amount), kind, day }); };
