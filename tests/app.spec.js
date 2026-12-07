@@ -641,6 +641,7 @@ test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partne
 });
 
 test('Travelers: a family with a toddler gets gentler days, nap time, kid-friendly picks and the right hotel search, with no names or gender in the trip', async ({ page }) => {
+  stagingOnly();
     const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('#gear'); await page.click('#stb-family');
   await expect(page.locator('#famBox')).toContainText('Add the people you travel with');
@@ -675,6 +676,7 @@ test('Travelers: a family with a toddler gets gentler days, nap time, kid-friend
 });
 
 test('Budget: the meter turns red when over, Fit my budget brings it back, and hotels show whether they fit', async ({ page }) => {
+  stagingOnly();
     const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#budBar .budbar.unset')).toContainText('Set a trip budget', { timeout: 20000 });
   await page.click('#budBar .budbar'); await expect(page.locator('#costSheet')).toHaveClass(/\bon\b/);
@@ -723,6 +725,7 @@ test('Memory: notes can be added, imported and forgotten; picks teach Amova and 
 });
 
 test('Pets and pictures: a dog changes hotel search, outdoor picks and flags museums; travelers get an icon or photo', async ({ page }) => {
+  stagingOnly();
     const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('#gear'); await page.click('#stb-family');
   await page.click('[data-fedit="new"]'); await page.click('#famIn [data-frole="pet"]');
@@ -770,6 +773,7 @@ test('Preferences: night owl moves the day, avoiding crowds lowers the busiest s
 });
 
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
+  stagingOnly();
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = true;   // Travelers and Memory are live
@@ -814,6 +818,7 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
 });
 
 test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio guide ask for Pro; Pro gets them', async ({ page }) => {
+  stagingOnly();
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
@@ -830,6 +835,7 @@ test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio gui
 });
 
 test('Checklist: built from the trip and travelers, ticked items stay ticked, own items, and a printable list', async ({ page }) => {
+  stagingOnly();
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { localStorage.setItem('amova.passport', 'Canada'); FAM.members.push({ id: 'k1', role: 'child', age: 'toddler', int: [], needs: [] }, { id: 'p1', role: 'pet', age: 'dog', fly: 'cabin', int: [], needs: [] }); delete S.settings.who; famApply(); });
   await page.click('.step[data-step="plan"]'); await page.locator('.plantabs button', { hasText: 'Checklist' }).click({ timeout: 20000 });
@@ -848,6 +854,7 @@ test('Checklist: built from the trip and travelers, ticked items stay ticked, ow
 });
 
 test('Welcome interview, currency and saved trips: answers set up travelers and memory; prices follow the currency; trips can be reopened', async ({ page }) => {
+  stagingOnly();
   const errors = await offline(page); await open(page); await skipWelcome(page);
   await page.evaluate(() => openInterview(true)); await expect(page.locator('#ivSheet')).toHaveClass(/\bon\b/);
   expect(await axeViolations(page), 'interview').toEqual([]);
