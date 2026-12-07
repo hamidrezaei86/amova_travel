@@ -817,8 +817,8 @@ test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio gui
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
-  await page.evaluate(() => openVoice ? openVoice() : openAsk()); await expect(page.locator('.sheet.on')).toContainText('comes with Amova Pro');
-  await page.click('.sheet.on [data-pro-ai]'); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI is part of Amova Pro');
+  await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
+  await proSheet.locator('[data-pro-ai]').click(); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI is part of Amova Pro');
   // two trips on the free plan
   const r = await page.evaluate(() => { TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep(); return TLIB.length; }); expect(r).toBe(2);
   // three guides a day
@@ -858,5 +858,18 @@ test('Welcome interview, currency and saved trips: answers set up travelers and 
   await page.evaluate(() => $$('.sheet.on').forEach(x => x.classList.remove('on')));
   await page.click('#gear'); await page.click('#sample'); await page.waitForLoadState('load'); await page.click('#gear'); await page.click('#stb-trips'); await expect(page.locator('#tripsBox')).toContainText(/Rom/);
   await page.click('#stb-pay'); await expect(page.locator('#cardsBox')).toContainText('Sign in to save a card');
+  expect(errors).toEqual([]);
+});
+
+test('Trips: Amova creates and names a trip when the first destination is added, tells the person once, and the same destinations reopen it', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.evaluate(() => { localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); window.AITRIPS = { used: 1, cap: 3, pass: false }; TLIB = []; S.tripId = ''; S.created = 0; tlKeep(); });
+  await expect(page.locator('#toast')).toContainText('New trip created');
+  await expect(page.locator('#toast')).toContainText('2 of 3 Amova AI trips left this month');
+  const t = await page.evaluate(() => ({ name: tripName(), n: TLIB.length, id: S.tripId }));
+  expect(t.name).toMatch(/^(\d{4}-\d{2}-\d{2} )?Rom/); expect(t.n).toBe(1);
+  // the same destinations again, as a new trip: Amova reopens the one already saved
+  const again = await page.evaluate(() => { S.tripId = ''; tlKeep(); return { id: S.tripId, n: TLIB.length }; });
+  expect(again).toEqual({ id: t.id, n: 1 });
   expect(errors).toEqual([]);
 });

@@ -432,7 +432,12 @@ export default {
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
-        if (req.method === 'GET') return json(req, { enabled: !!env.ANTHROPIC_KEY });
+        if (req.method === 'GET') {   // plus, for a signed-in Pro account, how many AI trips are used in this period and which ones
+          const out = { enabled: !!env.ANTHROPIC_KEY }, uid = await session(req, env); if (!uid) return json(req, out);
+          const pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); if (!(pr && pr.until > Date.now())) return json(req, out);
+          const pass = pr.plan === 'pass', lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7)), ids = JSON.parse(await env.AMOVA.get(lk) || '[]');
+          return json(req, { ...out, trips: { used: ids.length, cap: pass ? 1 : (+env.AI_TRIPS_MONTH || 3), pass, ids } });
+        }
         if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
         if (overCap(req, 'ai')) return tooMany(req, 'ai');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
@@ -449,6 +454,11 @@ export default {
         if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
         const tid = String(b.trip?.id || ''); if (!/^[\w-]{3,40}$/.test(tid)) return json(req, { error: 'Name your trip first, so Amova can keep its planning together.', needTrip: true }, 400);
         const cap = +env.AI_TRIP || 100, tk = 'aitrip:' + uid + ':' + tid, dcap = +env.AI_DAILY || 300, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid);
+        // AI trips: a Trip Pass covers 1 trip; Pro (yearly, Business) covers AI_TRIPS_MONTH trips a calendar month (default 3)
+        const pass = pr.plan === 'pass', tcap = pass ? 1 : (+env.AI_TRIPS_MONTH || 3), lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7));
+        const tl = JSON.parse(await env.AMOVA.get(lk) || '[]');
+        if (!tl.includes(tid)) { if (tl.length >= tcap) return json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
+          tl.push(tid); await env.AMOVA.put(lk, JSON.stringify(tl), { expirationTtl: 60 * 60 * 24 * 400 }); }
         const [used, dused] = await Promise.all([env.AMOVA.get(tk), env.AMOVA.get(dk)]).then(a => a.map(x => +(x || 0)));
         if (used >= cap) return json(req, { error: `This trip has used its ${cap} Amova AI requests. Keep planning by hand, or start a new trip.`, limit: true, left: 0 }, 429);
         if (dused >= dcap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
@@ -456,7 +466,7 @@ export default {
         const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 1800, system: sys, messages: msgs }) });
         const j = await r.json().catch(() => ({})); EV['ai:call'] = (EV['ai:call'] || 0) + 1;
         if (!r.ok) { EV['ai:fail'] = (EV['ai:fail'] || 0) + 1; return json(req, { error: 'Amova\'s AI is busy, try again in a moment' }, 502); }
-        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1, cap });
+        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1, cap, trips: { used: tl.length, cap: tcap, pass } });
       }
       if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
