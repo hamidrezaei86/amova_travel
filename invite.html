@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Tell Amova how you like to travel</title>
+<link rel="icon" type="image/png" href="amova-icon-32.png?v=compass3"><link rel="apple-touch-icon" href="amova-icon-180.png?v=compass3">
+<style>
+:root{--ink:#14204a;--soft:#55607f;--paper:#f7f3ea;--line:#e3dccb;--teal:#0b7d70;--gold:#e9b04a;--navy:#0c1633}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:22px 18px 60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none;margin-bottom:18px}.brand img{width:36px;height:36px;border-radius:9px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}p.lead{color:var(--soft);margin:0 0 18px}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(12,22,51,.06);margin-bottom:14px}
+.lbl{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+select,textarea{font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff;color:var(--ink)}textarea{width:100%;min-height:70px}
+.go{display:block;width:100%;border:0;border-radius:14px;background:var(--teal);color:#fff;font:inherit;font-weight:700;font-size:17px;padding:14px;cursor:pointer;margin-top:8px}
+.go[disabled]{opacity:.6}.note{font-size:13px;color:var(--soft);margin-top:12px}.msg{padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+</style></head><body><div class="wrap">
+<a class="brand" href="https://amovatravel.com/"><img src="amova-icon-180.png?v=compass3" alt="">Amova</a>
+<main id="app"><p class="lead">Loading…</p></main>
+</div>
+<script>
+const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8787' : 'https://api.amovatravel.com';
+const t = new URLSearchParams(location.search).get('t') || '', A = { int: [], foods: [], needs: [] }, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Q = [
+  ['age', 'Age group', false, [['adult', 'Adult'], ['senior', '65 or over'], ['teen', '13 to 17']]],
+  ['pace', 'How full should a day be?', false, [['relaxed', '🌿 Relaxed'], ['balanced', '⚖️ Balanced'], ['packed', '⚡ Packed']]],
+  ['chrono', 'Morning person or night owl?', false, [['early', '🌅 Morning person'], ['either', '🙂 Either'], ['late', '🌙 Night owl']]],
+  ['int', 'What do you love when you travel?', true, [['history', '🏛️ History'], ['art', '🎨 Art'], ['architecture', '🏰 Architecture'], ['nature', '🌳 Nature and parks'], ['animals', '🦁 Animals'], ['science', '🔭 Science'], ['beach', '🏖️ Beaches'], ['food', '🍝 Food'], ['shopping', '🛍️ Shopping'], ['sports', '⚽ Sports'], ['music', '🎭 Music and shows'], ['photo', '📸 Views and photos']]],
+  ['foods', 'Food you love (diets too)', true, [['local', 'Local dishes'], ['seafood', 'Seafood'], ['italian', 'Italian & pizza'], ['asian', 'Asian'], ['veg', 'Vegetarian'], ['vegan', 'Vegan'], ['halal', 'Halal'], ['street', 'Street food'], ['fine', 'Fine dining'], ['sweet', 'Desserts & coffee']]],
+  ['walk', 'Walking', false, [['easy', '🐢 Easy: short walks'], ['moderate', '🙂 Moderate'], ['strong', '💪 Happy to walk']]],
+  ['needs', 'Anything that makes travel easier?', true, [['stepfree', 'Step-free access'], ['early', 'Early bedtime'], ['nap', 'A rest in the afternoon']]]];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function err(m) { let el = $('#err'); if (!el) { el = document.createElement('p'); el.id = 'err'; el.setAttribute('role', 'alert'); el.style.cssText = 'color:#b3261e;font-weight:600'; $('#send').after(el); } el.textContent = m; }
+function show(h) { $('#app').innerHTML = h; }
+async function start() {
+  if (!t) return show('<div class="msg">This link is not complete. Open the link from your email again.</div>');
+  let j; try { j = await (await fetch(API + '/fam/invite?t=' + encodeURIComponent(t))).json(); } catch (e) { return show('<div class="msg">Amova can\'t be reached right now. Please try again in a moment.</div>'); }
+  if (j.error) return show(`<div class="msg">${esc(j.error)}</div>`);
+  if (j.done) return show('<div class="msg">Your answers are already in. Thank you!</div>');
+  show(`<h1>Tell Amova how you like to travel</h1><p class="lead">${esc(j.by)} is planning trips with you on Amova. Two minutes, no account: your answers go only to ${esc(j.by)}, so every day suits you too.</p>
+    ${Q.map(([k, q, many, opts]) => `<div class="card" role="group" aria-labelledby="q-${k}"><div class="lbl" id="q-${k}">${q}</div><div class="chips">${opts.map(([v, n]) => `<button type="button" class="chip" data-k="${k}" data-v="${v}" data-many="${many ? 1 : ''}" aria-pressed="false">${n}</button>`).join('')}</div></div>`).join('')}
+    <div class="card"><div class="lbl">${j.role === 'partner' ? 'Your anniversary' : 'Your birthday'} (optional)</div><div class="chips"><select id="bm" aria-label="Month"><option value="">Month</option>${MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}">${n}</option>`).join('')}</select><select id="bd" aria-label="Day"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => `<option value="${String(i + 1).padStart(2, '0')}">${i + 1}</option>`).join('')}</select></div><p class="note">Only the month and day, for trip ideas before the date.</p></div>
+    <div class="card"><div class="lbl">Anything else? (optional)</div><textarea id="note" maxlength="300" placeholder="e.g. I get seasick, I love jazz bars"></textarea></div>
+    <button class="go" id="send">Send my answers</button><p class="note">By sending, you share these answers with ${esc(j.by)} through Amova Travel. <a href="https://amovatravel.com/privacy.html#invite">Privacy</a></p>`);
+}
+document.addEventListener('click', async e => { const c = e.target.closest('.chip'); if (c) { const k = c.dataset.k, v = c.dataset.v;
+    if (c.dataset.many) { A[k] = A[k].includes(v) ? A[k].filter(x => x !== v) : [...A[k], v]; c.setAttribute('aria-pressed', A[k].includes(v)); }
+    else { A[k] = A[k] === v ? '' : v; document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === A[k])); } return; }
+  if (e.target.id !== 'send') return; const b = e.target; b.disabled = true; b.textContent = 'Sending…';
+  const md = $('#bm').value && $('#bd').value ? $('#bm').value + '-' + $('#bd').value : '';
+  try { const r = await fetch(API + '/fam/invite?t=' + encodeURIComponent(t), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...A, md, note: $('#note').value.trim() }) }); const j = await r.json().catch(() => ({}));
+    if (r.ok) return show('<h1>Thank you! 🎉</h1><p class="lead">Your answers are on their way. Every trip planned with Amova will now fit you too.</p><p><a href="https://amovatravel.com/">Plan your own trip with Amova →</a></p>');
+    err(j.error || 'Could not send. Please try again.'); } catch (x) { err('Could not send. Please try again.'); }
+  b.disabled = false; b.textContent = 'Send my answers'; });
+start();
+</script></body></html>
