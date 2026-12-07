@@ -54,6 +54,7 @@ async function load() {
       <h2>By day</h2><table><thead><tr><th>Day</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${j.days.map(d => `<tr><td>${d.day}</td>${COLS.map(c => `<td>${+c[1](d) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <h2>Outside sites opened</h2>${Object.keys(links).length ? `<table><tbody>${Object.entries(links).sort((a, b) => b[1] - a[1]).map(([h, n]) => `<tr><td>${esc(h)}</td><td>${n}</td></tr>`).join('')}</tbody></table>` : '<p class="s">None yet.</p>'}
       <h2>Feedback (${j.feedback.length})</h2>${j.feedback.map(f => `<div class="fb">${esc(f.m).replace(/\n/g, '<br>')}<small>${new Date(f.at).toLocaleString()}${f.mail ? ' · <a href="mailto:' + esc(f.mail) + '">' + esc(f.mail) + '</a>' : ''} · ${esc(f.step)} · ${f.cities} cities · ${esc(f.v)}</small></div>`).join('') || '<p class="s">No feedback yet.</p>'}`;
+    out.insertAdjacentHTML('afterbegin', '<div id="cp"></div>'); comp(k);
     out.insertAdjacentHTML('beforeend', '<div id="pc"></div>'); partners(k);
   } catch (e) { out.innerHTML = `<p class="err">${esc(e.message || 'Could not load.')}</p>`; }
 }
@@ -79,6 +80,15 @@ async function partners(k) { const el = document.getElementById('pc'); if (!el) 
       try { const r = await fetch(API + '/admin/partners', { method: 'POST', headers: { 'X-Admin-Key': k, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), x = await r.json(); if (!r.ok) throw new Error(x.error || 'Could not save.'); m.textContent = 'Saved.'; partners(k); }
       catch (e) { m.textContent = e.message; m.className = 'err'; } };
   } catch (e) { el.innerHTML = '<p class="err">Could not load partner codes.</p>'; } }
-document.getElementById('f').onsubmit = e => { e.preventDefault(); load(); };
+// Free Pro accounts: anyone signing in to Amova with one of these emails gets Amova Pro (AI included) without paying
+async function comp(k) { const el = document.getElementById('cp'); if (!el) return;
+  const call = async body => { const r = await fetch(API + '/admin/comp', body ? { method: 'POST', headers: { 'X-Admin-Key': k, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { 'X-Admin-Key': k } }), x = await r.json(); if (!r.ok) throw new Error(x.error || 'Could not save.'); return x; };
+  const draw = (j, msg = '') => { el.innerHTML = `<h2>Free Pro accounts</h2><p class="s">Anyone who signs in to Amova with one of these emails (Google or Microsoft) gets Amova Pro, AI included, without paying. Amova's own ${j.builtIn} addresses always have it. Changes apply at their next app open.</p>
+      <div class="fb">${j.comp.length ? j.comp.map(e => `<p style="margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span>${esc(e)}</span><a href="#" data-rm="${esc(e)}" style="color:#b3261e">Remove</a></p>`).join('') : '<p class="s" style="margin:0">None added yet.</p>'}
+      <form id="cf" style="margin:12px 0 0"><input id="ce" type="email" placeholder="email they sign in with" autocomplete="off" aria-label="Email to give Pro"><button>Give Pro</button></form><p id="cmsg" class="s" style="margin:6px 0 0">${esc(msg)}</p></div>`;
+    document.getElementById('cf').onsubmit = async e => { e.preventDefault(); const v = document.getElementById('ce').value.trim(); if (!v) return; try { draw(await call({ email: v }), 'Added ' + v + '.'); } catch (x) { document.getElementById('cmsg').textContent = x.message; } };
+    el.querySelectorAll('[data-rm]').forEach(a => a.onclick = async e => { e.preventDefault(); try { draw(await call({ email: a.dataset.rm, remove: true }), 'Removed.'); } catch (x) { document.getElementById('cmsg').textContent = x.message; } }); };
+  try { draw(await call()); } catch (e) { el.innerHTML = '<p class="err">Could not load free Pro accounts.</p>'; } }
+document.getElementById('f').onsubmit =e => { e.preventDefault(); load(); };
 try { const k = localStorage.getItem('amova_admin'); if (k) { document.getElementById('k').value = k; load(); } } catch (e) {}
 </script></body></html>

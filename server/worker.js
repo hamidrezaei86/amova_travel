@@ -93,6 +93,10 @@ async function payMail(env, uid, kind, d) {   // Amova's own emails about a paym
   return sendMail(env, to, title, mailHtml({ title, label, lines: lines.filter(Boolean), cta, link: 'https://amovatravel.com/', foot: 'Questions about a payment? Reply to this email.' })); }
 const adminEmails = o => [o.ownerEmail, ...o.members.filter(m => m.role === 'coowner' && m.status === 'active').map(m => m.email)].filter(Boolean);
 const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'support@amovasolutions.com'];
+// Free Pro: Amova's own accounts, plus any address the owner adds in the owner dashboard (KV cfg:comp). One check used everywhere Pro is checked.
+const compList = async env => JSON.parse(await env.AMOVA.get('cfg:comp') || '[]');
+async function compPro(env, uid) { if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, e = String(who.email || '').trim().toLowerCase(); return !!e && (OWNER_PRO.includes(e) || (await compList(env)).includes(e)); }
+async function proOf(env, uid) { if (!uid) return null; if (await compPro(env, uid)) return { plan: 'year', until: Date.now() + 365 * 864e5, comp: true }; const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); return r && r.until > Date.now() ? r : null; }
 async function session(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); const [uid, exp, sig] = t.split('.');
   if (!uid || !exp || !sig || +exp < Date.now() / 1000) return null;
@@ -287,6 +291,14 @@ export default {
           await raw.put('cfg:partners', JSON.stringify(clean)); later(caches.default.delete(new Request('https://cache.amova/partners'))); return json(req, { ok: true, partners: clean }); }
         return json(req, { partners: JSON.parse(await raw.get('cfg:partners') || '{}'), fields: PARTNER_FIELDS, live: { viator: !!env.VIATOR_KEY, gyg: !!env.GYG_KEY, liteapi: !!env.LITEAPI_KEY } });
       }
+      if (p === '/admin/comp') {   // owner dashboard: free Pro accounts by sign-in email (read, add, remove)
+        const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
+        let list = await compList(env);
+        if (req.method === 'POST') { const b = await req.json().catch(() => ({})), e = String(b.email || '').trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 200) return json(req, { error: 'Enter a full email address.' }, 400);
+          list = b.remove ? list.filter(x => x !== e) : [...new Set([...list, e])].slice(0, 200); await raw.put('cfg:comp', JSON.stringify(list)); }
+        return json(req, { comp: list, builtIn: OWNER_PRO.length });
+      }
       if (p === '/admin/export') { if (overCap(req, 'export')) return tooMany(req, 'export');      // weekly off-site backup: users' trips, accounts and live trips, a page at a time (read-only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!(k && await sha(k) === ADMIN_HASH) && !(await githubBackupJob(req))) return json(req, { error: 'not allowed' }, 403);
         const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
@@ -442,7 +454,7 @@ export default {
         if (!env.ELEVENLABS_KEY) return json(req, { enabled: false });
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in', pro: false }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'), og = await orgOf(env, uid);
-        const pro = OWNER_PRO.includes(String(who.email || '').toLowerCase()) || (pr && pr.until > Date.now()) || (og && (await bizPlan(env, og)).active);
+        const pro = (await compPro(env, uid)) || (pr && pr.until > Date.now()) || (og && (await bizPlan(env, og)).active);
         if (!pro) return json(req, { error: 'Amova Pro', pro: false }, 402);
         const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 2600).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
         const voice = b.lang === 'fa' ? (env.ELEVENLABS_VOICE_FA || 'CvhzeyJaTBB4N7aWZ2l9') : (env.ELEVENLABS_VOICE || 'kuxD3mGBNQTfhNrW8t8u'), ak = 'gaud:' + await sha(voice + '|' + text);
@@ -456,7 +468,7 @@ export default {
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
         if (req.method === 'GET') {   // plus, for a signed-in Pro account, how many AI trips are used in this period and which ones
           const out = { enabled: !!env.ANTHROPIC_KEY }, uid = await session(req, env); if (!uid) return json(req, out);
-          const pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); if (!(pr && pr.until > Date.now())) return json(req, out);
+          const pr = await proOf(env, uid); if (!pr) return json(req, out);
           const pass = pr.plan === 'pass', lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7)), ids = JSON.parse(await env.AMOVA.get(lk) || '[]');
           return json(req, { ...out, trips: { used: ids.length, cap: pass ? 1 : (+env.AI_TRIPS_MONTH || 3), pass, ids } });
         }
@@ -472,7 +484,7 @@ export default {
         if (!OK.some(x => sys.startsWith(x)) || !msgs.length || msgs[msgs.length - 1].role !== 'user') return json(req, { error: 'not an Amova request' }, 400);
         // Amova AI is a Pro feature (yearly or Trip Pass; free plans plan by hand, or with their own key in the app).
         // Allowance: AI_TRIP requests (default 100) per named trip, plus a quiet daily safety ceiling per account (AI_DAILY, default 300) against runaway use
-        const uid = await session(req, env), pr = uid ? JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') : null, pro = !!(pr && pr.until > Date.now());
+        const uid = await session(req, env), pr = await proOf(env, uid), pro = !!pr;
         if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
         const tid = String(b.trip?.id || ''); if (!/^[\w-]{3,40}$/.test(tid)) return json(req, { error: 'Name your trip first, so Amova can keep its planning together.', needTrip: true }, 400);
         const cap = +env.AI_TRIP || 100, tk = 'aitrip:' + uid + ':' + tid, dcap = +env.AI_DAILY || 300, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid);
@@ -815,7 +827,7 @@ export default {
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
-        if (OWNER_PRO.includes(String(who.email || '').toLowerCase())) return json(req, { pro: true, plan: 'yearly', until: Date.now() + 365 * 864e5, canceled: false });
+        if (await compPro(env, uid)) return json(req, { pro: true, plan: 'yearly', until: Date.now() + 365 * 864e5, canceled: false, comp: true });
         const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); if (r && r.until > Date.now()) return json(req, { pro: true, plan: r.plan, until: r.until, canceled: !!r.canceled });
         const og = await orgOf(env, uid); if (og) { const b = await bizPlan(env, og); if (b.active) return json(req, { pro: true, plan: og.owner === uid && (og.payer || og.owner) === uid ? 'business' : 'team', until: b.until, org: og.name || 'your company' }); }
         return json(req, r ? { pro: false, plan: r.plan, until: r.until, canceled: !!r.canceled } : { pro: false });
