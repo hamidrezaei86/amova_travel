@@ -4,8 +4,7 @@
 
 Key facts:
 - Free plan: day-by-day plans with opening hours, rain-aware days, book-ahead warnings, guided days, printable day sheets, read-only sharing.
-- Amova Pro: US$29.99 a year, or US$6.99 for a 30-day Trip Pass. Adds offline maps for every trip city, unlimited booking import from Gmail and Outlook, and live shared trips.
-- Amova Business: US$175 a year for up to 10 travellers.
+- Amova Pro: US$39.99 a year, or US$9.99 for a 30-day Trip Pass. Adds offline maps for every trip city, unlimited booking import from Gmail and Outlook, and live shared trips.
 - Talk to Amova (voice): a hands-free conversation; the connected Claude or ChatGPT sets cities, nights, dates, pace, food and hotel budget, Amova plans each day, answers aloud and keeps listening for changes.
 - Families and pets: Settings → Travelers holds each traveller's age group (baby to senior), interests and needs (stroller, naps, step-free, early bedtime) and pets; days, suggestions and hotel searches adapt to them.
 - Budget: a trip budget with an over/under meter and a one-tap Fit my budget; Confirm and book lists everything to book with pre-filled partner links.

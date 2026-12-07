@@ -518,7 +518,8 @@ export default {
         if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app falls back to the plain payment links
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         let b = {}; try { b = await req.json(); } catch (x) {}
-        const PRICES = { year: 'price_1UfbLC2ZaGvtISUkKaQ2ZZad', pass: 'price_1UfbLD2ZaGvtISUkSwzetuvG', business: 'price_1UfwNg2ZaGvtISUksqowJxHP' }, kind = ['pass', 'business'].includes(b.kind) ? b.kind : 'year';
+        // 6 Dec 2026: Pro US$39.99 a year, Trip Pass US$9.99; Amova Business is no longer sold (business-trip features stay in the app)
+        const PRICES = { year: 'price_1Uju5p2ZaGvtISUkIhoM5eJM', pass: 'price_1Uju5g2ZaGvtISUkrjzVpiMc' }, kind = b.kind === 'pass' ? 'pass' : 'year';
         const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
         const f = new URLSearchParams({
           mode: kind === 'pass' ? 'payment' : 'subscription', 'line_items[0][price]': PRICES[kind], 'line_items[0][quantity]': '1',
@@ -557,8 +558,12 @@ export default {
         if (p === '/pay/methods') {
           if (!cus) return json(req, { enabled: true, cards: [] });
           const j = await stripe(env, 'GET', `customers/${cus}/payment_methods?type=card&limit=10`);
+          if (req.method === 'DELETE') {   // remove a saved card: only one that belongs to this account's Stripe customer
+            const id = url.searchParams.get('id') || ''; if (!/^pm_\w{6,60}$/.test(id) || j.error || !(j.data || []).some(m => m.id === id)) return json(req, { error: 'card not found' }, 404);
+            const d = await stripe(env, 'POST', `payment_methods/${id}/detach`, {}); return d.id ? json(req, { ok: true }) : json(req, { error: d.error || 'could not remove the card' }, 502);
+          }
           if (j.error) return json(req, { enabled: true, cards: [], manage: true });   // the key may not read cards: the billing page shows them
-          return json(req, { enabled: true, cards: (j.data || []).map(m => ({ brand: m.card?.brand || 'card', last4: m.card?.last4 || '', exp: m.card ? `${String(m.card.exp_month).padStart(2, '0')}/${String(m.card.exp_year).slice(-2)}` : '' })) });
+          return json(req, { enabled: true, cards: (j.data || []).map(m => ({ id: m.id, brand: m.card?.brand || 'card', last4: m.card?.last4 || '', exp: m.card ? `${String(m.card.exp_month).padStart(2, '0')}/${String(m.card.exp_year).slice(-2)}` : '' })) });
         }
         if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
         let b = {}; try { b = await req.json(); } catch (x) {}

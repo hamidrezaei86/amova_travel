@@ -362,8 +362,8 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   await page.route('**/api.amovatravel.com/me/pro', r => r.fulfill({ contentType: 'application/json', body: '{"pro":false}' }));
   await page.click('#offl');
   await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#proIn')).toContainText('Offline maps is part of Amova Pro.');
-  await expect(page.locator('#proIn [data-buy="year"]')).toContainText('$29.99');
+  await expect(page.locator('#proIn')).toContainText('Offline maps comes with Trip Pass and Pro.');
+  await expect(page.locator('#proIn')).toContainText('$39.99'); await expect(page.locator('#proIn')).toContainText('$9.99'); await expect(page.locator('#proIn .tier')).toHaveCount(3);
   let went = null; await page.route('https://buy.stripe.com/**', r => { went = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.click('#proIn [data-buy="pass"]');
   await expect.poll(() => went).not.toBeNull();
@@ -582,15 +582,15 @@ test('Amova Business: the owner adds a traveller, sees reports and downloads the
   expect(sent.items[0]).toMatchObject({ desc: 'Taxi to client', amount: '120' });
   expect(errors).toEqual([]);
 });
-test('Amova Business is offered in Settings and on the upgrade screen', async ({ page }) => {
-  const errors = await offline(page); await open(page);
+test('Plans: Free, Trip Pass and Pro side by side; the plan badge sits in Account; no company plan', async ({ page }) => {
+  const errors = await offline(page); await open(page); await skipWelcome(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:1') + '.9999999999.sig'); renderPro(); });
-  await expect(page.locator('#proBox')).toContainText('Amova Business');
-  await page.evaluate(() => openPaywall());
-  await expect(page.locator('#proIn')).toContainText('For companies: Amova Business');
-  await page.$eval('#proIn [data-bizplan]', e => e.click());
-  await expect(page.locator('#teamSheet')).toHaveClass(/on/);
-  await expect(page.locator('#teamIn')).toContainText('$175');
+  await page.click('#gear'); await expect(page.locator('#stab-account #proBox')).toContainText('Amova Free'); await expect(page.locator('#proBox')).not.toContainText('Business');
+  await page.evaluate(() => { document.querySelectorAll('.sheet.on').forEach(x => x.classList.remove('on')); openPaywall(); });
+  const tiers = page.locator('#proIn .tier'); await expect(tiers).toHaveCount(3);
+  await expect(tiers.nth(0)).toContainText('Free'); await expect(tiers.nth(1)).toContainText('$9.99'); await expect(tiers.nth(2)).toContainText('$39.99'); await expect(tiers.nth(2)).toContainText('Best value');
+  await expect(page.locator('#proIn')).not.toContainText('Amova Business');
+  expect(await axeViolations(page), 'plans').toEqual([]);
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
 
@@ -683,7 +683,7 @@ test('Budget: the meter turns red when over, Fit my budget brings it back, and h
   await page.fill('#budAmt', String(Math.round(est * 0.7))); await page.click('#budSave');
   await expect(page.locator('#costIn .budstat.over')).toContainText('over budget');
   await expect(page.locator('#budBar .budbar.over')).toBeVisible();
-  await page.click('#budFit'); await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/); await expect(page.locator('#proIn')).toContainText('Fit my budget is part of Amova Pro');
+  await page.click('#budFit'); await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/); await expect(page.locator('#proIn')).toContainText('Fit my budget comes with Trip Pass and Pro');
   await page.click('#proSheet [data-close]').catch(() => page.keyboard.press('Escape'));
   await page.evaluate(() => { localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); openCosts(); }); await page.click('#budFit');
   const after = await page.evaluate(() => ({ style: S.settings.style, total: tripCosts().total, budget: S.settings.budget, cap: budNightCap(), max: PREF.hotel.max }));
@@ -773,7 +773,7 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = true;   // Travelers and Memory are live
-  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/, /Business/]);
+  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/]);
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#curSel')).toBeVisible();
   await page.click('#stb-prefs'); await expect(page.locator('#foodToFam')).toBeVisible(); await expect(page.locator('#stamPref')).toBeVisible(); await expect(page.locator('#prefHotels')).toBeVisible();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
@@ -781,8 +781,8 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#stb-rhythm')).toBeFocused(); await expect(page.locator('#rhythm')).toBeVisible();
   await page.click('#stb-map'); await expect(page.locator('select[data-s="nav"]')).toBeVisible();
-  await page.click('#stb-pay'); await expect(page.locator('#payOpen')).toBeVisible();
-  await page.click('#stb-biz'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toBeVisible();
+  await page.click('#stb-pay'); await expect(page.locator('#payOpen')).toBeVisible(); await expect(page.locator('#cardManage')).toHaveCount(0);
+  await page.click('#stb-prefs'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toHaveCount(0);   // business trips stay, the company plan is gone
   await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
 });
 
@@ -818,7 +818,7 @@ test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio gui
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
   await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
-  await proSheet.locator('[data-pro-ai]').click(); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI is part of Amova Pro');
+  await proSheet.locator('[data-pro-ai]').click(); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI comes with Trip Pass and Pro');
   // two trips on the free plan
   const r = await page.evaluate(() => { TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep(); return TLIB.length; }); expect(r).toBe(2);
   // three guides a day
@@ -919,4 +919,18 @@ test('Special dates follow who the traveler is: a child gets a birthday, a pet t
   await page.click('[data-fedit="p1"]'); rows = page.locator('#famIn .fdate'); await expect(rows.nth(0)).toContainText('Joined the family');
   expect(await rows.nth(1).locator('select[data-fdt] option').allTextContents()).toEqual(['Add a date…', 'Joined the family', 'Birthday', 'Other special day']);
   expect(errors).toEqual([]);
+});
+
+test('Saved cards: each card has Edit and Delete links; delete asks twice and removes it; the interview invitation is due for new travellers', async ({ page }) => {
+  const errors = await offline(page); let deleted = null, cards = [{ id: 'pm_test123456', brand: 'visa', last4: '4242', exp: '04/29' }];
+  await page.route('**/api.amovatravel.com/pay/methods**', r => { if (r.request().method() === 'DELETE') { deleted = new URL(r.request().url()).searchParams.get('id'); cards = []; return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); } r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, cards }) }); });
+  await open(page); await skipWelcome(page);
+  await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:1') + '.9999999999.sig'); });
+  await page.click('#gear'); await page.click('#stb-pay');
+  const box = page.locator('#cardsBox'); await expect(box).toContainText('Visa •••• 4242');
+  await expect(box.locator('[data-cedit]')).toHaveText('Edit'); await expect(box.locator('#cardManage')).toHaveCount(0);
+  await box.locator('[data-cdel]').click(); await expect(box.locator('[data-cdel]')).toHaveText('Tap again to delete'); expect(deleted).toBeNull();
+  await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box).toContainText('No card saved yet');
+  expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([true, false, true, false]);
+  expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
