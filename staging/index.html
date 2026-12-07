@@ -2858,7 +2858,7 @@ async function unpackTrip(code) {
   const txt = code[0] === 'z' ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(raw);
   return JSON.parse(txt);
 }
-const tripName = () => cities().map(c => c.name).join(' → ') || 'my trip';
+const tripName = () => S.tripTitle || cities().map(c => c.name).join(' → ') || 'my trip';
 // ---- Trip costs (checklist #66): what the trip will cost, split by category, and ways to save ----
 // Free: the trip total and the cost per day. Pro: the breakdown, ways to save and a CSV export.
 // Figures are marked "live" (a live hotel rate), "booked" or "estimate" (typical prices; FX rates are approximate).
@@ -3122,7 +3122,7 @@ let tlT, tlK;
 function tlKeepSoon() { clearTimeout(tlK); tlK = setTimeout(() => { try { tlKeep(); } catch (e) {} }, 3000); }
 function tripSnap() { const t = tripForCloud(); (t.places || []).forEach(p => delete p.img); delete t.sugg; t.suggBy = {}; t.hotelBy = {}; t.matrix = null; t.plans = null; return t; }
 function tripMeta(t) { const st = t.settings || {}, cs = t.cities || [], n = cs.reduce((x, c) => x + (+c.nights || 1), 0), start = st.startDate || '';
-  const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: cs.map(c => c.name).join(' → ') || 'New trip', start, end, nights: n }; }
+  const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: t.tripTitle || cs.map(c => c.name).join(' → ') || 'New trip', start, end, nights: n }; }
 function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(tlPush, 5000); } }
 const TL_FREE = 2, tlFull = () => !proNow() && TLIB.length >= TL_FREE;
 function tlKeep() { if (!cities().length) return; if (!S.tripId) S.tripId = 't' + uid(); if (!TLIB.some(x => x.id === S.tripId) && tlFull()) { if (!tlKeep.told) { tlKeep.told = 1; toast('The free plan keeps 2 trips. Delete one in Settings → Trips, or get Amova Pro to keep them all.'); } return; } const snap = tripSnap(), m = tripMeta(snap), i = TLIB.findIndex(x => x.id === S.tripId), row = { id: S.tripId, ...m, updated: Date.now(), trip: snap };
@@ -4087,10 +4087,24 @@ Allowed actions (use real, currently operating places; use names a map search ca
 {"type":"find_tours","query":"sight, activity or interest","city":"..."}  (bookable tours, tickets, day trips from Viator and GetYourGuide)
 {"type":"find_cars","from":"city or airport, optional","to":"optional, for one way"}  (rental cars for the trip's dates)
 Days are 1-based. Only include actions when the user asked for a change or clearly wants one; otherwise "actions": []. Never invent bookings or prices: when the user asks where to stay, about hotels, tours, tickets, activities to book or a rental car, use the find_ action and Amova shows real options with booking links (you'll then be asked to pick the best).`;
+// Amova AI works per named trip (100 requests each with Pro): before the first request a trip gets its name
+const aiLeftTxt = () => S.aiLeft == null ? '' : `${S.aiLeft} of ${S.aiCap || 100} AI requests left for this trip`;
+function askTripName() { return new Promise(res => { let el = $('#nameSheet'); if (!el) { el = document.createElement('div'); el.className = 'sheet'; el.id = 'nameSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'nameH'); el.innerHTML = '<div class="in" id="nameIn"></div>'; document.body.appendChild(el); }
+  const sug = cities().map(c => c.name).join(' and ');
+  $('#nameIn').innerHTML = `<h2 id="nameH">Name this trip</h2><p class="lead">Amova keeps everything you plan with it under one trip. With Pro, each trip has ${S.aiCap || 100} Amova AI requests.</p>
+    <input class="input" id="nameTx" maxlength="60" placeholder="Summer in Italy, Mom's 70th, Ski week…" value="${esc(sug ? sug + ' ' + (new Date().getFullYear()) : '')}" aria-label="Trip name">
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="cta ghost" id="nameNo">Not now</button><button class="cta" id="nameOk">Save and continue</button></div>`;
+  el.classList.add('on'); setTimeout(() => $('#nameTx')?.focus(), 50);
+  const done = v => { el.classList.remove('on'); if (v) { S.tripTitle = v.slice(0, 60); if (!S.tripId) S.tripId = 't' + uid(); save(); track('trip:named'); } res(!!v); };
+  $('#nameOk').onclick = () => { const v = $('#nameTx').value.trim(); if (!v) return $('#nameTx').focus(); done(v); };
+  $('#nameNo').onclick = () => done(''); $('#nameTx').onkeydown = e => { if (e.key === 'Enter') $('#nameOk').click(); }; }); }
 async function aiCall(history, sys) { sys = sys || AI_SYS;
   const c = aiCfg(), msgs = history.map(m => ({ role: m.role, content: m.content }));
-  if (!userAI()) { const r = await apiFetch('/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system: sys, messages: msgs }) }, 60000);
-    const j = await r.json().catch(() => ({})); if (r.status === 402) { openPaywall('ai'); throw new Error('Amova AI comes with Amova Pro'); } if (!r.ok) throw new Error(j.error || 'Amova AI is busy, try again'); return j.text || ''; }
+  if (!userAI()) { if (!S.tripTitle && !(await askTripName())) throw new Error('Name your trip to plan it with Amova AI'); if (!S.tripId) { S.tripId = 't' + uid(); save(); }
+    const r = await apiFetch('/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system: sys, messages: msgs, trip: { id: S.tripId, name: S.tripTitle } }) }, 60000);
+    const j = await r.json().catch(() => ({})); if (r.status === 402) { openPaywall('ai'); throw new Error('Amova AI comes with Amova Pro'); }
+    if ('left' in j) { S.aiLeft = j.left; S.aiCap = j.cap || S.aiCap || 100; save(); $$('.aileft').forEach(x => x.textContent = aiLeftTxt()); if (j.left === 10) toast('10 Amova AI requests left for this trip'); }
+    if (!r.ok) throw new Error(j.error || 'Amova AI is busy, try again'); return j.text || ''; }
   if (c.prov === 'claude') {
     const r = await fetchT('https://api.anthropic.com/v1/messages', 60000, { method: 'POST', headers: { 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: c.model || AI_PROV.claude.models[0], max_tokens: 1500, system: sys, messages: msgs }) });
@@ -4149,7 +4163,7 @@ async function aiFind(q) {
 // ---- chat sheet ----
 let aiHist = [];
 function openAsk(prefill) {
-  const c = aiCfg(); $('#askIn').innerHTML = `<div class="askhead"><h2>Ask Amova</h2><span class="aibadge">${aiOn() ? aiName() + ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : 'Not connected'}</span></div>
+  const c = aiCfg(); $('#askIn').innerHTML = `<div class="askhead"><h2>Ask Amova</h2><span class="aibadge">${aiOn() ? aiName() + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : 'Not connected'}</span></div>${aiOn() && !userAI() ? `<small class="aileft" style="display:block;color:var(--soft);margin:-4px 0 8px">${aiLeftTxt()}</small>` : ''}
     ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(11,125,112,.07);color:var(--ink);border-color:rgba(11,125,112,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Connect Claude or ChatGPT in Settings to plan by chat. <a href="#" id="askConn">Connect now</a></div>`}
     <div id="askLog" class="asklog">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="asktips">${['Make day 2 more relaxed', 'Find us a well-located hotel', 'Best tours to book here?', 'We need a rental car', 'Find a romantic dinner for our last night'].map(t => `<button class="pill sm" data-tip="${t}">${t}</button>`).join('')}</div>`}</div>
     <div class="askrow"><input class="input" id="askQ" placeholder="Ask anything about your trip…" autocomplete="off" ${aiOn() ? '' : 'disabled'}>${SpeechRec && aiOn() ? '<button class="askmic" id="askMic" aria-pressed="false" aria-label="Speak your question"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>' : ''}<button class="cta" id="askGo" style="width:auto;padding:0 18px" ${aiOn() ? '' : 'disabled'}>Send</button></div>
@@ -4547,7 +4561,7 @@ const sessUid = () => { try { return decodeURIComponent(cloudSess().split('.')[0
 function payUrl(kind) { const u = new URL(PAY[kind]), id = sessUid(); u.searchParams.set('client_reference_id', b64u(new TextEncoder().encode(id))); if (S.account?.email) u.searchParams.set('prefilled_email', S.account.email); return u.toString(); }
 function openPaywall(feat) { const signed = !!cloudSess(), st = proState();
   $('#proIn').innerHTML = `<p class="prohead">Amova Pro</p><p class="prosub" style="color:var(--soft);margin:0">${feat && PRO_FEATS[feat] ? `${esc(PRO_FEATS[feat])} is part of Amova Pro.` : 'Everything you need on the road.'}</p>
-    <ul class="prolist"><li><b>Amova AI</b><span>Say or type your trip and Amova plans every day, answers questions and checks entry rules</span></li><li><b>Offline maps</b><span>Your trip cities saved on the phone, so maps and directions work with no signal</span></li><li><b>Live editing together</b><span>Companions change one shared trip and everyone sees it</span></li><li><b>Calendar sync</b><span>Your plan written straight into Google or Outlook calendar</span></li><li><b>Unlimited booking import</b><span>Flights, hotels and stays from your email (free: 3 per trip)</span></li><li><b>All your trips</b><span>Past, current and future trips kept (free: 2)</span></li><li><b>Fit my budget and audio guides</b><span>One tap brings the plan under budget; a guide at every stop (free: 3 a day)</span></li></ul>
+    <ul class="prolist"><li><b>Amova AI</b><span>Say or type your trip and Amova plans every day, answers questions and checks entry rules: 100 AI requests for each trip</span></li><li><b>Offline maps</b><span>Your trip cities saved on the phone, so maps and directions work with no signal</span></li><li><b>Live editing together</b><span>Companions change one shared trip and everyone sees it</span></li><li><b>Calendar sync</b><span>Your plan written straight into Google or Outlook calendar</span></li><li><b>Unlimited booking import</b><span>Flights, hotels and stays from your email (free: 3 per trip)</span></li><li><b>All your trips</b><span>Past, current and future trips kept (free: 2)</span></li><li><b>Fit my budget and audio guides</b><span>One tap brings the plan under budget; a guide at every stop (free: 3 a day)</span></li></ul>
     ${!payOn() ? `<div class="note" style="font-size:13.5px">Amova Pro is coming soon.</div>`
       : !signed ? `<div class="note" style="font-size:13.5px;margin-bottom:10px">Sign in first, so Pro stays with your account on all your devices.</div>${signBtns()}`
       : `<button class="proopt best" data-buy="year"><span><b>Yearly</b><small>Renews each year · cancel anytime</small></span><span class="pp">$29.99</span></button>

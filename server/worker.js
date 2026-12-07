@@ -443,16 +443,20 @@ export default {
         // only Amova's own prompts: this is not a general chatbot
         const OK = ["You are Amova's travel planner", "You turn a traveller's spoken trip description", 'You recommend real, currently operating places', "You write Amova's trip checklist", 'Turn this description of a traveller'];
         if (!OK.some(x => sys.startsWith(x)) || !msgs.length || msgs[msgs.length - 1].role !== 'user') return json(req, { error: 'not an Amova request' }, 400);
-        // Amova AI is a Pro feature (free plans plan by hand, or with their own key in the app); a daily allowance per Pro account
+        // Amova AI is a Pro feature (yearly or Trip Pass; free plans plan by hand, or with their own key in the app).
+        // Allowance: AI_TRIP requests (default 100) per named trip, plus a quiet daily safety ceiling per account (AI_DAILY, default 300) against runaway use
         const uid = await session(req, env), pr = uid ? JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') : null, pro = !!(pr && pr.until > Date.now());
         if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
-        const who = 'u:' + uid, cap = +env.AI_DAILY || 150, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha(who);
-        const used = +(await env.AMOVA.get(dk) || 0); if (used >= cap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
-        later(env.AMOVA.put(dk, String(used + 1), { expirationTtl: 60 * 60 * 36 }));
+        const tid = String(b.trip?.id || ''); if (!/^[\w-]{3,40}$/.test(tid)) return json(req, { error: 'Name your trip first, so Amova can keep its planning together.', needTrip: true }, 400);
+        const cap = +env.AI_TRIP || 100, tk = 'aitrip:' + uid + ':' + tid, dcap = +env.AI_DAILY || 300, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid);
+        const [used, dused] = await Promise.all([env.AMOVA.get(tk), env.AMOVA.get(dk)]).then(a => a.map(x => +(x || 0)));
+        if (used >= cap) return json(req, { error: `This trip has used its ${cap} Amova AI requests. Keep planning by hand, or start a new trip.`, limit: true, left: 0 }, 429);
+        if (dused >= dcap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
+        later(Promise.all([env.AMOVA.put(tk, String(used + 1), { expirationTtl: 60 * 60 * 24 * 400 }), env.AMOVA.put(dk, String(dused + 1), { expirationTtl: 60 * 60 * 36 })]));
         const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 1800, system: sys, messages: msgs }) });
         const j = await r.json().catch(() => ({})); EV['ai:call'] = (EV['ai:call'] || 0) + 1;
         if (!r.ok) { EV['ai:fail'] = (EV['ai:fail'] || 0) + 1; return json(req, { error: 'Amova\'s AI is busy, try again in a moment' }, 502); }
-        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1 });
+        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1, cap });
       }
       if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
