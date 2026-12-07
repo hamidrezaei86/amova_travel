@@ -934,3 +934,10 @@ test('Saved cards: each card has Edit and Delete links; delete asks twice and re
   expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([true, false, true, false]);
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
+
+test('Rows for you and the open trip are full rows, not the map dot', async ({ page }) => {
+  await offline(page); await open(page); await demoTrip(page);
+  await page.click('#gear'); await page.click('#stb-family');
+  expect((await page.locator('#famBox .fmem').first().boundingBox()).width).toBeGreaterThan(250);
+  await page.click('#stb-trips'); expect((await page.locator('#tripsBox .fmem').first().boundingBox()).width).toBeGreaterThan(250);
+});
