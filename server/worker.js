@@ -161,7 +161,7 @@ async function githubBackupJob(req) {
   } catch (e) { return false; }
 }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -431,6 +431,40 @@ export default {
         const buf = await r.arrayBuffer(); EV['guide:voiced'] = (EV['guide:voiced'] || 0) + 1; EV['guide:chars'] = (EV['guide:chars'] || 0) + text.length;
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
+      if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
+        if (req.method === 'GET') return json(req, { enabled: !!env.ANTHROPIC_KEY });
+        if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
+        if (overCap(req, 'ai')) return tooMany(req, 'ai');
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        if (!env.ANTHROPIC_KEY) return json(req, { enabled: false }, 503);
+        const t = await req.text(); if (t.length > 60000) return json(req, { error: 'too long' }, 413);
+        let b; try { b = JSON.parse(t); } catch (x) { return json(req, { error: 'bad request' }, 400); }
+        const sys = String(b.system || ''), msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-24).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) })).filter(m => m.content);
+        // only Amova's own prompts: this is not a general chatbot
+        const OK = ["You are Amova's travel planner", "You turn a traveller's spoken trip description", 'You recommend real, currently operating places', "You write Amova's trip checklist", 'Turn this description of a traveller'];
+        if (!OK.some(x => sys.startsWith(x)) || !msgs.length || msgs[msgs.length - 1].role !== 'user') return json(req, { error: 'not an Amova request' }, 400);
+        // Amova AI is a Pro feature (free plans plan by hand, or with their own key in the app); a daily allowance per Pro account
+        const uid = await session(req, env), pr = uid ? JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') : null, pro = !!(pr && pr.until > Date.now());
+        if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
+        const who = 'u:' + uid, cap = +env.AI_DAILY || 150, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha(who);
+        const used = +(await env.AMOVA.get(dk) || 0); if (used >= cap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
+        later(env.AMOVA.put(dk, String(used + 1), { expirationTtl: 60 * 60 * 36 }));
+        const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 1800, system: sys, messages: msgs }) });
+        const j = await r.json().catch(() => ({})); EV['ai:call'] = (EV['ai:call'] || 0) + 1;
+        if (!r.ok) { EV['ai:fail'] = (EV['ai:fail'] || 0) + 1; return json(req, { error: 'Amova\'s AI is busy, try again in a moment' }, 502); }
+        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1 });
+      }
+      if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        const TK = (url.searchParams.get('ws') === 'biz' ? 'btrips:' : 'trips:') + uid;
+        if (req.method === 'GET') { const t = await env.AMOVA.get(TK); return json(req, t ? JSON.parse(t) : { trips: [], updated: 0 }); }
+        if (req.method === 'PUT') {
+          if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
+          const b = await req.text(); if (b.length > 4000000) return json(req, { error: 'too many trips to keep; delete some old ones' }, 413);
+          const j = JSON.parse(b); if (!Array.isArray(j.trips) || j.trips.length > 40 || !j.trips.every(x => x && typeof x.id === 'string' && x.id.length < 40 && okTrip(x.trip))) return json(req, { error: 'not Amova trips' }, 400);
+          await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() })); return json(req, { ok: true });
+        }
+      }
       if (p === '/me/memory') {   // the signed-in traveller's travel memory (notes they keep, preferences learned from their choices), so it follows them between devices
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         if (req.method === 'GET') { const m = await env.AMOVA.get('mem:' + uid); return json(req, m ? JSON.parse(m) : { memory: null, updated: 0 }); }
@@ -473,10 +507,31 @@ export default {
         if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app opens Stripe's sign-in-by-email page instead
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         let b = {}; try { b = await req.json(); } catch (x) {}
-        const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}; if (!r.customer) return json(req, { enabled: true, error: 'no purchases on this account' }, 404);
+        const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}, pcus = r.customer || await env.AMOVA.get('cust:' + uid); if (!pcus) return json(req, { enabled: true, error: 'no purchases on this account' }, 404);
         const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
-        const j = await stripe(env, 'POST', 'billing_portal/sessions', { customer: r.customer, return_url: back });
+        const j = await stripe(env, 'POST', 'billing_portal/sessions', { customer: pcus, return_url: back });
         return j.url ? json(req, { enabled: true, url: j.url }) : json(req, { enabled: true, error: j.error || 'portal failed' }, 502);
+      }
+      if (p === '/pay/setup' || p === '/pay/methods') {   // saved cards: kept by Stripe on the customer (Amova never sees card numbers); Amova shows brand and last 4 only
+        if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        if (!env.STRIPE_KEY) return json(req, { enabled: false });
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        const pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}; let cus = pr.customer || await env.AMOVA.get('cust:' + uid);
+        if (p === '/pay/methods') {
+          if (!cus) return json(req, { enabled: true, cards: [] });
+          const j = await stripe(env, 'GET', `customers/${cus}/payment_methods?type=card&limit=10`);
+          if (j.error) return json(req, { enabled: true, cards: [], manage: true });   // the key may not read cards: the billing page shows them
+          return json(req, { enabled: true, cards: (j.data || []).map(m => ({ brand: m.card?.brand || 'card', last4: m.card?.last4 || '', exp: m.card ? `${String(m.card.exp_month).padStart(2, '0')}/${String(m.card.exp_year).slice(-2)}` : '' })) });
+        }
+        if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
+        if (!cus) { const u = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}; const c = await stripe(env, 'POST', 'customers', { email: u.email || '', name: u.name || '', 'metadata[amova_uid]': uid });
+          if (!c.id) return json(req, { enabled: true, error: c.error || 'could not create the customer' }, 502); cus = c.id; await env.AMOVA.put('cust:' + uid, cus); await env.AMOVA.put('cus:' + cus, uid); }
+        const j = await stripe(env, 'POST', 'checkout/sessions', { mode: 'setup', customer: cus, 'payment_method_types[0]': 'card', success_url: back + '?card=saved', cancel_url: back,
+          'branding_settings[display_name]': 'Amova', 'branding_settings[background_color]': '#0c1633', 'branding_settings[button_color]': '#0b7d70', 'branding_settings[border_style]': 'rounded', 'metadata[app]': 'amova', 'metadata[purpose]': 'save-card' });
+        return j.url ? json(req, { enabled: true, url: j.url }) : json(req, { enabled: true, error: j.error || 'could not open Stripe' }, 502);
       }
       if (p === '/pay/webhook' && req.method === 'POST') {   // Stripe tells Amova a payment went through; only Stripe-signed messages count
         const body = await req.text(); let ev;
@@ -689,7 +744,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }
