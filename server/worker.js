@@ -200,9 +200,30 @@ export async function passEnding(env, now = Date.now()) {
   } while (cursor);
   return sent;
 }
+// ---- once a day, same run: special dates the traveller saved (birthdays, anniversaries, the day a pet joined), as month and day only.
+// Trip ideas go out 90 and 30 days before (a run missed by up to 2 days catches up); one email per date, lead and year (KV marker + idempotency key). ----
+export async function specialDates(env, now = Date.now()) {
+  const kv = env.AMOVA, DAY = 864e5; let cursor, sent = 0;
+  const until = md => { const t = new Date(now), y = t.getUTCFullYear(), [m, d] = md.split('-').map(Number); let at = Date.UTC(y, m - 1, d); if (at < Date.UTC(y, t.getUTCMonth(), t.getUTCDate())) at = Date.UTC(y + 1, m - 1, d); return [Math.round((at - Date.UTC(y, t.getUTCMonth(), t.getUTCDate())) / DAY), at]; };
+  do {
+    const page = await kv.list({ prefix: 'dates:', limit: 1000, cursor });
+    for (const { name: key } of page.keys) {
+      const r = JSON.parse(await kv.get(key) || 'null'); if (!r || !r.on || !Array.isArray(r.dates)) continue;
+      const uid = key.slice(6); let u = null;
+      for (const x of r.dates) { if (!/^\d{2}-\d{2}$/.test(x.md || '')) continue; const [days, at] = until(x.md);
+        for (const [lead, months] of [[90, 3], [30, 1]]) { if (!(days <= lead && days > lead - 3)) continue;
+          const mark = `sdm:${uid}:${x.k}:${new Date(at).getUTCFullYear()}:${lead}`; if (await kv.get(mark)) continue;
+          u = u || JSON.parse(await kv.get('user:' + uid) || 'null') || {}; if (!u.email) break;
+          const WHO = { partner: 'your partner', child: 'your child', pet: 'your pet', adult: 'a fellow traveler', elder: 'a grandparent' };
+          if (await sendMail(env, u.email, M.specialDate({ name: u.name, occ: x.occ, what: x.what, when: new Date(at).toISOString().slice(0, 10), months, who: WHO[x.who] || '' }), mark)) { await kv.put(mark, '1', { expirationTtl: 400 * 86400 }); sent++; } } }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return sent;
+}
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
-    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) ctx.waitUntil(passEnding(env, t).catch(() => {})); },
+    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -432,7 +453,12 @@ export default {
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
-        if (req.method === 'GET') return json(req, { enabled: !!env.ANTHROPIC_KEY });
+        if (req.method === 'GET') {   // plus, for a signed-in Pro account, how many AI trips are used in this period and which ones
+          const out = { enabled: !!env.ANTHROPIC_KEY }, uid = await session(req, env); if (!uid) return json(req, out);
+          const pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); if (!(pr && pr.until > Date.now())) return json(req, out);
+          const pass = pr.plan === 'pass', lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7)), ids = JSON.parse(await env.AMOVA.get(lk) || '[]');
+          return json(req, { ...out, trips: { used: ids.length, cap: pass ? 1 : (+env.AI_TRIPS_MONTH || 3), pass, ids } });
+        }
         if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
         if (overCap(req, 'ai')) return tooMany(req, 'ai');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
@@ -443,16 +469,25 @@ export default {
         // only Amova's own prompts: this is not a general chatbot
         const OK = ["You are Amova's travel planner", "You turn a traveller's spoken trip description", 'You recommend real, currently operating places', "You write Amova's trip checklist", 'Turn this description of a traveller'];
         if (!OK.some(x => sys.startsWith(x)) || !msgs.length || msgs[msgs.length - 1].role !== 'user') return json(req, { error: 'not an Amova request' }, 400);
-        // Amova AI is a Pro feature (free plans plan by hand, or with their own key in the app); a daily allowance per Pro account
+        // Amova AI is a Pro feature (yearly or Trip Pass; free plans plan by hand, or with their own key in the app).
+        // Allowance: AI_TRIP requests (default 100) per named trip, plus a quiet daily safety ceiling per account (AI_DAILY, default 300) against runaway use
         const uid = await session(req, env), pr = uid ? JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') : null, pro = !!(pr && pr.until > Date.now());
         if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
-        const who = 'u:' + uid, cap = +env.AI_DAILY || 150, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha(who);
-        const used = +(await env.AMOVA.get(dk) || 0); if (used >= cap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
-        later(env.AMOVA.put(dk, String(used + 1), { expirationTtl: 60 * 60 * 36 }));
+        const tid = String(b.trip?.id || ''); if (!/^[\w-]{3,40}$/.test(tid)) return json(req, { error: 'Name your trip first, so Amova can keep its planning together.', needTrip: true }, 400);
+        const cap = +env.AI_TRIP || 100, tk = 'aitrip:' + uid + ':' + tid, dcap = +env.AI_DAILY || 300, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid);
+        // AI trips: a Trip Pass covers 1 trip; Pro (yearly, Business) covers AI_TRIPS_MONTH trips a calendar month (default 3)
+        const pass = pr.plan === 'pass', tcap = pass ? 1 : (+env.AI_TRIPS_MONTH || 3), lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7));
+        const tl = JSON.parse(await env.AMOVA.get(lk) || '[]');
+        if (!tl.includes(tid)) { if (tl.length >= tcap) return json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
+          tl.push(tid); await env.AMOVA.put(lk, JSON.stringify(tl), { expirationTtl: 60 * 60 * 24 * 400 }); }
+        const [used, dused] = await Promise.all([env.AMOVA.get(tk), env.AMOVA.get(dk)]).then(a => a.map(x => +(x || 0)));
+        if (used >= cap) return json(req, { error: `This trip has used its ${cap} Amova AI requests. Keep planning by hand, or start a new trip.`, limit: true, left: 0 }, 429);
+        if (dused >= dcap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
+        later(Promise.all([env.AMOVA.put(tk, String(used + 1), { expirationTtl: 60 * 60 * 24 * 400 }), env.AMOVA.put(dk, String(dused + 1), { expirationTtl: 60 * 60 * 36 })]));
         const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 1800, system: sys, messages: msgs }) });
         const j = await r.json().catch(() => ({})); EV['ai:call'] = (EV['ai:call'] || 0) + 1;
         if (!r.ok) { EV['ai:fail'] = (EV['ai:fail'] || 0) + 1; return json(req, { error: 'Amova\'s AI is busy, try again in a moment' }, 502); }
-        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1 });
+        return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1, cap, trips: { used: tl.length, cap: tcap, pass } });
       }
       if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
@@ -732,6 +767,45 @@ export default {
         }
         return json(req, { error: 'not found' }, 404);
       }
+      if (p === '/me/dates') {   // special dates for trip ideas: month-day only, with the occasion and who (no names, no years)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') return json(req, JSON.parse(await env.AMOVA.get('dates:' + uid) || 'null') || { on: false, dates: [] });
+        if (req.method !== 'PUT' || !okOrigin(req)) return json(req, { error: 'not found' }, 404);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, 20).map(x => ({ k: String(x.k || '').slice(0, 24).replace(/[^\w-]/g, ''), occ: ['anniversary', 'birthday', 'mybirthday', 'petday', 'graduation', 'milestone', 'other'].includes(x.occ) ? x.occ : 'other', what: String(x.what || '').replace(/[^a-z]/g, '').slice(0, 16), who: ['me', 'partner', 'child', 'pet', 'adult', 'elder'].includes(x.who) ? x.who : 'adult', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.md || '') ? x.md : '' })).filter(x => x.k && x.md);
+        await env.AMOVA.put('dates:' + uid, JSON.stringify({ on: !!b.on, dates, updated: Date.now() })); return json(req, { ok: true, count: dates.length });
+      }
+      if (p === '/fam/invite') {   // a traveller invites a fellow adult traveller by email to add their own preferences (the address is used once, not kept)
+        if (overCap(req, 'invite')) return tooMany(req, 'invite');
+        const t = url.searchParams.get('t') || '';
+        if (t) {   // the invited person's side: no account needed, the token is the key
+          if (!/^[\w-]{12,40}$/.test(t)) return json(req, { error: 'This link is not valid.' }, 404);
+          const inv = JSON.parse(await env.AMOVA.get('inv:' + t) || 'null'); if (!inv) return json(req, { error: 'This link has expired. Ask for a new one.' }, 404);
+          if (req.method === 'GET') return json(req, { by: inv.by, role: inv.role, done: !!inv.done });
+          if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
+          if (inv.done) return json(req, { error: 'These answers were already sent. Thank you!' }, 409);
+          let a = {}; try { a = await req.json(); } catch (x) {}
+          const L = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => String(x).slice(0, 24).replace(/[^\w-]/g, '')).filter(Boolean);
+          const ans = { age: ['teen', 'adult', 'senior'].includes(a.age) ? a.age : '', int: L(a.int, 16), foods: L(a.foods, 16), needs: L(a.needs, 8), walk: ['easy', 'moderate', 'strong'].includes(a.walk) ? a.walk : '', pace: ['relaxed', 'balanced', 'packed'].includes(a.pace) ? a.pace : '', chrono: ['early', 'either', 'late'].includes(a.chrono) ? a.chrono : '', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(a.md || '') ? a.md : '', note: String(a.note || '').slice(0, 300) };
+          const list = JSON.parse(await env.AMOVA.get('invans:' + inv.uid) || '[]').filter(x => x.mid !== inv.mid); list.push({ mid: inv.mid, ans, at: Date.now() });
+          await env.AMOVA.put('invans:' + inv.uid, JSON.stringify(list.slice(-20))); await env.AMOVA.put('inv:' + t, JSON.stringify({ ...inv, done: Date.now() }), { expirationTtl: 7 * 86400 });
+          return json(req, { ok: true });
+        }
+        if (req.method !== 'POST' || !okOrigin(req)) return json(req, { error: 'not found' }, 404);
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'Sign in to invite a fellow traveler.' }, 401);
+        let b = {}; try { b = await req.json(); } catch (x) {}
+        const to = String(b.email || '').trim().slice(0, 200), mid = String(b.mid || '').replace(/[^\w-]/g, '').slice(0, 24); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to) || !mid) return json(req, { error: 'Check the email address.' }, 400);
+        const me = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, tok = b64u(crypto.getRandomValues(new Uint8Array(18)));
+        await env.AMOVA.put('inv:' + tok, JSON.stringify({ uid, mid, role: ['partner', 'adult', 'elder'].includes(b.role) ? b.role : 'adult', by: String(me.name || '').split(/\s+/)[0] || 'A friend', at: Date.now() }), { expirationTtl: 30 * 86400 });
+        const ok = await sendMail(env, to, M.travelerInvite({ by: me.name || 'A friend', link: 'https://amovatravel.com/invite.html?t=' + tok }), 'invite:' + tok);
+        return ok ? json(req, { ok: true }) : json(req, { error: 'Could not send the email right now.' }, 502);
+      }
+      if (p === '/me/invites') {   // answers from invited travellers, collected by the app and then cleared
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') return json(req, { answers: JSON.parse(await env.AMOVA.get('invans:' + uid) || '[]') });
+        if (req.method === 'DELETE') { await env.AMOVA.delete('invans:' + uid); return json(req, { ok: true }); }
+        return json(req, { error: 'not found' }, 404);
+      }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
@@ -744,7 +818,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

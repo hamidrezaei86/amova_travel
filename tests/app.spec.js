@@ -817,8 +817,8 @@ test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio gui
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
-  await page.evaluate(() => openVoice ? openVoice() : openAsk()); await expect(page.locator('.sheet.on')).toContainText('comes with Amova Pro');
-  await page.click('.sheet.on [data-pro-ai]'); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI is part of Amova Pro');
+  await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
+  await proSheet.locator('[data-pro-ai]').click(); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI is part of Amova Pro');
   // two trips on the free plan
   const r = await page.evaluate(() => { TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep(); return TLIB.length; }); expect(r).toBe(2);
   // three guides a day
@@ -858,5 +858,65 @@ test('Welcome interview, currency and saved trips: answers set up travelers and 
   await page.evaluate(() => $$('.sheet.on').forEach(x => x.classList.remove('on')));
   await page.click('#gear'); await page.click('#sample'); await page.waitForLoadState('load'); await page.click('#gear'); await page.click('#stb-trips'); await expect(page.locator('#tripsBox')).toContainText(/Rom/);
   await page.click('#stb-pay'); await expect(page.locator('#cardsBox')).toContainText('Sign in to save a card');
+  expect(errors).toEqual([]);
+});
+
+test('Trips: Amova creates and names a trip when the first destination is added, tells the person once, and the same destinations reopen it', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.evaluate(() => { localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); window.AITRIPS = { used: 1, cap: 3, pass: false }; TLIB = []; S.tripId = ''; S.created = 0; tlKeep(); });
+  await expect(page.locator('#toast')).toContainText('New trip created');
+  await expect(page.locator('#toast')).toContainText('2 of 3 Amova AI trips left this month');
+  const t = await page.evaluate(() => ({ name: tripName(), n: TLIB.length, id: S.tripId }));
+  expect(t.name).toMatch(/^(\d{4}-\d{2}-\d{2} )?Rom/); expect(t.n).toBe(1);
+  // the same destinations again, as a new trip: Amova reopens the one already saved
+  const again = await page.evaluate(() => { S.tripId = ''; tlKeep(); return { id: S.tripId, n: TLIB.length }; });
+  expect(again).toEqual({ id: t.id, n: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('Special dates and invites: a date per traveler goes to the server as month-day only; an adult can be invited by email; their answers come back', async ({ page }) => {
+  const errors = await offline(page); let datesBody = null, inviteBody = null, serve = false;
+  await page.route('**/api.amovatravel.com/me/dates', r => { datesBody = JSON.parse(r.request().postData() || '{}'); r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await page.route('**/api.amovatravel.com/fam/invite', r => { inviteBody = JSON.parse(r.request().postData() || '{}'); r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await page.route('**/api.amovatravel.com/me/invites', r => r.fulfill({ contentType: 'application/json', body: r.request().method() === 'GET' ? JSON.stringify({ answers: !serve ? [] : [{ mid: 'pt1', ans: { int: ['art'], foods: ['vegan'], walk: 'easy', md: '06-21', needs: [] }, at: Date.now() }] }) : '{"ok":true}' }));
+  await open(page); await demoTrip(page);
+  await page.evaluate(() => { localStorage.setItem(SESS_KEY, 'test-session'); FAM.members.push({ id: 'pt1', role: 'partner', age: 'adult', int: [], foods: [], needs: [], walk: '' }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
+  await page.click('#gear'); await page.click('#stb-family'); await page.click('[data-fedit="pt1"]');
+  const rows = page.locator('#famIn .fdate'); await expect(rows).toHaveCount(3);   // a partner: anniversary and birthday, plus one open row
+  await expect(rows.nth(0)).toContainText('Anniversary'); await expect(rows.nth(1)).toContainText('Birthday'); await expect(page.locator('#famIn')).toContainText('Let them add their own preferences');
+  await rows.nth(0).locator('[data-fdm]').selectOption('03'); await rows.nth(0).locator('[data-fdd]').selectOption('14');
+  await rows.nth(2).locator('select[data-fdt]').selectOption('firstdate'); await expect(rows).toHaveCount(4);
+  await rows.nth(2).locator('[data-fdm]').selectOption('09'); await rows.nth(2).locator('[data-fdd]').selectOption('02');
+  await page.fill('#famIn [data-femail]', 'partner@example.com'); await page.click('#famIn [data-finvite]');
+  await expect.poll(() => inviteBody).toEqual({ email: 'partner@example.com', mid: 'pt1', role: 'partner' });
+  expect(await axeViolations(page), 'traveler editor with dates').toEqual([]);
+  await page.click('#famIn [data-fsave]');
+  await expect.poll(() => datesBody, { timeout: 8000 }).toEqual({ on: true, dates: [{ k: 'pt1-anniversary', occ: 'anniversary', what: 'anniversary', who: 'partner', md: '03-14' }, { k: 'pt1-firstdate', occ: 'anniversary', what: 'firstdate', who: 'partner', md: '09-02' }] });
+  expect(JSON.stringify(datesBody)).not.toContain('example.com');
+  // the invited partner's answers come back into their traveler
+  serve = true; await page.evaluate(() => invPull()); await expect.poll(() => page.evaluate(() => { const m = FAM.members.find(x => x.id === 'pt1'); return [m.int, m.foods, m.walk, !!m.answered]; })).toEqual([['art'], ['vegan'], 'easy', true]);
+  expect(errors).toEqual([]);
+});
+
+test('Invite page: the invited traveler answers a few questions without an account', async ({ page }) => {
+  let posted = null;
+  await page.route('**/fam/invite?t=*', r => { if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ by: 'Sam', role: 'partner' }) }); posted = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await page.goto('invite.html?t=abcdefghijklmnop'); await expect(page.locator('h1')).toContainText('Tell Amova how you like to travel');
+  expect(await axeViolations(page), 'invite page').toEqual([]);
+  await page.click('.chip[data-k="pace"][data-v="relaxed"]'); await page.click('.chip[data-k="int"][data-v="art"]'); await page.click('.chip[data-k="foods"][data-v="vegan"]');
+  await page.selectOption('#bm', '06'); await page.selectOption('#bd', '21'); await page.click('#send');
+  await expect(page.locator('h1')).toContainText('Thank you');
+  expect(posted).toMatchObject({ pace: 'relaxed', int: ['art'], foods: ['vegan'], md: '06-21' });
+});
+
+test('Special dates follow who the traveler is: a child gets a birthday, a pet the day it joined, each with its own list', async ({ page }) => {
+  const errors = await offline(page); await open(page); await skipWelcome(page);
+  await page.evaluate(() => { FAM.members.push({ id: 'k1', role: 'child', age: 'kid', int: [], needs: [] }, { id: 'p1', role: 'pet', age: 'dog', int: [], needs: [] }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
+  await page.click('#gear'); await page.click('#stb-family');
+  await page.click('[data-fedit="k1"]'); let rows = page.locator('#famIn .fdate'); await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText('Birthday');
+  expect(await rows.nth(1).locator('select[data-fdt] option').allTextContents()).toEqual(['Add a date…', 'Birthday', 'Graduation', 'School break', 'Name day', 'Other special day']);
+  await page.click('#famIn [data-fsave]');
+  await page.click('[data-fedit="p1"]'); rows = page.locator('#famIn .fdate'); await expect(rows.nth(0)).toContainText('Joined the family');
+  expect(await rows.nth(1).locator('select[data-fdt] option').allTextContents()).toEqual(['Add a date…', 'Joined the family', 'Birthday', 'Other special day']);
   expect(errors).toEqual([]);
 });
