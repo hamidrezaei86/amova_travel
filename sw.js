@@ -1,5 +1,5 @@
 // Amova service worker: the app opens without a connection, and always prefers the newest version when online.
-const CACHE = 'amova-shell-v4', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
+const CACHE = 'amova-shell-v5', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
 const SHELL = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'amova-icon-32.png', 'airports.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OFFLINE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
