@@ -418,12 +418,13 @@ export default {
         const b = await req.json().catch(() => ({})), name = String(b.name || '').slice(0, 120).trim(), wid = /^\d{1,12}$/.test(String(b.wid || '')) ? String(b.wid) : '';
         const lang = ['en', 'fr', 'es', 'fa', 'ar'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
         if (!name) return json(req, { error: 'name needed' }, 400);
-        const gk = 'guide:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
+        const gk = 'guide2:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
         const hit = await env.AMOVA.get(gk); if (hit) return json(req, JSON.parse(hit));
         const W = 'https://en.wikipedia.org/w/api.php?format=json&action=query&prop=extracts%7Clanglinks&explaintext=1&exchars=6000&redirects=1&lllang=' + lang;
         let page = null; try { const r = await fetch(W + (wid ? '&pageids=' + wid : '&titles=' + encodeURIComponent(name)), { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); page = Object.values((await r.json())?.query?.pages || {})[0] || null; } catch (x) {}
-        let facts = String(page?.extract || '').replace(/\n==[^=]+==\n/g, '\n').trim();
-        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !env.ANTHROPIC_KEY) facts = t.replace(/\n==[^=]+==\n/g, '\n').trim(); } catch (x) {} }
+        const tidy = t => String(t || '').replace(/\n==[^=]+==\n/g, '\n').replace(/\s*\([^()]*(?:\[|ˈ|ə|listen|pronounced|Italian:|French:|Spanish:|Latin:|German:|lit\.)[^()]*\)/gi, '').replace(/\s*\[[^\]]*\]/g, '').replace(/ {2,}/g, ' ').trim();   // no pronunciation guides or brackets read aloud
+        let facts = tidy(page?.extract);
+        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !env.ANTHROPIC_KEY) facts = tidy(t); } catch (x) {} }
         if (!facts) return json(req, { error: 'nothing known about this place yet' }, 404);
         let text = '', by = 'wikipedia';
         if (env.ANTHROPIC_KEY) { try {
