@@ -4,8 +4,9 @@ const { offline, open } = require('./helpers');
 // Features that are on the staging copy only until they are published: their tests skip on the live page.
 const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''), 'staging-only feature (not published yet)');
 
-async function skipWelcome(page) {
-  await page.click('#welSkip');
+async function skipWelcome(page) {   // since the 7 Dec review, new travellers land on Where with no welcome sheet
+  await page.waitForSelector('#dest', { state: 'visible' });
+  if (await page.locator('#welSkip').isVisible().catch(() => false)) await page.click('#welSkip');
   const not = page.locator('#welIn button', { hasText: 'Not now' }); if (await not.count()) await not.click();
   await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
 }
@@ -21,8 +22,9 @@ async function axeViolations(page) {
 
 test('opens with no errors even when every outside service is down', async ({ page }) => {
   const errors = await offline(page); await open(page);
-  await expect(page.locator('#welSheet')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#welIn h2')).toHaveText(/Welcome to Amova/);
+  await page.waitForTimeout(1500);   // AT-09: no modal before the traveller can type a city
+  await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
+  await expect(page.locator('#dest')).toHaveAttribute('placeholder', 'Where are you going?');
   await skipWelcome(page); await page.waitForTimeout(800);
   expect(errors).toEqual([]);
 });
@@ -208,8 +210,8 @@ test('live trip: a companion with the edit link changes the trip and the owner s
 test('Farsi: the app switches language and reads right to left', async ({ page }) => {
   const errors = await offline(page); await page.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('amova_lang', 'fa'); } });
   await open(page); await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('#welIn h2')).toHaveText('به Amova خوش آمدید');
-  await page.click('#welSkip'); await page.locator('#welIn button', { hasText: 'الان نه' }).click(); await page.click('#gear');
+  await expect(page.locator('#dest')).toHaveAttribute('placeholder', /\S/); await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
+  await page.click('#gear');
   await expect(page.locator('#setSheet h2').first()).toHaveText('تنظیمات');
   await page.selectOption('#langSel', 'en'); await page.waitForLoadState('load');
   await expect(page.locator('html')).not.toHaveAttribute('dir', 'rtl');
@@ -800,7 +802,7 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
       : /User \(spoken\): make Rome four nights/.test(m) ? JSON.stringify({ reply: 'Rome is now four nights.', actions: [{ type: 'set_nights', city: 'Roma', nights: 4 }] })
       : /User \(spoken\): thanks/.test(m) ? JSON.stringify({ reply: 'Enjoy Rome!', actions: [], end: true }) : JSON.stringify({ reply: 'ok', actions: [] });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text }] }) }); });
-  await open(page); await page.click('#welSkip'); const not = page.locator('#welIn button', { hasText: 'Not now' }); if (await not.count()) await not.click();
+  await open(page); await skipWelcome(page);
   await page.evaluate(() => { S.ai = { prov: 'claude', key: 'sk-ant-test', model: 'claude-sonnet-5-5' }; save(); });
   await page.click('#voiceOpen'); await expect(page.locator('#voiceSheet')).toHaveClass(/\bon\b/);
   await page.click('#vMic');
@@ -940,4 +942,44 @@ test('Rows for you and the open trip are full rows, not the map dot', async ({ p
   await page.click('#gear'); await page.click('#stb-family');
   expect((await page.locator('#famBox .fmem').first().boundingBox()).width).toBeGreaterThan(250);
   await page.click('#stb-trips'); expect((await page.locator('#tripsBox .fmem').first().boundingBox()).width).toBeGreaterThan(250);
+});
+
+// ---- golden itinerary checks from the 7 Dec 2026 review (AT-03, AT-05, AT-06, AT-12, AT-14, AT-20) ----
+test('review 7 Dec: known closing days and opening times are respected, and every planned visit is open', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  const h = await page.evaluate(() => ({
+    vatSun: hoursFor({ name: 'Vatican Museums' }, '2027-05-16'), vatLastSun: hoursFor({ name: 'Sistine Chapel' }, '2027-05-30'), vatEaster: hoursFor({ name: 'Vatican Museums' }, '2027-03-29'),
+    pittiMon: hoursFor({ name: 'Palazzo Pitti' }, '2027-05-17'), uffMon: hoursFor({ name: 'Uffizi' }, '2027-05-17'), accMon: hoursFor({ name: "Galleria dell'Accademia" }, '2027-05-17'),
+    garnier: hoursFor({ name: 'Palais Garnier' }, '2027-05-12'), pompidou: hoursFor({ name: 'Centre Pompidou' }, '2027-05-12') }));
+  expect(h.vatSun.closed).toBe(true); expect(h.vatLastSun.open).toBe(540); expect(h.vatEaster.closed).toBe(true);
+  expect(h.pittiMon.closed && h.uffMon.closed && h.accMon.closed).toBe(true);
+  expect(h.garnier.open).toBe(600); expect(h.pompidou.closed).toBe(true);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const bad = await page.evaluate(() => { const ctx = buildCtx(), days = buildDays(), out = [];
+    days.forEach((d, di) => (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type !== 'visit') return; const p = S.places[e.idx], hh = hoursFor(p, d.date);
+      if (hh?.closed) out.push(p.name + ' closed on day ' + (di + 1)); else if (hh && e.start < hh.open - 0.01) out.push(p.name + ' before opening on day ' + (di + 1)); })); return out; });
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('review 7 Dec: fillers are real sights with sensible lengths, nothing inside a pick, and saved-for-later stays in its city', async ({ page }) => {
+  await offline(page); await open(page); await demoTrip(page);
+  const r = await page.evaluate(() => ({ col: durOf('Trajan\'s Column', 'Roman triumphal column', 60), arch: durOf('Arch of Titus', 'honorific arch', 60), eiffel: durOf('Eiffel Tower', 'tower', 35), louvre: durOf('Louvre', 'art museum', 120),
+    david: partOf('David', "Galleria dell'Accademia"), sistine: partOf('Sistine Chapel', 'Vatican Museums'), stadium: NO_FILL.test('Stadio Olimpico stadium'),
+    name: autoTripName({ cities: [{ name: 'Paris', nights: 3 }], settings: { startDate: '2027-05-12' } }) }));
+  expect(r.col).toBeLessThanOrEqual(15); expect(r.arch).toBeLessThanOrEqual(15); expect(r.eiffel).toBeGreaterThanOrEqual(120); expect(r.louvre).toBeGreaterThanOrEqual(150);
+  expect(r.david && r.sistine && r.stadium).toBe(true);
+  expect(r.name).toMatch(/^Paris · May 12/); expect(r.name).not.toMatch(/2027-05-12/);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const titles = await page.evaluate(() => PL().days.map((_, i) => dayTitle(i)).join('|')), fillers = await page.evaluate(() => S.places.filter(p => p.auto).map(p => shortName(p.name)));
+  for (const f of fillers) expect(titles.split('|').some(t => t.split(' & ').includes(f))).toBe(false);
+});
+
+test('review 7 Dec: the calendar file uses the city time zone, with a place and a link', async ({ page }) => {
+  await offline(page); await open(page); await demoTrip(page);
+  await page.evaluate(() => { cities().forEach(c => c.tz = 'Europe/Rome'); });
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const ics = await page.evaluate(async () => { let out = ''; download = (n, t) => { out = t; }; await exportIcs(); return out; });
+  expect(ics).toContain('BEGIN:VTIMEZONE'); expect(ics).toContain('TZID:Europe/Rome'); expect(ics).toMatch(/DTSTART;TZID=Europe\/Rome:\d{8}T\d{6}/);
+  expect(ics).toContain('LOCATION:'); expect(ics).toContain('URL:https://amovatravel.com/'); expect(ics).not.toMatch(/\nDTSTART:(?!1970)\d/);
 });

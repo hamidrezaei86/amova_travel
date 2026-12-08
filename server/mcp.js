@@ -1,7 +1,7 @@
 // Amova connector for Claude and ChatGPT (Model Context Protocol, streamable HTTP, stateless).
 // Tools: plan_trip (day-by-day outline + a link that opens the trip in Amova, with where-to-stay, tour and car links per city), find_sights,
 // and the booking tools find_hotels, find_tours, find_car_rentals (live results from Amova's partners when their keys are set; partner links always).
-import { EVENT, EVT_T, EXCL, PLACE } from './sightfilters.js';
+import { EVENT, EVT_T, EXCL, PLACE, GONE_TITLE, VENUE, coreOf, goneIds } from './sightfilters.js';
 import { WIDGET } from './mcp-widget.js';
 import { APP as APP_HTML } from './mcp-app.js';
 import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates } from './partners.js';
@@ -32,16 +32,30 @@ export async function findSights(city, limit = 20) {
   const s = await get(`${W}&list=search&srsearch=${encodeURIComponent(`nearcoord:7km,${city.lat},${city.lng}`)}&srsort=incoming_links_desc&srlimit=120&srprop=&srnamespace=0`);
   let hits = s.query?.search || [];
   if (hits.length < 30) hits = hits.concat((await get(`${W}&list=search&srsearch=${encodeURIComponent(`nearcoord:30km,${city.lat},${city.lng}`)}&srsort=incoming_links_desc&srlimit=80&srprop=&srnamespace=0`)).query?.search || []);
-  const ids = [...new Set(hits.filter(h => !EXCL.test(h.title) && !EVT_T.test(h.title)).map(h => h.pageid))].slice(0, 100);
-  const pages = [];
-  for (let i = 0; i < ids.length; i += 50) { const j = await get(`${W}&pageids=${ids.slice(i, i + 50).join('%7C')}&prop=description%7Ccoordinates&colimit=max&coprimary=primary`); pages.push(...(j.query?.pages || [])); }
+  const ids = [...new Set(hits.filter(h => !EXCL.test(h.title) && !EVT_T.test(h.title) && !GONE_TITLE.test(h.title)).map(h => h.pageid))].slice(0, 100);
+  const P = '&prop=description%7Ccoordinates%7Cpageprops&ppprop=wikibase_item&colimit=max&coprimary=primary', pages = [];
+  for (let i = 0; i < ids.length; i += 50) { const j = await get(`${W}&pageids=${ids.slice(i, i + 50).join('%7C')}${P}`); pages.push(...(j.query?.pages || [])); }
+  // review 7 Dec (AT-02): the city's must-sees (curated) lead, even when the search ranks them low or files them as districts
+  const core = coreOf(city.name), coreRank = new Map(core.map((t, i) => [t.toLowerCase(), i]));
+  if (core.length) { try { const j = await get(`${W}&redirects=1&titles=${core.map(encodeURIComponent).join('%7C')}${P}`); for (const p of j.query?.pages || []) if (!p.missing && !pages.some(q => q.pageid === p.pageid)) pages.push(p); } catch (e) {} }
+  const isCore = p => coreRank.has(p.title.toLowerCase()), rk = p => isCore(p) ? coreRank.get(p.title.toLowerCase()) - 1e6 : (rank.get(p.pageid) ?? 1e5);
   const rank = new Map(ids.map((id, i) => [id, i]));
   const NOT = /\b(dicastery|curia|religious order|order founded|congregation|department|ministry|stadium|arena|football|club|team|company|organi[sz]ation|association)\b/i;
-  return pages.filter(p => p.coordinates?.length && !NOT.test(p.description || '') && !EXCL.test(p.description || '') && !EVENT.test(p.description || '') && PLACE.test((p.description || '') + ' ' + p.title) && p.title.toLowerCase() !== city.name.toLowerCase())
-    .sort((a, b) => rank.get(a.pageid) - rank.get(b.pageid)).slice(0, limit)
-    .map(p => { const [, emoji, dur] = kind((p.description || '') + ' ' + p.title);
-      return { name: p.title, about: p.description || '', lat: p.coordinates[0].lat, lng: p.coordinates[0].lon, wid: p.pageid, emoji, minutes: dur, wiki: 'https://en.wikipedia.org/?curid=' + p.pageid }; });
+  const list = pages.filter(p => p.coordinates?.length && p.title.toLowerCase() !== city.name.toLowerCase() && (isCore(p) || (!NOT.test(p.description || '') && !EXCL.test(p.description || '') && !EVENT.test(p.description || '') && !VENUE.test(p.description || '') && !GONE_TITLE.test(p.title) && PLACE.test((p.description || '') + ' ' + p.title))))
+    .sort((a, b) => rk(a) - rk(b)).slice(0, limit + 15);
+  // AT-01: drop what no longer exists (demolished, closed, events, legends, ancient cities), checked on Wikidata
+  const gone = await goneIds(list.filter(p => !isCore(p)).map(p => p.pageprops?.wikibase_item), fetch, 8000, UA);
+  return list.filter(p => isCore(p) || !gone.has(p.pageprops?.wikibase_item)).slice(0, limit)
+    .map(p => { const [, emoji, dur0] = kind((p.description || '') + ' ' + p.title), dur = durFor(p.title, p.description, dur0);
+      return { name: p.title.replace(/\s*\(.*\)$/, ''), about: p.description || '', lat: p.coordinates[0].lat, lng: p.coordinates[0].lon, wid: p.pageid, emoji, minutes: dur, wiki: 'https://en.wikipedia.org/?curid=' + p.pageid }; });
 }
+// AT-05: visit lengths by kind and fame
+const DUR_FIX = [[/^(eiffel tower|tokyo skytree|empire state building|one world trade center|galata tower)$/i, 120], [/^(louvre|vatican museums|british museum|metropolitan museum of art|rijksmuseum|uffizi|museo del prado)$/i, 180],
+  [/^(musée d'orsay|galleria borghese|galleria dell'accademia|van gogh museum|national gallery|tate modern|topkap[ıi] palace|palazzo pitti|doge's palace|capitoline museums|museum of modern art)$/i, 120],
+  [/^colosseum$/i, 90], [/^(roman forum|palatine hill|park güell)$/i, 120], [/^(sagrada fam[íi]lia|st\.? peter'?s basilica|hagia sophia|tower of london|prague castle)$/i, 90], [/^sistine chapel$/i, 45]];
+const DUR_KIND = [[/\b(column|obelisk|statue|arch|gate|porta|plaque)\b/i, 10], [/\b(fountain|fontana|steps)\b/i, 15], [/\b(square|piazza|plaza|place|platz)\b/i, 20]];
+function durFor(name, desc, d0) { const n = String(name || '').trim(), f = DUR_FIX.find(([re]) => re.test(n)); if (f) return f[1];
+  const k = DUR_KIND.find(([re]) => re.test(n) || re.test(String(desc || '').split(/[,;]/)[0])); return k && !/museum|basilica|cathedral|palace|church/i.test(n + ' ' + (desc || '')) ? k[1] : d0; }
 
 // split places into `days` groups that are close together, then order each group by walking order
 function splitDays(pts, days) {

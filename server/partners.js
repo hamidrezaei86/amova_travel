@@ -60,7 +60,11 @@ export async function searchTours(env, P, q, cur = 'USD') {
       rating: +x.overall_rating || 0, reviews: +x.number_of_ratings || 0, price: +x.price?.values?.amount || 0, cur: x.price?.values?.currency || cur,
       dur: dur(x.durations?.[0] ? (x.durations[0].unit === 'hour' ? x.durations[0].duration * 60 : x.durations[0].unit === 'day' ? x.durations[0].duration * 1440 : x.durations[0].duration) : 0) })).filter(t => t.url && t.title); };
   const [a, b] = await Promise.all([viator().catch(() => (errs.push('viator'), [])), gyg().catch(() => (errs.push('gyg'), []))]);
-  const tours = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) tours.push(a[i]); if (b[i]) tours.push(b[i]); }
+  // AT-27: rank by a review-weighted rating (a 4.9 from 8 reviews doesn't beat a 4.7 from 20,000), no airport transfers, at least 100 reviews for the top three
+  const NOT_TOUR = /\b(transfer|airport|shuttle|private car|chauffeur|limousine|taxi|pick-?up service|sim card|esim|luggage storage)\b/i;
+  const bayes = t => (t.rating * t.reviews + 4.4 * 150) / (t.reviews + 150);
+  const pool = a.concat(b).filter(t => !NOT_TOUR.test(t.title)).sort((x, y) => bayes(y) - bayes(x));
+  const top = pool.filter(t => t.reviews >= 100).slice(0, 3), tours = top.concat(pool.filter(t => !top.includes(t)));
   const by = [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean);
   return { enabled: true, tours, attribution: by.length ? 'Tours from ' + by.join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
 }
