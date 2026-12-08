@@ -45,8 +45,10 @@
   function redraw() { try { if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); } catch (e) {} saveNow(); }
 
   var ACT = { type: 'object', properties: {
-    type: { type: 'string', enum: ['add_place', 'remove_place', 'move_place', 'set_meal', 'set_preference', 'set_nights', 'set_start', 'set_travellers', 'rebuild'] },
-    name: { type: 'string' }, city: { type: 'string' }, day: { type: 'integer' }, minutes: { type: 'integer' },
+    type: { type: 'string', enum: ['add_place', 'remove_place', 'move_place', 'set_meal', 'set_preference', 'set_nights', 'set_start', 'set_travellers', 'add_city', 'remove_city', 'move_city', 'replace_city', 'rebuild'] },
+    name: { type: 'string', description: 'Place name; for add_city and replace_city the new city as "City, Country"' }, city: { type: 'string', description: 'A city already on the trip (for remove_city, move_city, replace_city, set_nights)' },
+    after: { type: 'string', description: 'add_city / move_city: put it after this city' }, before: { type: 'string', description: 'add_city / move_city: put it before this city' }, position: { type: 'integer', description: 'add_city / move_city: stop number, 1 = first' },
+    places: { type: 'array', items: { type: 'string' }, description: 'add_city / replace_city: must-see places in the new city' }, day: { type: 'integer' }, minutes: { type: 'integer' },
     category: { type: 'string', enum: ['sight', 'museum', 'food', 'drinks', 'coffee', 'show', 'shopping', 'park', 'view'] },
     meal: { type: 'string', enum: ['lunch', 'dinner', 'coffee'] }, key: { type: 'string', enum: ['pace', 'stamina', 'dayStarts', 'dayEnds'] }, value: { type: 'string' },
     nights: { type: 'integer' }, date: { type: 'string' }, count: { type: 'integer' } }, required: ['type'] };
@@ -62,7 +64,7 @@
         foods: { type: 'array', items: { type: 'string', enum: ['local', 'seafood', 'italian', 'asian', 'veg', 'vegan', 'halal', 'street', 'fine', 'sweet'] } },
         day_start: { type: 'string', description: 'HH:MM' }, day_end: { type: 'string', description: 'HH:MM' },
         hotel_max_per_night: { type: 'number' }, hotel_min_stars: { type: 'number' } } } },
-    { name: 'amova_change_trip', title: 'Change the open Amova trip', description: 'Applies changes to the open trip and re-plans: add, remove or move places, set lunch or dinner, nights per city, start date, travellers, pace, stamina or day hours.',
+    { name: 'amova_change_trip', title: 'Change the open Amova trip', description: 'Applies changes to the open trip and re-plans: add, remove, move or swap cities (with nights and must-see places), add, remove or move places, set lunch or dinner, nights per city, start date, travellers, pace, stamina or day hours.',
       inputSchema: { type: 'object', required: ['actions'], properties: { actions: { type: 'array', minItems: 1, maxItems: 20, items: ACT } } } },
     { name: 'amova_show', title: 'Show a screen in Amova', description: 'Switches the Amova view to a screen: where (cities and dates), explore (sights), stay (hotels), plan (day by day) or go (today, step by step).',
       inputSchema: { type: 'object', required: ['screen'], properties: { screen: { type: 'string', enum: ['where', 'explore', 'stay', 'plan', 'go'] } } } },
