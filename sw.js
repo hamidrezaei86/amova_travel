@@ -1,12 +1,16 @@
 // Amova service worker: the app opens without a connection, and always prefers the newest version when online.
-const CACHE = 'amova-shell-v6', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
+const CACHE = 'amova-shell-v7', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
 const SHELL = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'amova-icon-32.png', 'airports.json'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
+// the map library itself, so pins and route lines still draw offline for everyone (tiles stay a Trip Pass/Pro download)
+const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css'];
+self.addEventListener('install', e => {
+  const libs = c => Promise.all(LIBS.map(u => fetch(u, { mode: 'cors' }).then(r => r.ok ? c.put(u, r) : null).catch(() => null)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).then(() => libs(c))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OFFLINE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method === 'GET' && /^(tiles\.openfreemap\.org|cdnjs\.cloudflare\.com)$/.test(url.hostname)) {   // saved offline map pieces: use the saved copy, else the network
-    e.respondWith(caches.open(OFFLINE).then(c => c.match(req.url)).then(hit => hit || fetch(req))); return; }
+    e.respondWith(caches.open(OFFLINE).then(c => c.match(req.url)).then(hit => hit || caches.match(req.url)).then(hit => hit || fetch(req))); return; }
   if (req.method !== 'GET' || url.origin !== location.origin) return;              // maps, APIs and sign-in go straight to the network
   if (url.pathname.endsWith('/auth.html')) return;
   if (url.pathname.includes('/staging/')) return;                                   // the staging copy is never cached
