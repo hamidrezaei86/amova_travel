@@ -4,7 +4,7 @@ name: Android build
 on:
   push:
     branches: [main]
-    paths: ['ios-app/**', 'index.html', 'img/**', '.github/workflows/android-build.yml']
+    paths: ['ios-app/**', 'index.html', 'assets/**', 'img/**', '.github/workflows/android-build.yml']
   workflow_dispatch:
 permissions:
   contents: read
