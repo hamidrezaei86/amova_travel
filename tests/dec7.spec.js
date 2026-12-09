@@ -49,7 +49,8 @@ test('deleting a trip that added calendar events asks first, and removes them', 
 
 test('expense card names and Stripe saved cards are separate', async ({ page }) => {
   await offline(page); await seed(page); await open(page); await page.waitForTimeout(500);
-  const html = await page.evaluate(() => fetch(location.pathname).then(r => r.text()));
+  const html = await page.evaluate(async () => { let t = await fetch(location.pathname).then(r => r.text());   // the page's scripts live in assets/ (build.py)
+    for (const m of t.matchAll(/src="(assets\/[^"]+\.js)"/g)) t += await fetch(new URL(m[1], document.baseURI)).then(r => r.text()); return t; });
   expect(html).toContain('Card names for expense reports');
   expect(html).not.toContain('Cards you pay for trips with'); expect(html).toContain('data-xcdel'); expect(html).toContain('Save a card with Stripe');
 });
