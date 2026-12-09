@@ -983,3 +983,14 @@ test('review 7 Dec: the calendar file uses the city time zone, with a place and 
   expect(ics).toContain('BEGIN:VTIMEZONE'); expect(ics).toContain('TZID:Europe/Rome'); expect(ics).toMatch(/DTSTART;TZID=Europe\/Rome:\d{8}T\d{6}/);
   expect(ics).toContain('LOCATION:'); expect(ics).toContain('URL:https://amovatravel.com/'); expect(ics).not.toMatch(/\nDTSTART:(?!1970)\d/);
 });
+
+// AT-13: no English UI words left on the main screens in the four other languages
+for (const lang of ['fr', 'es', 'fa', 'ar']) test(`review 7 Dec: no English UI text on the plan in ${lang}`, async ({ page }) => {
+  await offline(page); await page.addInitScript(l => localStorage.setItem('amova_lang', l), lang);
+  await open(page); await demoTrip(page); await page.click('.step[data-step="plan"]'); await page.waitForSelector('#planOut .ti'); await page.waitForTimeout(600);
+  const TOKENS = ['Coffee break', 'Lunch', 'Dinner', 'Free time', 'Free afternoon', 'min walk', 'Saved for later', 'Hours not checked', 'Rebuild plan', 'Save map offline', 'Tighten this day', 'getting around', 'Change ›', 'no spots found nearby', 'Try again', 'Add to calendar'];
+  const left = await page.evaluate(T => { const out = new Set(), w = document.createTreeWalker(document.querySelector('#panel') || document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) { const tx = n.nodeValue.trim(), el = n.parentElement; if (!tx || !el || !el.offsetParent) continue; for (const k of T) if (tx === k || tx.startsWith(k + ' ') || tx.endsWith(' ' + k)) out.add(tx); }
+    return [...out]; }, TOKENS);
+  expect(left).toEqual([]);
+});

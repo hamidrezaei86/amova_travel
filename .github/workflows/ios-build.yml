@@ -4,7 +4,7 @@ name: iOS build
 on:
   push:
     branches: [main]
-    paths: ['ios-app/**', 'index.html', '.github/workflows/ios-build.yml']
+    paths: ['ios-app/**', 'index.html', 'assets/**', '.github/workflows/ios-build.yml']
   workflow_dispatch:
 permissions:
   contents: read

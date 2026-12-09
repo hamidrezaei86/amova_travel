@@ -56,7 +56,7 @@ export async function findSights(city, limit = 20) {
 // AT-05: visit lengths by kind and fame
 const DUR_FIX = [[/^(eiffel tower|tokyo skytree|empire state building|one world trade center|galata tower)$/i, 120], [/^(louvre|vatican museums|british museum|metropolitan museum of art|rijksmuseum|uffizi|museo del prado)$/i, 180],
   [/^(musée d'orsay|galleria borghese|galleria dell'accademia|van gogh museum|national gallery|tate modern|topkap[ıi] palace|palazzo pitti|doge's palace|capitoline museums|museum of modern art)$/i, 120],
-  [/^colosseum$/i, 90], [/^(roman forum|palatine hill|park güell)$/i, 120], [/^(sagrada fam[íi]lia|st\.? peter'?s basilica|hagia sophia|tower of london|prague castle)$/i, 90], [/^sistine chapel$/i, 45]];
+  [/^arc de triomphe$/i, 45], [/^colosseum$/i, 90], [/^(roman forum|palatine hill|park güell)$/i, 120], [/^(sagrada fam[íi]lia|st\.? peter'?s basilica|hagia sophia|tower of london|prague castle)$/i, 90], [/^sistine chapel$/i, 45]];
 const DUR_KIND = [[/\b(column|obelisk|statue|arch|gate|porta|plaque)\b/i, 10], [/\b(fountain|fontana|steps)\b/i, 15], [/\b(square|piazza|plaza|place|platz)\b/i, 20]];
 function durFor(name, desc, d0) { const n = String(name || '').trim(), f = DUR_FIX.find(([re]) => re.test(n)); if (f) return f[1];
   const k = DUR_KIND.find(([re]) => re.test(n) || re.test(String(desc || '').split(/[,;]/)[0])); return k && !/museum|basilica|cathedral|palace|church/i.test(n + ' ' + (desc || '')) ? k[1] : d0; }
@@ -135,6 +135,21 @@ async function wikiPage(id) {
   const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
   const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
 }
+// AT-31: what each read tool returns as structured data (checked by Claude and ChatGPT); extra fields are allowed
+const O = (props, req = []) => ({ type: 'object', properties: props, required: req, additionalProperties: true });
+const ARR = (items) => ({ type: 'array', items });
+const LINK = { type: 'string' }, ANY = {};
+const OUT = {
+  get_my_travel_memory: O({ notes: ARR({ type: 'string' }) }, ['notes']),
+  get_my_trip: O({ trip: { type: ['object', 'null'] } }, ['trip']),
+  plan_trip: O({ start_date: { type: 'string' }, days: { type: 'number' }, cities: ARR(O({ name: { type: 'string' }, nights: { type: 'number' } })), itinerary: ANY, book: ANY, open_in_amova: LINK }),
+  find_hotels: O({ city: { type: 'string' }, checkin: { type: 'string' }, checkout: { type: 'string' }, nights: { type: 'number' }, adults: { type: 'number' }, live: { type: 'boolean' }, hotels: ARR(O({})), search: ANY, note: { type: 'string' } }, ['hotels']),
+  find_tours: O({ query: { type: 'string' }, live: { type: 'boolean' }, tours: ARR(O({})), search: ANY, note: { type: 'string' } }, ['tours']),
+  find_car_rentals: O({ pickup: ANY, dropoff: ANY, pickup_date: { type: 'string' }, dropoff_date: { type: 'string' }, links: ANY, note: { type: 'string' } }),
+  find_sights: O({ city: { type: 'string' }, sights: ARR(O({ name: { type: 'string' }, about: { type: 'string' }, lat: { type: 'number' }, lng: { type: 'number' }, minutes: { type: 'number' }, wiki: { type: 'string' } }, ['name', 'lat', 'lng'])) }, ['city', 'sights']),
+  search: O({ results: ARR(O({ id: { type: 'string' }, title: { type: 'string' }, url: { type: 'string' } })) }, ['results']),
+  fetch: O({ id: { type: 'string' }, title: { type: 'string' }, text: { type: 'string' }, url: { type: 'string' } }, ['id', 'title', 'text']),
+};
 const TOOLS = [
   { name: 'get_my_travel_memory', title: 'Read my Amova travel memory',
     description: 'Reads what Amova remembers about how the person likes to travel (notes they kept and preferences learned from their choices). Use it before planning so the trip fits them; asks them to sign in to Amova if needed.',
@@ -259,9 +274,10 @@ async function callTool(name, a = {}, env = {}, who = null) {
     m.notes = m.notes.slice(0, 80); m.updated = Date.now(); await env.AMOVA.put('mem:' + who.uid, JSON.stringify({ memory: m, updated: m.updated }));
     return { content: [{ type: 'text', text: n ? `Saved ${n} to Amova travel memory.` : 'Already in Amova travel memory.' }], structuredContent: { saved: n } }; }
   if (name === 'get_my_trip') { if (!who) throw new Error('Sign in to Amova first.'); const r = await myTrip(env, who), t = r?.trip;
-    if (!t?.cities?.length) return { content: [{ type: 'text', text: 'There is no trip in this Amova account yet.' }] };
+    if (!t?.cities?.length) return { content: [{ type: 'text', text: 'There is no trip in this Amova account yet.' }], structuredContent: { trip: null } };
     const by = id => t.places.filter(p => p.city === id && p.type !== 'base' && !p.skip).map(p => p.name);
-    return { content: [{ type: 'text', text: 'Saved Amova trip: ' + tripLine(t) + '\n' + t.cities.map(c => c.name + ': ' + (by(c.id).join(', ') || 'no places yet')).join('\n') + (r.updated ? '\nLast changed ' + new Date(r.updated).toISOString().slice(0, 16).replace('T', ' ') + ' UTC.' : '') }] }; }
+    return { content: [{ type: 'text', text: 'Saved Amova trip: ' + tripLine(t) + '\n' + t.cities.map(c => c.name + ': ' + (by(c.id).join(', ') || 'no places yet')).join('\n') + (r.updated ? '\nLast changed ' + new Date(r.updated).toISOString().slice(0, 16).replace('T', ' ') + ' UTC.' : '') }],
+      structuredContent: { trip: { summary: tripLine(t), cities: t.cities.map(c => ({ name: c.name, nights: +c.nights || 1, places: by(c.id) })), updated: r.updated ? new Date(r.updated).toISOString() : null } } }; }
   if (name === 'save_trip') { if (!who) throw new Error('Sign in to Amova first.'); const t = a.trip;
     if (!okTrip(t) || !t.cities.length) throw new Error('That is not an Amova trip.'); const body = JSON.stringify(t); if (body.length > 1500000) throw new Error('The trip is too large to save.');
     const old = await env.AMOVA.get('trip:' + who.uid); if (old) { const o = JSON.parse(old); if (hashTrip(JSON.stringify(o.trip)) === hashTrip(body)) return { content: [{ type: 'text', text: 'Already saved.' }], structuredContent: { saved: true } };
@@ -305,7 +321,7 @@ async function handle(m, env, who) {
     switch (m.method) {
       case 'initialize': return reply(m.id, { protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: INFO, instructions: INSTR });
       case 'ping': return reply(m.id, {});
-      case 'tools/list': return reply(m.id, { tools: TOOLS.map(t => ({ ...t, annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
+      case 'tools/list': return reply(m.id, { tools: TOOLS.map(t => ({ ...t, ...(OUT[t.name] ? { outputSchema: OUT[t.name] } : {}), annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
       case 'tools/call': try { const r = await callTool(m.params?.name, m.params?.arguments || {}, env, who);
           if (who && env.AMOVA) { const u = JSON.parse(await env.AMOVA.get('user:' + who.uid) || 'null') || {}; r._meta = { ...(r._meta || {}), amova: { ...(r._meta?.amova || {}), account: { name: u.name || u.email || 'your account' } } }; }
           return reply(m.id, r); }

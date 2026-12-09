@@ -15,10 +15,21 @@ globalThis.fetch = async (url, init = {}) => {
   throw new Error('unexpected fetch ' + url);
 };
 const call = async (env, name, args) => { const r = await mcp(new Request('https://x/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), env);
-  const j = await r.json(); assert.ok(j.result, JSON.stringify(j)); assert.ok(!j.result.isError, j.result.content?.[0]?.text); return j.result; };
+  const j = await r.json(); assert.ok(j.result, JSON.stringify(j)); assert.ok(!j.result.isError, j.result.content?.[0]?.text);
+  const sch = SCHEMAS[name]; if (sch) { assert.ok(j.result.structuredContent, name + ' has an outputSchema, so it must return structuredContent'); check(sch, j.result.structuredContent, name); }   // AT-31
+  return j.result; };
+// a small JSON-schema check (type, required, properties, items) for the tools' outputSchema
+let SCHEMAS = {};
+const typeOf = v => v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'number' : typeof v;
+function check(s, v, at) { if (!s || !Object.keys(s).length) return;
+  if (s.type) { const ts = [].concat(s.type); assert.ok(ts.includes(typeOf(v)) || (ts.includes('integer') && Number.isInteger(v)), `${at}: expected ${ts} got ${typeOf(v)}`); }
+  if (typeOf(v) === 'object') { (s.required || []).forEach(k => assert.ok(k in v, `${at}: missing ${k}`)); for (const [k, ps] of Object.entries(s.properties || {})) if (k in v && v[k] !== undefined) check(ps, v[k], at + '.' + k); }
+  if (typeOf(v) === 'array' && s.items) v.forEach((x, i) => check(s.items, x, `${at}[${i}]`)); }
 
 const list = await (await mcp(new Request('https://x/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), {})).json();
 for (const n of ['plan_trip', 'find_hotels', 'find_tours', 'find_car_rentals']) assert.ok(list.result.tools.some(t => t.name === n), n);
+SCHEMAS = Object.fromEntries(list.result.tools.filter(t => t.outputSchema).map(t => [t.name, t.outputSchema]));
+for (const n of ['find_sights', 'find_hotels', 'find_tours', 'plan_trip', 'search', 'fetch', 'get_my_trip']) assert.ok(SCHEMAS[n], n + ' has an outputSchema');
 
 // live keys set: real hotels with prices, tours from both partners, all links carry Amova's codes
 const live = { AMOVA: kv, LITEAPI_KEY: 'k', VIATOR_KEY: 'k', GYG_KEY: 'k' };

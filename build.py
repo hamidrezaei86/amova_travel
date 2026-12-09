@@ -7,9 +7,30 @@
 Edit src/app.html, build staging, test, then build live. The iOS/Android
 apps copy index.html when they are synced (ios-app, npm run sync).
 """
-import sys, re, pathlib
+import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
 src = (root / 'src/app.html').read_text(encoding='utf-8')
+assets = root / 'assets'
+
+def split(s, prefix):
+    """Web pages: move the big style sheet and scripts into content-hashed files under assets/ that browsers keep
+    between visits (review AT-19). Same order and same code; only where it lives changes. The iPhone/Android copy
+    takes the folder along, and tools/build_widget.py puts the pieces back inline for the chat apps."""
+    assets.mkdir(exist_ok=True); used = []
+    def put(text, ext):
+        name = f'{prefix}.{hashlib.sha256(text.encode()).hexdigest()[:10]}.{ext}'
+        (assets / name).write_text(text, encoding='utf-8'); used.append(name); return 'assets/' + name
+    def css(m):
+        body = m.group(1)
+        return m.group(0) if len(body) < 20000 else f'<link rel="stylesheet" href="{put(body, "css")}">'
+    h, b = s.split('<body', 1)   # only the page's own style sheet in <head>, never a <style> inside a script's text
+    s = re.sub(r'<style>(.*?)</style>', css, h, count=1, flags=re.S) + '<body' + b
+    def js(m):
+        attrs, body = m.group(1), m.group(2)
+        if len(body) < 8000 or 'src=' in attrs or 'ld+json' in attrs: return m.group(0)
+        return f'<script{attrs} src="{put(body, "js")}"></script>'
+    s = re.sub(r'<script([^>]*)>(.*?)</script>', js, s, flags=re.S)
+    return s, used
 
 def stage(s):
     def sub(old, new):
@@ -25,8 +46,15 @@ def stage(s):
     s, n = re.subn(r'(</body>)', '<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>\n\\1', s, count=1)
     return s
 
-(root / 'staging/index.html').write_text(stage(src), encoding='utf-8')
+st, used_st = split(stage(src), 'staging')
+(root / 'staging/index.html').write_text(st, encoding='utf-8')
 print('built staging/index.html')
-if len(sys.argv) < 2 or sys.argv[1] != 'staging':
-    (root / 'index.html').write_text(src, encoding='utf-8')
+live_only = len(sys.argv) < 2 or sys.argv[1] != 'staging'
+if live_only:
+    lv, used_lv = split(src, 'app')
+    (root / 'index.html').write_text(lv, encoding='utf-8')
     print('built index.html (live)')
+# keep only the files the two pages use now
+keep = set(re.findall(r'assets/([\w.-]+)', (root / 'index.html').read_text(encoding='utf-8') + st))
+for f in assets.glob('*'):
+    if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
