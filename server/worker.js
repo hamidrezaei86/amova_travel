@@ -97,6 +97,9 @@ const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'sup
 const compList = async env => JSON.parse(await env.AMOVA.get('cfg:comp') || '[]');
 async function compPro(env, uid) { if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, e = String(who.email || '').trim().toLowerCase(); return !!e && (OWNER_PRO.includes(e) || (await compList(env)).includes(e)); }
 async function proOf(env, uid) { if (!uid) return null; if (await compPro(env, uid)) return { plan: 'year', until: Date.now() + 365 * 864e5, comp: true }; const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); return r && r.until > Date.now() ? r : null; }
+// Owner dashboard access: the admin key, or being signed in to Amova with one of Amova's own accounts (OWNER_PRO)
+async function isOwner(req, env) { const k = req.headers.get('X-Admin-Key') || ''; if (k && await sha(k) === ADMIN_HASH) return true;
+  const uid = await session(req, env); if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}; return OWNER_PRO.includes(String(who.email || '').trim().toLowerCase()); }
 async function session(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); const [uid, exp, sig] = t.split('.');
   if (!uid || !exp || !sig || +exp < Date.now() / 1000) return null;
@@ -272,7 +275,7 @@ export default {
       const ICONS = { '/favicon.ico': 'amova-icon.ico', '/favicon.svg': 'amova-icon.svg', '/apple-touch-icon.png': 'amova-icon-180.png', '/icon.png': 'icon-512.png' };
       if (ICONS[p] && req.method === 'GET') return Response.redirect('https://amovatravel.com/' + ICONS[p], 301);
       if (p === '/admin') {
-        const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
+        if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
         const n = Math.max(1, Math.min(60, +url.searchParams.get('days') || 30)), days = [...Array(n)].map((_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
         await flushUse({ AMOVA: raw }, true);
         const use = await Promise.all(days.map(async d => ({ day: d, ...JSON.parse(await raw.get('use:' + d) || '{}') })));
@@ -285,14 +288,14 @@ export default {
         later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } }))); return json(req, out);
       }
       if (p === '/admin/partners') {   // owner dashboard: read or save the partner codes
-        const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
+        if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
         if (req.method === 'POST') { const b = await req.text(); if (b.length > 8000) return json(req, { error: 'too long' }, 413);
           let clean; try { clean = cleanPartners(JSON.parse(b)); } catch (e) { return json(req, { error: e.message }, 400); }
           await raw.put('cfg:partners', JSON.stringify(clean)); later(caches.default.delete(new Request('https://cache.amova/partners'))); return json(req, { ok: true, partners: clean }); }
         return json(req, { partners: JSON.parse(await raw.get('cfg:partners') || '{}'), fields: PARTNER_FIELDS, live: { viator: !!env.VIATOR_KEY, gyg: !!env.GYG_KEY, liteapi: !!env.LITEAPI_KEY } });
       }
       if (p === '/admin/comp') {   // owner dashboard: free Pro accounts by sign-in email (read, add, remove)
-        const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
+        if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
         let list = await compList(env);
         if (req.method === 'POST') { const b = await req.json().catch(() => ({})), e = String(b.email || '').trim().toLowerCase();
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 200) return json(req, { error: 'Enter a full email address.' }, 400);
