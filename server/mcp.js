@@ -1,7 +1,7 @@
 // Amova connector for Claude and ChatGPT (Model Context Protocol, streamable HTTP, stateless).
 // Tools: plan_trip (day-by-day outline + a link that opens the trip in Amova, with where-to-stay, tour and car links per city), find_sights,
 // and the booking tools find_hotels, find_tours, find_car_rentals (live results from Amova's partners when their keys are set; partner links always).
-import { EVENT, EVT_T, EXCL, PLACE, GONE_TITLE, VENUE, coreOf, goneIds } from './sightfilters.js';
+import { EVENT, EVT_T, EXCL, PLACE, GONE_TITLE, VENUE, coreOf, goneIds, wdCoords } from './sightfilters.js';
 import { WIDGET } from './mcp-widget.js';
 import { APP as APP_HTML } from './mcp-app.js';
 import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates } from './partners.js';
@@ -37,10 +37,14 @@ export async function findSights(city, limit = 20) {
   for (let i = 0; i < ids.length; i += 50) { const j = await get(`${W}&pageids=${ids.slice(i, i + 50).join('%7C')}${P}`); pages.push(...(j.query?.pages || [])); }
   // review 7 Dec (AT-02): the city's must-sees (curated) lead, even when the search ranks them low or files them as districts
   const core = coreOf(city.name), coreRank = new Map(core.map((t, i) => [t.toLowerCase(), i]));
-  if (core.length) { try { const j = await get(`${W}&redirects=1&titles=${core.map(encodeURIComponent).join('%7C')}${P}`); for (const p of j.query?.pages || []) if (!p.missing && !pages.some(q => q.pageid === p.pageid)) pages.push(p); } catch (e) {} }
-  const isCore = p => coreRank.has(p.title.toLowerCase()), rk = p => isCore(p) ? coreRank.get(p.title.toLowerCase()) - 1e6 : (rank.get(p.pageid) ?? 1e5);
+  const coreIds = new Map();   // a must-see whose title redirects (Sacré-Cœur, Paris → its article) still counts as one, in its list order
+  if (core.length) { try { const j = await get(`${W}&redirects=1&titles=${core.map(encodeURIComponent).join('%7C')}${P}`), to = {};
+    for (const r of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) to[r.to.toLowerCase()] = r.from.toLowerCase();
+    const pts = await wdCoords((j.query?.pages || []).filter(p => !p.missing && !p.coordinates?.length).map(p => p.pageprops?.wikibase_item), fetch, 8000, UA); (j.query?.pages || []).forEach(p => { const w = pts.get(p.pageprops?.wikibase_item); if (w && !p.coordinates?.length) p.coordinates = [w]; });
+    for (const p of j.query?.pages || []) { if (p.missing || !p.pageid) continue; let t = p.title.toLowerCase(); while (to[t] && !coreRank.has(t)) t = to[t]; coreIds.set(p.pageid, coreRank.get(t) ?? core.length); if (!pages.some(q => q.pageid === p.pageid)) pages.push(p); } } catch (e) {} }
+  const isCore = p => coreRank.has(p.title.toLowerCase()) || coreIds.has(p.pageid), rk = p => isCore(p) ? (coreRank.get(p.title.toLowerCase()) ?? coreIds.get(p.pageid)) - 1e6 : (rank.get(p.pageid) ?? 1e5);
   const rank = new Map(ids.map((id, i) => [id, i]));
-  const NOT = /\b(dicastery|curia|religious order|order founded|congregation|department|ministry|stadium|arena|football|club|team|company|organi[sz]ation|association)\b/i;
+  const NOT = /\b(dicastery|curia|religious order|order founded|congregation|department|ministry|stadium|arena|football|club|team|company|organi[sz]ation|association|sculpture|painting|fresco|altarpiece|artwork|renaissance statue|marble statue|bronze statue)\b(?! (garden|park))/i;   // AT-05: an artwork sits inside a sight (David is in the Accademia)
   const list = pages.filter(p => p.coordinates?.length && p.title.toLowerCase() !== city.name.toLowerCase() && (isCore(p) || (!NOT.test(p.description || '') && !EXCL.test(p.description || '') && !EVENT.test(p.description || '') && !VENUE.test(p.description || '') && !GONE_TITLE.test(p.title) && PLACE.test((p.description || '') + ' ' + p.title))))
     .sort((a, b) => rk(a) - rk(b)).slice(0, limit + 15);
   // AT-01: drop what no longer exists (demolished, closed, events, legends, ancient cities), checked on Wikidata
