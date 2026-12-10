@@ -43,7 +43,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAYCOL = ['#18295c', '#0f9d7a', '#6e56cf', '#d9534f', '#c98a12', '#0891b2', '#475569', '#2563eb', '#059669', '#7c3aed', '#b45309', '#0284c7', '#4d7c0f', '#9f1239'];
+const DAYCOL = ['#1d5f70', '#0f9d7a', '#6e56cf', '#d9534f', '#c98a12', '#0891b2', '#475569', '#2563eb', '#059669', '#7c3aed', '#b45309', '#0284c7', '#4d7c0f', '#9f1239'];
 const isoDay = d => d.toISOString().slice(0, 10);
 const T0 = new Date(); const plus = n => isoDay(new Date(Date.UTC(T0.getFullYear(), T0.getMonth(), T0.getDate() + n)));
 const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, breakDur: 25, lunchDur: 75 },
@@ -94,14 +94,15 @@ const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://
 function amovaPalette() {
   const set = (id, prop, v) => { try { if (map.getLayer(id)) map.setPaintProperty(id, prop, v); } catch (e) {} };
   const each = (re, prop, v) => map.getStyle().layers.forEach(l => { if (re.test(l.id)) set(l.id, prop, v); });
-  set('background', 'background-color', '#f7efe3');
-  each(/^water$/, 'fill-color', '#7fd0e6'); each(/^waterway/, 'line-color', '#7fd0e6');
-  each(/^park$/, 'fill-color', '#bfe5b0'); each(/landcover_wood/, 'fill-color', 'rgba(150,205,135,0.75)'); each(/landcover_grass|landuse_pitch/, 'fill-color', '#c8e8b6');
-  each(/landcover_sand/, 'fill-color', '#f6e3b4'); each(/landuse_residential/, 'fill-color', 'rgba(244,228,210,0.55)');
-  each(/^building$/, 'fill-color', '#f1dfcc'); each(/^building$/, 'fill-outline-color', '#e2bfa0'); each(/building-3d/, 'fill-extrusion-color', '#ecc9a8');
-  each(/(road|bridge|tunnel)_(secondary_tertiary|trunk_primary|link)$/, 'line-color', '#ffe9b8'); each(/(road|bridge|tunnel)_(motorway|motorway_link)$/, 'line-color', '#ffcf8f');
-  each(/(road|bridge|tunnel)_.*casing$/, 'line-color', '#ead7c0'); each(/(road|bridge)_path_pedestrian$/, 'line-color', '#fff8ee');
-  each(/^poi_/, 'text-color', '#7a4b2a');
+  // Soft, Apple Maps-like palette (redesign Dec 2026): warm beige land, pale green parks, light blue water, white roads with a warm edge
+  set('background', 'background-color', '#f4f1e9');
+  each(/^water$/, 'fill-color', '#bcdcee'); each(/^waterway/, 'line-color', '#bcdcee');
+  each(/^park$/, 'fill-color', '#d3e9c6'); each(/landcover_wood/, 'fill-color', 'rgba(196,224,180,0.8)'); each(/landcover_grass|landuse_pitch/, 'fill-color', '#d8ecca');
+  each(/landcover_sand/, 'fill-color', '#f3e8cc'); each(/landuse_residential/, 'fill-color', 'rgba(236,231,220,0.6)');
+  each(/^building$/, 'fill-color', '#e9e4d8'); each(/^building$/, 'fill-outline-color', '#ddd6c6'); each(/building-3d/, 'fill-extrusion-color', '#e6e0d2');
+  each(/(road|bridge|tunnel)_(secondary_tertiary|trunk_primary|link|minor|service_track)$/, 'line-color', '#fffdf6'); each(/(road|bridge|tunnel)_(motorway|motorway_link)$/, 'line-color', '#fbe7b9');
+  each(/(road|bridge|tunnel)_.*casing$/, 'line-color', '#e2d9c4'); each(/(road|bridge)_path_pedestrian$/, 'line-color', '#ffffff');
+  each(/^poi_/, 'text-color', '#5d6680'); each(/^(label_|place_|highway-name)/, 'text-color', '#5d6680'); each(/^(label_|place_|highway-name|poi_)/, 'text-halo-color', '#f7f5ef');
   ['poi_transit', 'poi_r20', 'road_one_way_arrow', 'road_one_way_arrow_opposite'].forEach(id => { try { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); } catch (e) {} });
   try { if (map.getLayer('poi_r7')) map.setLayerZoomRange('poi_r7', 16, 24); } catch (e) {}
   ['poi_r1', 'poi_r7'].forEach(id => { try { const f = map.getFilter(id); if (f) map.setFilter(id, ['all', f, ['!', ['match', ['get', 'class'], ['bus', 'railway', 'parking', 'bicycle_rental', 'atm', 'toilets', 'post', 'fuel', 'car'], true, false]]]); } catch (e) {} });

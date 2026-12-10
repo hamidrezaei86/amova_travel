@@ -38,7 +38,7 @@ window.AMOVA_V = '2026.12.09-0100';
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font:15px/1.4 "DM Sans",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--cream)}
 #map{position:absolute;inset:0}
-#map canvas{filter:saturate(.85) sepia(.06) brightness(1.02)}
+#map canvas{filter:none}
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 .view.on{animation:up .35s ease}
@@ -760,6 +760,75 @@ html,body{background:var(--sky)}
 .cta,.pill,.mini,.prefbtn,.tbtn,.sbtn,.daytab,.carask,.opt,.iconbtn{transition:transform .45s var(--spring),box-shadow .45s var(--glide),background-color .3s ease,color .3s ease,filter .3s ease}
 .cta:focus-visible,.pill:focus-visible,.mini:focus-visible,.prefbtn:focus-visible,.tbtn:focus-visible,.sbtn:focus-visible,.voicebtn:focus-visible,.stb:focus-visible,.step:focus-visible,.iconbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4.5px rgba(217,164,65,.95),0 0 24px rgba(217,164,65,.35)!important}
 @media (prefers-reduced-motion:reduce){.voicebtn::before,.vcore,.vring,.vwave i{animation:none!important}.voicebtn:hover,.cta:hover,.pill:hover,.mini:hover,.prefbtn:hover{transform:none!important}}
+
+/* ===== Soft redesign (Dec 2026): Apple / Airbnb polish in Amova's colours =====
+   Pale sky-to-sand gradients, frosted panels, rounder corners, layered soft shadows, teal as the action colour,
+   navy for text, gold only as a small accent. Fonts: SF Pro on Apple devices, Inter elsewhere. */
+:root{--s-ink:#18244a;--s-soft:#5d6680;--s-teal:#0b7d70;--s-teal-t:#e3f3ef;--s-gold-t:#fdf0d8;--s-lav-t:#e6ecf8;
+  --s-glass:rgba(255,255,255,.78);--s-edge:rgba(255,255,255,.95);
+  --s-sh1:0 1px 2px rgba(24,36,74,.04),0 8px 22px rgba(24,36,74,.07);--s-sh:0 2px 6px rgba(24,36,74,.05),0 24px 60px rgba(24,36,74,.13);
+  --s-bg:linear-gradient(180deg,#e4f0f4 0%,#f1f1ee 45%,#f8f3ea 100%);
+  --s-tealbtn:linear-gradient(180deg,#1aa392,#0b7d70)}
+html,body{background:var(--s-bg);color:var(--s-ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"DM Sans",Vazirmatn,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,.hero h3,.serif{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,system-ui,sans-serif}
+h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;letter-spacing:-.02em}
+.lbl{color:var(--s-soft);letter-spacing:.04em}
+/* panels and sheets: frosted, pale sky to warm sand, no cloud bank */
+#panel{background:linear-gradient(180deg,rgba(232,242,246,.90) 0,rgba(246,246,243,.92) 160px,rgba(250,246,238,.93))!important;border:1px solid var(--s-edge);border-radius:32px;box-shadow:var(--s-sh)!important;-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6)}
+.sheet{background:rgba(24,36,74,.16)}
+.sheet .in{background:linear-gradient(180deg,rgba(234,243,246,.97) 0,rgba(248,248,245,.98) 150px,rgba(250,246,238,.98))!important;border:1px solid var(--s-edge);box-shadow:var(--s-sh)!important}
+.sheet .in::before{display:none}
+/* primary action: soft teal, a gentle lift, no breathing halo */
+.cta{animation:none!important;color:#fff;border-radius:999px;background-image:radial-gradient(180px circle at var(--mx) var(--my),rgba(255,255,255,var(--ctaglow,0)),rgba(255,255,255,0) 65%),var(--s-tealbtn)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 28px rgba(11,125,112,.28)!important}
+.cta::after{display:none}
+.cta.ghost{color:var(--s-ink)!important;background-image:none!important;background-color:rgba(255,255,255,.8)!important;box-shadow:inset 0 0 0 1px rgba(24,36,74,.08),0 8px 22px rgba(24,36,74,.07)!important}
+.cta:disabled,.cta[disabled]{background-image:none!important;background-color:#dfe2ea!important;color:#4f5869!important;box-shadow:none!important}
+@media (hover:hover){.cta:hover{--ctaglow:.22;transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 18px 36px rgba(11,125,112,.32)!important}.cta.ghost:hover{box-shadow:inset 0 0 0 1px rgba(24,36,74,.10),0 14px 30px rgba(24,36,74,.10)!important}}
+/* choices: white frosted chips; chosen = soft teal tint */
+.pill,.mini:not(.teal):not(.coral),.opt,.daytab,.prefbtn{background:rgba(255,255,255,.82)!important;color:var(--s-ink);box-shadow:inset 0 0 0 1px rgba(24,36,74,.06),0 4px 12px rgba(24,36,74,.05)!important}
+.pill.on,.daytab.on,.opt.on{background:var(--s-teal-t)!important;color:#0a675d!important;box-shadow:inset 0 0 0 1.5px rgba(11,125,112,.35),0 6px 16px rgba(11,125,112,.12)!important;animation:none}
+.pill::before,.mini::before,.prefbtn::before,.opt::before,.daytab::before,.carask::before,.tier::after{background:radial-gradient(160px circle at var(--mx) var(--my),rgba(11,125,112,.10),rgba(255,255,255,0) 70%)!important}
+@media (hover:hover){.pill:hover,.mini:hover,.prefbtn:hover,.sbtn:hover,.daytab:hover,.carask:hover,.opt:hover{box-shadow:inset 0 0 0 1px rgba(24,36,74,.08),0 12px 26px rgba(24,36,74,.10)!important}.pill.on:hover{box-shadow:inset 0 0 0 1.5px rgba(11,125,112,.45),0 12px 26px rgba(11,125,112,.16)!important}}
+.bloom,.pill .bloom,.mini .bloom,.step .bloom,.prefbtn .bloom,.opt .bloom{background:radial-gradient(circle,rgba(11,125,112,.16),rgba(11,125,112,0) 70%)!important}
+/* cards: white, rounded, layered soft shadow; picked = teal ring */
+.card,.hcard,.carcard,.abnb,.tgl,.fmem,.date,.tier{border-radius:22px;background:rgba(255,255,255,.88);box-shadow:inset 0 0 0 1px rgba(24,36,74,.04),var(--s-sh1)!important}
+.card.on,.hcard.hl{box-shadow:0 0 0 2px rgba(11,125,112,.55),var(--s-sh1)!important}.card.on .add{background:var(--s-teal);border-color:#fff}
+.hsel{background:var(--s-teal-t);color:#0a675d}
+.input{border-radius:999px;border-color:rgba(255,255,255,.95);background:rgba(255,255,255,.9);box-shadow:var(--s-sh1)}
+.input:focus{border-color:rgba(11,125,112,.45);box-shadow:0 0 0 5px rgba(11,125,112,.12),var(--s-sh1)}
+.tgl[aria-checked="true"] .sw{background:var(--s-tealbtn);box-shadow:none}
+/* tab bar: frosted, chosen tab on a soft teal tile */
+.step{color:#6b7390}.step.on{background:var(--s-teal-t)!important;color:#0a675d!important;box-shadow:none!important;animation:none!important}
+@media (max-width:820px){.steps{background:rgba(255,255,255,.80)!important;-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border:1px solid var(--s-edge);box-shadow:0 2px 6px rgba(24,36,74,.04),0 18px 40px rgba(24,36,74,.12)!important}}
+/* round map buttons: Apple Maps style frosted controls */
+.iconbtn,.maplibregl-ctrl-group{background:rgba(255,255,255,.82)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--s-edge)!important;box-shadow:0 8px 20px rgba(24,36,74,.10)!important}
+.iconbtn{border-radius:999px}.maplibregl-ctrl-group{border-radius:14px!important;overflow:hidden}
+@media (hover:hover){.iconbtn:hover{transform:translateY(-2px)}}
+/* map pins: white-ringed with a soft halo; you are a teal dot */
+.pin{border:3px solid #fff;box-shadow:0 0 0 6px rgba(24,36,74,.06),0 6px 14px rgba(24,36,74,.18)}
+.pin.pick{background:linear-gradient(160deg,#f0c978,#d9a441);box-shadow:0 0 0 6px rgba(217,164,65,.18),0 6px 14px rgba(24,36,74,.18)}
+.pin.home{background:#24356a;box-shadow:0 0 0 6px rgba(36,53,106,.14),0 6px 14px rgba(24,36,74,.2)}
+.me{background:#2ea897;border:3px solid #fff;box-shadow:0 0 0 10px rgba(46,168,151,.18),0 4px 10px rgba(24,36,74,.2)}
+/* Talk to Amova: a soft pearl capsule that keeps the living orb */
+.voicebtn{color:var(--s-ink);background:linear-gradient(135deg,#e3f3ef 0%,#eef2fa 55%,#fbf0dc 100%)!important;border:1px solid var(--s-edge);box-shadow:0 2px 6px rgba(24,36,74,.04),0 16px 36px rgba(24,36,74,.10)!important}
+.voicebtn::before{display:none}.voicebtn b{color:var(--s-ink)}.voicebtn small{color:var(--s-soft)}
+.vcore::after{background:radial-gradient(circle at 35% 30%,#2a3f7a,#18244a 70%)}
+@media (hover:hover){.voicebtn:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(24,36,74,.05),0 22px 44px rgba(24,36,74,.14)!important}}
+/* small things */
+.toast{background:rgba(24,36,74,.88);border-radius:999px;box-shadow:0 14px 34px rgba(24,36,74,.25)}
+.msg.user{background:var(--s-tealbtn);box-shadow:0 8px 20px rgba(11,125,112,.22)}
+.askbar{background:linear-gradient(135deg,#eef6f3,#f4f5fa 60%,rgba(255,255,255,.95))!important}.askbar svg{color:var(--s-teal)}
+.cta:focus-visible,.pill:focus-visible,.mini:focus-visible,.prefbtn:focus-visible,.tbtn:focus-visible,.sbtn:focus-visible,.voicebtn:focus-visible,.stb:focus-visible,.step:focus-visible,.iconbtn:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4.5px rgba(11,125,112,.85)!important}
+@media (prefers-reduced-motion:reduce){.cta:hover,.voicebtn:hover,.iconbtn:hover{transform:none!important}}
+/* the last midnight blocks become a softer twilight: same white text, gentler colour */
+:root{--night-grad:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),linear-gradient(145deg,#2c3d72 0%,#24607a 60%,#1f7f77 100%)}
+.glance{background:var(--night-grad)!important;border-radius:26px;box-shadow:0 2px 6px rgba(24,36,74,.06),0 18px 40px rgba(36,96,122,.22)!important}
+.glance .gtop span,.glance small{color:#ffe7b0}
+.big{border-radius:26px;box-shadow:0 2px 6px rgba(24,36,74,.06),0 18px 40px rgba(36,96,122,.22)!important}
+.hero{border-radius:26px}
+.mini.teal{background:var(--s-tealbtn)!important;color:#fff!important;box-shadow:0 8px 18px rgba(11,125,112,.25)!important}
+.dcard{border-radius:18px}.dcard.on{box-shadow:0 10px 24px rgba(24,36,74,.16)}
+
 </style>
 </head>
 <body>
@@ -1180,7 +1249,7 @@ const Core = (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAYCOL = ['#18295c', '#0f9d7a', '#6e56cf', '#d9534f', '#c98a12', '#0891b2', '#475569', '#2563eb', '#059669', '#7c3aed', '#b45309', '#0284c7', '#4d7c0f', '#9f1239'];
+const DAYCOL = ['#1d5f70', '#0f9d7a', '#6e56cf', '#d9534f', '#c98a12', '#0891b2', '#475569', '#2563eb', '#059669', '#7c3aed', '#b45309', '#0284c7', '#4d7c0f', '#9f1239'];
 const isoDay = d => d.toISOString().slice(0, 10);
 const T0 = new Date(); const plus = n => isoDay(new Date(Date.UTC(T0.getFullYear(), T0.getMonth(), T0.getDate() + n)));
 const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, breakDur: 25, lunchDur: 75 },
@@ -1231,14 +1300,15 @@ const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://
 function amovaPalette() {
   const set = (id, prop, v) => { try { if (map.getLayer(id)) map.setPaintProperty(id, prop, v); } catch (e) {} };
   const each = (re, prop, v) => map.getStyle().layers.forEach(l => { if (re.test(l.id)) set(l.id, prop, v); });
-  set('background', 'background-color', '#f7efe3');
-  each(/^water$/, 'fill-color', '#7fd0e6'); each(/^waterway/, 'line-color', '#7fd0e6');
-  each(/^park$/, 'fill-color', '#bfe5b0'); each(/landcover_wood/, 'fill-color', 'rgba(150,205,135,0.75)'); each(/landcover_grass|landuse_pitch/, 'fill-color', '#c8e8b6');
-  each(/landcover_sand/, 'fill-color', '#f6e3b4'); each(/landuse_residential/, 'fill-color', 'rgba(244,228,210,0.55)');
-  each(/^building$/, 'fill-color', '#f1dfcc'); each(/^building$/, 'fill-outline-color', '#e2bfa0'); each(/building-3d/, 'fill-extrusion-color', '#ecc9a8');
-  each(/(road|bridge|tunnel)_(secondary_tertiary|trunk_primary|link)$/, 'line-color', '#ffe9b8'); each(/(road|bridge|tunnel)_(motorway|motorway_link)$/, 'line-color', '#ffcf8f');
-  each(/(road|bridge|tunnel)_.*casing$/, 'line-color', '#ead7c0'); each(/(road|bridge)_path_pedestrian$/, 'line-color', '#fff8ee');
-  each(/^poi_/, 'text-color', '#7a4b2a');
+  // Soft, Apple Maps-like palette (redesign Dec 2026): warm beige land, pale green parks, light blue water, white roads with a warm edge
+  set('background', 'background-color', '#f4f1e9');
+  each(/^water$/, 'fill-color', '#bcdcee'); each(/^waterway/, 'line-color', '#bcdcee');
+  each(/^park$/, 'fill-color', '#d3e9c6'); each(/landcover_wood/, 'fill-color', 'rgba(196,224,180,0.8)'); each(/landcover_grass|landuse_pitch/, 'fill-color', '#d8ecca');
+  each(/landcover_sand/, 'fill-color', '#f3e8cc'); each(/landuse_residential/, 'fill-color', 'rgba(236,231,220,0.6)');
+  each(/^building$/, 'fill-color', '#e9e4d8'); each(/^building$/, 'fill-outline-color', '#ddd6c6'); each(/building-3d/, 'fill-extrusion-color', '#e6e0d2');
+  each(/(road|bridge|tunnel)_(secondary_tertiary|trunk_primary|link|minor|service_track)$/, 'line-color', '#fffdf6'); each(/(road|bridge|tunnel)_(motorway|motorway_link)$/, 'line-color', '#fbe7b9');
+  each(/(road|bridge|tunnel)_.*casing$/, 'line-color', '#e2d9c4'); each(/(road|bridge)_path_pedestrian$/, 'line-color', '#ffffff');
+  each(/^poi_/, 'text-color', '#5d6680'); each(/^(label_|place_|highway-name)/, 'text-color', '#5d6680'); each(/^(label_|place_|highway-name|poi_)/, 'text-halo-color', '#f7f5ef');
   ['poi_transit', 'poi_r20', 'road_one_way_arrow', 'road_one_way_arrow_opposite'].forEach(id => { try { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); } catch (e) {} });
   try { if (map.getLayer('poi_r7')) map.setLayerZoomRange('poi_r7', 16, 24); } catch (e) {}
   ['poi_r1', 'poi_r7'].forEach(id => { try { const f = map.getFilter(id); if (f) map.setFilter(id, ['all', f, ['!', ['match', ['get', 'class'], ['bus', 'railway', 'parking', 'bicycle_rental', 'atm', 'toilets', 'post', 'fuel', 'car'], true, false]]]); } catch (e) {} });
