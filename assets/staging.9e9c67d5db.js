@@ -3622,6 +3622,101 @@ function askMic() { const b = $('#askMic'), q = $('#askQ'); if (!SpeechRec || !b
   r.onresult = e => { q.value = base + [...e.results].map(x => x[0].transcript).join(''); }; r.onend = () => { b._r = null; b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); if (q.value.trim()) askSend(); };
   b._r = r; b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); try { r.start(); } catch (e) { b._r = null; b.classList.remove('on'); } }
 $('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openVoice(); $('#tripCards').onclick = e => { const b = e.target.closest('[data-topen]'); if (b) tlOpen(b.dataset.topen); };
+
+// Premium pass (Dec 2026): the interface's emoji become thin line icons, like Airbnb's. Content stays the same; only the glyph changes.
+(() => {
+  const P = {
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    warn: '<path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+    walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6-2.5-2.5 1-4.5 3 2.5 2.5 1M9.5 8.5 7 12"/>',
+    train: '<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2"/><circle cx="9" cy="13" r=".6"/><circle cx="15" cy="13" r=".6"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    bus: '<rect x="4" y="3.5" width="16" height="14" rx="2.5"/><path d="M4 11h16M7.5 20.5v-3M16.5 20.5v-3"/><circle cx="8" cy="14.3" r=".6"/><circle cx="16" cy="14.3" r=".6"/>',
+    bag: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M5 12.5h14"/>',
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',
+    coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3.5v2.5M12 3.5v2.5"/>',
+    food: '<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2.2 1.6-2.4 6.4 0 8v10"/>',
+    bed: '<path d="M3 19V7M3 13h18v6M21 19v-3a3 3 0 0 0-3-3h-7v0"/><circle cx="7" cy="10" r="1.7"/>',
+    paw: '<circle cx="7" cy="9" r="1.6"/><circle cx="11" cy="6" r="1.6"/><circle cx="15" cy="6.5" r="1.6"/><circle cx="18" cy="10" r="1.6"/><path d="M8.5 17c0-2.5 2-5 4-5s4 2.5 4 5c0 1.5-1.2 2.5-2.5 2.5-1 0-1-.6-1.5-.6s-.5.6-1.5.6c-1.3 0-2.5-1-2.5-2.5z"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+    child: '<circle cx="12" cy="9" r="3"/><path d="M6.5 21a5.5 5.5 0 0 1 11 0"/>',
+    ticket: '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a5 5 0 0 1 6.4 0M12 19.5h.01"/>',
+    access: '<circle cx="11" cy="4.5" r="1.6"/><path d="M10 7.5v5.5h6l2 6"/><path d="M14 16.5A5 5 0 1 1 7.5 10"/>',
+    wine: '<path d="M8 3h8c0 5-1.5 8-4 8s-4-3-4-8zM12 11v9M8.5 21h7"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    money: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-1-1.4-1.6-2.5-1.6-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.6-2.5-1.6M12 6.5V8M12 16v1.5"/>',
+    tree: '<path d="M12 21v-6"/><path d="M7 15h10a5 5 0 0 0-1-9.9A4.5 4.5 0 0 0 7.5 7 4 4 0 0 0 7 15z"/>',
+    drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    landmark: '<path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2.5 10 12 4l9.5 6z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    print: '<path d="M7 8V3.5h10V8M6 17H4.5a1.5 1.5 0 0 1-1.5-1.5V11a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4.5a1.5 1.5 0 0 1-1.5 1.5H18"/><rect x="7" y="13.5" width="10" height="7" rx="1"/>',
+    book: '<path d="M3 5.5A1.5 1.5 0 0 1 4.5 4H9a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H3zM21 5.5A1.5 1.5 0 0 0 19.5 4H15a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
+    inbox: '<path d="M3 13.5h5l1.2 2.5h5.6l1.2-2.5h5"/><path d="M5.5 5h13L21 13.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    audio: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/>',
+    case: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12.5h18"/>',
+    shop: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    rain: '<path d="M7 14.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.6 3.5 3.5 0 0 1-.6 6.4z"/><path d="m8 17.5-1 2.5M12 17.5l-1 2.5M16 17.5l-1 2.5"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    map: '<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+    camera: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l2-3h4l2 3"/><circle cx="12" cy="13.5" r="3.5"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+    palette: '<path d="M12 3a9 9 0 0 0 0 18c1.3 0 2-1 1.5-2.2-.6-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2.5 2.5M15 8l2 2"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5l3 8M10 8 8 5H6M12 16l3-8"/>',
+    boat: '<path d="M3 17c1.5 1.5 3 2 4.5 2s3-1 4.5-1 3 1 4.5 1 3-.5 4.5-2M5 15l-1-4h16l-1 4M8 11V6h7l3 5"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-3.5-6-3-5 0M12 8c2-3.5 6-3 5 0"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    share: '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V13"/>'
+  };
+  const M = { '📍':'pin','🚗':'car','🚘':'car','🚕':'car','🚙':'car','🎉':'spark','✨':'spark','✈️':'plane','✈':'plane','🛫':'plane','🛬':'plane','⚠️':'warn','⚠':'warn','🏠':'home','🏡':'home',
+    '🚶':'walk','🚆':'train','🚇':'train','🚄':'train','🚊':'train','🚋':'train','⭐':'star','🌟':'star','🚌':'bus','🚎':'bus','🧳':'bag','🎒':'bag','💳':'card','☕':'coffee','🍽️':'food','🍽':'food','🍝':'food','🍕':'food','🍔':'food','🥐':'food','🍦':'food','🍰':'food',
+    '🏨':'bed','🛏️':'bed','🛏':'bed','🐾':'paw','🐕':'paw','🐈':'paw','🐶':'paw','🧑':'person','👤':'person','👨':'person','👩':'person','🧓':'person','🙂':'person','🧒':'child','👶':'child','👧':'child','👦':'child',
+    '🎟️':'ticket','🎟':'ticket','🎭':'ticket','🎠':'ticket','🎡':'ticket','📶':'wifi','📡':'wifi','♿':'access','🍷':'wine','🍸':'wine','🍺':'wine','😴':'moon','🌙':'moon','💰':'money','💵':'money','💲':'money','🌳':'tree','🌿':'tree','🌲':'tree','🌷':'tree',
+    '⛲':'drop','💧':'drop','🏰':'landmark','🏛️':'landmark','🏛':'landmark','⛪':'landmark','🕌':'landmark','🏯':'landmark','🗽':'landmark','✉️':'mail','✉':'mail','📧':'mail','🖨️':'print','🖨':'print','📖':'book','📚':'book','📥':'inbox','📨':'inbox',
+    '🌅':'sun','☀️':'sun','☀':'sun','🌤️':'sun','⛅':'sun','🏖️':'sun','➕':'plus','✅':'check','☑️':'check','🧭':'compass','🎧':'audio','💼':'case','🛍️':'shop','🛒':'shop','📅':'cal','🗓️':'cal','📆':'cal','🧾':'receipt','🗑️':'trash','🗑':'trash',
+    '🌧️':'rain','🌦️':'rain','☔':'rain','❄️':'snow','🔎':'search','🔍':'search','🗺️':'map','🗺':'map','📸':'camera','📷':'camera','❤️':'heart','❤':'heart','💛':'heart','🎨':'palette','🖼️':'palette','🌍':'globe','🌎':'globe','🌐':'globe','🎵':'music','🎶':'music',
+    '🔑':'key','🔒':'lock','🔐':'lock','🔔':'bell','🔗':'link','📱':'phone','📞':'phone','🚲':'bike','🛴':'bike','⛴️':'boat','🚢':'boat','⛵':'boat','🎤':'mic','🎙️':'mic','⏰':'clock','🕐':'clock','⏱️':'clock','🎁':'gift','🏁':'flag','🚩':'flag','📤':'share' };
+  const keys = Object.keys(M).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g'), TEST = new RegExp(RE.source);
+  const svg = n => `<svg class="pi" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[n]}</svg>`;
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE|NOSCRIPT|CODE|PRE|svg)$/i;
+  function fix(root) {
+    if (!root || root.nodeType === 3 && !TEST.test(root.nodeValue)) return;
+    const base = root.nodeType === 3 ? root.parentNode : root; if (!base || !base.isConnected || (base.nodeType !== 1 && base.nodeType !== 9 && base.nodeType !== 11)) return;
+    const w = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, { acceptNode: t => {
+      for (let p = t.parentNode; p && p !== document.body; p = p.parentNode) { if (SKIP.test(p.nodeName) || p.isContentEditable || p.classList?.contains('noicon') || p.classList?.contains('fav') || p.hasAttribute?.('data-ficon')) return NodeFilter.FILTER_REJECT; }
+      return TEST.test(t.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
+    const L = []; while (w.nextNode()) L.push(w.currentNode);
+    for (const t of L) { if (!t.parentNode) continue; const span = document.createElement('span'); span.className = 'pis';
+      span.innerHTML = t.nodeValue.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(RE, (m, k) => svg(M[k] || M[k + '️'] || 'spark'));
+      t.parentNode.replaceChild(span, t); }
+  }
+  let q = new Set(), raf = 0;
+  const run = () => { raf = 0; const L = [...q]; q.clear(); L.forEach(fix); };
+  try { new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') q.add(m.target); else m.addedNodes.forEach(n => q.add(n)); } if (!raf) raf = requestAnimationFrame(run); })
+    .observe(document.body, { childList: true, subtree: true, characterData: true }); fix(document.body); } catch (e) {}
+})();
 // ---- AI booking: hotels, tours and rental cars from Amova's partners, recommended by the user's AI ----
 // The AI asks for options (find_ actions); Amova fetches real ones (live prices from its server when the partner keys are set, dated partner links always),
 // then the AI picks the best for this trip and says why. Every link is a partner link, so bookings earn Amova a commission.
