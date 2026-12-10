@@ -820,6 +820,17 @@ h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;
 .askbar{background:linear-gradient(135deg,#eef6f3,#f4f5fa 60%,rgba(255,255,255,.95))!important}.askbar svg{color:var(--s-teal)}
 .cta:focus-visible,.pill:focus-visible,.mini:focus-visible,.prefbtn:focus-visible,.tbtn:focus-visible,.sbtn:focus-visible,.voicebtn:focus-visible,.stb:focus-visible,.step:focus-visible,.iconbtn:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4.5px rgba(11,125,112,.85)!important}
 @media (prefers-reduced-motion:reduce){.cta:hover,.voicebtn:hover,.iconbtn:hover{transform:none!important}}
+/* home: Airbnb-style search pill with the mic inside, and swipeable trip cards */
+.destf .ic{color:#6b7390;display:flex}.destf .input{padding-right:62px}
+.fmic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:999px;background:var(--s-tealbtn);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(11,125,112,.30)}
+.fmic:active{transform:translateY(-50%) scale(.94)}
+#v-where h1+.destf{margin-bottom:16px}
+.tchead h2{font-size:19px;margin:6px 0 10px}
+.tcards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 -2px 6px;scrollbar-width:none}.tcards::-webkit-scrollbar{display:none}
+.tcard{flex:0 0 min(64%,236px);scroll-snap-align:start;text-align:start;border:1px solid var(--s-edge);background:rgba(255,255,255,.85);border-radius:24px;padding:8px 8px 12px;box-shadow:var(--s-sh1);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.tcard .tcimg{height:110px;border-radius:18px;display:grid;place-items:center;font-size:34px;font-weight:800;color:rgba(24,36,74,.45);margin-bottom:8px}
+.tcard b{font-size:15px;padding:0 6px;color:var(--s-ink)}.tcard small{font-size:12.5px;color:var(--s-soft);padding:0 6px}
+@media (hover:hover){.tcard:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(24,36,74,.12)}}
 /* the last midnight blocks become a softer twilight: same white text, gentler colour */
 :root{--night-grad:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),linear-gradient(145deg,#2c3d72 0%,#24607a 60%,#1f7f77 100%)}
 .glance{background:var(--night-grad)!important;border-radius:26px;box-shadow:0 2px 6px rgba(24,36,74,.06),0 18px 40px rgba(36,96,122,.22)!important}
@@ -858,13 +869,14 @@ h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;
     <section class="view" id="v-where">
       <div id="resume"></div>
       <div id="glance"></div>
-      <h1>Plan your trip</h1>
+      <h1>Where to next?</h1>
       <button class="voicebtn" id="voiceOpen"><span class="vorb" aria-hidden="true"><span class="vring"></span><span class="vring r2"></span><span class="vcore"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></span><span class="vtxt"><b>Talk to Amova</b><small>Say your trip — Amova sets it up, plans every day and answers you</small></span><span class="vwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <div id="tripCards"></div>
       <button class="linkbtn" id="impWhere" style="margin:-4px 0 10px">Already booked? Find your flights & hotels automatically</button>
       <div class="endcard" id="arriveBox"></div>
       <div class="lbl">Cities you'll visit</div>
       <div id="cityList"></div>
-      <div class="field"><span class="ic">📍</span><input class="input" id="dest" placeholder="Add a city" autocomplete="off"><div class="drop" id="destDrop"></div></div>
+      <div class="field destf" id="destField"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><input class="input" id="dest" placeholder="Add a city" autocomplete="off"><button type="button" class="fmic" id="destMic" aria-label="Talk to Amova"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="drop" id="destDrop"></div></div>
       <small class="hint" id="samples" style="display:block;color:var(--soft);font-size:12.5px;margin:-4px 2px 10px">or see a sample: <a href="guides/paris-3-day-itinerary.html">Paris in 3 days</a> · <a href="guides/rome-3-day-itinerary.html">Rome in 3 days</a> · <a href="guides/florence-2-day-itinerary.html">Florence in 2 days</a></small>
       <div class="lbl">When</div>
       <div class="dates"><label class="date"><span>First day</span><input type="date" id="d1"></label><div class="date"><span>Last day</span><b id="d2" style="display:block;padding:2px 0">—</b></div></div>
@@ -1571,8 +1583,16 @@ async function lastNightNearHub() {
   S.cities.push(nc); S.legs[nc.id] = { mode: 'train', dep: '10:00' }; S.plans = null; S.planHash = null; save(); toast(`Last night in ${nc.name} added — pick a hotel there`); S.cur = nc.id; go('stay');
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-lastnight]')) lastNightNearHub(); });
+// Home (Dec 2026 redesign): on an empty trip the search sits right under the heading, like Airbnb; once cities exist it goes back under the list
+function placeDest() { const f = $('#destField'), h = $('#v-where h1'), l = $('#cityList'); if (!f || !h || !l) return;
+  if (!cities().length) { if (h.nextElementSibling !== f) h.after(f); } else if (l.nextElementSibling !== f) l.after(f); }
+function renderTripCards() { const el = $('#tripCards'); if (!el) return; let L = []; try { if (!cities().length) L = TLIB.filter(x => x.id !== S.tripId).slice(0, 8); } catch (e) {}   // TLIB is declared later in the file
+  if (!L.length) { el.innerHTML = ''; return; }
+  const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  const tint = ['#f5e3c0,#ecd2a6', '#d4eee7,#bfe2d8', '#e3e8f5,#cfd8ee', '#f7e3dc,#efcfc3'];
+  el.innerHTML = `<div class="tchead"><h2>${t('Your trips')}</h2></div><div class="tcards">${L.map((x, i) => `<button class="tcard" data-topen="${esc(x.id)}"><span class="tcimg" style="background:linear-gradient(135deg,${tint[i % 4]})" aria-hidden="true">${esc((x.name || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(x.name || t('Trip'))}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)}` : `${x.nights || 0} ${t('nights')}`}</small></button>`).join('')}</div>`; }
 function renderWhere() {
-  renderEnds(); $('#glance').innerHTML = tripGlance(); if (cities().length) setTimeout(() => { $('#resume').innerHTML = ''; }, 0); $('#v-where h1').style.display = cities().length ? 'none' : '';
+  renderEnds(); $('#glance').innerHTML = tripGlance(); if (cities().length) setTimeout(() => { $('#resume').innerHTML = ''; }, 0); $('#v-where h1').style.display = cities().length ? 'none' : ''; placeDest(); renderTripCards();
   $('#d1').value = S.settings.startDate; const ds = tripDates();
   $('#d2').textContent = ds.length ? new Date(ds[ds.length - 1] + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` · ${ds.length} day${ds.length > 1 ? 's' : ''}` : '—';
   $('#dest').value = ''; $('#dest').placeholder = cities().length ? 'Add another city' : 'Where are you going?';
@@ -4818,7 +4838,7 @@ function askMic() { const b = $('#askMic'), q = $('#askQ'); if (!SpeechRec || !b
   const r = new SpeechRec(); r.lang = vLang(); r.interimResults = true; const base = q.value ? q.value + ' ' : '';
   r.onresult = e => { q.value = base + [...e.results].map(x => x[0].transcript).join(''); }; r.onend = () => { b._r = null; b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); if (q.value.trim()) askSend(); };
   b._r = r; b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); try { r.start(); } catch (e) { b._r = null; b.classList.remove('on'); } }
-$('#voiceOpen').onclick = () => openVoice();
+$('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openVoice(); $('#tripCards').onclick = e => { const b = e.target.closest('[data-topen]'); if (b) tlOpen(b.dataset.topen); };
 // ---- AI booking: hotels, tours and rental cars from Amova's partners, recommended by the user's AI ----
 // The AI asks for options (find_ actions); Amova fetches real ones (live prices from its server when the partner keys are set, dated partner links always),
 // then the AI picks the best for this trip and says why. Every link is a partner link, so bookings earn Amova a commission.

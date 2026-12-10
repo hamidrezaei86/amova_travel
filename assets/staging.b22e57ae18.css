@@ -785,6 +785,17 @@ h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;
 .askbar{background:linear-gradient(135deg,#eef6f3,#f4f5fa 60%,rgba(255,255,255,.95))!important}.askbar svg{color:var(--s-teal)}
 .cta:focus-visible,.pill:focus-visible,.mini:focus-visible,.prefbtn:focus-visible,.tbtn:focus-visible,.sbtn:focus-visible,.voicebtn:focus-visible,.stb:focus-visible,.step:focus-visible,.iconbtn:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4.5px rgba(11,125,112,.85)!important}
 @media (prefers-reduced-motion:reduce){.cta:hover,.voicebtn:hover,.iconbtn:hover{transform:none!important}}
+/* home: Airbnb-style search pill with the mic inside, and swipeable trip cards */
+.destf .ic{color:#6b7390;display:flex}.destf .input{padding-right:62px}
+.fmic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:999px;background:var(--s-tealbtn);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(11,125,112,.30)}
+.fmic:active{transform:translateY(-50%) scale(.94)}
+#v-where h1+.destf{margin-bottom:16px}
+.tchead h2{font-size:19px;margin:6px 0 10px}
+.tcards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 -2px 6px;scrollbar-width:none}.tcards::-webkit-scrollbar{display:none}
+.tcard{flex:0 0 min(64%,236px);scroll-snap-align:start;text-align:start;border:1px solid var(--s-edge);background:rgba(255,255,255,.85);border-radius:24px;padding:8px 8px 12px;box-shadow:var(--s-sh1);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.tcard .tcimg{height:110px;border-radius:18px;display:grid;place-items:center;font-size:34px;font-weight:800;color:rgba(24,36,74,.45);margin-bottom:8px}
+.tcard b{font-size:15px;padding:0 6px;color:var(--s-ink)}.tcard small{font-size:12.5px;color:var(--s-soft);padding:0 6px}
+@media (hover:hover){.tcard:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(24,36,74,.12)}}
 /* the last midnight blocks become a softer twilight: same white text, gentler colour */
 :root{--night-grad:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),linear-gradient(145deg,#2c3d72 0%,#24607a 60%,#1f7f77 100%)}
 .glance{background:var(--night-grad)!important;border-radius:26px;box-shadow:0 2px 6px rgba(24,36,74,.06),0 18px 40px rgba(36,96,122,.22)!important}

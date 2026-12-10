@@ -365,8 +365,16 @@ async function lastNightNearHub() {
   S.cities.push(nc); S.legs[nc.id] = { mode: 'train', dep: '10:00' }; S.plans = null; S.planHash = null; save(); toast(`Last night in ${nc.name} added — pick a hotel there`); S.cur = nc.id; go('stay');
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-lastnight]')) lastNightNearHub(); });
+// Home (Dec 2026 redesign): on an empty trip the search sits right under the heading, like Airbnb; once cities exist it goes back under the list
+function placeDest() { const f = $('#destField'), h = $('#v-where h1'), l = $('#cityList'); if (!f || !h || !l) return;
+  if (!cities().length) { if (h.nextElementSibling !== f) h.after(f); } else if (l.nextElementSibling !== f) l.after(f); }
+function renderTripCards() { const el = $('#tripCards'); if (!el) return; let L = []; try { if (!cities().length) L = TLIB.filter(x => x.id !== S.tripId).slice(0, 8); } catch (e) {}   // TLIB is declared later in the file
+  if (!L.length) { el.innerHTML = ''; return; }
+  const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  const tint = ['#f5e3c0,#ecd2a6', '#d4eee7,#bfe2d8', '#e3e8f5,#cfd8ee', '#f7e3dc,#efcfc3'];
+  el.innerHTML = `<div class="tchead"><h2>${t('Your trips')}</h2></div><div class="tcards">${L.map((x, i) => `<button class="tcard" data-topen="${esc(x.id)}"><span class="tcimg" style="background:linear-gradient(135deg,${tint[i % 4]})" aria-hidden="true">${esc((x.name || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(x.name || t('Trip'))}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)}` : `${x.nights || 0} ${t('nights')}`}</small></button>`).join('')}</div>`; }
 function renderWhere() {
-  renderEnds(); $('#glance').innerHTML = tripGlance(); if (cities().length) setTimeout(() => { $('#resume').innerHTML = ''; }, 0); $('#v-where h1').style.display = cities().length ? 'none' : '';
+  renderEnds(); $('#glance').innerHTML = tripGlance(); if (cities().length) setTimeout(() => { $('#resume').innerHTML = ''; }, 0); $('#v-where h1').style.display = cities().length ? 'none' : ''; placeDest(); renderTripCards();
   $('#d1').value = S.settings.startDate; const ds = tripDates();
   $('#d2').textContent = ds.length ? new Date(ds[ds.length - 1] + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` · ${ds.length} day${ds.length > 1 ? 's' : ''}` : '—';
   $('#dest').value = ''; $('#dest').placeholder = cities().length ? 'Add another city' : 'Where are you going?';
@@ -3613,7 +3621,7 @@ function askMic() { const b = $('#askMic'), q = $('#askQ'); if (!SpeechRec || !b
   const r = new SpeechRec(); r.lang = vLang(); r.interimResults = true; const base = q.value ? q.value + ' ' : '';
   r.onresult = e => { q.value = base + [...e.results].map(x => x[0].transcript).join(''); }; r.onend = () => { b._r = null; b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); if (q.value.trim()) askSend(); };
   b._r = r; b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); try { r.start(); } catch (e) { b._r = null; b.classList.remove('on'); } }
-$('#voiceOpen').onclick = () => openVoice();
+$('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openVoice(); $('#tripCards').onclick = e => { const b = e.target.closest('[data-topen]'); if (b) tlOpen(b.dataset.topen); };
 // ---- AI booking: hotels, tours and rental cars from Amova's partners, recommended by the user's AI ----
 // The AI asks for options (find_ actions); Amova fetches real ones (live prices from its server when the partner keys are set, dated partner links always),
 // then the AI picks the best for this trip and says why. Every link is a partner link, so bookings earn Amova a commission.
