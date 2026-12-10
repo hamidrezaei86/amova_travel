@@ -573,7 +573,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 :root{--night:#0a1128;--night2:#17244d;--gold:#d9a441;--gold-hi:#f6dc98;--gold-ink:#8a6420;--aurora:#6ae6d6;
   --gold-line:linear-gradient(90deg,rgba(217,164,65,0),rgba(246,220,152,.95) 50%,rgba(217,164,65,0));
   --night-grad:radial-gradient(120% 90% at 100% 0%,rgba(106,230,214,.20),rgba(106,230,214,0) 55%),radial-gradient(90% 80% at 0% 100%,rgba(217,164,65,.16),rgba(217,164,65,0) 60%),linear-gradient(140deg,#0a1128 0%,#121d42 55%,#1b2b5c 100%);
-  --serif:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif;--accent:#0f8f80}
+  --serif:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif;--accent:#0f8f80}
 /* legend: inscription serif on the big titles only */
 h1,.wel h2,.hero h3,.big b{font-family:var(--serif)}
 .logo span{background:linear-gradient(100deg,#0c1633 0%,#0c1633 38%,#b8862f 50%,#0c1633 62%,#0c1633 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gsweep 7s ease-in-out 1.2s 1 both}
@@ -734,8 +734,9 @@ html,body{background:var(--sky)}
   --s-sh1:0 1px 2px rgba(24,36,74,.04),0 8px 22px rgba(24,36,74,.07);--s-sh:0 2px 6px rgba(24,36,74,.05),0 24px 60px rgba(24,36,74,.13);
   --s-bg:linear-gradient(180deg,#e4f0f4 0%,#f1f1ee 45%,#f8f3ea 100%);
   --s-tealbtn:linear-gradient(180deg,#1aa392,#0b7d70)}
-html,body{background:var(--s-bg);color:var(--s-ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"DM Sans",Vazirmatn,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,.hero h3,.serif{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,system-ui,sans-serif}
+html,body{background:var(--s-bg);color:var(--s-ink);font-family:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.hero h3,.serif,.logo,button,input,select,textarea{font-family:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif}
+:lang(fa) body,:lang(fa) h1,:lang(fa) h2,:lang(fa) button,:lang(fa) input{font-family:Vazirmatn,"Google Sans",system-ui,sans-serif}:lang(ar) body,:lang(ar) h1,:lang(ar) h2,:lang(ar) button,:lang(ar) input{font-family:"Noto Sans Arabic","Google Sans",system-ui,sans-serif}
 h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;letter-spacing:-.02em}
 .lbl{color:var(--s-soft);letter-spacing:.04em}
 /* panels and sheets: frosted, pale sky to warm sand, no cloud bank */
