@@ -573,7 +573,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 :root{--night:#0a1128;--night2:#17244d;--gold:#d9a441;--gold-hi:#f6dc98;--gold-ink:#8a6420;--aurora:#6ae6d6;
   --gold-line:linear-gradient(90deg,rgba(217,164,65,0),rgba(246,220,152,.95) 50%,rgba(217,164,65,0));
   --night-grad:radial-gradient(120% 90% at 100% 0%,rgba(106,230,214,.20),rgba(106,230,214,0) 55%),radial-gradient(90% 80% at 0% 100%,rgba(217,164,65,.16),rgba(217,164,65,0) 60%),linear-gradient(140deg,#0a1128 0%,#121d42 55%,#1b2b5c 100%);
-  --serif:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif;--accent:#0f8f80}
+  --serif:"Albert Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif;--accent:#0f8f80}
 /* legend: inscription serif on the big titles only */
 h1,.wel h2,.hero h3,.big b{font-family:var(--serif)}
 .logo span{background:linear-gradient(100deg,#0c1633 0%,#0c1633 38%,#b8862f 50%,#0c1633 62%,#0c1633 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gsweep 7s ease-in-out 1.2s 1 both}
@@ -734,9 +734,9 @@ html,body{background:var(--sky)}
   --s-sh1:0 1px 2px rgba(24,36,74,.04),0 8px 22px rgba(24,36,74,.07);--s-sh:0 2px 6px rgba(24,36,74,.05),0 24px 60px rgba(24,36,74,.13);
   --s-bg:linear-gradient(180deg,#e4f0f4 0%,#f1f1ee 45%,#f8f3ea 100%);
   --s-tealbtn:linear-gradient(180deg,#1aa392,#0b7d70)}
-html,body{background:var(--s-bg);color:var(--s-ink);font-family:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3,.hero h3,.serif,.logo,button,input,select,textarea{font-family:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif}
-:lang(fa) body,:lang(fa) h1,:lang(fa) h2,:lang(fa) button,:lang(fa) input{font-family:Vazirmatn,"Google Sans",system-ui,sans-serif}:lang(ar) body,:lang(ar) h1,:lang(ar) h2,:lang(ar) button,:lang(ar) input{font-family:"Noto Sans Arabic","Google Sans",system-ui,sans-serif}
+html,body{background:var(--s-bg);color:var(--s-ink);font-family:"Albert Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.hero h3,.serif,.logo,button,input,select,textarea{font-family:"Albert Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif}
+:lang(fa) body,:lang(fa) h1,:lang(fa) h2,:lang(fa) button,:lang(fa) input{font-family:Vazirmatn,"Albert Sans",system-ui,sans-serif}:lang(ar) body,:lang(ar) h1,:lang(ar) h2,:lang(ar) button,:lang(ar) input{font-family:"Noto Sans Arabic","Albert Sans",system-ui,sans-serif}
 h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;letter-spacing:-.02em}
 .lbl{color:var(--s-soft);letter-spacing:.04em}
 /* panels and sheets: frosted, pale sky to warm sand, no cloud bank */
@@ -812,7 +812,7 @@ h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;
 :root{--p-ink:#1c2233;--p-sub:#565c6b;--p-line:#e8e8ea;--p-line2:#dcdce0;--p-bg:#f7f7f8;--p-teal:#0b7d70;--p-teal2:#0a6b60;--p-tint:#eef7f5;
   --p-float:0 6px 20px rgba(17,24,39,.12);--p-lift:0 2px 8px rgba(17,24,39,.08);--p-r:16px}
 html,body{background:var(--p-bg);color:var(--p-ink)}
-body,button,input,select,textarea{font-family:"Google Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif}
+body,button,input,select,textarea{font-family:"Albert Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif}
 .pis{display:contents}.pi{display:inline-block;vertical-align:-.16em;flex:none}
 /* panel and sheets: plain white */
 #panel{background:#fff!important;border:0!important;box-shadow:0 8px 30px rgba(17,24,39,.14)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:24px}
@@ -914,7 +914,7 @@ h2{font-size:22px;font-weight:700;letter-spacing:-.015em;color:var(--p-ink)}
   --n-act:#0b7d70;--n-act-h:#096a5f;--n-act-t:rgba(11,125,112,.1);--n-gold:#d9a441;--n-gold-t:#8a6420;--n-gold-tint:rgba(217,164,65,.12);
   --n-s1:0 1px 2px rgba(12,22,51,.04),0 4px 14px -6px rgba(12,22,51,.08);--n-s2:0 1px 2px rgba(12,22,51,.04),0 18px 48px -18px rgba(12,22,51,.18);--n-s3:0 30px 80px -24px rgba(12,22,51,.28)}
 html,body{background:var(--n-bg);color:var(--n-text)}
-body,button,input,select,textarea,h1,h2,h3,.serif{font-family:"Albert Sans","Google Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;letter-spacing:-.005em}
+body,button,input,select,textarea,h1,h2,h3,.serif{font-family:"Albert Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;letter-spacing:-.005em}
 :lang(fa) body,:lang(fa) button,:lang(fa) input,:lang(fa) h1,:lang(fa) h2{font-family:Vazirmatn,"Albert Sans",system-ui,sans-serif!important}
 :lang(ar) body,:lang(ar) button,:lang(ar) input,:lang(ar) h1,:lang(ar) h2{font-family:"Noto Sans Arabic","Albert Sans",system-ui,sans-serif!important}
 h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700;letter-spacing:-.025em}
