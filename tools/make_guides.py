@@ -35,7 +35,7 @@ def amova_link(g):
     print('  no trip link for', g['city'], err); return BASE
 
 CSS = """:root{--ink:#14204a;--soft:#55607f;--paper:#f7f3ea;--line:#e3dccb;--teal:#0b7d70;--navy:#0c1633}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Google Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Albert Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 a{color:var(--teal)}.wrap{max-width:760px;margin:0 auto;padding:0 22px}
 header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}.brand img{width:36px;height:36px;border-radius:9px}
@@ -58,7 +58,7 @@ def head(title, desc, url, ld):
 <meta property="og:type" content="article"><meta property="og:site_name" content="Amova Travel"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../amova-icon-32.png?v=2"><link rel="apple-touch-icon" href="../amova-icon-180.png?v=2">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
-<style>{CSS}</style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body><div class="wrap">
+<style>{CSS}</style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body><div class="wrap">
 <header><a class="brand" href="../about.html"><img src="../icon-192.png" alt="">Amova</a><nav><a href="./">Guides</a><a href="../help.html">Help</a><a href="../">Open Amova</a></nav></header>"""
 
 FOOT = """<footer><a href="./">All guides</a><a href="../about.html">About Amova</a><a href="../help.html">Help</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><br>Amova Travel is made by Amova Solutions Inc., North Vancouver, British Columbia.</footer></div></body></html>"""
