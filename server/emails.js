@@ -178,8 +178,22 @@ export const reportReviewed = ({ name, co, title, status, total, currency, note,
     rows: [['Trip', esc(title)], ['Total', esc(fmtMoney(total, currency))], ['Status', esc(word.replace(' to you', '').replace(/^./, c => c.toUpperCase()))], ...(note ? [[`Note from ${by || co}`, esc(note)]] : [])],
     cta: 'Open Amova', link, why: WHY_BIZ(co) }, 'report-' + status); };
 
+// ---- waiting list (CASL: who is sending, why they get it, and an unsubscribe link in every message) ----
+const WHY_LIST = unsub => `You get this email because you signed up for Amova Travel launch news on amovatravel.com. <a href="${esc(unsub)}" style="color:${C.teal}">Unsubscribe</a> any time with one click.`;
+export const waitlistConfirm = ({ confirm, unsub }) => mail('Please confirm your email for Amova Travel', {
+  pre: 'One tap and you are on the list.', eyebrow: 'Almost there', title: 'Confirm your email',
+  lines: ['Thanks for signing up for Amova Travel launch news. Please confirm this is your email address, so we know it was you.', 'If you did not sign up, ignore this email. Nothing happens unless you confirm, and we forget unconfirmed sign-ups after 14 days.'],
+  cta: 'Yes, keep me posted', link: confirm, why: WHY_LIST(unsub) }, 'waitlist-confirm');
+export const launch = ({ unsub }) => mail('Amova Travel is here', {
+  pre: 'Plan day-by-day trips around real life. Free to start.', eyebrow: 'We are live', title: 'Amova Travel is here',
+  lines: ['You asked us to tell you when Amova Travel launched. Today is the day.', 'Add the cities you are visiting and the places you love. Amova turns them into day-by-day plans ordered around opening hours, travel times, meals and breaks, then guides you stop by stop.'],
+  rows: [['Plan', 'Multi-city trips, day by day'], ['Go', 'Walking, transit and Uber, stop by stop'], ['Ask', 'Talk to Amova to change any day'], ['Price', 'Free to plan; Pro for offline maps and more']],
+  cta: 'Plan your first trip', link: SITE + '/?src=launch', after: ['It works on any phone or computer, and you can add it to your home screen like an app. Questions? Just reply to this email.'], why: WHY_LIST(unsub) }, 'launch');
+
 // Every template with sample data: used for previews and test sends (never with real people's data)
 export const SAMPLES = {
+  waitlistConfirm: () => waitlistConfirm({ confirm: SITE + '/#confirm-sample', unsub: SITE + '/#unsub-sample' }),
+  launch: () => launch({ unsub: SITE + '/#unsub-sample' }),
   welcome: () => welcome({ name: 'Sam Traveller' }),
   proYear: () => proYear({ name: 'Sam', until: Date.UTC(2027, 11, 1), amount: 31.49, currency: 'USD' }),
   tripPass: () => tripPass({ name: 'Sam', until: Date.UTC(2026, 11, 31), amount: 7.34, currency: 'USD' }),

@@ -84,7 +84,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:20px}footer a{color:#6f7894}
 <h1>Your trip,<br><span>planned day by day.</span></h1>
 <p class="lead">Add the cities you're visiting. Amova picks the sights worth your time, finds your bookings, and works out each day around opening hours, meals and breaks. On the day it walks you from stop to stop.</p>
 <div class="ctas"><a class="btn p" href="{R}./">Plan a trip, it's free</a><a class="btn s" href="#demo">Watch the 30-second tour</a></div>
-<span class="note">Nothing to install. Works in your phone's browser.</span>
+<span class="note">Nothing to install. Works in your phone's browser. <a href="#notify">Get launch news</a></span>
 </div>
 
 <div class="stage" aria-hidden="true"><span class="tag">Rome · 3 days</span>
@@ -148,6 +148,26 @@ footer nav{display:flex;flex-wrap:wrap;gap:20px}footer a{color:#6f7894}
 </div></section>
 
 <section><div class="ai"><div><h2>Plan in Claude or ChatGPT</h2><p>Add Amova as a connector and ask for a trip in plain words. You get a day-by-day outline and a link that opens it in Amova.</p></div><code>https://api.amovatravel.com/mcp</code></div></section>
+<section id="notify" class="notify"><div class="nbox"><img class="nart" src="{R}assets/city/hero.webp" alt="" width="1280" height="720" loading="lazy">
+<h2>Be first to know</h2><p class="sub">Amova Travel launches on 5 January. Leave your email and we'll tell you the day it's live, plus the occasional travel-planning tip.</p>
+<form id="wlForm" novalidate><label class="vh" for="wlEmail">Email address</label><div class="nrow"><input id="wlEmail" type="email" autocomplete="email" placeholder="you@example.com" required><button class="btn p" type="submit">Get notified</button></div>
+<label class="ncon"><input id="wlOk" type="checkbox"> <span>Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.</span></label>
+<p id="wlMsg" class="nmsg" role="status" aria-live="polite"></p></form>
+<p class="nfine">We send one email now to confirm your address. Amova Solutions Inc., 1500 Fern Street, North Vancouver, BC V7J 0E6, Canada · <a href="{R}privacy.html#waitlist">Privacy</a></p>
+</div></section>
+<style>.notify .nbox{max-width:640px;margin:0 auto;text-align:center;background:#fff;border:1px solid rgba(12,22,51,.08);border-radius:28px;padding:0 28px 32px;overflow:hidden;box-shadow:0 30px 60px -40px rgba(12,22,51,.35)}
+.notify .nart{display:block;width:calc(100% + 56px);margin:0 -28px 22px;height:auto;aspect-ratio:16/8;object-fit:cover;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}.notify .nrow{display:flex;gap:10px;margin:18px 0 12px}.notify input[type=email]{flex:1;min-width:0;font:inherit;padding:14px 18px;border-radius:999px;border:1px solid #cfd4de;background:#fbfaf7}
+.notify .ncon{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:14px;color:#4a5268;line-height:1.5;cursor:pointer}.notify .ncon input{margin-top:4px;width:18px;height:18px;accent-color:#0b7d70;flex:none}
+.notify .nmsg{min-height:1.4em;margin:12px 0 0;font-weight:600;color:#075a50}.notify .nmsg.err{color:#b42318}.notify .nfine{font-size:12.5px;color:#5d6478;margin:14px 0 0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}@media (max-width:560px){.notify .nrow{flex-direction:column}.notify .nbox{padding:0 18px 26px}.notify .nart{width:calc(100% + 36px);margin:0 -18px 18px}}</style>
+<script>(function(){var f=document.getElementById('wlForm');if(!f)return;var m=document.getElementById('wlMsg');
+f.addEventListener('submit',function(e){e.preventDefault();var em=document.getElementById('wlEmail').value.trim(),ok=document.getElementById('wlOk').checked;m.className='nmsg';
+if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)){m.className='nmsg err';m.textContent='Please enter a valid email address.';return;}
+if(!ok){m.className='nmsg err';m.textContent='Please tick the box to agree to receive emails.';return;}
+var b=f.querySelector('button');b.disabled=true;m.textContent='Sending\u2026';
+fetch('https://api.amovatravel.com/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,consent:true,src:'about',lang:document.documentElement.lang||'en'})})
+.then(function(r){return r.json().then(function(j){return[r.ok,j]})}).then(function(x){b.disabled=false;if(x[0]){m.textContent=x[1].already?"You're already on the list. Thank you!":'Check your inbox and tap the link to confirm.';f.reset();}else{m.className='nmsg err';m.textContent=x[1].error||'Something went wrong. Please try again.';}})
+.catch(function(){b.disabled=false;m.className='nmsg err';m.textContent='Could not reach Amova. Please try again.';});});})();</script>
 </main>
 
 <footer><span>Amova is made by Amova Solutions Inc., North Vancouver, British Columbia.</span><nav aria-label="Footer"><a href="{R}guides/">City itineraries</a><a href="{R}help.html">Help</a><a href="{R}privacy.html">Privacy</a><a href="{R}terms.html">Terms</a><a href="mailto:support@amovatravel.com">Contact</a></nav></footer>

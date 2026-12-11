@@ -34,5 +34,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node --no-warnings pay.test.mjs && node --no-warnings passending.test.mjs && node --no-warnings oauth.test.mjs && node --no-warnings mcp.test.mjs && node --no-warnings sightfilters.test.mjs
+      - run: node --no-warnings pay.test.mjs && node --no-warnings passending.test.mjs && node --no-warnings oauth.test.mjs && node --no-warnings mcp.test.mjs && node --no-warnings sightfilters.test.mjs && node --no-warnings waitlist.test.mjs && node --no-warnings geocode.test.mjs
         working-directory: server

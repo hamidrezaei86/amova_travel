@@ -67,13 +67,22 @@ const mailHtml =({ pre, title, lines = [], cta, link, foot }) => M.layout({ pre,
 async function sendMail(env, to, m, once) {   // m = a template from emails.js; through Resend, from support@amovatravel.com; quiet if email is not set up
   if (typeof m === 'string') { m = { subject: m, html: once }; once = undefined; }   // older form: sendMail(env, to, subject, mailHtml({...}))
   to = [].concat(to || []).filter(Boolean); if (!env.RESEND_KEY || !to.length || !m) return false;   // once: an id (e.g. Stripe's event id) so a retried event is not emailed twice
-  try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json', ...(once ? { 'Idempotency-Key': String(once).slice(0, 200) } : {}) }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: to.slice(0, 20), subject: m.subject, html: m.html, text: m.text, tags: m.tag ? [{ name: 'type', value: m.tag }] : undefined }) });
+  try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json', ...(once ? { 'Idempotency-Key': String(once).slice(0, 200) } : {}) }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: to.slice(0, 20), subject: m.subject, html: m.html, text: m.text, headers: m.headers || undefined, tags: m.tag ? [{ name: 'type', value: m.tag }] : undefined }) });
     if (r.ok) { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); }   // monthly count for the running-costs check (Resend free: 3,000 a month)
     return r.ok; } catch (e) { return false; }
 }
 async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
   const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + env.STRIPE_KEY, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
   const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error?.message || 'stripe ' + r.status }; }
+// ---- waiting list (launch news). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
+// a working unsubscribe link in every message, and the sender's name and address in every message (emails.js footer).
+// KV wl:<id> = { email, consent, cv, at, src, lang, confirmed, confirmedAt }; id = hash of the address, so one record per address. ----
+export const WL_CONSENT = 'Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.';
+export const WL_CV = 'wl-2026-12-11';
+const wlId = async e => (await sha('wl|' + e)).slice(0, 22);
+const wlSig = async (env, id, what) => (await hmac(await skey(env), 'wl.' + what + '.' + id)).slice(0, 32);
+const wlLinks = async (env, origin, id) => ({ confirm: `${origin}/waitlist/confirm?id=${id}&t=${await wlSig(env, id, 'c')}`, unsub: `${origin}/waitlist/unsub?id=${id}&t=${await wlSig(env, id, 'u')}` });
+const wlPage = (title, body) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escH(title)} · Amova Travel</title><link rel="icon" href="https://amovatravel.com/favicon.svg"><style>body{margin:0;font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;background:#f7f3ea;color:#14204a;display:grid;place-items:center;min-height:100vh}main{max-width:460px;margin:24px;background:#fff;border:1px solid #e3dccb;border-radius:20px;padding:32px;text-align:center;box-shadow:0 20px 40px -24px rgba(12,22,51,.25)}h1{font-size:24px;margin:8px 0 10px}p{color:#3d4766;margin:0 0 14px}a.b{display:inline-block;margin-top:6px;background:#0b7d70;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px}img{width:56px;height:56px;border-radius:14px}</style></head><body><main><img src="https://amovatravel.com/amova-icon-180.png" alt=""><h1>${escH(title)}</h1>${body}<a class="b" href="https://amovatravel.com/">Go to Amova Travel</a></main></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 const PLAN_NAME = { year: 'Amova Pro (yearly)', pass: 'Amova Trip Pass (30 days)', business: 'Amova Business (yearly)' };
 const money = (cents, cur) => (cur ? String(cur).toUpperCase() + ' ' : '$') + ((+cents || 0) / 100).toFixed(2);
 const dayOf = t => new Date(t).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Vancouver' });
@@ -168,7 +177,7 @@ async function githubBackupJob(req) {
   } catch (e) { return false; }
 }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -270,6 +279,47 @@ export default {
         const rec = { m, mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.mail || '') ? String(j.mail).slice(0, 120) : '', v: String(j.v || '').slice(0, 40), step: String(j.step || '').slice(0, 12), cities: +j.cities || 0, ua: String(req.headers.get('User-Agent') || '').slice(0, 160), at: Date.now() };
         await env.AMOVA.put('fb:' + (9e15 - Date.now()) + ':' + Math.random().toString(36).slice(2, 7), JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 365 });
         USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
+      }
+      if (p === '/waitlist' && req.method === 'POST') {   // "Get notified": store the sign-up with its consent, then email a confirmation link (double opt-in)
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        if (overCap(req, 'waitlist')) return tooMany(req, 'waitlist');
+        const b = await req.text(); if (b.length > 2000) return json(req, { error: 'too long' }, 413);
+        let j = {}; try { j = JSON.parse(b); } catch (x) {}
+        const email = String(j.email || '').trim().toLowerCase().slice(0, 160);
+        if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return json(req, { error: 'Please enter a valid email address.' }, 400);
+        if (j.consent !== true) return json(req, { error: 'Please tick the box to agree to receive emails.' }, 400);
+        const id = await wlId(email), old = JSON.parse(await env.AMOVA.get('wl:' + id) || 'null');
+        if (old?.confirmed) return json(req, { ok: true, already: true });
+        const rec = { email, consent: WL_CONSENT, cv: WL_CV, at: Date.now(), src: String(j.src || 'site').replace(/[^\w.-]/g, '').slice(0, 30), lang: String(j.lang || 'en').replace(/[^\w-]/g, '').slice(0, 8), confirmed: false };
+        await env.AMOVA.put('wl:' + id, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 14 });   // unconfirmed sign-ups are forgotten after 14 days
+        const L = await wlLinks(env, url.origin, id);
+        await sendMail(env, email, M.waitlistConfirm({ confirm: L.confirm, unsub: L.unsub }), 'wl-confirm:' + id + ':' + Math.floor(Date.now() / 36e5));
+        EV['waitlist:signup'] = (EV['waitlist:signup'] || 0) + 1; return json(req, { ok: true });
+      }
+      if ((p === '/waitlist/confirm' || p === '/waitlist/unsub') && (req.method === 'GET' || req.method === 'POST')) {   // links in the emails (POST = one-click unsubscribe from the mail app)
+        const id = String(url.searchParams.get('id') || '').slice(0, 40), t = String(url.searchParams.get('t') || ''), unsub = p.endsWith('unsub');
+        if (!id || t !== await wlSig(env, id, unsub ? 'u' : 'c')) return wlPage('This link has expired', '<p>Please sign up again on amovatravel.com.</p>');
+        const rec = JSON.parse(await env.AMOVA.get('wl:' + id) || 'null');
+        if (unsub) { if (rec) await env.AMOVA.delete('wl:' + id); EV['waitlist:unsub'] = (EV['waitlist:unsub'] || 0) + 1;
+          return req.method === 'POST' ? new Response('ok', { headers: cors(req) }) : wlPage('You are unsubscribed', '<p>We removed your email address from the Amova Travel list. You will not get any more emails from it.</p>'); }
+        if (!rec) return wlPage('This link has expired', '<p>Confirmation links last 14 days. Please sign up again on amovatravel.com.</p>');
+        if (!rec.confirmed) { rec.confirmed = true; rec.confirmedAt = Date.now(); await env.AMOVA.put('wl:' + id, JSON.stringify(rec)); EV['waitlist:confirm'] = (EV['waitlist:confirm'] || 0) + 1; }
+        return wlPage("You're on the list", '<p>Thanks for confirming. We will email you when Amova Travel launches. Every email has a link to unsubscribe.</p>');
+      }
+      if (p === '/admin/waitlist') {   // owner dashboard: count and list, and the launch email (test to support@ first; the real send needs send: "all")
+        if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
+        const all = []; let cursor; do { const pg = await raw.list({ prefix: 'wl:', limit: 1000, cursor }); for (const k of pg.keys) { const r = JSON.parse(await raw.get(k.name) || 'null'); if (r) all.push({ id: k.name.slice(3), ...r }); } cursor = pg.list_complete ? undefined : pg.cursor; } while (cursor);
+        const ok = all.filter(r => r.confirmed);
+        if (req.method === 'GET') return json(req, { confirmed: ok.length, pending: all.length - ok.length, list: ok.map(r => ({ email: r.email, at: r.at, confirmedAt: r.confirmedAt, src: r.src, lang: r.lang })) });
+        if (req.method === 'POST') { let j = {}; try { j = await req.json(); } catch (x) {}
+          const to = j.send === 'all' ? ok : j.send === 'test' ? [{ id: 'test', email: 'support@amovatravel.com' }] : null; if (!to) return json(req, { error: 'send must be "test" or "all"' }, 400);
+          if (!env.RESEND_KEY) return json(req, { error: 'email is not set up' }, 503);
+          // Resend's batch call (100 per request) keeps a big list within the server's per-request limits; each person gets their own unsubscribe link
+          let sent = 0; for (let i = 0; i < to.length; i += 100) { const part = to.slice(i, i + 100), body = [];
+            for (const r of part) { const L = await wlLinks(env, url.origin, r.id), m = M.launch({ unsub: L.unsub });
+              body.push({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: [r.email], subject: m.subject, html: m.html, text: m.text, headers: { 'List-Unsubscribe': `<${L.unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }, tags: [{ name: 'type', value: 'launch' }] }); }
+            try { const res = await fetch('https://api.resend.com/emails/batch', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json', ...(j.send === 'all' ? { 'Idempotency-Key': 'launch-2027:' + i } : {}) }, body: JSON.stringify(body) }); if (res.ok) sent += part.length; } catch (x) {} }
+          return json(req, { ok: true, sent, of: to.length }); }
       }
       // the Compass icon for this host (the Claude directory and other favicon fetchers read it from the connector's own domain)
       const ICONS = { '/favicon.ico': 'amova-icon.ico', '/favicon.svg': 'amova-icon.svg', '/apple-touch-icon.png': 'amova-icon-180.png', '/icon.png': 'icon-512.png' };

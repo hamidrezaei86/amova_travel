@@ -49,7 +49,9 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:
 h2.s{font-size:24px;margin:34px 0 10px}ul.tips li{margin:6px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:0;list-style:none}
 .cards a{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-decoration:none;color:var(--ink)}.cards small{display:block;color:var(--soft)}
-footer{padding:30px 0 56px;margin-top:40px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--soft);margin-right:14px}"""
+footer{padding:30px 0 56px;margin-top:40px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--soft);margin-right:14px}
+.hero{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:22px;margin:6px 0 22px;box-shadow:0 24px 50px -28px rgba(12,22,51,.45)}
+.cards a{padding:0 0 14px;overflow:hidden}.cards a img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin-bottom:12px}.cards a b,.cards a small{padding:0 16px}"""
 
 def head(title, desc, url, ld):
     return f"""<!doctype html><html lang="en"><head>
@@ -63,6 +65,12 @@ def head(title, desc, url, ld):
 
 FOOT = """<footer><a href="./">All guides</a><a href="../about.html">About Amova</a><a href="../help.html">Help</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><br>Amova Travel is made by Amova Solutions Inc., North Vancouver, British Columbia.</footer></div></body></html>"""
 
+# painted city scenes (assets/city/<slug>.webp, same style as the app): a wide picture under the title, and a thumbnail on the index
+def art(slug, city):
+    return f'<img class="hero" src="../assets/city/{slug}.webp" alt="A painting of {e(city)}" width="1280" height="720" fetchpriority="high">' if (ROOT / 'assets/city' / f'{slug}.webp').exists() else ''
+def thumb(fn):
+    slug = fn.split('-')[0] if not fn.startswith('new-york') else 'new-york'
+    return f'<img src="../assets/city/{slug}-s.webp" alt="" width="480" height="270" loading="lazy">' if (ROOT / 'assets/city' / f'{slug}-s.webp').exists() else ''
 ORG = {"@type": "Organization", "@id": BASE + "#org", "name": "Amova Solutions Inc.", "url": BASE, "logo": BASE + "icon-512.png"}
 index_items = []
 for g in GUIDES:
@@ -90,7 +98,7 @@ for g in GUIDES:
     page = head(title, desc, url, ld) + f"""
 <div class="crumb"><a href="./">City guides</a> › {e(city)}</div>
 <h1>{n} days in {e(city)}: a day-by-day itinerary</h1>
-<p class="lead">{e(g['intro'])}</p>
+{art(g['slug'], city)}<p class="lead">{e(g['intro'])}</p>
 <a class="cta" href="{e(link)}">{"Open this plan in Amova" if "#trip=" in link else f"Plan {e(city)} in Amova"}</a>
 {days}
 <h2 class="s">Before you go</h2><ul class="tips">{tips}</ul>
@@ -103,7 +111,7 @@ for g in GUIDES:
 
 ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "CollectionPage", "name": "City itineraries", "url": BASE + "guides/",
       "mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": f"{n} days in {c}", "url": u} for i, (c, _, n, _, u) in enumerate(index_items)]}}]}
-cards = ''.join(f'<li><a href="{fn}"><b>{e(c)}</b><small>{n}-day itinerary · {e(co)}</small></a></li>' for c, co, n, fn, _ in index_items)
+cards = ''.join(f'<li><a href="{fn}">{thumb(fn)}<b>{e(c)}</b><small>{n}-day itinerary · {e(co)}</small></a></li>' for c, co, n, fn, _ in index_items)
 (OUT / 'index.html').write_text(head("City itineraries: day-by-day plans for popular cities | Amova Travel",
     "Free day-by-day itineraries for Paris, Rome, London, Barcelona, Tokyo, New York and more, grouped by area. Open any of them in Amova to plan your own dates.",
     BASE + 'guides/', ld) + f"""

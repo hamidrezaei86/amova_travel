@@ -829,7 +829,7 @@ h1{font-weight:800;letter-spacing:-.035em;color:var(--s-ink)}h2{font-weight:700;
 .tchead h2{font-size:19px;margin:6px 0 10px}
 .tcards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 -2px 6px;scrollbar-width:none}.tcards::-webkit-scrollbar{display:none}
 .tcard{flex:0 0 min(64%,236px);scroll-snap-align:start;text-align:start;border:1px solid var(--s-edge);background:rgba(255,255,255,.85);border-radius:24px;padding:8px 8px 12px;box-shadow:var(--s-sh1);cursor:pointer;display:flex;flex-direction:column;gap:2px}
-.tcard .tcimg{height:110px;border-radius:18px;display:grid;place-items:center;font-size:34px;font-weight:800;color:rgba(24,36,74,.45);margin-bottom:8px}
+.tcard .tcimg{height:110px;border-radius:18px;display:block;overflow:hidden;margin-bottom:8px;background:linear-gradient(135deg,#f5e3c0,#cfe6f1)}.tcard .tcimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}@media (hover:hover){.tcard:hover .tcimg img{transform:scale(1.05)}}
 .tcard b{font-size:15px;padding:0 6px;color:var(--s-ink)}.tcard small{font-size:12.5px;color:var(--s-soft);padding:0 6px}
 @media (hover:hover){.tcard:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(24,36,74,.12)}}
 /* the last midnight blocks become a softer twilight: same white text, gentler colour */
@@ -1780,11 +1780,14 @@ document.addEventListener('click', e => { if (e.target.closest('[data-lastnight]
 // Home (Dec 2026 redesign): on an empty trip the search sits right under the heading, like Airbnb; once cities exist it goes back under the list
 function placeDest() { const f = $('#destField'), h = $('#v-where h1'), l = $('#cityList'); if (!f || !h || !l) return;
   if (!cities().length) { if (h.nextElementSibling !== f) h.after(f); } else if (l.nextElementSibling !== f) l.after(f); }
+// painted city scenes (Dec 2026, same style as the interview): the trip's first city that has one, else a painted old-town view
+const CITY_ART = [['rome', /\b(rome|roma)\b/i], ['paris', /\bparis\b/i], ['london', /\blondon\b/i], ['tokyo', /\b(tokyo|tōkyō|東京)\b/i], ['new-york', /\b(new york|nyc|manhattan|brooklyn)\b/i], ['barcelona', /\bbarcelona\b/i], ['lisbon', /\b(lisbon|lisboa)\b/i], ['istanbul', /\b(istanbul|İstanbul)\b/i], ['amsterdam', /\bamsterdam\b/i], ['prague', /\b(prague|praha|prag)\b/i], ['venice', /\b(venice|venezia)\b/i], ['florence', /\b(florence|firenze)\b/i]];
+const cityArt = (name, small) => { const s = String(name || ''); let best = null, at = 1e9; for (const [k, re] of CITY_ART) { const m = re.exec(s); if (m && m.index < at) { at = m.index; best = k; } }
+  return (window.AMOVA_EMBED ? 'https://amovatravel.com/' : '') + 'assets/city/' + (best || 'generic') + (small ? '-s' : '') + '.webp'; };
 function renderTripCards() { const el = $('#tripCards'); if (!el) return; let L = []; try { if (!cities().length) L = TLIB.filter(x => x.id !== S.tripId).slice(0, 8); } catch (e) {}   // TLIB is declared later in the file
   if (!L.length) { el.innerHTML = ''; return; }
   const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
-  const tint = ['#f5e3c0,#ecd2a6', '#d4eee7,#bfe2d8', '#e3e8f5,#cfd8ee', '#f7e3dc,#efcfc3'];
-  el.innerHTML = `<div class="tchead"><h2>${t('Your trips')}</h2></div><div class="tcards">${L.map((x, i) => `<button class="tcard" data-topen="${esc(x.id)}"><span class="tcimg" style="background:linear-gradient(135deg,${tint[i % 4]})" aria-hidden="true">${esc((x.name || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(x.name || t('Trip'))}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)}` : `${x.nights || 0} ${t('nights')}`}</small></button>`).join('')}</div>`; }
+  el.innerHTML = `<div class="tchead"><h2>${t('Your trips')}</h2></div><div class="tcards">${L.map((x, i) => `<button class="tcard" data-topen="${esc(x.id)}"><span class="tcimg" aria-hidden="true"><img src="${cityArt(x.name || '', true)}" alt="" loading="lazy" decoding="async"></span><b>${esc(x.name || t('Trip'))}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)}` : `${x.nights || 0} ${t('nights')}`}</small></button>`).join('')}</div>`; }
 function renderWhere() {
   renderEnds(); $('#glance').innerHTML = tripGlance(); if (cities().length) setTimeout(() => { $('#resume').innerHTML = ''; }, 0); $('#v-where h1').style.display = cities().length ? 'none' : ''; placeDest(); renderTripCards();
   $('#d1').value = S.settings.startDate; const ds = tripDates();
