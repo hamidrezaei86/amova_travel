@@ -1003,6 +1003,34 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 .linkbtn{color:var(--n-act)!important;text-decoration:none;font-weight:600}
 .badge,.pro{background:var(--n-gold-tint);color:var(--n-gold-t)}
 .tgl[aria-checked="true"] .sw:after,.tgl[aria-checked="true"] .sw::after{transform:translateX(20px)!important}
+
+/* interview (Dec 2026): a picture for every question, Nexara-style cards and steps */
+#ivIn.ivx{padding:0!important;overflow:hidden auto}
+.ivscene{height:min(230px,30vh);position:relative;overflow:hidden;border-radius:24px 24px 0 0;animation:ivfade .6s ease both}
+.ivscene svg{display:block}
+.ivbody{padding:18px 20px 22px}
+.ivbody>*{animation:ivup .5s cubic-bezier(.22,1,.36,1) both}.ivbody>*:nth-child(2){animation-delay:.05s}.ivbody>*:nth-child(3){animation-delay:.1s}.ivbody>*:nth-child(4){animation-delay:.15s}.ivbody>*:nth-child(5){animation-delay:.2s}
+@keyframes ivup{from{transform:translateY(16px)}to{transform:none}}@keyframes ivfade{from{opacity:0}to{opacity:1}}
+.ivbody h2{font-size:24px;line-height:1.2;margin:6px 0 6px}.ivbody .lead{color:#5d6478;margin:0 0 14px;font-size:15px}
+.ivnote{color:#5d6478;font-size:13px;margin:0 0 16px}
+.ivopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ivc{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;min-height:76px;padding:14px;border-radius:18px;border:1px solid rgba(12,22,51,.12);background:#fff;color:#0c1633;font:inherit;font-size:14.5px;font-weight:500;line-height:1.3;cursor:pointer;box-shadow:0 1px 2px rgba(12,22,51,.04),0 4px 14px -6px rgba(12,22,51,.08);transition:transform .15s,border-color .2s,box-shadow .2s,background .2s}
+.ivi{display:block;line-height:1}.ivi .pi,.ivi .pis{font-size:24px;color:#0b7d70}.ivc .pis{display:contents}
+.ivc:active{transform:scale(.97)}
+.ivc.on{border-color:#0b7d70;background:#f0f8f6;box-shadow:0 0 0 1.5px #0b7d70,0 8px 20px -10px rgba(11,125,112,.45)}
+@media (hover:hover){.ivc:hover{border-color:#0c1633}}
+.ivopts.many .ivc{min-height:62px;padding:12px}
+.ivnav{display:flex;gap:10px;margin-top:16px}.ivnav .cta{flex:2}.ivnav .cta.ghost{flex:1}
+.ivbody .linkbtn{display:block;margin:10px auto 0}
+.ivseg{display:inline-flex;padding:4px;border-radius:999px;background:#efece5;margin:2px 0 14px}
+.ivseg button{height:38px;padding:0 20px;border-radius:999px;border:0;background:none;font:inherit;font-size:14px;font-weight:500;color:#5d6478;cursor:pointer}
+.ivseg button[aria-pressed="true"]{background:#fff;color:#0c1633;box-shadow:0 1px 2px rgba(12,22,51,.06),0 4px 14px -6px rgba(12,22,51,.12)}
+.ivsteps{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.ivsteps li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid rgba(12,22,51,.08);font-size:15px}
+.ivsteps li>span{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:#0b7d70;color:#fff}
+.ivbody .cta+.cta{margin-top:10px}
+.ivsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.ivsum span{font-size:13.5px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid rgba(12,22,51,.1)}.ivsum .pi{color:#0b7d70}
+@media (prefers-reduced-motion:reduce){.ivscene,.ivbody>*{animation:none}}
 </style>
 </head>
 <body>
@@ -3655,20 +3683,115 @@ function ivDue() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } c
 (function ivOffer(tries) { setTimeout(() => { if (TEST || !ivDue() || !S.plans) return; if (document.querySelector('.sheet.on')) { if (tries < 24) ivOffer(tries + 1); return; } openInterview(true); }, tries ? 5000 : 4000); })(0);
 function openInterview(force) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
   IV = { i: -1, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open'); }
-function renderInterview() { const L = ivList(), q = L[IV.i];
-  if (IV.i < 0) { $('#ivIn').innerHTML = `<div class="wel"><div class="welpin">✨</div><h2>Make your plans fit you better?</h2>
-    <p>Tell Amova how you like to travel and it plans every trip around you: your pace, your food, your people, your budget. You'll describe a trip in one sentence and get a plan that already fits.</p>
-    <p style="color:var(--soft);font-size:13px">It's optional. Skip any question, and change your answers any time in Settings.</p>
-    <button class="cta" data-iv="start">Let's do it</button><button class="linkbtn" data-iv="later">Maybe later</button></div>`; return; }
+
+// Interview scenes (Dec 2026): a small animated travel picture for each question, drawn in code so it works offline and stays light.
+// Calm motion only; with "reduce motion" on, the pictures stay still.
+const IVMOTION = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } })();
+const ivA = s => IVMOTION ? s : '';
+const ivSky = (id, a, b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="390" height="230" fill="url(#${id})"/>`;
+const ivCloud = (x, y, s, d) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".92">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;${d} 0;0 0" dur="${Math.abs(d) / 2 + 9}s" repeatCount="indefinite"/>`)}<ellipse cx="0" cy="0" rx="26" ry="11"/><ellipse cx="-14" cy="-6" rx="14" ry="11"/><ellipse cx="10" cy="-9" rx="16" ry="13"/><ellipse cx="0" cy="5" rx="24" ry="5" fill="#b9cfe0" opacity=".45"/></g>`;
+const ivStar = (x, y, r, d) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff">${ivA(`<animate attributeName="opacity" values="1;.25;1" dur="${d}s" repeatCount="indefinite"/>`)}</circle>`;
+const ivPlane = (fill = '#0c1633') => `<g fill="${fill}"><path d="M-14 0 L10 -2.5 Q16 -2.5 16 0 Q16 2.5 10 2.5 L-14 0Z"/><path d="M-2 -1 L-8 -11 L-4 -11 L5 -1Z"/><path d="M-2 1 L-8 11 L-4 11 L5 1Z"/><path d="M-12 -1 L-15 -6 L-12.5 -6 L-9 -1Z"/></g>`;
+const ivBag = (x, y, c, h = 34) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="5" rx="19" ry="4" fill="#0c1633" opacity=".18"/><rect x="-14" y="${-h}" width="28" height="${h}" rx="5" fill="${c}"/><rect x="-14" y="${-h}" width="28" height="${h}" rx="5" fill="url(#ivShade)"/><rect x="-11" y="${-h + 3}" width="5" height="${h - 8}" rx="2.5" fill="#fff" opacity=".28"/><rect x="-6" y="${-h - 7}" width="12" height="8" rx="3" fill="none" stroke="#0c1633" stroke-width="2.2"/><path d="M-14 ${-h * .45}H14" stroke="rgba(255,255,255,.55)" stroke-width="2"/><circle cx="-8" cy="2" r="2.6" fill="#0c1633"/><circle cx="8" cy="2" r="2.6" fill="#0c1633"/></g>`;
+const ivPerson = (x, y, c, s = 1, bob = 0) => `<g transform="translate(${x} ${y}) scale(${s})">${bob ? ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -3;0 0" dur="${bob}s" repeatCount="indefinite"/>`) : ''}<ellipse cx="0" cy="1" rx="14" ry="3.5" fill="#0c1633" opacity=".18"/><circle cx="0" cy="-46" r="9" fill="url(#ivSkin)"/><path d="M-9 -49 Q0 -60 9 -49 Q8 -55 0 -56 Q-8 -55 -9 -49Z" fill="#3a2b25"/><path d="M-12 -34 Q0 -40 12 -34 L10 -6 H-10Z" fill="${c}"/><path d="M-12 -34 Q0 -40 12 -34 L10 -6 H-10Z" fill="url(#ivShade)"/><rect x="-9" y="-7" width="7" height="7" rx="2" fill="#0c1633"/><rect x="2" y="-7" width="7" height="7" rx="2" fill="#0c1633"/></g>`;
+const IVSCENE = {
+  intro: () => `${ivSky('sk0', '#cfe6f1', '#f8f1e4')}${ivCloud(70, 52, 1, 30)}${ivCloud(320, 40, .8, -26)}
+    <g transform="translate(195 168)" filter="url(#ivDrop)"><circle r="78" fill="url(#ivSea)"/><path d="M-60 -28 Q-40 -50 -12 -40 Q0 -20 -24 -8 Q-40 4 -58 -6Z M8 -62 Q34 -58 44 -36 Q30 -24 14 -32 Q2 -44 8 -62Z M18 4 Q46 -2 62 18 Q54 44 30 40 Q14 26 18 4Z M-44 26 Q-24 18 -12 34 Q-20 54 -40 50Z" fill="#cfe7c2"/><ellipse rx="78" ry="26" fill="none" stroke="rgba(255,255,255,.25)"/><path d="M0 -78 V78" stroke="rgba(255,255,255,.2)"/><circle r="78" fill="url(#ivLit)"/></g>
+    <ellipse cx="195" cy="150" rx="150" ry="52" fill="none" stroke="#0c1633" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="4 7"/>
+    <g>${ivA('<animateMotion dur="9s" repeatCount="indefinite" rotate="auto" path="M45 150 A150 52 0 1 0 345 150 A150 52 0 1 0 45 150"/>')}<g transform="${IVMOTION ? '' : 'translate(330 128) rotate(-20)'}">${ivPlane()}</g></g>
+    ${[[60, 120], [320, 96], [140, 70], [262, 66]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="#d9a441">${ivA(`<animate attributeName="opacity" values="1;.3;1" dur="${2.4 + i * .5}s" repeatCount="indefinite"/>`)}</path></g>`).join('')}`,
+  who: () => `${ivSky('sk1', '#f9dcb8', '#f7efe2')}<circle cx="300" cy="70" r="46" fill="#ffd27a" opacity=".45" filter="url(#ivGlow)"/><circle cx="300" cy="70" r="30" fill="#ffd27a"/>${ivCloud(90, 56, .9, 24)}
+    <path d="M0 196 Q120 176 200 190 T390 184 V230 H0Z" fill="#e8d3ad"/><path d="M0 206 H390" stroke="#cfb88f" stroke-dasharray="10 10" stroke-width="2">${ivA('<animate attributeName="stroke-dashoffset" values="0;-40" dur="2s" repeatCount="indefinite"/>')}</path>
+    ${ivPerson(120, 204, '#0b7d70', 1.25, 1.1)}${ivBag(150, 204, '#d9a441', 30)}${ivPerson(200, 204, '#c95d63', 1.25, 1.3)}${ivPerson(250, 206, '#5876c0', .95, .9)}${ivBag(282, 206, '#0b7d70', 24)}
+    <path d="M196 120 c-6 -10 -20 -6 -18 6 c2 9 18 16 18 16 s16 -7 18 -16 c2 -12 -12 -16 -18 -6z" fill="#e2627a">${ivA('<animateTransform attributeName="transform" type="translate" values="0 6;0 -10;0 6" dur="3.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;1;.4" dur="3.6s" repeatCount="indefinite"/>')}</path>`,
+  kids: () => `${ivSky('sk2', '#cde9f6', '#f6f3ea')}${ivCloud(300, 46, .9, -20)}<path d="M0 200 Q100 182 200 196 T390 190 V230 H0Z" fill="#bfe0b0"/>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;6 -8;0 0" dur="4s" repeatCount="indefinite"/>')}<path d="M110 60 L140 40 L162 74 L130 96Z" fill="#e2627a"/><path d="M110 60 L162 74 M140 40 L130 96" stroke="#fff" stroke-width="1.5"/><path d="M130 96 Q150 140 160 190" fill="none" stroke="#0c1633" stroke-width="1.4"/><path d="M134 104 l8 2 M138 116 l8 2 M142 128 l8 2" stroke="#d9a441" stroke-width="3" stroke-linecap="round"/></g>
+    ${ivPerson(168, 202, '#d9a441', .8, .7)}${ivPerson(212, 202, '#0b7d70', 1.2, 1.2)}
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="3s" repeatCount="indefinite"/>')}<ellipse cx="290" cy="96" rx="18" ry="22" fill="#5876c0"/><path d="M290 118 q-4 30 -30 72" fill="none" stroke="#0c1633" stroke-width="1.2"/><ellipse cx="284" cy="88" rx="5" ry="7" fill="rgba(255,255,255,.4)"/></g>`,
+  pet: () => `${ivSky('sk3', '#d6ecdf', '#f7f2e6')}${ivCloud(80, 50, .8, 18)}<path d="M0 196 Q150 184 390 196 V230 H0Z" fill="#c9e3b8"/>
+    ${[0, 1, 2, 3].map(i => `<g transform="translate(${60 + i * 46} ${214 - (i % 2) * 6})" fill="#0c1633" opacity="0">${ivA(`<animate attributeName="opacity" values="0;.35;0" dur="4s" begin="${i * .5}s" repeatCount="indefinite"/>`)}<circle r="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g>`).join('')}
+    <g transform="translate(220 176)"><ellipse cx="0" cy="0" rx="40" ry="20" fill="#c8915a"/><circle cx="40" cy="-18" r="17" fill="#c8915a"/><path d="M48 -32 Q58 -40 56 -22Z" fill="#8a5a33"/><circle cx="46" cy="-21" r="2.4" fill="#0c1633"/><circle cx="56" cy="-14" r="3" fill="#0c1633"/>
+      <rect x="-30" y="12" width="8" height="18" rx="3" fill="#c8915a"/><rect x="20" y="12" width="8" height="18" rx="3" fill="#c8915a"/>
+      <path d="M-38 -4 Q-58 -20 -54 -34" fill="none" stroke="#c8915a" stroke-width="7" stroke-linecap="round">${ivA('<animateTransform attributeName="transform" type="rotate" values="-12 -38 -4;14 -38 -4;-12 -38 -4" dur=".6s" repeatCount="indefinite"/>')}</path>
+      <path d="M30 -8 Q-10 -60 -70 -70" fill="none" stroke="#0b7d70" stroke-width="2"/></g>`,
+  style: () => `${ivSky('sk4', '#f3e3c7', '#f8f3ea')}<path d="M0 200 H390 V230 H0Z" fill="#e4d2b0"/>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" repeatCount="indefinite"/>')}${ivBag(110, 198, '#5876c0', 46)}</g>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" begin=".4s" repeatCount="indefinite"/>')}${ivBag(195, 198, '#0b7d70', 62)}</g>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" begin=".8s" repeatCount="indefinite"/>')}${ivBag(280, 198, '#d9a441', 76)}</g>
+    ${[[280, 100], [262, 112], [298, 112]].map(([x, y], i) => `<path transform="translate(${x} ${y})" d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8Z" fill="#fff">${ivA(`<animate attributeName="opacity" values="1;.2;1" dur="${1.6 + i * .4}s" repeatCount="indefinite"/>`)}</path>`).join('')}`,
+  pace: () => `${ivSky('sk5', '#d4ebf3', '#f6f1e5')}<circle cx="80" cy="70" r="24" fill="#ffd27a">${ivA('<animateTransform attributeName="transform" type="translate" values="0 10;220 -10;0 10" dur="16s" repeatCount="indefinite"/>')}</circle>
+    <path d="M0 170 Q70 120 140 160 T290 150 T390 140 V230 H0Z" fill="#bfe0b0"/><path d="M0 196 Q100 170 200 190 T390 182 V230 H0Z" fill="#a6d39a"/>
+    <path d="M30 210 C90 170 150 210 210 180 S320 160 370 150" fill="none" stroke="#0c1633" stroke-width="2.4" stroke-dasharray="6 8" stroke-linecap="round"/>
+    <path d="M30 210 C90 170 150 210 210 180 S320 160 370 150" fill="none" stroke="#0b7d70" stroke-width="3" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="${IVMOTION ? 420 : 0}">${ivA('<animate attributeName="stroke-dashoffset" values="420;0;0" dur="5s" repeatCount="indefinite"/>')}</path>
+    ${[[30, 210], [210, 180], [370, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#d9a441" stroke="#fff" stroke-width="2.5"/>`).join('')}`,
+  chrono: () => `<defs><linearGradient id="sk6" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd8a8"/><stop offset=".5" stop-color="#f3b8b0"/><stop offset=".5" stop-color="#2b3d7a"/><stop offset="1" stop-color="#13224a"/></linearGradient></defs><rect width="390" height="230" fill="url(#sk6)"/>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 18;0 0;0 18" dur="6s" repeatCount="indefinite"/>')}<circle cx="98" cy="130" r="34" fill="#ffd27a"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M98 130 m0 -46 v-10" stroke="#ffb84d" stroke-width="3" stroke-linecap="round" transform="rotate(${a} 98 130)"/>`).join('')}</g>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 14;0 0" dur="6s" repeatCount="indefinite"/>')}<circle cx="292" cy="108" r="30" fill="#f6efd8"/><circle cx="306" cy="98" r="28" fill="#2b3d7a"/></g>
+    ${ivStar(240, 50, 1.6, 2.2)}${ivStar(340, 60, 1.4, 3)}${ivStar(270, 170, 1.2, 2.6)}${ivStar(360, 150, 1.6, 3.4)}
+    <path d="M0 190 Q100 176 195 186 V230 H0Z" fill="#e9b97f"/><path d="M195 186 Q290 172 390 186 V230 H195Z" fill="#0f1a3a"/>`,
+  int: () => `${ivSky('sk7', '#d9e9f5', '#f8f2e6')}
+    <g transform="translate(195 128)"><circle r="56" fill="#fff" stroke="#0c1633" stroke-opacity=".12" stroke-width="2"/><circle r="46" fill="none" stroke="#0b7d70" stroke-opacity=".25" stroke-dasharray="3 5"/>
+      <g>${ivA('<animateTransform attributeName="transform" type="rotate" values="-25;35;-10;20;-25" dur="7s" repeatCount="indefinite"/>')}<path d="M0 -40 L9 0 L0 40 L-9 0Z" fill="#d9a441"/><path d="M0 0 L9 0 L0 40 L-9 0Z" fill="#0b7d70"/></g><circle r="5" fill="#0c1633"/></g>
+    ${[['landmark', 70, 70, '#5876c0'], ['food', 320, 72, '#d9a441'], ['tree', 64, 180, '#3f9a5b'], ['palette', 326, 182, '#c95d63']].map(([n, x, y, c], i) => `<g transform="translate(${x} ${y})">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -6;0 0" dur="${3 + i * .4}s" repeatCount="indefinite"/>`)}<circle r="24" fill="#fff"/><g transform="translate(-12 -12)" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IVICON[n]}</g></g>`).join('')}`,
+  food: () => `${ivSky('sk8', '#fbe3c4', '#f8f1e4')}<rect x="0" y="176" width="390" height="54" fill="#e2c79c"/><path d="M0 176 H390" stroke="#cdb183" stroke-width="2"/>
+    ${[0, 1, 2].map(i => `<path d="M${170 + i * 22} 112 c-8 -12 8 -18 0 -30 c-8 -12 8 -18 0 -30" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85">${ivA(`<animate attributeName="opacity" values="0;.9;0" dur="2.6s" begin="${i * .5}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -8" dur="2.6s" begin="${i * .5}s" repeatCount="indefinite"/>`)}</path>`).join('')}
+    <path d="M130 130 H260 Q256 178 195 182 Q134 178 130 130Z" fill="#0b7d70"/><ellipse cx="195" cy="130" rx="65" ry="12" fill="#f3d38b"/><path d="M150 126 q20 -8 40 0 q20 8 40 0" fill="none" stroke="#e08a3c" stroke-width="3" stroke-linecap="round"/><circle cx="176" cy="128" r="4" fill="#3f9a5b"/><circle cx="214" cy="126" r="4" fill="#c95d63"/>
+    <g transform="translate(300 160) rotate(-12)"><path d="M0 0 L40 -10 L36 14Z" fill="#f3c46b"/><circle cx="22" cy="-2" r="3" fill="#c95d63"/><circle cx="30" cy="5" r="2.6" fill="#c95d63"/></g>
+    <g transform="translate(60 150)"><path d="M0 0 h26 v26 q-13 8 -26 0Z" fill="#fff"/><path d="M26 6 q10 0 10 8 q0 8 -10 8" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="13" cy="2" rx="12" ry="3" fill="#7a4a2a"/></g>`,
+  crowds: () => `${ivSky('sk9', '#d8e8f3', '#f7f2e8')}<path d="M40 176 V96 L70 76 L100 96 V176Z M290 176 V90 Q320 60 350 90 V176Z" fill="#e7d9c2"/><rect x="150" y="70" width="90" height="106" rx="4" fill="#efe3cf"/><path d="M150 70 L195 44 L240 70Z" fill="#d9c7a8"/>
+    <rect x="0" y="176" width="390" height="54" fill="#ddd0b8"/>
+    ${Array.from({ length: 14 }, (_, i) => { const x = 30 + (i * 53) % 330, y = 186 + (i * 7) % 26, c = ['#0b7d70', '#d9a441', '#5876c0', '#c95d63'][i % 4]; return `<g transform="translate(${x} ${y})">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;${i % 2 ? 26 : -26} 0;0 0" dur="${6 + (i % 5)}s" repeatCount="indefinite"/>`)}<circle cy="-14" r="4" fill="#f1c9a5"/><rect x="-4" y="-10" width="8" height="12" rx="3" fill="${c}"/></g>`; }).join('')}
+    <g transform="translate(330 150)"><circle r="16" fill="#fff"/><path d="M-6 0 h12" stroke="#0c1633" stroke-width="2.2" stroke-linecap="round"/></g>`,
+  night: () => `${ivSky('sk10', '#13224a', '#3a4e8f')}${ivStar(40, 30, 1.4, 2.4)}${ivStar(120, 50, 1.2, 3.1)}${ivStar(220, 26, 1.6, 2.7)}${ivStar(350, 44, 1.3, 3.6)}<circle cx="310" cy="64" r="34" fill="#f6efd8" opacity=".35" filter="url(#ivGlow)"/><circle cx="310" cy="64" r="18" fill="#f6efd8"/>
+    ${[[20, 120, 40], [64, 90, 36], [104, 130, 44], [152, 70, 40], [196, 110, 48], [248, 84, 38], [290, 124, 44], [338, 100, 46]].map(([x, y, w], i) => `<rect x="${x}" y="${y}" width="${w}" height="${230 - y}" fill="${i % 2 ? '#0f1a3a' : '#16244d'}"/>` + Array.from({ length: 6 }, (_, j) => `<rect x="${x + 6 + (j % 2) * (w / 2 - 2)}" y="${y + 10 + Math.floor(j / 2) * 22}" width="${w / 2 - 12}" height="9" rx="1.5" fill="#ffd27a" opacity=".15">${ivA(`<animate attributeName="opacity" values=".12;.95;.12" dur="${3 + ((i + j) % 4)}s" begin="${(i * 3 + j) % 5 * .4}s" repeatCount="indefinite"/>`)}</rect>`).join('')).join('')}`,
+  home: () => `${ivSky('sk11', '#cfe6f1', '#f6f1e6')}${ivCloud(300, 60, 1, -22)}${ivCloud(80, 40, .7, 18)}
+    <path d="M0 196 H390 V230 H0Z" fill="#9aa7b8"/><path d="M0 212 H390" stroke="#fff" stroke-width="3" stroke-dasharray="18 14">${ivA('<animate attributeName="stroke-dashoffset" values="0;-64" dur="1.2s" repeatCount="indefinite"/>')}</path>
+    <g>${ivA('<animateMotion dur="6s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" path="M40 192 C140 190 200 170 380 60"/>')}<g transform="${IVMOTION ? 'scale(1.6)' : 'translate(250 120) rotate(-30) scale(1.6)'}">${ivPlane('#0b7d70')}</g></g>
+    <g transform="translate(70 150) rotate(-10)"><rect x="-22" y="-28" width="44" height="56" rx="5" fill="#0c1633"/><circle cy="-6" r="10" fill="none" stroke="#d9a441" stroke-width="2"/><path d="M-10 -6 h20 M0 -16 v20" stroke="#d9a441" stroke-width="1.4"/><rect x="-12" y="12" width="24" height="3" rx="1.5" fill="#d9a441"/></g>`,
+  done: () => `${ivSky('sk12', '#cfe6f1', '#fbf1df')}
+    ${Array.from({ length: 22 }, (_, i) => { const x = 20 + (i * 37) % 350, c = ['#0b7d70', '#d9a441', '#c95d63', '#5876c0'][i % 4]; return `<rect x="${x}" y="-10" width="7" height="11" rx="2" fill="${c}" transform="rotate(${i * 23} ${x} 0)">${ivA(`<animate attributeName="y" values="-10;240" dur="${3 + (i % 5) * .6}s" begin="${(i % 7) * .35}s" repeatCount="indefinite"/>`)}</rect>`; }).join('')}
+    <g transform="translate(195 122)"><circle r="54" fill="#0b7d70"/><path d="M-22 2 l14 14 l30 -32" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="80" stroke-dashoffset="${IVMOTION ? 80 : 0}">${ivA('<animate attributeName="stroke-dashoffset" values="80;0" dur=".9s" begin=".2s" fill="freeze"/>')}</path></g>`
+};
+const IVICON = { landmark: '<path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2.5 10 12 4l9.5 6z"/>', food: '<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2.2 1.6-2.4 6.4 0 8v10"/>', tree: '<path d="M12 21v-6"/><path d="M7 15h10a5 5 0 0 0-1-9.9A4.5 4.5 0 0 0 7.5 7 4 4 0 0 0 7 15z"/>', palette: '<path d="M12 3a9 9 0 0 0 0 18c1.3 0 2-1 1.5-2.2-.6-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>' };
+const IVDEFS = `<defs>
+  <linearGradient id="ivShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0c1633" stop-opacity=".28"/></linearGradient>
+  <radialGradient id="ivSkin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f8dcc2"/><stop offset="1" stop-color="#d9a581"/></radialGradient>
+  <radialGradient id="ivSea" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#2fae9c"/><stop offset=".6" stop-color="#0b7d70"/><stop offset="1" stop-color="#064d45"/></radialGradient>
+  <radialGradient id="ivLit" cx=".3" cy=".25" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0c1633" stop-opacity=".25"/></radialGradient>
+  <radialGradient id="ivSunlight" cx=".18" cy=".05" r=".9"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset=".45" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ivHaze" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#0c1633" stop-opacity="0"/><stop offset="1" stop-color="#0c1633" stop-opacity=".16"/></linearGradient>
+  <filter id="ivDrop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0c1633" flood-opacity=".25"/></filter>
+  <filter id="ivGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>`;
+// every scene gets the same light: warm sunlight from the top left, a soft haze at the foot, and soft shadows under things
+const ivScene = k => `<div class="ivscene" aria-hidden="true"><svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${IVDEFS}<g filter="url(#ivDrop)">${(IVSCENE[k] || IVSCENE.intro)()}</g><rect width="390" height="230" fill="url(#ivSunlight)"/><rect width="390" height="230" fill="url(#ivHaze)"/></svg></div>`;
+
+const IVLEAD = { who: 'Amova paces every day for the people with you.', kids: 'Naps, early dinners and places they will love.', pet: 'Pet-friendly stays and parks move up.', style: 'Hotels, food and transport follow your style.', pace: 'How many stops fit in a day.', chrono: 'When your days start and end.', int: 'What Amova suggests first in every city.', food: 'Lunch and dinner picks that suit you.', crowds: 'Quieter times and places when it matters.', night: 'What your evenings look like.', home: 'For flight searches, prices and travel checklists.' };
+const ivOptLabel = (q, k) => { const o = (typeof q.opts === 'function' ? q.opts() : q.opts || []).find(x => x[0] === k); return o ? o[1] : ''; };
+function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); box.classList.add('ivx');
+  const shell = (scene, body) => `${ivScene(scene)}<div class="ivbody">${body}</div>`;
+  if (IV.done) { const L2 = ivList(), chips = []; L2.forEach(x => { const v = IV.a[x.k]; if (!v || x.text) return; (Array.isArray(v) ? v : [v]).slice(0, 3).forEach(k => { const t = ivOptLabel(x, k); if (t) chips.push(t); }); });
+    box.innerHTML = shell('done', `<h2>You're all set</h2><p class="lead">Amova will plan every trip around you. Change any answer in Settings, under Memory.</p>${chips.length ? `<div class="ivsum">${chips.slice(0, 12).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<button class="cta" data-iv="close">Start planning</button>`); return; }
+  if (IV.inst) { const os = IV.os || (isIOS() ? 'ios' : 'android'), canPrompt = !!(INST && INST.ev);
+    box.innerHTML = shell('home', `<div class="ivtop"><span>Last step</span><i class="ivbar"><i style="width:100%"></i></i></div><h2>Keep Amova on your phone</h2><p class="lead">Add it to your home screen. It opens full screen like an app and works offline. No app store needed.</p>
+      <div class="ivseg" role="group" aria-label="Phone type"><button data-ivos="ios" aria-pressed="${os === 'ios'}">iPhone</button><button data-ivos="android" aria-pressed="${os === 'android'}">Android</button></div>
+      <ol class="ivsteps">${os === 'ios' ? '<li><span>1</span><div>Open <b>amovatravel.com</b> in <b>Safari</b></div></li><li><span>2</span><div>Tap <b>Share</b> at the bottom of the screen</div></li><li><span>3</span><div>Tap <b>Add to Home Screen</b>, then <b>Add</b></div></li>'
+        : '<li><span>1</span><div>Open <b>amovatravel.com</b> in <b>Chrome</b></div></li><li><span>2</span><div>Tap the menu <b>⋮</b> at the top right</div></li><li><span>3</span><div>Tap <b>Install app</b> or <b>Add to Home screen</b></div></li>'}</ol>
+      ${os === 'android' && canPrompt ? '<button class="cta" data-iv="install">Install Amova now</button>' : ''}<button class="cta ${os === 'android' && canPrompt ? 'ghost' : ''}" data-iv="next">${os === 'android' && canPrompt ? 'Not now' : 'Done, continue'}</button>`); return; }
+  if (IV.i < 0) { box.innerHTML = shell('intro', `<h2>Make your plans fit you better?</h2>
+    <p class="lead">Tell Amova how you like to travel and it plans every trip around you: your pace, your food, your people, your budget.</p>
+    <p class="ivnote">About two minutes. Skip any question, and change your answers any time in Settings.</p>
+    <button class="cta" data-iv="start">Let's do it</button><button class="linkbtn" data-iv="later">Maybe later</button>`); return; }
   const opts = typeof q.opts === 'function' ? q.opts() : q.opts || [], cur = IV.a[q.k];
-  $('#ivIn').innerHTML = `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2>${q.sub ? `<p class="lead">${esc(q.sub)}</p>` : ''}
+  box.innerHTML = shell(q.k, `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2><p class="lead">${esc(q.sub || IVLEAD[q.k] || '')}</p>
     ${q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" placeholder="e.g. YVR or Vancouver" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
       <label class="full">Passport country<input id="ivPass" placeholder="e.g. Canada" value="${esc(IV.a.pass || localStorage.getItem('amova.passport') || '')}"></label>
       <label class="full">Currency<select id="ivCur">${Object.keys(FX).map(k => `<option ${k === (IV.a.cur || myCurrency()) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label class="full">Your birthday (optional, for trip ideas)<span style="display:flex;gap:8px"><select id="ivBm" aria-label="Birthday month"><option value="">Month</option>${MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${(IV.a.md || '').startsWith(String(i + 1).padStart(2, '0') + '-') ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="ivBd" aria-label="Birthday day"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map(d => `<option value="${d}" ${(IV.a.md || '').endsWith('-' + d) ? 'selected' : ''}>${+d}</option>`).join('')}</select></span></label></div>`
-    : `<div class="fchips ivopts">${opts.map(([k, n]) => `<button class="pill ${q.many ? (cur || []).includes(k) : cur === k ? 'on' : ''}" data-ivo="${esc(k)}">${esc(n)}</button>`).join('')}</div>`}
-    <div style="display:flex;gap:8px;margin-top:14px">${IV.i > 0 ? '<button class="cta ghost" data-iv="back" style="flex:1">Back</button>' : ''}<button class="cta" data-iv="next" style="flex:2">${IV.i === L.length - 1 ? 'Finish' : 'Next'}</button></div>
-    <button class="linkbtn" data-iv="skip">Skip this question</button>`; }
+    : `<div class="ivopts ${opts.length > 6 ? 'many' : ''}">${opts.map(([k, n]) => { const on = q.many ? (cur || []).includes(k) : cur === k; const m = String(n).match(/^([^\p{L}\p{N}(]+)\s+(.+)$/u), ic = m ? Array.from(m[1].trim())[0] : '', tx = m ? m[2] : n;
+      return `<button class="ivc ${on ? 'on' : ''}" aria-pressed="${on}" data-ivo="${esc(k)}">${ic ? `<span class="ivi" aria-hidden="true">${ic}</span>` : ''}<span>${esc(tx)}</span></button>`; }).join('')}</div>`}
+    <div class="ivnav">${IV.i > 0 ? '<button class="cta ghost" data-iv="back">Back</button>' : ''}<button class="cta" data-iv="next">${IV.i === L.length - 1 ? 'Finish' : 'Continue'}</button></div>
+    <button class="linkbtn" data-iv="skip">Skip this question</button>`); }
 function ivFinish() { const a = IV.a, st = S.settings, me = famEnsureMe(), notes = [];
   const add = (role, age, extra) => { if (!FAM.members.some(m => m.role === role && m.age === age)) FAM.members.push({ id: uid(), name: '', role, age, int: [], foods: [], walk: '', needs: famNeeds0(age), ...extra }); };
   const who = a.who || []; if (who.includes('partner')) add('partner', 'adult'); if (who.includes('parents')) add('elder', 'senior');
@@ -3682,15 +3805,19 @@ function ivFinish() { const a = IV.a, st = S.settings, me = famEnsureMe(), notes
   if (who.includes('solo')) notes.push('Often travels solo'); if (who.includes('friends')) notes.push('Often travels with friends');
   if (a.home) notes.push('Home airport: ' + a.home); if (a.pass) notes.push('Passport: ' + a.pass);
   notes.forEach(n => memNote(n, 'you')); famApply(); famLimits(); save(); try { localStorage.setItem(IV_KEY, String(Date.now())); } catch (e) {}
-  track('interview:done'); $('#ivSheet').classList.remove('on'); toast('✨ Thanks! Amova will plan around you from now on'); }
+  track('interview:done'); IV.done = true; IV.inst = false; if ($('#ivSheet').classList.contains('on')) renderInterview(); }
 $('#ivIn').addEventListener('click', e => { const L = ivList(), q = L[IV.i], o = e.target.closest('[data-ivo]'), b = e.target.closest('[data-iv]');
+  const os = e.target.closest('[data-ivos]'); if (os) { IV.os = os.dataset.ivos; return renderInterview(); }
+  if (b && b.dataset.iv === 'close') { $('#ivSheet').classList.remove('on'); toast('Thanks! Amova will plan around you from now on'); return; }
+  if (b && IV.inst) { if (b.dataset.iv === 'install' && INST.ev) { INST.ev.prompt(); try { INST.ev.userChoice.then(r => { try { track('app:install-' + r.outcome); } catch (x) {} }); } catch (x) {} INST.ev = null; }
+    try { track('interview:install-' + b.dataset.iv); } catch (x) {} IV.inst = false; return ivFinish(); }
   if (o && q) { const k = o.dataset.ivo; if (q.many) { const c = IV.a[q.k] || []; IV.a[q.k] = c.includes(k) ? c.filter(x => x !== k) : [...c, k]; } else IV.a[q.k] = IV.a[q.k] === k ? undefined : k; return renderInterview(); }
   if (!b) return; const v = b.dataset.iv;
   if (q?.text) { IV.a.home = $('#ivHome').value.trim().slice(0, 40); IV.a.pass = $('#ivPass').value.trim().slice(0, 60); IV.a.cur = $('#ivCur').value; IV.a.md = $('#ivBm').value && $('#ivBd').value ? $('#ivBm').value + '-' + $('#ivBd').value : ''; }
   if (v === 'later') { try { const o = String(localStorage.getItem(IV_KEY) || '').split(':'); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':' + ((+o[2] || 0) + 1)); } catch (x) {} $('#ivSheet').classList.remove('on'); toast('You can do it any time in Settings → Memory'); return; }
   if (v === 'start') IV.i = 0; else if (v === 'back') IV.i = Math.max(0, IV.i - 1);
   else if (v === 'skip' && q && !q.text) { delete IV.a[q.k]; IV.i++; } else { IV.i++; }
-  if (IV.i >= ivList().length) return ivFinish(); renderInterview(); });
+  if (IV.i >= ivList().length) { let inApp = true; try { inApp = standalone(); } catch (x) {} if (!inApp) { IV.inst = true; return renderInterview(); } return ivFinish(); } renderInterview(); });
 // ================= trips library =================
 // Settings → Trips: every trip kept with everything it had (cities, dates, places, hotels, travelers, budget, bookings), grouped as planned,
 // happening now and past. The open trip is saved into the library as it changes; signed in, the library also lives on Amova's server (/me/trips).
@@ -5067,7 +5194,11 @@ $('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openV
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-3.5-6-3-5 0M12 8c2-3.5 6-3 5 0"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-    share: '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V13"/>'
+    share: '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V13"/>',
+    scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+    hush: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5h.01M15 9.5h.01M10 15.5h4M12 13v6"/>'
   };
   const M = { '📍':'pin','🚗':'car','🚘':'car','🚕':'car','🚙':'car','🎉':'spark','✨':'spark','✈️':'plane','✈':'plane','🛫':'plane','🛬':'plane','⚠️':'warn','⚠':'warn','🏠':'home','🏡':'home',
     '🚶':'walk','🚆':'train','🚇':'train','🚄':'train','🚊':'train','🚋':'train','⭐':'star','🌟':'star','🚌':'bus','🚎':'bus','🧳':'bag','🎒':'bag','💳':'card','☕':'coffee','🍽️':'food','🍽':'food','🍝':'food','🍕':'food','🍔':'food','🥐':'food','🍦':'food','🍰':'food',
@@ -5076,7 +5207,7 @@ $('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openV
     '⛲':'drop','💧':'drop','🏰':'landmark','🏛️':'landmark','🏛':'landmark','⛪':'landmark','🕌':'landmark','🏯':'landmark','🗽':'landmark','✉️':'mail','✉':'mail','📧':'mail','🖨️':'print','🖨':'print','📖':'book','📚':'book','📥':'inbox','📨':'inbox',
     '🌅':'sun','☀️':'sun','☀':'sun','🌤️':'sun','⛅':'sun','🏖️':'sun','➕':'plus','✅':'check','☑️':'check','🧭':'compass','🎧':'audio','💼':'case','🛍️':'shop','🛒':'shop','📅':'cal','🗓️':'cal','📆':'cal','🧾':'receipt','🗑️':'trash','🗑':'trash',
     '🌧️':'rain','🌦️':'rain','☔':'rain','❄️':'snow','🔎':'search','🔍':'search','🗺️':'map','🗺':'map','📸':'camera','📷':'camera','❤️':'heart','❤':'heart','💛':'heart','🎨':'palette','🖼️':'palette','🌍':'globe','🌎':'globe','🌐':'globe','🎵':'music','🎶':'music',
-    '🔑':'key','🔒':'lock','🔐':'lock','🔔':'bell','🔗':'link','📱':'phone','📞':'phone','🚲':'bike','🛴':'bike','⛴️':'boat','🚢':'boat','⛵':'boat','🎤':'mic','🎙️':'mic','⏰':'clock','🕐':'clock','⏱️':'clock','🎁':'gift','🏁':'flag','🚩':'flag','📤':'share' };
+    '🔑':'key','🔒':'lock','🔐':'lock','🔔':'bell','🔗':'link','📱':'phone','📞':'phone','🚲':'bike','🛴':'bike','⛴️':'boat','🚢':'boat','⛵':'boat','🎤':'mic','🎙️':'mic','⏰':'clock','🕐':'clock','⏱️':'clock','🎁':'gift','🏁':'flag','🚩':'flag','📤':'share','⚖️':'scale','⚖':'scale','⚡':'bolt','😄':'smile','😊':'smile','😀':'smile','🤫':'hush','🦁':'paw','🐘':'paw','🦒':'paw','🔭':'search','🔬':'search','🕯️':'food','🕯':'food','💑':'heart','🤝':'person','🎢':'ticket','🛝':'ticket','🏊':'drop','🌊':'drop','⛰️':'tree','⛰':'tree','🏔️':'tree','🎒':'bag' };
   const keys = Object.keys(M).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g'), TEST = new RegExp(RE.source);
   const svg = n => `<svg class="pi" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[n]}</svg>`;
