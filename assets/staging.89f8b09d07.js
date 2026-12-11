@@ -2355,7 +2355,11 @@ const IVDEFS = `<defs>
   <filter id="ivGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
 </defs>`;
 // every scene gets the same light: warm sunlight from the top left, a soft haze at the foot, and soft shadows under things
-const ivScene = k => `<div class="ivscene" aria-hidden="true"><svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${IVDEFS}<g filter="url(#ivDrop)">${(IVSCENE[k] || IVSCENE.intro)()}</g><rect width="390" height="230" fill="url(#ivSunlight)"/><rect width="390" height="230" fill="url(#ivHaze)"/></svg></div>`;
+// painted scenes (Dec 2026, made for Amova): one per question, slow zoom, fading softly into the card
+const IVART = ['intro', 'who', 'kids', 'pet', 'style', 'pace', 'chrono', 'int', 'food', 'crowds', 'night', 'home', 'done'];
+const ivArt = k => (window.AMOVA_EMBED ? 'https://amovatravel.com/' : '') + 'assets/iv/' + (IVART.includes(k) ? k : 'intro') + '.webp';
+const ivScene = k => { const L = ivList(), nx = L[IV.i + 1]; if (nx) { try { new Image().src = ivArt(nx.k); } catch (e) {} }
+  return `<div class="ivscene" aria-hidden="true"><img src="${ivArt(k)}" alt="" decoding="async" onload="this.classList.add('on')" onerror="this.parentNode.classList.add('none')"></div>`; };
 
 const IVLEAD = { who: 'Amova paces every day for the people with you.', kids: 'Naps, early dinners and places they will love.', pet: 'Pet-friendly stays and parks move up.', style: 'Hotels, food and transport follow your style.', pace: 'How many stops fit in a day.', chrono: 'When your days start and end.', int: 'What Amova suggests first in every city.', food: 'Lunch and dinner picks that suit you.', crowds: 'Quieter times and places when it matters.', night: 'What your evenings look like.', home: 'For flight searches, prices and travel checklists.' };
 const ivOptLabel = (q, k) => { const o = (typeof q.opts === 'function' ? q.opts() : q.opts || []).find(x => x[0] === k); return o ? o[1] : ''; };

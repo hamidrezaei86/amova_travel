@@ -971,8 +971,11 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 
 /* interview (Dec 2026): a picture for every question, Nexara-style cards and steps */
 #ivIn.ivx{padding:0!important;overflow:hidden auto}
-.ivscene{height:min(230px,30vh);position:relative;overflow:hidden;border-radius:24px 24px 0 0;animation:ivfade .6s ease both}
-.ivscene svg{display:block}
+.ivscene{height:min(270px,36vh);position:relative;overflow:hidden;border-radius:24px 24px 0 0;background:linear-gradient(160deg,#f6e3c4,#cfe6f1);-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.ivscene.none{height:24px;background:none}
+.ivscene img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%;opacity:0;transform:scale(1.04);transition:opacity .7s ease}
+.ivscene img.on{opacity:1;animation:ivkb 22s ease-in-out infinite alternate}
+@keyframes ivkb{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
 .ivbody{padding:18px 20px 22px}
 .ivbody>*{animation:ivup .5s cubic-bezier(.22,1,.36,1) both}.ivbody>*:nth-child(2){animation-delay:.05s}.ivbody>*:nth-child(3){animation-delay:.1s}.ivbody>*:nth-child(4){animation-delay:.15s}.ivbody>*:nth-child(5){animation-delay:.2s}
 @keyframes ivup{from{transform:translateY(16px)}to{transform:none}}@keyframes ivfade{from{opacity:0}to{opacity:1}}
@@ -995,4 +998,4 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 .ivsteps li>span{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:#0b7d70;color:#fff}
 .ivbody .cta+.cta{margin-top:10px}
 .ivsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.ivsum span{font-size:13.5px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid rgba(12,22,51,.1)}.ivsum .pi{color:#0b7d70}
-@media (prefers-reduced-motion:reduce){.ivscene,.ivbody>*{animation:none}}
+@media (prefers-reduced-motion:reduce){.ivscene,.ivscene img.on,.ivbody>*{animation:none}}
