@@ -942,7 +942,7 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 @media (hover:hover){.card:hover,.hcard:hover,.tcard:hover,.carcard:hover,.voicebtn:hover{box-shadow:var(--n-s2)!important}}
 .card.on,.hcard.hl{border-color:var(--n-act)!important;box-shadow:0 0 0 1px var(--n-act),var(--n-s1)!important}.card.on .add{background:var(--n-act)!important}
 .tier.best{background:var(--n-text)!important;border-radius:22px!important;box-shadow:var(--n-s2)!important}.tier.cur:not(.best){box-shadow:0 0 0 2px var(--n-act),var(--n-s1)!important}
-.glance .gbar i{background:var(--n-act)!important}.gsteps button.ok{background:var(--n-act-t)!important;color:var(--n-act)!important}
+.glance .gbar i{background:var(--n-act)!important}.gsteps button.ok{background:var(--n-act-t)!important;color:#075a50!important}
 .vcore{background:var(--n-act-t)!important}.vorb svg{color:var(--n-act)!important}
 /* fields */
 .input{border-radius:16px!important;background:var(--n-surface)!important;border:1px solid var(--n-line2)!important;box-shadow:none!important}
@@ -960,8 +960,8 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 .tgl .sw::after,.tgl .sw i{width:26px!important;height:26px!important;top:3px!important;left:3px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)!important}
 .tgl[aria-checked="true"] .sw{background:var(--n-act)!important}
 /* tab bar: Nexara's frosted bar; active tab teal */
-@media (max-width:820px){.steps{background:rgba(247,246,243,.86)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;box-shadow:0 -1px 0 var(--n-line)!important}}
-.step.on{color:var(--n-act)!important}.step.on svg{color:var(--n-act)}
+@media (max-width:820px){.steps{background:var(--n-bg)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;box-shadow:0 -1px 0 var(--n-line)!important}}
+.step{color:#4a5268!important}.step.on{color:var(--n-act)!important}.step.on svg{color:var(--n-act)}
 .iconbtn,.maplibregl-ctrl-group{box-shadow:var(--n-s1)!important;border:1px solid var(--n-line)!important}
 /* small things */
 .hsel{background:var(--n-text)!important}.toast{background:var(--n-text)!important;border-radius:16px!important}
