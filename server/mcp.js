@@ -19,10 +19,21 @@ const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 
-async function geocode(q, near, extra = '') {
-  const j = await get(`https://photon.komoot.io/api/?lang=en&limit=1&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lng}` : ''}${extra}`);
-  const f = j.features?.[0]; if (!f) return null; const p = f.properties;
-  return { name: p.name || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.state, p.country].filter(Boolean).join(', '), extent: p.extent || null, country: p.country || '' };
+// Place search: Photon first; when it is slow or down (it has had outages), OpenStreetMap's Nominatim answers instead, so the connector keeps working.
+// Answers are kept for a day in Cloudflare's cache, which also keeps Nominatim's one-request-a-second rule easy to respect.
+export async function geocode(q, near, extra = '') {
+  const key = 'https://cache.amova/geo?' + new URLSearchParams({ q, n: near ? near.lat.toFixed(2) + ',' + near.lng.toFixed(2) : '', x: extra });
+  const C = typeof caches !== 'undefined' ? caches.default : null;
+  if (C) { try { const hit = await C.match(key); if (hit) return await hit.json(); } catch (e) {} }
+  let out = null, photonOk = false;
+  try { const j = await get(`https://photon.komoot.io/api/?lang=en&limit=1&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lng}` : ''}${extra}`, 6000); photonOk = true;
+    const f = j.features?.[0]; if (f) { const p = f.properties; out = { name: p.name || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.state, p.country].filter(Boolean).join(', '), extent: p.extent || null, country: p.country || '' }; } } catch (e) {}
+  if (!out && !photonOk) {   // Photon failed (not just "no match"): ask Nominatim
+    const j = await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}${/osm_tag=place/.test(extra) ? '&featureType=settlement' : ''}`, 8000);
+    const r = j?.[0]; if (r) { const a = r.address || {}, b = (r.boundingbox || []).map(Number);
+      out = { name: r.name || String(r.display_name || q).split(',')[0], lat: +r.lat, lng: +r.lon, sub: [a.state, a.country].filter(Boolean).join(', '), extent: b.length === 4 ? [b[2], b[1], b[3], b[0]] : null, country: a.country || '' }; } }
+  if (out && C) { try { await C.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })); } catch (e) {} }
+  return out;
 }
 const EMO = [[/museum|musée|museo|gallery|galleria/i, '🏛️', 120], [/cathedral|basilica|church|chapel|abbey|mosque|synagogue|temple|shrine|monastery/i, '⛪', 45], [/palace|palazzo|palais|château|castle|fort|citadel/i, '🏰', 90],
   [/park|garden|jardin|parco|parc/i, '🌳', 60], [/fountain|fontana|square|piazza|plaza|place/i, '⛲', 25], [/bridge|tower|torre|tour|arch|gate|monument|memorial|statue|column|obelisk/i, '🗼', 30], [/ruin|ancient|forum|amphitheat|theatre|theater/i, '🏛️', 75]];
