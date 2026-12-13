@@ -58,3 +58,7 @@ if live_only:
 keep = set(re.findall(r'assets/([\w.-]+)', (root / 'index.html').read_text(encoding='utf-8') + st))
 for f in assets.glob('*'):
     if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
+# the Amova app shown inside Claude (server/mcp-app.js) is generated from the live page; rebuild it with every live build so it never falls behind
+if live_only:
+    import subprocess
+    subprocess.run([sys.executable, str(root / 'tools/build_widget.py')], check=True)
