@@ -3209,12 +3209,16 @@ async function saveOffline() {
     if (st.sprite) ['', '@2x'].forEach(x => ['.json', '.png'].forEach(ext => urls.add(st.sprite + x + ext)));
     const fonts = new Set(); st.layers.forEach(l => (l.layout?.['text-font'] || []).forEach(f => fonts.add(f)));
     fonts.forEach(f => ['0-255', '256-511', '512-767', '768-1023', '1536-1791', '8192-8447'].forEach(r => urls.add(st.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r))));
-    for (const c of cities()) { const [w, so, e, n] = cityBox(c);
-      for (let z = 4; z <= maxz; z++) for (let x = lon2t(w, z); x <= lon2t(e, z); x++) for (let y = lat2t(n, z); y <= lat2t(so, z); y++) urls.add(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y)); }
+    // OpenFreeMap's terms: at most 3,000 tiles and 50 MB per download, at most 4 requests at once. Big trips drop the closest zoom levels to fit.
+    let tiles; for (let top = maxz; top >= 10; top--) { tiles = new Set();
+      for (const c of cities()) { const [w, so, e, n] = cityBox(c);
+        for (let z = 4; z <= top; z++) for (let x = lon2t(w, z); x <= lon2t(e, z); x++) for (let y = lat2t(n, z); y <= lat2t(so, z); y++) tiles.add(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y)); }
+      if (tiles.size <= 3000) break; }
+    [...tiles].slice(0, 3000).forEach(u => urls.add(u));
     const list = [...urls], cache = await caches.open(OFF_CACHE); let done = 0, bytes = 0, fail = 0;
-    const worker = async () => { while (list.length) { const u = list.shift(); try { const r = await fetchT(u, 20000); if (r.ok) { bytes += +(r.headers.get('content-length') || 0) || (await r.clone().arrayBuffer()).byteLength; await cache.put(u, r); } else fail++; } catch (x) { fail++; }
+    const worker = async () => { while (list.length && bytes < 50 * 1048576) { const u = list.shift(); try { const r = await fetchT(u, 20000); if (r.ok) { bytes += +(r.headers.get('content-length') || 0) || (await r.clone().arrayBuffer()).byteLength; await cache.put(u, r); } else fail++; } catch (x) { fail++; }
       if (++done % 20 === 0) btn.textContent = `Saving map… ${Math.round(done / urls.size * 100)}%`; } };
-    await Promise.all(Array.from({ length: 6 }, worker));
+    await Promise.all(Array.from({ length: 4 }, worker));
     navigator.storage?.persist?.().catch(() => {});
     btn.textContent = 'Saving audio guides…'; await saveGuidesOffline().catch(() => 0);
     S.offline = { at: Date.now(), cities: cities().map(c => c.id), mb: Math.round(bytes / 1048576 * 10) / 10 }; saveNow(); track('offline');
