@@ -582,7 +582,7 @@ export default {
         }
         if (req.method === 'DELETE') { await env.AMOVA.delete('mem:' + uid); return json(req, { ok: true }); }
       }
-      if (p === '/admin/stripe-travel-setup' && req.method === 'POST') {   // one-off (12 Dec 2026): builds Amova Travel's own Stripe account with STRIPE_KEY_TRAVEL; safe to run again; removed once done
+      if (false && p === '/admin/stripe-travel-setup' && req.method === 'POST') {   // one-off, used 12 Dec 2026 to build Amova Travel's own Stripe account (KV cfg:stripe_travel); switched off, kept as the record of how it was built
         if (await sha(req.headers.get('X-Setup-Token') || '') !== '0Q3IZVo3ygVHi3MaGvgc7ej_V4yGjzn51MnvSFB_rY4') return json(req, { error: 'not allowed' }, 403);
         if (!env.STRIPE_KEY_TRAVEL) return json(req, { error: 'STRIPE_KEY_TRAVEL is not set' }, 500);
         const S = (m, path, form) => stripe(env, m, path, form), c = { ...(await tcfg(env)) }, log = [];
