@@ -3,7 +3,7 @@
 from tools/guides_data.py. Existing trip links are reused; run with REFRESH=1 every month or two so
 the "Open in Amova" links carry future dates (OFFLINE=1 makes no API calls).
 """
-import json, pathlib, html, urllib.request, datetime, sys
+import json, pathlib, html, re, urllib.request, datetime, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from guides_data import GUIDES
 
@@ -38,7 +38,7 @@ CSS = """:root{--ink:#14204a;--soft:#55607f;--paper:#f7f3ea;--line:#e3dccb;--tea
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Albert Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 a{color:var(--teal)}.wrap{max-width:760px;margin:0 auto;padding:0 22px}
 header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}.brand img{width:36px;height:36px;border-radius:9px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}.brand img{width:36px;height:36px;border-radius:9px}header nav a{white-space:nowrap}@media(max-width:480px){.brand small{display:none}}.brand small{font-size:.55em;font-weight:600;letter-spacing:.12em;color:#b8862f;margin-left:-4px;align-self:flex-end;padding-bottom:5px}
 nav a{color:var(--soft);text-decoration:none;margin-left:16px;font-size:15px}
 .crumb{font-size:14px;color:var(--soft)}.crumb a{color:var(--soft)}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:8px 0 14px}
@@ -61,7 +61,7 @@ def head(title, desc, url, ld):
 <link rel="icon" type="image/png" href="../amova-icon-32.png?v=2"><link rel="apple-touch-icon" href="../amova-icon-180.png?v=2">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
 <style>{CSS}</style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body><div class="wrap">
-<header><a class="brand" href="../about.html"><img src="../icon-192.png" alt="">Amova</a><nav><a href="./">Guides</a><a href="../help.html">Help</a><a href="../">Open Amova</a></nav></header>"""
+<header><a class="brand" href="../about.html"><img src="../icon-192.png" alt="">Amova<small>travel</small></a><nav><a href="./">Guides</a><a href="../help.html">Help</a><a href="../">Open Amova</a></nav></header>"""
 
 FOOT = """<footer><a href="./">All guides</a><a href="../about.html">About Amova</a><a href="../help.html">Help</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><br>Amova Travel is made by Amova Solutions Inc., North Vancouver, British Columbia.</footer></div></body></html>"""
 
@@ -119,7 +119,7 @@ cards = ''.join(f'<li><a href="{fn}">{thumb(fn)}<b>{e(c)}</b><small>{n}-day itin
 <ul class="cards">{cards}</ul>""" + FOOT, encoding='utf-8')
 
 sm = ROOT / 'sitemap.xml'; s = sm.read_text(encoding='utf-8')
-s = s[:s.index('<url><loc>https://amovatravel.com/guides/')] + '</urlset>\n' if '<url><loc>https://amovatravel.com/guides/' in s else s
+s = re.sub(r'[ \t]*<url><loc>https://amovatravel\.com/guides/[^\n]*\n', '', s)  # replace only the guide entries; keep language pages etc.
 add = f'  <url><loc>{BASE}guides/</loc><lastmod>{TODAY}</lastmod></url>\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for *_, u in index_items)
 sm.write_text(s.replace('</urlset>', add + '</urlset>'), encoding='utf-8')
 print('guides:', len(index_items))
