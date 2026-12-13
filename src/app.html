@@ -3522,9 +3522,9 @@ function budEditor(T) { const st = S.settings, s = budState(), m = v => money(Ma
 // Items tick off when marked booked or when a confirmation email is imported. (Booking and paying inside Amova needs partner booking APIs: not yet.)
 // Google Flights takes the whole search in words, so stops, times, cabin, bags and airlines all apply
 const gFlights = (a, b, d) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a} to ${b}${d ? ' on ' + d : ''} ${flightPrefWords()}`.trim())}`;
-// Travel insurance: World Nomads quote page (covers Canadian residents). CJ applications sent 13 Dec (World Nomads, Heymondo, Travelex, Travel Guard);
-// once approved, the link goes through CJ so Amova earns the referral. Insurance is sold by the partner, never by Amova.
-const INS_URL = (d1, d2) => 'https://www.worldnomads.com/ca/travel-insurance' + (d1 ? `?startDate=${d1}&endDate=${d2 || d1}` : '');
+// Travel insurance: SafetyWing Nomad Insurance through Amova's Ambassador link (10% referral, joined 13 Dec 2026).
+// CJ applications (World Nomads, Heymondo, Travel Guard) are pending; Insurance is sold by the partner, never by Amova.
+const INS_URL = () => 'https://safetywing.com/nomad-insurance?referenceID=26656793&utm_source=26656793&utm_medium=Ambassador';
 function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })), iso = tripDates(), O = [], B = S.booked || {}, home = PREF.flight.home.trim().toUpperCase();
   const add = (k, ic, t, sub, url, done, go) => O.push({ k, ic, t, sub, url, done: !!(done || B[k]), go });
   if (cs.length) { const I = S.inbound, c0 = cs[0], last = cs[cs.length - 1], Ob = S.outbound;
