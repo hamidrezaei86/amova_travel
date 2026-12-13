@@ -173,8 +173,10 @@ test('opening hours from OpenStreetMap set visit times and flag closed days', as
   expect(pan[1]).toBe(true);
 });
 
-test('Save map offline stores the trip area map pieces', async ({ page }) => {
+test('Save map offline stores the trip area map pieces', async ({ browser }) => {
   test.setTimeout(150000);
+  // the app's service worker would fetch map pieces itself, past these fakes, from the real tile server: block it so the test stays offline
+  const ctx = await browser.newContext({ serviceWorkers: 'block' }), page = await ctx.newPage();
   await offline(page);
   await page.route('**/tiles.openfreemap.org/planet', r => r.fulfill({ contentType: 'application/json', body: '{"tiles":["https://tiles.openfreemap.org/planet/v1/{z}/{x}/{y}.pbf"],"maxzoom":14}' }));
   await page.route('**/tiles.openfreemap.org/styles/liberty', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 8, sprite: 'https://tiles.openfreemap.org/sprites/x/ofm', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'l', type: 'symbol', layout: { 'text-font': ['Noto Sans Regular'] } }] }) }));
@@ -184,6 +186,7 @@ test('Save map offline stores the trip area map pieces', async ({ page }) => {
   await expect(page.locator('#offl')).toHaveText('Map saved offline ✓', { timeout: 90000 });   // thousands of map pieces: slow CI runners need more than 30 s
   const n = await page.evaluate(async () => (await (await caches.open('amova-offline-v1')).keys()).filter(r => r.url.endsWith('.pbf') && r.url.includes('/planet/v1/14/')).length);
   expect(n).toBeGreaterThan(4);
+  await ctx.close();
 });
 
 test('live trip: a companion with the edit link changes the trip and the owner sees it', async ({ browser }) => {
