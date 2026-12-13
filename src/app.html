@@ -3652,10 +3652,10 @@ async function playGuide(id) { const p = pById(id); if (!p || p.type === 'base')
 const guideAudioUrl = text => 'https://amova.offline/guide/' + hashStr(text) + '.mp3';
 // with the offline map: every planned place's guide text (and, with Pro, its recording) is kept on the phone
 async function saveGuidesOffline() { const store = goff(), ps = S.places.filter(p => p.type !== 'base' && !p.skip).slice(0, 60); let n = 0; const cache = 'caches' in window ? await caches.open(OFF_CACHE) : null;
-  for (const p of ps) { const k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'); let g = store[k];
-    if (!g) { g = await guideText(p).catch(() => null); if (g) { store[k] = { text: g.text, source: g.source || '' }; n++; } }
+  for (const p of ps) { const k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'); let g = store[k], fetched = false;
+    if (!g) { g = await guideText(p).catch(() => null); if (g) { store[k] = { text: g.text, source: g.source || '' }; n++; fetched = true; } }
     if (g && cache && isPro() && cloudSess() && !(await cache.match(guideAudioUrl(g.text)))) { try { const r = await apiFetch('/guide/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: g.text, lang: LANG }) }, 60000); if (r.ok && /audio/.test(r.headers.get('Content-Type') || '')) await cache.put(guideAudioUrl(g.text), new Response(await r.blob(), { headers: { 'Content-Type': 'audio/mpeg' } })); } catch (e) {} }
-    await sleep(150); }
+    if (fetched) await sleep(150); }   // be gentle with the guide service only when it was actually asked
   try { localStorage.setItem(GOFF_KEY, JSON.stringify(store)); } catch (e) {} return n; }
 function renderGuide() { let el = $('#guideBar'); if (!el) { el = document.createElement('div'); el.id = 'guideBar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Audio guide'); document.body.appendChild(el); }
   if (!GUIDE.show) { el.innerHTML = ''; el.hidden = true; return; } el.hidden = false; const G = GUIDE;
