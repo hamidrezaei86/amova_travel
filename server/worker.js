@@ -1,6 +1,7 @@
 import { mcp } from './mcp.js';
 import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
 import { partnerCodes, searchTours, searchHotelRates } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
+import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
@@ -387,6 +388,10 @@ export default {
         const month = await monthUse(raw); for (const k in MONTH_FREE) pct[k + 'ThisMonth'] = Math.round(month[k] / MONTH_FREE[k] * 100);   // the hourly check opens an issue at 70%
         return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, month, monthFree: MONTH_FREE, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
           errors: { distinct: errs.length, total: errs.reduce((n, e) => n + e.n, 0), real: errs.filter(e => !e.test).length, list: errs.slice(0, 20).map(({ m, s, v, n, test, first, last }) => ({ m, at: s.split('\n').find(l => /:\d+:\d+/.test(l)) || '', v, n, test, first, last })) } });
+      }
+      if (p === '/wx' && req.method === 'GET') {   // weather through the server (see weather.js): commercial Open-Meteo key when OPEN_METEO_KEY is set, cached at Cloudflare
+        const w = await weather(url, env, null);
+        return new Response(w.body, { status: w.status, headers: { 'Content-Type': 'application/json', ...cors(req), 'Cache-Control': w.ttl ? 'public, max-age=' + Math.min(w.ttl, 3600) : 'no-store' } });
       }
       if (p === '/transit/near' && req.method === 'GET') {   // routes and live departures near a point (Transit API); off until the TRANSIT_KEY secret is set
         if (overCap(req, 'transit')) return tooMany(req, 'transit');
