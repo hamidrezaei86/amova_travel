@@ -5443,7 +5443,7 @@ function renderPrefs() {
 // ---- Amova Pro: paid on the web through Stripe payment links; the server records it against the signed-in account ----
 // Until the payment links are filled in, every feature stays free (PAY.year empty = payments off).
 const PLAN_PRICE = { year: '$39.99', pass: '$9.99', month: '$3.33' };   // 6 Dec 2026
-const PAY = { year: 'https://buy.stripe.com/3cI14gbWucDgcle1uT9k40e', pass: 'https://buy.stripe.com/3cIeV6gcK9r4cle8Xl9k40f', portal: 'https://billing.stripe.com/p/login/bJefZa8KicDg9926Pd9k400' };
+const PAY = { year: 'https://buy.stripe.com/9B6aEXc7Ig1Ca1B3sc97G00', pass: 'https://buy.stripe.com/bJefZh0p0cPqgpZgeY97G01', portal: 'https://billing.stripe.com/p/login/9B6aEXc7Ig1Ca1B3sc97G00' };   // Amova Travel's own Stripe account (12 Dec 2026)
 const payOn = () => !!PAY.year && !isNative();   // the iPhone app can't sell through Stripe (Apple's rules); a Pro account still unlocks there
 const PRO_KEY = SKEY + '_pro', PRO_FEATS = { ai: 'Planning with Amova AI', trips: 'Keeping more than two trips', budfit: 'Fit my budget', checkai: 'The entry-rules check', guide: 'Unlimited audio guides', offline: 'Offline maps', live: 'Live editing together', calendar: 'Calendar sync', import: 'Unlimited booking import', costs: 'Trip cost breakdown and ways to save' };
 function proState() { try { return JSON.parse(localStorage.getItem(PRO_KEY) || 'null') || {}; } catch (e) { return {}; } }
