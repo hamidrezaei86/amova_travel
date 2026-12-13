@@ -256,4 +256,250 @@ GUIDES = [
      ("Museum of Modern Art", "Back in Midtown for the afternoon.")]),
   ],
   tips=["Pay for the subway by tapping a contactless card or phone (OMNY).", "Book Statue of Liberty ferries early if you want pedestal or crown access."]),
+
+ dict(slug='vancouver', city='Vancouver', country='Canada', days=3,
+  intro="Vancouver is a city of water, mountains and neighbourhoods that are easy to link on foot or by SkyTrain and SeaBus. Give one day to Stanley Park and downtown, one to Granville Island and Kitsilano, and one to the North Shore.",
+  plan=[
+   ("Stanley Park and downtown", [
+     ("Stanley Park", "Walk or cycle part of the Seawall; the full loop is about 10 km."),
+     ("Vancouver Aquarium", "Inside Stanley Park, good on a rainy morning."),
+     ("Gastown", "Cobbled streets, the steam clock and the city's oldest blocks."),
+     ("Canada Place", "Harbour views of the mountains and the seaplanes.")]),
+   ("Granville Island and Kitsilano", [
+     ("Granville Island Public Market", "Arrive hungry; take the small False Creek ferry from downtown."),
+     ("Kitsilano Beach", "Sand, views of the North Shore mountains and a long waterfront path."),
+     ("Museum of Vancouver", "City history in Vanier Park, next to the planetarium."),
+     ("Vanier Park", "A grassy point with views of downtown at sunset.")]),
+   ("The North Shore", [
+     ("Lonsdale Quay", "Take the SeaBus across the harbour; the market is at the terminal."),
+     ("Capilano Suspension Bridge Park", "The famous bridge plus treetop walks; a free shuttle runs from downtown."),
+     ("Grouse Mountain", "A gondola to city views; the Grouse Grind trail is a steep alternative in summer.")]),
+  ],
+  tips=["Tap a contactless card or phone to pay on SkyTrain, buses and the SeaBus.", "Bring a rain layer outside summer; showers come and go quickly."]),
+
+ dict(slug='toronto', city='Toronto', country='Canada', days=3,
+  intro="Toronto's sights cluster around the waterfront, downtown and a ring of distinct neighbourhoods. This plan pairs the CN Tower and harbour, then museums and markets, then the islands and the west end.",
+  plan=[
+   ("The waterfront and downtown", [
+     ("CN Tower", "Go on a clear day; the glass floor is on the main observation level."),
+     ("Ripley's Aquarium of Canada", "At the foot of the tower."),
+     ("Harbourfront Centre", "Lakeside walks, galleries and events."),
+     ("St. Lawrence Market", "One of the city's best food halls; closed Sundays and Mondays.")]),
+   ("Museums and neighbourhoods", [
+     ("Royal Ontario Museum", "Natural history and world cultures in one building."),
+     ("Art Gallery of Ontario", "Canadian art and a striking Frank Gehry staircase."),
+     ("Kensington Market", "Vintage shops, cafés and street food."),
+     ("Chinatown", "Spadina Avenue, next to Kensington.")]),
+   ("The islands and the west end", [
+     ("Toronto Islands", "Ferries leave from Jack Layton Ferry Terminal; Ward's Island is the quietest."),
+     ("Distillery District", "Pedestrian streets of restored Victorian industrial buildings."),
+     ("Casa Loma", "A castle-style mansion with gardens, north of downtown.")]),
+  ],
+  tips=["Pay on the TTC by tapping a contactless card, phone or PRESTO card.", "Island ferries can have long lines on summer weekends; go in the morning."]),
+
+ dict(slug='montreal', city='Montreal', country='Canada', days=3,
+  intro="Montreal mixes a historic port, a downtown under a mountain and lively plateau neighbourhoods. Spend a day in Old Montreal, a day on Mount Royal and the Plateau, and a day at the markets and the Olympic Park.",
+  plan=[
+   ("Old Montreal", [
+     ("Notre-Dame Basilica", "The deep blue interior is the highlight; tickets are timed."),
+     ("Place Jacques-Cartier", "The lively square at the heart of the old town."),
+     ("Old Port of Montreal", "Waterfront promenade along the St. Lawrence."),
+     ("Pointe-à-Callière", "The city's archaeology museum, built on its founding site.")]),
+   ("Mount Royal and the Plateau", [
+     ("Mount Royal Park", "Walk up to the Kondiaronk Belvedere for the classic skyline view."),
+     ("Saint Joseph's Oratory", "A huge domed basilica on the mountain's west side."),
+     ("Plateau Mont-Royal", "Colourful houses with outdoor staircases and many cafés."),
+     ("Mile End", "Known for its bagel bakeries.")]),
+   ("Markets and the east end", [
+     ("Jean-Talon Market", "One of North America's largest open-air markets."),
+     ("Montreal Botanical Garden", "Large themed gardens, including Chinese and Japanese ones."),
+     ("Olympic Stadium", "Its inclined tower is the tallest leaning tower in the world.")]),
+  ],
+  tips=["The Metro links the old town, downtown and the east end quickly.", "Most people speak French and English; a 'bonjour' first is appreciated."]),
+
+ dict(slug='san-francisco', city='San Francisco', country='United States', days=3,
+  intro="San Francisco is compact but hilly, so grouping sights by area saves a lot of climbing. This plan covers the waterfront and Alcatraz, Golden Gate Park and the bridge, then the downtown neighbourhoods.",
+  plan=[
+   ("The waterfront", [
+     ("Ferry Building", "Food stalls and a Saturday farmers market on the Embarcadero."),
+     ("Alcatraz Island", "Ferries leave from Pier 33; book well ahead."),
+     ("Fisherman's Wharf", "Sea lions at Pier 39 and harbour views."),
+     ("Ghirardelli Square", "A short walk west along the bay.")]),
+   ("Golden Gate Park and the bridge", [
+     ("Golden Gate Bridge", "Walk or cycle onto it from the Presidio side."),
+     ("Palace of Fine Arts", "A classical rotunda by a lagoon, near the bridge."),
+     ("Golden Gate Park", "The California Academy of Sciences and the Japanese Tea Garden are inside."),
+     ("Painted Ladies", "The Victorian houses facing Alamo Square park.")]),
+   ("Downtown neighbourhoods", [
+     ("Chinatown", "Enter through the Dragon Gate on Grant Avenue."),
+     ("North Beach", "Italian cafés and City Lights bookstore."),
+     ("Coit Tower", "On Telegraph Hill, with views over the bay."),
+     ("Lombard Street", "The famous zigzag block on Russian Hill.")]),
+  ],
+  tips=["Cable cars are slow but fun; ride the Powell-Hyde line for the views.", "Pack layers: fog and wind make it cool even in summer."]),
+
+ dict(slug='los-angeles', city='Los Angeles', country='United States', days=3,
+  intro="Los Angeles is spread out, so the trick is one area per day. This plan covers Hollywood and Griffith Park, the beaches at Santa Monica and Venice, and downtown's museums.",
+  plan=[
+   ("Hollywood and Griffith Park", [
+     ("Griffith Observatory", "Views of the Hollywood Sign and the city; free entry to the building."),
+     ("Hollywood Walk of Fame", "Along Hollywood Boulevard."),
+     ("TCL Chinese Theatre", "Handprints and footprints in the forecourt."),
+     ("Hollywood Bowl", "Outdoor amphitheatre in the hills.")]),
+   ("The beaches", [
+     ("Getty Center", "Art, gardens and views; the building is free, parking is paid."),
+     ("Santa Monica Pier", "The end of Route 66 and a small amusement park."),
+     ("Venice Beach Boardwalk", "Street performers and the skate park."),
+     ("Venice Canals", "Quiet canals a few blocks inland.")]),
+   ("Downtown", [
+     ("The Broad", "Contemporary art; free general admission with timed reservations."),
+     ("Walt Disney Concert Hall", "Frank Gehry's steel building next to The Broad."),
+     ("Grand Central Market", "A historic food hall."),
+     ("Olvera Street", "The oldest part of Los Angeles, near Union Station.")]),
+  ],
+  tips=["Expect traffic; plan each day around one part of the city.", "Metro rail links downtown, Hollywood and Santa Monica."]),
+
+ dict(slug='chicago', city='Chicago', country='United States', days=3,
+  intro="Chicago's sights sit along the lakefront and the river, with architecture everywhere in between. This plan covers the Loop and Millennium Park, the museums by the lake, and the North Side.",
+  plan=[
+   ("The Loop and the river", [
+     ("Millennium Park", "Cloud Gate ('The Bean') and the Crown Fountain."),
+     ("Art Institute of Chicago", "One of the country's great art museums, next to the park."),
+     ("Chicago Riverwalk", "A path along the river through downtown."),
+     ("Chicago Architecture Center", "Starting point for the popular river architecture cruises.")]),
+   ("The Museum Campus", [
+     ("Field Museum", "Natural history, home of the T. rex named SUE."),
+     ("Shedd Aquarium", "Next to the Field Museum on the lakefront."),
+     ("Adler Planetarium", "At the end of the peninsula, with skyline views."),
+     ("Willis Tower Skydeck", "Glass ledges 103 floors up.")]),
+   ("The North Side", [
+     ("Navy Pier", "Lakefront pier with a Ferris wheel and boat tours."),
+     ("Magnificent Mile", "Shopping along North Michigan Avenue."),
+     ("Lincoln Park Zoo", "A free zoo in a lakefront park."),
+     ("Wrigley Field", "The Cubs' historic ballpark.")]),
+  ],
+  tips=["Take an architecture boat tour on the river; it's the best introduction to the city.", "Ventra cards or contactless payment work on the 'L' trains and buses."]),
+
+ dict(slug='madrid', city='Madrid', country='Spain', days=3,
+  intro="Madrid packs world-class art, grand squares and late-night food into a walkable centre. This plan covers the Golden Triangle of museums, the royal quarter and the old town, then Retiro Park and the city's markets.",
+  plan=[
+   ("The museums", [
+     ("Prado Museum", "Velázquez, Goya and El Greco; pick a few rooms rather than all of it."),
+     ("Thyssen-Bornemisza Museum", "A broad private collection across the boulevard."),
+     ("Reina Sofía Museum", "Modern art and Picasso's Guernica."),
+     ("Barrio de las Letras", "Literary quarter with tapas bars, near the museums.")]),
+   ("The royal quarter and old town", [
+     ("Royal Palace of Madrid", "Book a timed entry; the armoury is a highlight."),
+     ("Almudena Cathedral", "Next to the palace."),
+     ("Plaza Mayor", "The arcaded main square."),
+     ("Mercado de San Miguel", "An iron-and-glass market hall for tapas."),
+     ("Puerta del Sol", "The city's central square and kilometre zero.")]),
+   ("Retiro and the markets", [
+     ("Retiro Park", "Row a boat on the lake and see the Crystal Palace."),
+     ("Puerta de Alcalá", "A neoclassical gate at the park's corner."),
+     ("Gran Vía", "Madrid's grand avenue of theatres and shops."),
+     ("Temple of Debod", "An ancient Egyptian temple, best at sunset.")]),
+  ],
+  tips=["Lunch and dinner are late in Spain; many restaurants open for dinner around 8:30–9 pm.", "The major museums have free entry periods in the evening on most days."]),
+
+ dict(slug='vienna', city='Vienna', country='Austria', days=3,
+  intro="Vienna's imperial sights sit inside and around the Ringstrasse, with Schönbrunn a short metro ride away. This plan covers the old town, the Hofburg and museums, then Schönbrunn and the Belvedere.",
+  plan=[
+   ("The old town", [
+     ("St. Stephen's Cathedral", "Climb the south tower or take the lift up the north tower."),
+     ("Graben", "Elegant pedestrian street in the centre."),
+     ("Vienna State Opera", "Guided tours run when there is no performance."),
+     ("Albertina", "Prints, drawings and modern art by the opera.")]),
+   ("The Hofburg and museums", [
+     ("Hofburg Palace", "The imperial apartments and the Sisi Museum."),
+     ("Spanish Riding School", "Morning exercise sessions are a cheaper way to see the horses."),
+     ("Kunsthistorisches Museum", "Old masters, including a large Bruegel collection."),
+     ("MuseumsQuartier", "Modern art museums and courtyards.")]),
+   ("Schönbrunn and the Belvedere", [
+     ("Schönbrunn Palace", "Take the U4 to Schönbrunn; book a timed palace tour."),
+     ("Schönbrunn Gardens", "Walk up to the Gloriette for the view."),
+     ("Belvedere Palace", "Klimt's The Kiss is in the Upper Belvedere."),
+     ("Naschmarkt", "Vienna's best-known market, for an early dinner.")]),
+  ],
+  tips=["A Vienna City Card or a 72-hour transit pass covers the U-Bahn, trams and buses.", "Leave time for a coffee house; it's part of the city's culture."]),
+
+ dict(slug='berlin', city='Berlin', country='Germany', days=3,
+  intro="Berlin's history is spread across several centres, so this plan groups the government quarter and Mitte, Museum Island, and the Wall and Kreuzberg.",
+  plan=[
+   ("Mitte and the government quarter", [
+     ("Brandenburg Gate", "The city's symbol at the end of Unter den Linden."),
+     ("Reichstag Building", "Free dome visits with advance registration."),
+     ("Memorial to the Murdered Jews of Europe", "Just south of the gate."),
+     ("Gendarmenmarkt", "A square framed by two churches and the concert hall.")]),
+   ("Museum Island", [
+     ("Bode Museum", "Sculpture and Byzantine art at the tip of the island; the Pergamon Museum is closed for renovation."),
+     ("Neues Museum", "Home of the bust of Nefertiti."),
+     ("Berlin Cathedral", "Climb to the dome walkway for the view."),
+     ("Hackescher Markt", "Courtyards, shops and restaurants nearby.")]),
+   ("The Wall and Kreuzberg", [
+     ("Berlin Wall Memorial", "A preserved stretch with a watchtower on Bernauer Strasse."),
+     ("East Side Gallery", "The longest remaining section, covered in murals."),
+     ("Checkpoint Charlie", "The former crossing, with a museum nearby."),
+     ("Kreuzberg", "Food, bars and canal-side walks.")]),
+  ],
+  tips=["The U-Bahn and S-Bahn cover the city; validate paper tickets before boarding.", "Many museums close on Mondays."]),
+
+ dict(slug='budapest', city='Budapest', country='Hungary', days=3,
+  intro="Budapest is two cities divided by the Danube: hilly Buda and flat Pest. This plan spends a day in the Castle District, a day on the Pest side, and a day for the baths and City Park.",
+  plan=[
+   ("Buda and the Castle District", [
+     ("Széchenyi Chain Bridge", "Walk across from Pest to the foot of Castle Hill."),
+     ("Buda Castle", "Take the funicular or walk up through the gardens."),
+     ("Matthias Church", "Colourful tiled roof in the castle quarter."),
+     ("Fisherman's Bastion", "The best view of Parliament across the river.")]),
+   ("The Pest side", [
+     ("Hungarian Parliament Building", "Book a guided tour to see the interior."),
+     ("Shoes on the Danube Bank", "A memorial on the river bank south of Parliament."),
+     ("St. Stephen's Basilica", "Climb the dome for city views."),
+     ("Great Market Hall", "Paprika, salami and lángos upstairs.")]),
+   ("Baths and City Park", [
+     ("Andrássy Avenue", "A grand boulevard lined with villas, from the centre to Heroes' Square."),
+     ("Heroes' Square", "The monument at the entrance to City Park."),
+     ("Széchenyi Thermal Bath", "Large outdoor pools open all year."),
+     ("Vajdahunyad Castle", "A fairy-tale castle by the park's lake.")]),
+  ],
+  tips=["The M1 metro under Andrássy Avenue is one of the oldest in Europe.", "Bring a swimsuit and flip-flops for the baths."]),
+
+ dict(slug='athens', city='Athens', country='Greece', days=2,
+  intro="Two days is enough for ancient Athens if you start early: the Acropolis and its museum on day one, the agoras, Plaka and the hills on day two.",
+  plan=[
+   ("The Acropolis", [
+     ("Acropolis of Athens", "Arrive at opening time or late afternoon to avoid heat and crowds."),
+     ("Parthenon", "On the summit of the Acropolis."),
+     ("Acropolis Museum", "Sculptures from the site, at the foot of the hill."),
+     ("Areopagus Hill", "A rocky outcrop with views, popular at sunset.")]),
+   ("The agoras and Plaka", [
+     ("Ancient Agora of Athens", "The Temple of Hephaestus is one of the best preserved."),
+     ("Roman Agora", "With the Tower of the Winds."),
+     ("Plaka", "Old streets under the Acropolis."),
+     ("Temple of Olympian Zeus", "Massive columns near Hadrian's Arch."),
+     ("Lycabettus Hill", "Funicular or walk up for the highest view in the city.")]),
+  ],
+  tips=["A combined ticket covers the Acropolis and several other ancient sites.", "Summer afternoons are very hot; plan indoor museums for midday."]),
+
+ dict(slug='kyoto', city='Kyoto', country='Japan', days=3,
+  intro="Kyoto's temples are spread around the edges of the city, so this plan takes one area per day: Higashiyama in the east, Arashiyama in the west, and Fushimi Inari and the centre.",
+  plan=[
+   ("Higashiyama", [
+     ("Kiyomizu-dera", "The wooden stage over the hillside; go early."),
+     ("Sannenzaka", "Preserved lanes leading down from Kiyomizu-dera."),
+     ("Yasaka Shrine", "At the eastern end of Gion."),
+     ("Gion", "The geisha district; walk Hanamikoji Street in the evening.")]),
+   ("Arashiyama", [
+     ("Arashiyama Bamboo Grove", "Best right after sunrise."),
+     ("Tenryū-ji", "A Zen temple with a famous garden next to the grove."),
+     ("Togetsukyō Bridge", "Views of the river and hills."),
+     ("Kinkaku-ji", "The Golden Pavilion, a bus ride north-east.")]),
+   ("Fushimi Inari and the centre", [
+     ("Fushimi Inari Taisha", "Thousands of torii gates; the full hike takes a few hours."),
+     ("Nishiki Market", "Kyoto's covered food market."),
+     ("Nijō Castle", "Listen for the 'nightingale floors' inside."),
+     ("Pontochō", "A narrow alley of restaurants along the river.")]),
+  ],
+  tips=["Buses reach most temples, but trains are faster for Arashiyama and Fushimi Inari.", "Many temples close in the late afternoon; start early."]),
 ]
