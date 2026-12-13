@@ -2,7 +2,8 @@
 // recommended by the AI connector earn a commission too), plus the live tour and hotel searches behind /tours and /hotel-rates.
 // Partner codes are public (the owner saves them in the dashboard, KV cfg:partners); API keys are Cloudflare secrets.
 
-export async function partnerCodes(kv) { try { return JSON.parse(await kv.get('cfg:partners') || '{}') || {}; } catch (e) { return {}; } }
+const TP_DEFAULT = { marker: '815320', klook: '4110', tiqets: '2074' };   // Travelpayouts programs approved 13 Dec 2026 (public codes)
+export async function partnerCodes(kv) { try { const P = JSON.parse(await kv.get('cfg:partners') || '{}') || {}; P.tp = { ...TP_DEFAULT, ...(P.tp || {}) }; return P; } catch (e) { return { tp: { ...TP_DEFAULT } }; } }
 
 // Same rules as aff() in src/app.html: no code = a plain link, no commission.
 export function affLink(P, brand, url) { try {
