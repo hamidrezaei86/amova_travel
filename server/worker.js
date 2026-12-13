@@ -259,6 +259,8 @@ export default {
         return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } }); }
       if (p === '/' && (req.headers.get('Accept') || '').includes('text/html')) return new Response('<!doctype html><html><head><meta charset="utf-8"><title>Amova Travel API</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head><body><p>Amova Travel API. The app is at <a href="https://amovatravel.com">amovatravel.com</a>; the Claude and ChatGPT connector is at /mcp.</p></body></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
       if (p === '/' || p === '/health') return json(req, { ok: true, service: 'amova', v: 7 });
+      // ChatGPT plugin directory: proves Amova owns this MCP host (public token from the OpenAI plugin portal)
+      if (p === '/.well-known/openai-apps-challenge') return new Response('qD0LJvxuB0RkIGRF1J9gv6TWg0tmZ2uIBGQVA0CK7jQ', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
       if (p.startsWith('/.well-known/oauth') || p === '/.well-known/openid-configuration' || p.startsWith('/oauth/')) {
         if (p === '/oauth/approve' && overCap(req, 'oauth')) return tooMany(req, 'oauth');   // the person's own browser
         if ((p === '/oauth/register' || p === '/oauth/authorize') && overCap(req, 'oauth-new')) return tooMany(req, 'oauth-new');   // each writes to storage: generous cap, since Claude's servers share addresses
