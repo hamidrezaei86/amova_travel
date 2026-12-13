@@ -1740,7 +1740,7 @@ async function exportIcs() {   // AT-20: times in each city's own time zone, wit
 
 // Add to calendar: writes the plan straight into the signed-in Google or Outlook calendar (replacing what Amova added before); otherwise downloads a calendar file.
 async function cityTz(c) { if (c?.tz) return c.tz;
-  try { const j = await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}&timezone=auto&forecast_days=1&daily=weather_code`, 8000).then(r => r.json()); if (j.timezone) { c.tz = j.timezone; save(); } } catch (e) {}
+  try { const j = await fetchT(`${API}/wx?k=forecast&latitude=${c.lat}&longitude=${c.lng}&timezone=auto&forecast_days=1&daily=weather_code`, 8000).then(r => r.json()); if (j.timezone) { c.tz = j.timezone; save(); } } catch (e) {}
   return c?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone; }
 async function addToCalendar() {
   const l = links().find(x => x.calw && S.account && x.prov === S.account.provider && x.email === S.account.email) || links().find(x => x.calw);
@@ -3123,9 +3123,9 @@ async function loadWx() {
   const groups = {}; ds.forEach((d, i) => { const c = dayCity(i); if (!c || WX[c.id + d]) return; (groups[c.id] ||= { c, dates: [] }).dates.push(d); });
   for (const { c, dates } of Object.values(groups)) {
     const fut = dates.filter(d => d >= today && d <= lim), far = dates.filter(d => d > lim);
-    try { if (fut.length) { const j = await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${fut[0]}&end_date=${fut[fut.length - 1]}`, 8000).then(r => r.json());
+    try { if (fut.length) { const j = await fetchT(`${API}/wx?k=forecast&latitude=${c.lat}&longitude=${c.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${fut[0]}&end_date=${fut[fut.length - 1]}`, 8000).then(r => r.json());
         (j.daily?.time || []).forEach((d, k) => { WX[c.id + d] = { code: j.daily.weather_code[k], hi: Math.round(j.daily.temperature_2m_max[k]), lo: Math.round(j.daily.temperature_2m_min[k]), rain: j.daily.precipitation_probability_max[k] }; changed = true; }); }
-      if (far.length) { const ly = d => (+d.slice(0, 4) - 1) + d.slice(4); const j = await fetchT(`https://archive-api.open-meteo.com/v1/archive?latitude=${c.lat}&longitude=${c.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=${ly(far[0])}&end_date=${ly(far[far.length - 1])}`, 8000).then(r => r.json());
+      if (far.length) { const ly = d => (+d.slice(0, 4) - 1) + d.slice(4); const j = await fetchT(`${API}/wx?k=archive&latitude=${c.lat}&longitude=${c.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=${ly(far[0])}&end_date=${ly(far[far.length - 1])}`, 8000).then(r => r.json());
         (j.daily?.time || []).forEach((d, k) => { const dd = (+d.slice(0, 4) + 1) + d.slice(4); WX[c.id + dd] = { code: j.daily.weather_code[k], hi: Math.round(j.daily.temperature_2m_max[k]), lo: Math.round(j.daily.temperature_2m_min[k]), typical: true, rain: j.daily.precipitation_sum[k] > 2 ? 60 : 10 }; changed = true; }); }
     } catch (e) {}
   }

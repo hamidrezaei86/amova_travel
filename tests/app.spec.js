@@ -148,7 +148,7 @@ test('a trip link made by the Claude/ChatGPT connector opens as a plan, before a
 
 test('Add to calendar writes the plan into the connected Google calendar', async ({ page }) => {
   await offline(page); const posted = [];
-  await page.route('**/api.open-meteo.com/**', r => r.fulfill({ body: '{"timezone":"Europe/Rome"}', contentType: 'application/json' }));
+  await page.route('**/api.amovatravel.com/wx**', r => r.fulfill({ body: '{"timezone":"Europe/Rome"}', contentType: 'application/json' }));
   await page.route('**/www.googleapis.com/calendar/v3/calendars/primary/events', r => { posted.push(JSON.parse(r.request().postData())); r.fulfill({ body: JSON.stringify({ id: 'ev' + posted.length }), contentType: 'application/json' }); });
   await open(page); await page.evaluate(() => { if (typeof PRO_KEY !== 'undefined') localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 1e10, plan: 'year' })); }); await demoTrip(page);
   await page.evaluate(() => { S.account = { provider: 'google', email: 't@example.com', name: 'T' }; S.links = [{ prov: 'google', email: 't@example.com', token: 'x', exp: Date.now() + 3e6, mail: true, cal: true, calw: true }]; saveNow(); });
@@ -224,7 +224,7 @@ test('Farsi: the app switches language and reads right to left', async ({ page }
 
 test('rain-aware days: on a rainy forecast day, outdoor sights move to a dry day', async ({ page }) => {
   const errors = await offline(page);
-  await page.route('**/api.open-meteo.com/v1/forecast**', r => { const u = new URL(r.request().url()), s = u.searchParams.get('start_date'), e = u.searchParams.get('end_date');
+  await page.route('**/api.amovatravel.com/wx?k=forecast**', r => { const u = new URL(r.request().url()), s = u.searchParams.get('start_date'), e = u.searchParams.get('end_date');
     if (!s) return r.fulfill({ body: '{"timezone":"Europe/Rome"}', contentType: 'application/json' });
     const time = []; for (let d = new Date(s + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= e; d.setUTCDate(d.getUTCDate() + 1)) time.push(d.toISOString().slice(0, 10));
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ timezone: 'Europe/Rome', daily: { time, weather_code: time.map((_, i) => i === 0 ? 63 : 1), temperature_2m_max: time.map(() => 20), temperature_2m_min: time.map(() => 12), precipitation_probability_max: time.map((_, i) => i === 0 ? 90 : 5) } }) }); });
