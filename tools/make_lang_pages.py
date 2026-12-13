@@ -2,7 +2,9 @@
 """Landing pages for search engines in French, Spanish, Farsi and Arabic (review AT-34): /fr/, /es/, /fa/, /ar/.
 Each opens the app in its language (?lang=xx), links the city guides, and is tied to about.html with hreflang.
 Run: python3 tools/make_lang_pages.py (also adds the hreflang links to about.html and the pages to sitemap.xml)."""
-import pathlib, re, html
+import pathlib, re, html, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lang_notify import add as add_notify   # launch-news sign-up box in each language
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 about = (ROOT / 'about.html').read_text(encoding='utf-8')
 style = re.search(r'<style>.*?</style>', about, re.S).group(0)
@@ -60,7 +62,7 @@ for l in LANGS:
 <section><p><a href="../about.html" hreflang="en">{e(t['more'])}</a> · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · {' · '.join(f'<a href="../{x}/" hreflang="{x}">{x.upper()}</a>' for x in LANGS if x != l)} · <a href="../about.html" hreflang="en">EN</a></p></section>
 </body></html>
 '''
-    d = ROOT / l; d.mkdir(exist_ok=True); (d / 'index.html').write_text(page, encoding='utf-8')
+    d = ROOT / l; d.mkdir(exist_ok=True); (d / 'index.html').write_text(add_notify(page, l), encoding='utf-8')
 # about.html joins the language group
 a = re.sub(r'(<link rel="alternate" hreflang="[^"]+" href="[^"]+">)+', '', about)
 a = a.replace('<link rel="canonical" href="https://amovatravel.com/about.html">', '<link rel="canonical" href="https://amovatravel.com/about.html">' + ALT, 1)
