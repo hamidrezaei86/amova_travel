@@ -483,6 +483,7 @@ export default {
           const b = await req.text(); if (b.length > 2000000) return json(req, { error: 'trip too large' }, 413);
           const j = JSON.parse(b); if (!okTrip(j.trip)) return json(req, { error: 'not a Amova trip' }, 400);
           const old = await env.AMOVA.get(WP + 'trip:' + uid);
+          if (old && JSON.stringify(JSON.parse(old).trip) === JSON.stringify(j.trip)) return json(req, { ok: true, same: true });   // nothing changed: no storage write (free plan: 1,000 writes a day)
           if (old) { const o = JSON.parse(old), was = o.trip?.cities?.length || 0, now = j.trip.cities.length; if ((was && !now) || Date.now() - (o.saved || 0) > 1800000) await env.AMOVA.put(WP + 'trip-prev:' + uid, old); if (was && !now && !j.clear) return json(req, { ok: true, kept: true }); }
           await env.AMOVA.put(WP + 'trip:' + uid, JSON.stringify({ trip: j.trip, updated: +j.updated || Date.now(), saved: Date.now() })); return json(req, { ok: true });
         }
@@ -573,6 +574,7 @@ export default {
           if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
           const b = await req.text(); if (b.length > 4000000) return json(req, { error: 'too many trips to keep; delete some old ones' }, 413);
           const j = JSON.parse(b); if (!Array.isArray(j.trips) || j.trips.length > 40 || !j.trips.every(x => x && typeof x.id === 'string' && x.id.length < 40 && okTrip(x.trip))) return json(req, { error: 'not Amova trips' }, 400);
+          const prevT = await env.AMOVA.get(TK); if (prevT && JSON.stringify(JSON.parse(prevT).trips) === JSON.stringify(j.trips)) return json(req, { ok: true, same: true });   // unchanged: no write
           await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() })); return json(req, { ok: true });
         }
       }
@@ -583,6 +585,7 @@ export default {
           if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
           const b = await req.text(); if (b.length > 60000) return json(req, { error: 'memory too large' }, 413);
           const j = JSON.parse(b); if (!j.memory || typeof j.memory !== 'object' || !Array.isArray(j.memory.notes)) return json(req, { error: 'not Amova memory' }, 400);
+          const prevM = await env.AMOVA.get('mem:' + uid); if (prevM && JSON.stringify(JSON.parse(prevM).memory) === JSON.stringify(j.memory)) return json(req, { ok: true, same: true });   // unchanged: no write
           await env.AMOVA.put('mem:' + uid, JSON.stringify({ memory: j.memory, updated: +j.updated || Date.now() })); return json(req, { ok: true });
         }
         if (req.method === 'DELETE') { await env.AMOVA.delete('mem:' + uid); return json(req, { ok: true }); }

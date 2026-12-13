@@ -1600,14 +1600,16 @@ async function apiFetch(path, init, ms) { const sess = cloudSess(); return fetch
 async function cachedOverpass(q, ms) { const r = await fetchT(API + '/cache/overpass', ms || 20000, { method: 'POST', body: q }); if (!r.ok) throw 0; const j = await r.json(); if (!j.elements) throw 0; return j.elements; }
 // What leaves the device: the trip only. Sign-in tokens, the AI key, the Google Places key and the GPS path stay local.
 function tripForCloud() { const t = JSON.parse(JSON.stringify(S)); for (const k of ['links', 'mail', 'ai', 'account', 'welcomed', 'locAsked', 'syncedAt', 'syncHash', 'updatedAt', 'step']) delete t[k];
-  if (t.settings) t.settings.gkey = ''; if (t.track) t.track.points = []; return t; }
+  if (t.settings) t.settings.gkey = ''; if (t.track) { t.track.points = []; delete t.track.near; delete t.track.lastAdj; } return t; }   // live position details change every few seconds in Go; they stay on the device
 const hashStr = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + str.length.toString(36); };
 const tripHash = () => hashStr(JSON.stringify(tripForCloud()));
 const tripEmpty = t => !(t?.cities?.length);
-let pushT, pulling = false, pulled = false;
+let pushT, pulling = false, pulled = false, lastPush = 0;
 async function pushNow() { if (!cloudSess() || pulling || !pulled || (typeof viewOnly !== 'undefined' && viewOnly)) return; const body = tripForCloud(), h = hashStr(JSON.stringify(body)); if (h === S.syncHash || tripEmpty(body)) return;
   const updated = Date.now(); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip: body, updated }) }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
-function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(pushNow, 6000); }
+// at most one trip upload every 2 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
+function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 120000 - Date.now())); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; lastPush = Date.now(); pushNow(); } });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
   pulling = true; S = { ...blank(), ...cleanTrip(remote), ...keep, updatedAt: updated, syncedAt: updated }; S.settings = { ...DEF, ...S.settings, gkey: gk }; S.track = { points: [], visited: {}, delays: {}, day: 0, ...S.track }; if (!S.track.points.length) S.track.points = pts;
@@ -3862,12 +3864,13 @@ $('#ivIn').addEventListener('click', e => { const L = ivList(), q = L[IV.i], o =
 // happening now and past. The open trip is saved into the library as it changes; signed in, the library also lives on Amova's server (/me/trips).
 const TL_KEY = WS === 'biz' ? 'amova.trips.biz' : 'amova.trips';
 let TLIB = (() => { try { const j = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (e) { return []; } })();
-let tlT, tlK;
+let tlT, tlK, tlLast = 0;
 function tlKeepSoon() { clearTimeout(tlK); tlK = setTimeout(() => { try { tlKeep(); } catch (e) {} }, 3000); }
 function tripSnap() { const t = tripForCloud(); (t.places || []).forEach(p => delete p.img); delete t.sugg; t.suggBy = {}; t.hotelBy = {}; t.matrix = null; t.plans = null; return t; }
 function tripMeta(t) { const st = t.settings || {}, cs = t.cities || [], n = cs.reduce((x, c) => x + (+c.nights || 1), 0), start = st.startDate || '';
   const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: autoTripName(t) || 'New trip', start, end, nights: n }; }
-function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(tlPush, 5000); } }
+function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 120000 - Date.now())); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(); } });   // library uploads: at most every 2 minutes, last change sent when the page is hidden
 const TL_FREE = 2, tlFull = () => !proNow() && TLIB.length >= TL_FREE;
 const tlSameAs = () => { const k = cities().map(c => c.name.toLowerCase()).sort().join('|'), d = S.settings.startDate || ''; return TLIB.find(x => x.id !== S.tripId && (x.trip?.cities || []).map(c => c.name.toLowerCase()).sort().join('|') === k && (!d || !x.start || x.start === d)); };
 function tlCreatedNote(name) { const T = window.AITRIPS; let extra = '';
