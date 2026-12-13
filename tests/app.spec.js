@@ -613,7 +613,7 @@ test('partner codes from the server turn plain links into commission links', asy
   expect(r.before).not.toContain('aid='); expect(r.on).toBe(true);
   expect(r.booking).toContain('aid=1234567'); expect(r.hotels).toContain('affcid=US.DIRECT.X'); expect(r.hotels).toContain('my_ad=AFF.US');
   expect(r.trip).toContain('Allianceid=111'); expect(r.trip).toContain('SID=222'); expect(r.viator).toContain('pid=P00123'); expect(r.gyg).toContain('partner_id=ABC12'); expect(r.dcars).toContain('a_aid=amova');
-  expect(r.marker).toBe(''); expect(r.after).not.toContain('aid='); expect(r.offAgain).toBe(false);
+  expect(r.marker).toBe('815320'); expect(r.after).not.toContain('aid='); expect(r.offAgain).toBe(true);   // a bad marker is rejected; Travelpayouts default (Klook, Tiqets) stays
 });
 
 test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partners and recommends them with partner links', async ({ page }) => {
