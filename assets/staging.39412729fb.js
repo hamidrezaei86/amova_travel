@@ -2104,6 +2104,17 @@ const gFlights = (a, b, d) => `https://www.google.com/travel/flights?q=${encodeU
 // Travel insurance: SafetyWing Nomad Insurance through Amova's Ambassador link (10% referral, joined 13 Dec 2026).
 // CJ applications (World Nomads, Heymondo, Travel Guard) are pending; Insurance is sold by the partner, never by Amova.
 const INS_URL = () => 'https://safetywing.com/nomad-insurance?referenceID=26656793&utm_source=26656793&utm_medium=Ambassador';
+// SafetyWing's own price calculator (loaded only when the traveller taps "See price"), filled in with the trip dates and US travel.
+const SW_JS = 'https://storage.googleapis.com/safetywing-static/widget/safetywing-price-widget-v2.js';
+const inUS = c => /united states|^usa?$/i.test(c.country || '') || (c.lat > 24 && c.lat < 50 && c.lng > -125 && c.lng < -66) || (c.lat > 51 && c.lng < -130) || (c.lat > 18 && c.lat < 23 && c.lng < -154 && c.lng > -161);
+function showInsPrice(box) { const iso = tripDates();
+  box.innerHTML = '<div class="safetywing-price-widget" data-safetywingaffiliateid="26656793"></div><p class="cnote">Price from SafetyWing Nomad Insurance for your trip dates. Pick your age band, then Buy now to finish on SafetyWing; Amova may earn a referral.</p>';
+  const host = box.firstChild, ev = (el, t) => el.dispatchEvent(new Event(t, { bubbles: true }));
+  const fill = (n = 0) => { const r = host.shadowRoot; if (!r) return n < 40 && setTimeout(() => fill(n + 1), 150);
+    const st = r.querySelector('.sw-start'), en = r.querySelector('.sw-end'), dt = r.querySelector('.sw-dates'), us = r.querySelector('.sw-us');
+    if (iso.length && st && en && dt) { dt.checked = true; ev(dt, 'change'); st.value = iso[0]; ev(st, 'change'); en.value = iso[iso.length - 1]; ev(en, 'change'); }
+    if (us && cities().some(inUS)) { us.checked = true; ev(us, 'change'); } };
+  const s = document.createElement('script'); s.src = SW_JS; s.async = true; s.onload = () => fill(); s.onerror = () => { box.innerHTML = '<p class="cnote">SafetyWing\'s price calculator did not load. Use Book ↗ to get a quote on their site.</p>'; }; document.head.appendChild(s); track('ins:price'); }
 function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })), iso = tripDates(), O = [], B = S.booked || {}, home = PREF.flight.home.trim().toUpperCase();
   const add = (k, ic, t, sub, url, done, go) => O.push({ k, ic, t, sub, url, done: !!(done || B[k]), go });
   if (cs.length) { const I = S.inbound, c0 = cs[0], last = cs[cs.length - 1], Ob = S.outbound;
@@ -2122,7 +2133,7 @@ function openBook() { if (!cities().length) return toast('Add a city first'); co
     <div class="lbl">Flight search for this trip</div><div class="fchips">${[['any', 'Any stops'], ['0', 'Nonstop only'], ['1', '1 stop max']].map(([k, n]) => `<button class="pill sm ${(S.settings.fstops || 'any') === k ? 'on' : ''}" data-fs="fstops:${k}">${n}</button>`).join('')}</div>
     <div class="fchips">${FTIME.map(([k, n]) => `<button class="pill sm ${(S.settings.ftime || 'any') === k ? 'on' : ''}" data-fs="ftime:${k}">${n}</button>`).join('')}</div>
     <div class="blist">${L.map(x => `<div class="bitem ${x.done ? 'done' : ''}"><span class="bico" aria-hidden="true">${x.done ? '✓' : x.ic}</span><div class="bmid"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div>
-      ${x.done ? '<span class="badge ok">Booked</span>' : x.go ? `<button class="mini teal" data-bgo="${x.go}">Choose</button>` : `${x.url ? `<a class="mini teal" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">Book ↗</a>` : ''}<button class="mini" data-bdone="${esc(x.k)}">Mark booked</button>`}</div>`).join('')}</div>
+      ${x.done ? '<span class="badge ok">Booked</span>' : x.go ? `<button class="mini teal" data-bgo="${x.go}">Choose</button>` : `${x.k === 'ins' ? '<button class="mini" data-insp>See price</button>' : ''}${x.url ? `<a class="mini teal" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">Book ↗</a>` : ''}<button class="mini" data-bdone="${esc(x.k)}">Mark booked</button>`}</div>${x.k === 'ins' && !x.done ? '<div id="insBox" class="insbox"></div>' : ''}`).join('')}</div>
     ${affOn() ? AFF_NOTE : ''}
     <button class="cta ghost" id="bookScan" style="margin-top:10px">Find my confirmations in email</button>
     <p class="cnote">Already booked something? Tap Booked, or import the confirmation email and Amova adds it to your plan.</p>
@@ -2130,6 +2141,7 @@ function openBook() { if (!cities().length) return toast('Add a city first'); co
   $('#bookSheet').classList.add('on'); }
 $('#bookIn').addEventListener('click', e => { const fs = e.target.closest('[data-fs]'); if (fs) { const [k, v] = fs.dataset.fs.split(':'); S.settings[k] = v; save(); openBook(); return; } const d = e.target.closest('[data-bdone]'); if (d) { (S.booked ||= {})[d.dataset.bdone] = Date.now(); save(); track('book:done'); openBook(); return; }
   const g = e.target.closest('[data-bgo]'); if (g) { $('#bookSheet').classList.remove('on'); S.cur = g.dataset.bgo; go('stay'); return; }
+  const ip = e.target.closest('[data-insp]'); if (ip) { const b = $('#insBox'); if (b.innerHTML) { b.innerHTML = ''; ip.textContent = 'See price'; } else { showInsPrice(b); ip.textContent = 'Hide price'; } return; }
   if (e.target.closest('#bookScan')) { $('#bookSheet').classList.remove('on'); $('#impWhere')?.click(); } });
 function bookBanner() { const L = cities().length ? bookItems() : [], left = L.filter(x => !x.done).length; if (!left) return '';
   return `<div class="bookban"><span><b>Happy with the plan?</b><small><span>${left} to book</span> · <span>flights, hotels and tickets in one list</span></small></span><button class="mini teal" onclick="openBook()">Confirm and book</button></div>`; }

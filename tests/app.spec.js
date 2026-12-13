@@ -998,3 +998,25 @@ for (const lang of ['fr', 'es', 'fa', 'ar']) test(`review 7 Dec: no English UI t
     return [...out]; }, TOKENS);
   expect(left).toEqual([]);
 });
+
+test('Travel insurance: See price opens SafetyWing calculator filled with the trip dates', async ({ page }) => {
+  const errors = await offline(page);
+  // Stand-in for SafetyWing's widget script: same shadow-DOM fields, counts the days it is given.
+  await page.route('**/safetywing-price-widget-v2.js', r => r.fulfill({ contentType: 'application/javascript', body: `document.querySelectorAll('.safetywing-price-widget').forEach(c => { if (c.shadowRoot) return; const r = c.attachShadow({ mode: 'open' });
+    r.innerHTML = '<input type=checkbox class=sw-dates><input type=checkbox class=sw-us><input type=date class=sw-start><input type=date class=sw-end><span class=sw-price-amount></span><span class=sw-price-period></span>';
+    const u = () => { const a = r.querySelector('.sw-start').value, b = r.querySelector('.sw-end').value; if (r.querySelector('.sw-dates').checked && a && b) r.querySelector('.sw-price-period').textContent = (Math.round((new Date(b) - new Date(a)) / 864e5) + 1) + ' days'; };
+    r.querySelectorAll('input').forEach(i => i.addEventListener('change', u)); c.dataset.aff = c.getAttribute('data-safetywingaffiliateid'); });` }));
+  await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('.bookban')).toContainText('to book', { timeout: 20000 });
+  await page.click('.bookban button'); await expect(page.locator('#bookSheet')).toHaveClass(/\bon\b/);
+  const ins = page.locator('#bookIn .bitem', { hasText: 'Travel insurance' });
+  expect(await ins.locator('a').getAttribute('href')).toContain('referenceID=26656793');
+  await ins.locator('[data-insp]').click();
+  const host = page.locator('#insBox .safetywing-price-widget');
+  await expect(host).toHaveAttribute('data-aff', '26656793');
+  await expect(host.locator('.sw-price-period')).toHaveText(/\d+ days/);
+  const dates = await page.evaluate(() => tripDates());
+  await expect(host.locator('.sw-start')).toHaveValue(dates[0]); await expect(host.locator('.sw-end')).toHaveValue(dates[dates.length - 1]);
+  await ins.locator('[data-insp]').click(); await expect(page.locator('#insBox')).toBeEmpty();
+  expect(errors).toEqual([]);
+});
