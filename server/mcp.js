@@ -286,7 +286,7 @@ async function callTool(name, a = {}, env = {}, who = null) {
     return { content: [{ type: 'text', text: n ? `Saved ${n} to Amova travel memory.` : 'Already in Amova travel memory.' }], structuredContent: { saved: n } }; }
   if (name === 'get_my_trip') { if (!who) throw new Error('Sign in to Amova first.'); const r = await myTrip(env, who), t = r?.trip;
     if (!t?.cities?.length) return { content: [{ type: 'text', text: 'There is no trip in this Amova account yet.' }], structuredContent: { trip: null } };
-    const by = id => t.places.filter(p => p.city === id && p.type !== 'base' && !p.skip).map(p => p.name);
+    const by = id => [...new Set(t.places.filter(p => p.city === id && p.type !== 'base' && !p.skip).map(p => String(p.name || '').trim()).filter(Boolean))];
     return { content: [{ type: 'text', text: 'Saved Amova trip: ' + tripLine(t) + '\n' + t.cities.map(c => c.name + ': ' + (by(c.id).join(', ') || 'no places yet')).join('\n') + (r.updated ? '\nLast changed ' + new Date(r.updated).toISOString().slice(0, 16).replace('T', ' ') + ' UTC.' : '') }],
       structuredContent: { trip: { summary: tripLine(t), cities: t.cities.map(c => ({ name: c.name, nights: +c.nights || 1, places: by(c.id) })), updated: r.updated ? new Date(r.updated).toISOString() : null } } }; }
   if (name === 'save_trip') { if (!who) throw new Error('Sign in to Amova first.'); const t = a.trip;
@@ -342,6 +342,8 @@ async function handle(m, env, who) {
       case 'resources/read': { const r = RESOURCES.find(x => x.uri === m.params?.uri); if (!r) return fail(m.id, -32002, 'Resource not found');
         return reply(m.id, { contents: [{ uri: r.uri, mimeType: r.mimeType, text: r.html ? r.html() : WIDGET, _meta: r._meta }] }); }
       case 'prompts/list': return reply(m.id, { prompts: [] });
+      case 'logging/setLevel': return reply(m.id, {});
+      case 'completion/complete': return reply(m.id, { completion: { values: [], hasMore: false } });
       default: return isNote ? null : fail(m.id, -32601, 'Method not found: ' + m.method);
     }
   } catch (e) { return isNote ? null : fail(m.id, -32603, 'Internal error'); }
