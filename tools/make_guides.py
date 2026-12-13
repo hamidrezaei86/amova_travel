@@ -3,7 +3,7 @@
 from tools/guides_data.py. Existing trip links are reused; run with REFRESH=1 every month or two so
 the "Open in Amova" links carry future dates (OFFLINE=1 makes no API calls).
 """
-import json, pathlib, html, urllib.request, datetime, sys
+import json, pathlib, html, re, urllib.request, datetime, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from guides_data import GUIDES
 
@@ -119,7 +119,7 @@ cards = ''.join(f'<li><a href="{fn}">{thumb(fn)}<b>{e(c)}</b><small>{n}-day itin
 <ul class="cards">{cards}</ul>""" + FOOT, encoding='utf-8')
 
 sm = ROOT / 'sitemap.xml'; s = sm.read_text(encoding='utf-8')
-s = s[:s.index('<url><loc>https://amovatravel.com/guides/')] + '</urlset>\n' if '<url><loc>https://amovatravel.com/guides/' in s else s
+s = re.sub(r'[ \t]*<url><loc>https://amovatravel\.com/guides/[^\n]*\n', '', s)  # replace only the guide entries; keep language pages etc.
 add = f'  <url><loc>{BASE}guides/</loc><lastmod>{TODAY}</lastmod></url>\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for *_, u in index_items)
 sm.write_text(s.replace('</urlset>', add + '</urlset>'), encoding='utf-8')
 print('guides:', len(index_items))
