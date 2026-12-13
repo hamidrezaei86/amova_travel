@@ -51,11 +51,16 @@ async function stripeIps(env) {   // Stripe's published webhook addresses, refre
   if (ipCache && ipCache.at > Date.now() - 864e5) return ipCache.ips;
   let ips = STRIPE_IPS; try { const r = await fetch('https://stripe.com/files/ips/ips_webhooks.json', { cf: { cacheTtl: 86400 } }); const j = await r.json(); if (Array.isArray(j.WEBHOOKS) && j.WEBHOOKS.length) ips = j.WEBHOOKS; } catch (x) {}
   ipCache = { ips, at: Date.now() }; return ips; }
-function ours(o, type) {   // is this Stripe object a purchase of Amova Pro, Trip Pass or Business?
-  if (type === 'checkout.session.completed') return AMOVA_LINKS.includes(o.payment_link);
-  if (type === 'invoice.paid') return (o.lines?.data || []).some(l => AMOVA_PRICES.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
-  if (type === 'invoice.payment_failed') return (o.lines?.data || []).some(l => AMOVA_PRICES.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
-  if (type === 'customer.subscription.deleted' || type === 'customer.subscription.updated') return (o.items?.data || []).some(i => AMOVA_PRICES.includes(i.price?.id));
+// Amova Travel's own Stripe account (12 Dec 2026): STRIPE_KEY_TRAVEL, with its prices, links and webhook secret in KV cfg:stripe_travel
+const sk = env => env.STRIPE_KEY_TRAVEL || env.STRIPE_KEY;
+let TCFG = null, TCFG_AT = 0;
+async function tcfg(env) { if (TCFG && TCFG_AT > Date.now() - 300e3) return TCFG; try { TCFG = JSON.parse(await env.AMOVA.get('cfg:stripe_travel') || 'null') || {}; } catch (x) { TCFG = {}; } TCFG_AT = Date.now(); return TCFG; }
+function ours(o, type, c = {}) {   // is this Stripe object a purchase of Amova Pro, Trip Pass or Business?
+  const links = [...AMOVA_LINKS, ...(c.links || [])], prices = [...AMOVA_PRICES, ...(c.prices || [])];
+  if (type === 'checkout.session.completed') return links.includes(o.payment_link) || (o.metadata || {}).app === 'amova';
+  if (type === 'invoice.paid') return (o.lines?.data || []).some(l => prices.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
+  if (type === 'invoice.payment_failed') return (o.lines?.data || []).some(l => prices.includes(l.price?.id || l.pricing?.price_details?.price || l.plan?.id));
+  if (type === 'customer.subscription.deleted' || type === 'customer.subscription.updated') return (o.items?.data || []).some(i => prices.includes(i.price?.id));
   if (type === 'charge.refunded') return /AMOVA/.test(o.calculated_statement_descriptor || o.statement_descriptor || '');
   return false; }
 const roleOf = (o, uid) => o.owner === uid ? 'owner' : (o.members.find(m => m.uid === uid && m.status === 'active')?.role === 'coowner' ? 'coowner' : 'member');
@@ -72,7 +77,7 @@ async function sendMail(env, to, m, once) {   // m = a template from emails.js; 
     return r.ok; } catch (e) { return false; }
 }
 async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
-  const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + env.STRIPE_KEY, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
+  const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + sk(env), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
   const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error?.message || 'stripe ' + r.status }; }
 // ---- waiting list (launch news). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
 // a working unsubscribe link in every message, and the sender's name and address in every message (emails.js footer).
@@ -577,14 +582,55 @@ export default {
         }
         if (req.method === 'DELETE') { await env.AMOVA.delete('mem:' + uid); return json(req, { ok: true }); }
       }
+      if (p === '/admin/stripe-travel-setup' && req.method === 'POST') {   // one-off (12 Dec 2026): builds Amova Travel's own Stripe account with STRIPE_KEY_TRAVEL; safe to run again; removed once done
+        if (await sha(req.headers.get('X-Setup-Token') || '') !== '0Q3IZVo3ygVHi3MaGvgc7ej_V4yGjzn51MnvSFB_rY4') return json(req, { error: 'not allowed' }, 403);
+        if (!env.STRIPE_KEY_TRAVEL) return json(req, { error: 'STRIPE_KEY_TRAVEL is not set' }, 500);
+        const S = (m, path, form) => stripe(env, m, path, form), c = { ...(await tcfg(env)) }, log = [];
+        const stop = (step, j) => json(req, { error: step + ': ' + (j.error || 'failed'), log }, 502);
+        const acct = await S('GET', 'account'); log.push({ account: acct.id, charges: acct.charges_enabled, name: acct.settings?.dashboard?.display_name });
+        // Stripe Tax: head office and the Canadian GST/HST registration, like the old account
+        const ts = await S('POST', 'tax/settings', { 'head_office[address][line1]': '1500 Fern Street', 'head_office[address][line2]': 'Unit 1901', 'head_office[address][city]': 'North Vancouver', 'head_office[address][state]': 'BC', 'head_office[address][postal_code]': 'V7J 0E6', 'head_office[address][country]': 'CA', 'defaults[tax_code]': 'txcd_10103000', 'defaults[tax_behavior]': 'exclusive' });
+        log.push({ tax: ts.status || ts.error });
+        const regs = await S('GET', 'tax/registrations?status=active&limit=10');
+        if (!(regs.data || []).some(r => r.country === 'CA')) { const rg = await S('POST', 'tax/registrations', { country: 'CA', 'country_options[ca][type]': 'standard', active_from: 'now' }); log.push({ registration: rg.id || rg.error }); }
+        // product and prices (lookup keys move from the old account)
+        const found = await S('GET', 'prices?active=true&lookup_keys[]=amova_pro_year&lookup_keys[]=amova_trip_pass');
+        let year = (found.data || []).find(x => x.lookup_key === 'amova_pro_year')?.id, pass = (found.data || []).find(x => x.lookup_key === 'amova_trip_pass')?.id;
+        if (!year || !pass) {
+          const prod = await S('POST', 'products', { name: 'Amova Pro', description: 'Offline maps, live editing together, calendar sync and unlimited booking import in the Amova Travel trip planner.', tax_code: 'txcd_10103000', url: 'https://amovatravel.com/', 'metadata[app]': 'amova' });
+          if (!prod.id) return stop('product', prod);
+          if (!year) { const y = await S('POST', 'prices', { product: prod.id, currency: 'usd', unit_amount: '3999', 'recurring[interval]': 'year', tax_behavior: 'exclusive', lookup_key: 'amova_pro_year', transfer_lookup_key: 'true', nickname: 'Amova Pro yearly $39.99' }); if (!y.id) return stop('price year', y); year = y.id; }
+          if (!pass) { const q = await S('POST', 'prices', { product: prod.id, currency: 'usd', unit_amount: '999', tax_behavior: 'exclusive', lookup_key: 'amova_trip_pass', transfer_lookup_key: 'true', nickname: 'Amova Trip Pass (30 days) $9.99' }); if (!q.id) return stop('price pass', q); pass = q.id; }
+        }
+        Object.assign(c, { year, pass, prices: [year, pass] });
+        // payment links (the app's fallback when branded checkout is off), same settings as the old ones
+        const common = { 'line_items[0][quantity]': '1', 'after_completion[type]': 'redirect', 'after_completion[redirect][url]': 'https://amovatravel.com/?pro=done', allow_promotion_codes: 'true', 'automatic_tax[enabled]': 'true', billing_address_collection: 'auto', 'tax_id_collection[enabled]': 'true', 'metadata[app]': 'amova' };
+        if (!c.linkYear) { const l = await S('POST', 'payment_links', { ...common, 'line_items[0][price]': year, 'metadata[plan]': 'year', 'subscription_data[description]': 'Amova Pro, yearly', 'subscription_data[metadata][app]': 'amova', 'subscription_data[metadata][plan]': 'year', 'custom_text[submit][message]': "Renews each year; cancel any time from Amova Travel's Settings. By paying you agree to Amova Travel's terms: amovatravel.com/terms.html" }); if (!l.id) return stop('link year', l); c.linkYear = l.id; c.urlYear = l.url; }
+        if (!c.linkPass) { const l = await S('POST', 'payment_links', { ...common, 'line_items[0][price]': pass, 'metadata[plan]': 'pass', customer_creation: 'always', 'invoice_creation[enabled]': 'true', 'invoice_creation[invoice_data][description]': 'Amova Trip Pass: 30 days of Amova Pro', 'invoice_creation[invoice_data][footer]': 'Amova Solutions Inc. · support@amovatravel.com', 'payment_intent_data[description]': 'Amova Trip Pass (30 days)', 'custom_text[submit][message]': "One payment for 30 days of Amova Pro; it does not renew. By paying you agree to Amova Travel's terms: amovatravel.com/terms.html" }); if (!l.id) return stop('link pass', l); c.linkPass = l.id; c.urlPass = l.url; }
+        c.links = [c.linkYear, c.linkPass];
+        // the customer's billing page
+        const portalForm = { 'business_profile[headline]': 'Amova Travel: manage your plan, card and invoices', 'business_profile[privacy_policy_url]': 'https://amovatravel.com/privacy.html', 'business_profile[terms_of_service_url]': 'https://amovatravel.com/terms.html', default_return_url: 'https://amovatravel.com/',
+          'features[customer_update][enabled]': 'true', 'features[customer_update][allowed_updates][0]': 'email', 'features[customer_update][allowed_updates][1]': 'address', 'features[customer_update][allowed_updates][2]': 'tax_id', 'features[customer_update][allowed_updates][3]': 'name',
+          'features[invoice_history][enabled]': 'true', 'features[payment_method_update][enabled]': 'true', 'features[subscription_cancel][enabled]': 'true', 'features[subscription_cancel][mode]': 'at_period_end', 'features[subscription_cancel][proration_behavior]': 'none',
+          'features[subscription_cancel][cancellation_reason][enabled]': 'true', 'features[subscription_cancel][cancellation_reason][options][0]': 'too_expensive', 'features[subscription_cancel][cancellation_reason][options][1]': 'missing_features', 'features[subscription_cancel][cancellation_reason][options][2]': 'unused', 'features[subscription_cancel][cancellation_reason][options][3]': 'switched_service', 'features[subscription_cancel][cancellation_reason][options][4]': 'other',
+          'login_page[enabled]': 'true', 'metadata[app]': 'amova' };
+        const pc = await S('POST', 'billing_portal/configurations' + (c.portal ? '/' + c.portal : ''), portalForm); if (!pc.id) return stop('billing page', pc);
+        c.portal = pc.id; c.portalLogin = pc.login_page?.url || c.portalLogin;
+        // webhook to this server; its signing secret is kept in KV (never returned)
+        if (!c.whsec) { const w = await S('POST', 'webhook_endpoints', { url: 'https://api.amovatravel.com/pay/webhook', description: 'Amova Travel (amova-travel-api): grants, renews, cancels and refunds Pro', 'metadata[app]': 'amova',
+            'enabled_events[0]': 'checkout.session.completed', 'enabled_events[1]': 'invoice.paid', 'enabled_events[2]': 'invoice.payment_failed', 'enabled_events[3]': 'customer.subscription.updated', 'enabled_events[4]': 'customer.subscription.deleted', 'enabled_events[5]': 'charge.refunded' });
+          if (!w.id || !w.secret) return stop('webhook', w); c.webhook = w.id; c.whsec = w.secret; }
+        c.at = Date.now(); await env.AMOVA.put('cfg:stripe_travel', JSON.stringify(c)); TCFG = c; TCFG_AT = Date.now();
+        const { whsec, ...shown } = c; return json(req, { ok: true, log, cfg: shown });
+      }
       if (p === '/pay/checkout' && req.method === 'POST') {   // a Amova-branded Stripe checkout for the signed-in user (payment links can't carry Amova's look)
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
-        if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app falls back to the plain payment links
+        if (!sk(env)) return json(req, { enabled: false });   // no key yet: the app falls back to the plain payment links
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         let b = {}; try { b = await req.json(); } catch (x) {}
         // 6 Dec 2026: Pro US$39.99 a year, Trip Pass US$9.99; Amova Business is no longer sold (business-trip features stay in the app)
-        const PRICES = { year: 'price_1Uju5p2ZaGvtISUkIhoM5eJM', pass: 'price_1Uju5g2ZaGvtISUkrjzVpiMc' }, kind = b.kind === 'pass' ? 'pass' : 'year';
+        const tc = await tcfg(env), PRICES = { year: tc.year || 'price_1Uju5p2ZaGvtISUkIhoM5eJM', pass: tc.pass || 'price_1Uju5g2ZaGvtISUkrjzVpiMc' }, kind = b.kind === 'pass' ? 'pass' : 'year';
         const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
         const f = new URLSearchParams({
           mode: kind === 'pass' ? 'payment' : 'subscription', 'line_items[0][price]': PRICES[kind], 'line_items[0][quantity]': '1',
@@ -598,7 +644,7 @@ export default {
         else if (kind === 'business') { f.set('subscription_data[description]', 'Amova Business, yearly, up to 10 travellers'); f.set('subscription_data[metadata][plan]', 'business'); f.set('name_collection[business][enabled]', 'true'); f.set('billing_address_collection', 'required'); }
         else f.set('subscription_data[description]', 'Amova Pro, yearly');
         if (/^[^@\s]{1,64}@[^@\s]{1,190}$/.test(b.email || '')) f.set('customer_email', b.email);
-        const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', body: f, headers: { Authorization: 'Bearer ' + env.STRIPE_KEY, 'Content-Type': 'application/x-www-form-urlencoded' } });
+        const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', body: f, headers: { Authorization: 'Bearer ' + sk(env), 'Content-Type': 'application/x-www-form-urlencoded' } });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.url) return json(req, { enabled: true, error: j.error?.message || 'checkout failed' }, 502);
         return json(req, { enabled: true, url: j.url });
@@ -606,20 +652,21 @@ export default {
       if (p === '/pay/portal' && req.method === 'POST') {   // the signed-in customer's own Stripe billing page: card, invoices, receipts, cancel
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
-        if (!env.STRIPE_KEY) return json(req, { enabled: false });   // no key yet: the app opens Stripe's sign-in-by-email page instead
+        if (!sk(env)) return json(req, { enabled: false });   // no key yet: the app opens Stripe's sign-in-by-email page instead
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         let b = {}; try { b = await req.json(); } catch (x) {}
         const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}, pcus = r.customer || await env.AMOVA.get('cust:' + uid); if (!pcus) return json(req, { enabled: true, error: 'no purchases on this account' }, 404);
         const back = /^https:\/\/(www\.)?amovatravel\.com\/(staging\/)?$/.test(b.back || '') ? b.back : 'https://amovatravel.com/';
-        const j = await stripe(env, 'POST', 'billing_portal/sessions', { customer: pcus, return_url: back });
+        const tcp = (await tcfg(env)).portal;
+        const j = await stripe(env, 'POST', 'billing_portal/sessions', { customer: pcus, return_url: back, ...(tcp ? { configuration: tcp } : {}) });
         return j.url ? json(req, { enabled: true, url: j.url }) : json(req, { enabled: true, error: j.error || 'portal failed' }, 502);
       }
       if (p === '/pay/setup' || p === '/pay/methods') {   // saved cards: kept by Stripe on the customer (Amova never sees card numbers); Amova shows brand and last 4 only
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
-        if (!env.STRIPE_KEY) return json(req, { enabled: false });
+        if (!sk(env)) return json(req, { enabled: false });
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
-        const pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}; let cus = pr.customer || await env.AMOVA.get('cust:' + uid);
+        const pr =JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}; let cus = pr.customer || await env.AMOVA.get('cust:' + uid);
         if (p === '/pay/methods') {
           if (!cus) return json(req, { enabled: true, cards: [] });
           const j = await stripe(env, 'GET', `customers/${cus}/payment_methods?type=card&limit=10`);
@@ -641,16 +688,18 @@ export default {
       }
       if (p === '/pay/webhook' && req.method === 'POST') {   // Stripe tells Amova a payment went through; only Stripe-signed messages count
         const body = await req.text(); let ev;
-        if (env.STRIPE_WHSEC) {   // with Stripe's signing secret: check the signature
+        const secrets = [env.STRIPE_WHSEC, (await tcfg(env)).whsec].filter(Boolean);   // the worker secret, and the Amova Travel account's webhook secret kept in KV by /admin/stripe-travel-setup
+        if (secrets.length) {   // with Stripe's signing secret: check the signature
           const sig = Object.fromEntries((req.headers.get('Stripe-Signature') || '').split(',').map(x => x.split('=')).filter(x => x.length === 2)), all = (req.headers.get('Stripe-Signature') || '').split(',').filter(x => x.startsWith('v1=')).map(x => x.slice(3));
-          const k = await crypto.subtle.importKey('raw', enc.encode(env.STRIPE_WHSEC), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-          const want = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(sig.t + '.' + body)))].map(b => b.toString(16).padStart(2, '0')).join('');
-          if (!sig.t || Math.abs(Date.now() / 1000 - +sig.t) > 600 || !all.includes(want)) return json(req, { error: 'bad signature' }, 400);
+          let good = false;
+          for (const s of secrets) { const k = await crypto.subtle.importKey('raw', enc.encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+            const want = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(sig.t + '.' + body)))].map(b => b.toString(16).padStart(2, '0')).join(''); if (all.includes(want)) good = true; }
+          if (!sig.t || Math.abs(Date.now() / 1000 - +sig.t) > 600 || !good) return json(req, { error: 'bad signature' }, 400);
           ev = JSON.parse(body);
         } else {   // without it: only Stripe's webhook servers, and only payments for Amova's own links and prices, count
           if (!(await stripeIps(env)).includes(req.headers.get('CF-Connecting-IP') || '')) return json(req, { error: 'not from Stripe' }, 403);
           try { ev = JSON.parse(body); } catch (x) { return json(req, { error: 'bad body' }, 400); }
-          if (!ev.livemode || !ours(ev.data?.object || {}, ev.type)) return json(req, { ok: true, skipped: 'not a Amova payment' });
+          if (!ev.livemode || !ours(ev.data?.object || {}, ev.type, await tcfg(env))) return json(req, { ok: true, skipped: 'not a Amova payment' });
         }
         const o = ev.data?.object || {}, DAY = 864e5;
         const load = async uid => JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null') || {}, keep = (uid, r) => env.AMOVA.put('pro:' + uid, JSON.stringify(r));
@@ -666,7 +715,7 @@ export default {
           if (o.customer) { r.customer = o.customer; await env.AMOVA.put('cus:' + o.customer, uid); }
           r.at = Date.now(); await keep(uid, r); await seen();
           let receipt = '';   // Stripe's hosted receipt or invoice, when Stripe's key is set
-          if (env.STRIPE_KEY) { if (o.invoice) receipt = (await stripe(env, 'GET', 'invoices/' + o.invoice)).hosted_invoice_url || '';
+          if (sk(env)) { if (o.invoice) receipt = (await stripe(env, 'GET', 'invoices/' + o.invoice)).hosted_invoice_url || '';
             else if (o.payment_intent) { const pi = await stripe(env, 'GET', 'payment_intents/' + o.payment_intent + '?expand[]=latest_charge'); receipt = pi.latest_charge?.receipt_url || ''; } }
           await payMail(env, uid, 'welcome', { plan: o.mode === 'subscription' ? (biz ? 'business' : 'year') : 'pass', until: r.until, amount: o.amount_total, currency: o.currency, to: o.customer_details?.email, receipt });
           return json(req, { ok: true });
@@ -701,7 +750,7 @@ export default {
           let ended = false;
           if (full) {
             if (o.payment_intent && o.payment_intent === r.pi) { r.until = Math.max(Date.now(), (r.until || 0) - 30 * DAY); ended = r.until <= Date.now(); }   // a Trip Pass: take its 30 days back
-            else if (r.sub) { ended = true; r.until = Date.now(); r.canceled = true; if (env.STRIPE_KEY) await stripe(env, 'DELETE', 'subscriptions/' + r.sub); }   // the yearly plan: stop it now
+            else if (r.sub) { ended = true; r.until = Date.now(); r.canceled = true; if (sk(env)) await stripe(env, 'DELETE', 'subscriptions/' + r.sub); }   // the yearly plan: stop it now
             if (ended) r.refunded = true;
           }
           r.at = Date.now(); await keep(uid, r); await seen();
