@@ -202,22 +202,23 @@ const TOOLS = [
       checkin: { type: 'string', description: 'YYYY-MM-DD (default: two weeks from today)' }, checkout: { type: 'string', description: 'YYYY-MM-DD (default: two nights later)' }, adults: { type: 'integer', minimum: 1, maximum: 8 },
       max_per_night: { type: 'number', description: 'Budget per night in the chosen currency (optional)' }, min_stars: { type: 'number', minimum: 0, maximum: 5 }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 10 } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
-    _meta: { 'openai/widgetAccessible': true, ui: { visibility: ['model', 'app'] } } },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding hotels', 'openai/toolInvocation/invoked': 'Hotels found' } },
   { name: 'find_tours', title: 'Find tours and tickets',
     description: 'Finds bookable tours, skip-the-line tickets and activities (Viator and GetYourGuide) for a sight, a city or an interest, with ratings, prices and booking links. Use when someone asks about tours, tickets, day trips or things to book.',
-    inputSchema: { type: 'object', required: ['query'], properties: { query: { type: 'string', description: 'e.g. "Colosseum", "food tour Lisbon", "day trip from Kyoto"' }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 12 } } },
+    inputSchema: { type: 'object', required: ['query'], properties: { query: { type: 'string', description: 'e.g. "Colosseum", "food tour Lisbon", "day trip from Kyoto"' }, city: { type: 'string', description: 'The city the sight or activity is in, e.g. "Rome" (recommended)' }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 12 } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
-    _meta: { 'openai/widgetAccessible': true, ui: { visibility: ['model', 'app'] } } },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding tours', 'openai/toolInvocation/invoked': 'Tours found' } },
   { name: 'find_car_rentals', title: 'Find rental cars',
     description: 'Builds dated rental-car searches (Discover Cars, Expedia) for a pick-up place and dates, including one-way rentals. Use when someone needs a car for a road trip or from an airport.',
     inputSchema: { type: 'object', required: ['pickup'], properties: { pickup: { type: 'string', description: 'City or airport code, e.g. "Lisbon" or "LIS"' }, dropoff: { type: 'string', description: 'Return place if different (one way)' },
       pickup_date: { type: 'string', description: 'YYYY-MM-DD' }, dropoff_date: { type: 'string', description: 'YYYY-MM-DD' }, pickup_time: { type: 'string', description: 'HH:MM, default 10:00' }, dropoff_time: { type: 'string', description: 'HH:MM, default 10:00' } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
-    _meta: { 'openai/widgetAccessible': true, ui: { visibility: ['model', 'app'] } } },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding rental cars', 'openai/toolInvocation/invoked': 'Rental cars found' } },
   { name: 'find_sights', title: 'Find top sights in a city',
     description: 'Lists the best-known sights in or near a city (from Wikipedia), with a one-line description, coordinates and a suggested visit length.',
     inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 40, description: 'How many (default 15)' } } },
-    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true } },
+    annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding sights', 'openai/toolInvocation/invoked': 'Sights found' } },
   { name: 'search', title: 'Search sights',
     description: 'Searches for sights to visit. The query is a city, optionally with an interest, e.g. "Lisbon" or "museums in Vienna". Returns ids to pass to fetch.',
     inputSchema: { type: 'object', required: ['query'], properties: { query: { type: 'string' } } },
@@ -234,12 +235,16 @@ const nightsBetween = (a, b) => Math.max(1, Math.round((Date.parse(b) - Date.par
 const money = (v, c) => { try { return new Intl.NumberFormat('en', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch (e) { return Math.round(v) + ' ' + c; } };
 const NOTE = 'Links are Amova partner links: booking through them can earn Amova a commission at no extra cost to the traveller.';
 
+// Each find result also carries an Amova trip link and the screen to show, so ChatGPT and Claude open it inside the Amova app
+// (Stay for hotels, Explore for sights and tours, Where for cars) instead of as plain chat text.
+async function seed(a, P, screen) { try { const r = await planTrip(a, P); return { open_in_amova: r.data.open_in_amova, amova_screen: screen }; } catch (e) { return { amova_screen: screen }; } }
 async function findHotels(a, env, P) {
   const c = await geocode(String(a.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${a.city}".`);
   let area = c; if (a.near) { const n = await geocode(String(a.near).slice(0, 120), c).catch(() => null); if (n && hav(n, c) < 60000) area = n; }
   const ci = isoOk(a.checkin) ? a.checkin : addDays(new Date().toISOString().slice(0, 10), 14), co = isoOk(a.checkout) && a.checkout > ci ? a.checkout : addDays(ci, 2);
   const adults = Math.max(1, Math.min(8, +a.adults || 2)), cur = CUR(a.currency), n = nightsBetween(ci, co), where = c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : '');
-  const live = await searchHotelRates(env, { lat: area.lat, lng: area.lng, checkin: ci, checkout: co, adults, currency: cur }).catch(() => ({ enabled: false, hotels: [] }));
+  const [live, sd] = await Promise.all([searchHotelRates(env, { lat: area.lat, lng: area.lng, checkin: ci, checkout: co, adults, currency: cur }).catch(() => ({ enabled: false, hotels: [] })),
+    seed({ destinations: [{ city: c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : ''), nights: n, places: a.near ? [String(a.near).slice(0, 120)] : [] }], start_date: ci, adults }, P, 'stay')]);
   const max = +a.max_per_night > 0 ? +a.max_per_night : Infinity, minStars = Math.max(0, Math.min(5, +a.min_stars || 0));
   const hotels = (live.hotels || []).filter(h => h.available && h.total / n <= max && (h.stars || 0) >= minStars)
     .map(h => ({ ...h, km: +(hav(area, h) / 1000).toFixed(1), per_night: Math.round(h.total / n) }))
@@ -250,23 +255,27 @@ async function findHotels(a, env, P) {
   const md = L => L.map(x => `[${x.partner}](${x.url})`).join(' · ');
   const text = (hotels.length ? `Hotels with rooms in ${where}, ${ci} to ${co} (${n} night${n > 1 ? 's' : ''}, ${adults} adult${adults > 1 ? 's' : ''}):\n` + hotels.map((h, i) => `${i + 1}. **${h.name}**${h.stars ? ' ' + '★'.repeat(Math.round(h.stars)) : ''} · ${money(h.per_night, h.currency)}/night (${money(h.total, h.currency)} total)${h.free_cancellation ? ' · free cancellation' : ''} · ${h.km_from_centre} km from ${area === c ? 'the centre' : a.near} · book: ${md(h.book)}`).join('\n') + '\n\n'
     : `Live hotel prices aren't available right now, so here are dated searches for ${where}, ${ci} to ${co}:\n`) + `Compare all stays: ${md(search)}\n${NOTE}`;
-  return { content: [{ type: 'text', text }], structuredContent: { city: c.name, checkin: ci, checkout: co, nights: n, adults, live: !!live.enabled, hotels, search, note: NOTE } };
+  return { content: [{ type: 'text', text }], structuredContent: { city: c.name, checkin: ci, checkout: co, nights: n, adults, live: !!live.enabled, hotels, search, note: NOTE, ...sd } };
 }
 async function findTours(a, env, P) {
   const q = String(a.query || a.city || '').slice(0, 120).trim(); if (!q) throw new Error('Say what to search for, e.g. "Vatican Museums" or "food tour Lisbon".');
-  const live = await searchTours(env, P, q, CUR(a.currency)).catch(() => ({ enabled: false, tours: [] }));
+  const city = String(a.city || '').slice(0, 100).trim();
+  const [live, sd] = await Promise.all([searchTours(env, P, city && !q.toLowerCase().includes(city.toLowerCase()) ? q + ' ' + city : q, CUR(a.currency)).catch(() => ({ enabled: false, tours: [] })),
+    seed({ destinations: [{ city: city || q, nights: 2, places: city ? [q] : [] }] }, P, 'explore')]);
   const tours = (live.tours || []).slice(0, Math.max(1, Math.min(12, +a.limit || 6))).map(x => ({ title: x.title, partner: x.src === 'gyg' ? 'GetYourGuide' : 'Viator', rating: x.rating, reviews: x.reviews, from_price: x.price, currency: x.cur, duration: x.dur, url: x.url, image: x.img }));
   const search = tourLinks(P, q), md = L => L.map(x => `[${x.partner}](${x.url})`).join(' · ');
   const text = (tours.length ? `Tours and tickets for "${q}":\n` + tours.map((x, i) => `${i + 1}. [${x.title}](${x.url}) · ${x.partner}${x.rating ? ` · ★ ${x.rating.toFixed(1)}${x.reviews ? ' (' + x.reviews + ')' : ''}` : ''}${x.from_price ? ' · from ' + money(x.from_price, x.currency) : ''}${x.duration ? ' · ' + x.duration : ''}`).join('\n') + '\n\n'
     : `Live tour listings aren't available right now. Search tours and tickets for "${q}":\n`) + `More on ${md(search)}\n${NOTE}`;
-  return { content: [{ type: 'text', text }], structuredContent: { query: q, live: !!live.enabled, tours, search, note: NOTE } };
+  return { content: [{ type: 'text', text }], structuredContent: { query: q, live: !!live.enabled, tours, search, note: NOTE, ...sd } };
 }
-function findCars(a, P) {
+async function findCars(a, P) {
   const from = String(a.pickup || '').slice(0, 120).trim(); if (!from) throw new Error('Give a pick-up place: a city or an airport code such as "FCO".');
   const to = String(a.dropoff || from).slice(0, 120).trim(), d1 = isoOk(a.pickup_date) ? a.pickup_date : addDays(new Date().toISOString().slice(0, 10), 14), d2 = isoOk(a.dropoff_date) && a.dropoff_date >= d1 ? a.dropoff_date : addDays(d1, 3);
   const tm = x => /^\d{1,2}:\d{2}$/.test(x || '') ? x.padStart(5, '0') : '10:00', links = carLinks(P, from, to, d1, d2, tm(a.pickup_time), tm(a.dropoff_time));
   const text = `Rental cars from ${from}${to.toLowerCase() !== from.toLowerCase() ? ' to ' + to + ' (one way)' : ''}, ${d1} ${tm(a.pickup_time)} to ${d2} ${tm(a.dropoff_time)}:\n` + links.map(x => `- [${x.partner}](${x.url})`).join('\n') + `\nDiscover Cars compares the big rental brands and local firms with free cancellation on most cars.\n${NOTE}`;
-  return { content: [{ type: 'text', text }], structuredContent: { pickup: from, dropoff: to, pickup_date: d1, dropoff_date: d2, links, note: NOTE } };
+  const days = Math.max(1, nightsBetween(d1, d2)), one = to.toLowerCase() !== from.toLowerCase();
+  const sd = await seed({ destinations: one ? [{ city: from, nights: Math.max(1, days - 1) }, { city: to, nights: 1 }] : [{ city: from, nights: days }], start_date: d1, travel_mode: 'drive' }, P, 'where');
+  return { content: [{ type: 'text', text }], structuredContent: { pickup: from, dropoff: to, pickup_date: d1, dropoff_date: d2, links, note: NOTE, ...sd } };
 }
 
 const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2 && Array.isArray(t.cities) && Array.isArray(t.places) && !t.links && !t.ai && !t.account;
@@ -300,13 +309,13 @@ async function callTool(name, a = {}, env = {}, who = null) {
   const P = env.AMOVA ? await partnerCodes(env.AMOVA) : {};
   if (name === 'find_hotels') return findHotels(a, env, P);
   if (name === 'find_tours') return findTours(a, env, P);
-  if (name === 'find_car_rentals') return findCars(a, P);
+  if (name === 'find_car_rentals') return await findCars(a, P);
   if (name === 'open_amova') { const l = /^https:\/\/amovatravel\.com\/[^\s]*#trip=[A-Za-z0-9_-]+$/.test(a.trip_link || '') ? a.trip_link : null;
     return { content: [{ type: 'text', text: 'Amova is open in the chat' + (l ? ' with the trip.' : '.') + ' Use the amova_* app tools to set up or change the trip; keep replies short, the app shows the details.' }], structuredContent: l ? { open_in_amova: l } : {} }; }
   if (name === 'plan_trip') { const r = await planTrip(a, P); return { content: [{ type: 'text', text: r.text }], structuredContent: r.data }; }
   if (name === 'find_sights') { const c = await geocode(String(a.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${a.city}".`);
-    const list = await findSights(c, Math.max(1, Math.min(40, +a.limit || 15)));
-    return { content: [{ type: 'text', text: `Top sights in ${c.name}${c.sub ? ', ' + c.sub : ''}:\n` + list.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}${s.about ? ' — ' + s.about : ''} (about ${s.minutes} min)`).join('\n') }], structuredContent: { city: c.name, sights: list } }; }
+    const [list, sd] = await Promise.all([findSights(c, Math.max(1, Math.min(40, +a.limit || 15))), seed({ destinations: [{ city: c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : ''), nights: 2 }] }, P, 'explore')]);
+    return { content: [{ type: 'text', text: `Top sights in ${c.name}${c.sub ? ', ' + c.sub : ''}:\n` + list.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}${s.about ? ' — ' + s.about : ''} (about ${s.minutes} min)`).join('\n') }], structuredContent: { city: c.name, sights: list, ...sd } }; }
   if (name === 'search') { const q = String(a.query || '').slice(0, 120), m = /^(.*?)\s+(?:in|near|around)\s+(.+)$/i.exec(q), want = m ? m[1].toLowerCase() : '', place = m ? m[2] : q;
     const c = await geocode(place, null, '&osm_tag=place'); if (!c) return { content: [{ type: 'text', text: JSON.stringify({ results: [] }) }], structuredContent: { results: [] } };
     let list = await findSights(c, 40); if (want) { const w = want.replace(/s$/, ''); const f = list.filter(s => (s.name + ' ' + s.about).toLowerCase().includes(w)); if (f.length) list = f; }
@@ -321,7 +330,7 @@ async function callTool(name, a = {}, env = {}, who = null) {
 
 const INFO = { name: 'amova', title: 'Amova Travel', version: '2.1.0', websiteUrl: 'https://www.amovatravel.com/',   // www: Claude shows Google's favicon for this domain, and Google's copy for the bare domain is still the old logo
    icons: [{ src: 'https://amovatravel.com/icon-512.png?v=compass', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/icon-192.png?v=compass', mimeType: 'image/png', sizes: ['192x192'] }, { src: 'https://amovatravel.com/favicon.svg?v=compass', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. In Claude, plan_trip and open_amova open the whole Amova app in the chat. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove, move or swap cities, add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
+const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. In Claude, plan_trip and open_amova open the whole Amova app in the chat. In ChatGPT, plan_trip, find_hotels, find_tours (pass the city), find_car_rentals and find_sights each open the Amova app in the chat on the matching screen (Stay, Explore or Where); use them for every follow-up there, and do not repeat what the app shows. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove, move or swap cities, add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
 const hashTrip = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
