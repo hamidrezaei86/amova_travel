@@ -12,7 +12,7 @@ ul{margin:0 0 18px;padding-left:20px;color:var(--ink)}li{margin:4px 0}
 .who{background:var(--paper);border-radius:12px;padding:10px 14px;font-size:14.5px;margin-bottom:18px}
 .btns{display:flex;gap:10px}button,.b{flex:1;border:0;border-radius:12px;padding:13px 16px;font:700 16px inherit;font-family:inherit;cursor:pointer;text-align:center;text-decoration:none}
 .go{background:var(--teal);color:#fff}.no{background:#eef0f5;color:var(--ink)}button:disabled{opacity:.6;cursor:default}
-.small{font-size:13px;color:var(--soft);margin-top:16px}.err{color:#b42318}
+.small{font-size:13px;color:var(--soft);margin-top:16px}.rev summary{cursor:pointer}.rev input{display:block;width:100%;margin:0 0 10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:15px inherit;font-family:inherit}.err{color:#b42318}
 </style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body>
 <main class="card" id="c">
   <div class="top"><img src="icon-192.png?v=compass" alt=""><b>Amova Travel</b></div>
@@ -36,7 +36,15 @@ async function start() {
   if (!sess()) {
     try { sessionStorage.setItem('amova.connect', id); localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); } catch (e) {}
     return show(`<h1>Sign in to connect ${app}</h1><p><b>${app}</b> (${host}) wants to use your Amova Travel account. Sign in to Amova first; you'll come back here to allow it.</p>
-      <div class="btns"><a class="b go" href="/?connect=${encodeURIComponent(id)}">Sign in to Amova</a></div><p class="small">New to Amova? Signing in creates your free account.</p>`);
+      <div class="btns"><a class="b go" href="/?connect=${encodeURIComponent(id)}">Sign in to Amova</a></div><p class="small">New to Amova? Signing in creates your free account.</p>
+      <details class="small rev"><summary>App reviewer sign-in</summary><p class="small">For app-directory reviewers with a demo account from Amova.</p>
+      <input id="ru" autocomplete="username" placeholder="Username"><input id="rp" type="password" autocomplete="current-password" placeholder="Password">
+      <div class="btns"><button class="go" id="rgo">Sign in and allow ${app}</button></div><p class="err" id="re"></p></details>`);
+    document.getElementById('rgo').onclick = async () => { const bt = document.getElementById('rgo'), er = document.getElementById('re'); bt.disabled = true; er.textContent = '';
+      try { const x = await fetch(API + '/oauth/review-approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, allow: true, username: document.getElementById('ru').value, password: document.getElementById('rp').value }) }); const j = await x.json();
+        if (!j.redirect) throw new Error(j.error || 'failed'); show(`<h1>Connected</h1><p>Returning you to ${app}…</p>`); location.replace(j.redirect);
+      } catch (e) { er.textContent = 'Could not sign in: ' + e.message; bt.disabled = false; } };
+    return;
   }
   const u = me();
   show(`<h1>Allow ${app} to use your Amova account?</h1>

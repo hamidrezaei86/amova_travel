@@ -2,7 +2,7 @@
 // - /.well-known/oauth-protected-resource[/mcp] and /.well-known/oauth-authorization-server: where the client learns how to sign in
 // - /oauth/register: a client registers itself (dynamic registration); a client may instead use a URL as its id (client ID metadata document)
 // - /oauth/authorize: checks the request and sends the person to amovatravel.com/connect.html, where they sign in to Amova and allow or deny
-// - /oauth/request, /oauth/approve: used by that page (approve needs the person's Amova session)
+// - /oauth/request, /oauth/approve: used by that page (approve needs the person's Amova session); /oauth/review-approve: the same for directory reviewers' demo account
 // - /oauth/token: swaps the one-time code for an access token (1 hour) and a refresh token (90 days, replaced on every use)
 // - /oauth/revoke: the client or the person ends the connection
 // Access tokens are signed, not stored; refresh tokens and codes are stored only as hashes.
@@ -81,9 +81,17 @@ export async function oauth(req, env, url, h) {
     const r = JSON.parse(await kv.get('oreq:' + (url.searchParams.get('id') || '').slice(0, 30)) || 'null');
     return r ? J({ app: r.name, host: r.host, scope: r.scope }, 200, PAGE_CORS) : J({ error: 'expired' }, 404, PAGE_CORS);
   }
-  if (p === '/oauth/approve' && req.method === 'POST') {
-    const uid = await h.session(req); if (!uid) return J({ error: 'not signed in' }, 401, PAGE_CORS);
+  // App-directory reviewers (OpenAI, Anthropic) sign in to a separate demo account with a username and password kept as server secrets
+  // (REVIEW_USER, REVIEW_PASS), because Amova itself only offers Google and Microsoft sign-in. Off unless both secrets are set.
+  if ((p === '/oauth/approve' || p === '/oauth/review-approve') && req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch (e) {}
+    let uid;
+    if (p === '/oauth/review-approve') {
+      if (!env.REVIEW_USER || !env.REVIEW_PASS) return J({ error: 'reviewer sign-in is not available' }, 404, PAGE_CORS);
+      const okU = same(await sha(String(b.username || '').trim().toLowerCase()), await sha(String(env.REVIEW_USER).toLowerCase())), okP = same(await sha(String(b.password || '')), await sha(String(env.REVIEW_PASS)));
+      if (!okU || !okP) return J({ error: 'wrong username or password' }, 401, PAGE_CORS);
+      uid = 'review-demo';
+    } else { uid = await h.session(req); if (!uid) return J({ error: 'not signed in' }, 401, PAGE_CORS); }
     const k = 'oreq:' + String(b.id || '').slice(0, 30), r = JSON.parse(await kv.get(k) || 'null'); if (!r) return J({ error: 'this sign-in request has expired; start again from the app' }, 404, PAGE_CORS);
     await kv.delete(k); const u = new URL(r.ru);
     if (b.allow !== true) { u.searchParams.set('error', 'access_denied'); u.searchParams.set('error_description', 'The person declined'); }

@@ -27,6 +27,17 @@ assert.equal((await call('/oauth/approve', { method: 'POST', body: JSON.stringif
 const ap = await (await call('/oauth/approve', { method: 'POST', headers: { Authorization: 'Bearer app-session' }, body: JSON.stringify({ id, allow: true }) })).json();
 const back = new URL(ap.redirect); assert.equal(back.origin + back.pathname, ru); assert.equal(back.searchParams.get('state'), 'xyz'); const code = back.searchParams.get('code'); assert.ok(code);
 
+// directory reviewers: password sign-in to the demo account, off unless both secrets are set
+const auth3 = async () => new URL((await call(`/oauth/authorize?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(ru)}&code_challenge=${challenge}&code_challenge_method=S256`)).headers.get('Location')).searchParams.get('id');
+let rid = await auth3();
+assert.equal((await call('/oauth/review-approve', { method: 'POST', body: JSON.stringify({ id: rid, allow: true, username: 'x', password: 'y' }) })).status, 404);
+env.REVIEW_USER = 'reviewer@amovatravel.com'; env.REVIEW_PASS = 'correct horse';
+assert.equal((await call('/oauth/review-approve', { method: 'POST', body: JSON.stringify({ id: rid, allow: true, username: 'reviewer@amovatravel.com', password: 'wrong' }) })).status, 401);
+const rap = await (await call('/oauth/review-approve', { method: 'POST', body: JSON.stringify({ id: rid, allow: true, username: ' Reviewer@amovatravel.com ', password: 'correct horse' }) })).json();
+assert.ok(new URL(rap.redirect).searchParams.get('code'));
+assert.equal(JSON.parse(store.get('ogr:review-demo'))[0].cid, reg.client_id);
+delete env.REVIEW_USER; delete env.REVIEW_PASS;
+
 const form = o => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
 assert.equal((await call('/oauth/token', form({ grant_type: 'authorization_code', code, client_id: reg.client_id, redirect_uri: ru, code_verifier: 'wrong'.repeat(10) }))).status, 400);   // and the code is now used up
 r = await call(`/oauth/authorize?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(ru)}&code_challenge=${challenge}&code_challenge_method=S256`);
