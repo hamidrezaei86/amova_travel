@@ -1624,7 +1624,7 @@ async function renderPlan(fitIt = true) {
   const wdN = d => new Date(tripDates()[d] + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'long', timeZone: 'UTC' });
   if (spare.length) h += `<div class="lbl">Saved for later</div>` + spare.map(p => { const shut = closedOn(p, di), open = tripDates().map((_, d) => d).filter(d => dayCity(d)?.id === p.city && !closedOn(p, d));
     return `<div class="row"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : p.emoji || '📍'}</div><div class="mid"><b>${esc(p.name)}</b><small>${fmtDur(p.duration)}${shut ? ` · <span class="closedw"><span>Closed</span> ${wdN(di)}${open.length ? ' — <span>try day</span> ' + open.map(d => d + 1).join(' / ') : ''}</span>` : ''}</small></div>${shut ? (open.length ? `<button class="mini" data-spare="${p.id}" data-spared="${open[0]}">+ Day ${open[0] + 1}</button>` : '') : `<button class="mini" data-spare="${p.id}">+ Day ${di + 1}</button>`}</div>`; }).join('');
-  h += `<div class="seg" style="margin-top:14px"><button class="pill sm on" id="shareB">Share trip</button><button class="pill sm" id="ics">Add to calendar</button><button class="pill sm" id="copy">Copy plan</button><button class="pill sm" id="costB">Trip costs</button><button class="pill sm" id="printB">Print day sheets</button><button class="pill sm" id="redo">Rebuild plan</button><button class="pill sm" id="sugB" title="Add suggested sights near your picks to fill free time">Fill free time: ${S.settings.autoFill === false ? "Off" : S.settings.autoFill ? "On" : "Auto"}</button><button class="pill sm" id="offl">${S.offline?.at ? "Map saved offline ✓" : "Save map offline"}${!S.offline?.at && payOn() && !isPro() ? ' <span class="protag">Pro</span>' : ''}</button></div>`;
+  h += `<div class="seg" style="margin-top:14px"><button class="pill sm on" id="shareB">Share trip</button><button class="pill sm" id="ics">Add to calendar</button><button class="pill sm" id="copy">Copy plan</button><button class="pill sm" id="costB">Trip costs</button><button class="pill sm" id="printB">Print day sheets</button><button class="pill sm" id="redo">Rebuild plan</button><button class="pill sm" id="sugB" title="Add suggested sights near your picks to fill free time">Fill free time: ${S.settings.autoFill === false ? "Off" : S.settings.autoFill ? "On" : "Auto"}</button><button class="pill sm" id="offl">${OFFL_LABEL || (S.offline?.at ? "Map saved offline ✓" : "Save map offline")}${!S.offline?.at && payOn() && !isPro() ? ' <span class="protag">Pro</span>' : ''}</button></div>`;
   $('#planOut').innerHTML = h; renderAdds();
   $('#shareB').onclick = openShare; $('#ics').onclick = addToCalendar; $('#offl').onclick = saveOffline; $('#copy').onclick = copyPlan; $('#printB').onclick = printDays; $('#costB').onclick = openCosts; if ($('#tightB')) $('#tightB').onclick = async () => { const pd = PL().days[planDay], ps = pd.seq.map(pById).filter(Boolean), mine = ps.filter(p => !p.auto), cen = (mine.length ? mine : ps).reduce((a, p, _, A) => ({ lat: a.lat + p.lat / A.length, lng: a.lng + p.lng / A.length }), { lat: 0, lng: 0 });
     const far = ps.filter(p => p.auto).sort((a, b) => Core.hav(cen, b) - Core.hav(cen, a)); let n = 0;
@@ -1779,10 +1779,12 @@ function cityBox(c) { const pts = [c, ...S.places.filter(p => p.city === c.id)],
   let [w, so, e, n] = [Math.min(...pts.map(p => p.lng)), Math.min(...pts.map(p => p.lat)), Math.max(...pts.map(p => p.lng)), Math.max(...pts.map(p => p.lat))];
   w -= pad; e += pad; so -= pad; n += pad; const cx = (w + e) / 2, cy = (so + n) / 2, mw = 0.04, mh = 0.03;
   if (e - w < mw * 2) { w = cx - mw; e = cx + mw; } if (n - so < mh * 2) { so = cy - mh; n = cy + mh; } return [w, so, e, n]; }
+let OFFL_LABEL = '';   // progress label while saving, kept across plan re-renders
+const offlSet = t => { OFFL_LABEL = t; const b = $('#offl'); if (b) b.textContent = t; };
 async function saveOffline() {
   if (!S.offline?.at && !needPro('offline')) return;
   if (!('caches' in window)) return toast('This browser cannot save maps offline');
-  const btn = $('#offl'); btn.disabled = true;
+  const btn = $('#offl'); if (OFFL_LABEL) return; btn.disabled = true; offlSet('Saving map… 0%');
   try {
     const tj = await fetchT('https://tiles.openfreemap.org/planet', 15000).then(r => r.json()), tpl = tj.tiles[0], maxz = Math.min(14, tj.maxzoom || 14);
     const urls = new Set([STYLES[0], 'https://tiles.openfreemap.org/planet', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css']);
@@ -1798,14 +1800,14 @@ async function saveOffline() {
     [...tiles].slice(0, 3000).forEach(u => urls.add(u));
     const list = [...urls], cache = await caches.open(OFF_CACHE); let done = 0, bytes = 0, fail = 0;
     const worker = async () => { while (list.length && bytes < 50 * 1048576) { const u = list.shift(); try { const r = await fetchT(u, 20000); if (r.ok) { bytes += +(r.headers.get('content-length') || 0) || (await r.clone().arrayBuffer()).byteLength; await cache.put(u, r); } else fail++; } catch (x) { fail++; }
-      if (++done % 20 === 0) btn.textContent = `Saving map… ${Math.round(done / urls.size * 100)}%`; } };
+      if (++done % 20 === 0) offlSet(`Saving map… ${Math.round(done / urls.size * 100)}%`); } };
     await Promise.all(Array.from({ length: 4 }, worker));
     navigator.storage?.persist?.().catch(() => {});
-    btn.textContent = 'Saving audio guides…'; await saveGuidesOffline().catch(() => 0);
+    offlSet('Saving audio guides…'); await saveGuidesOffline().catch(() => 0);
     S.offline = { at: Date.now(), cities: cities().map(c => c.id), mb: Math.round(bytes / 1048576 * 10) / 10 }; saveNow(); track('offline');
-    btn.textContent = 'Map saved offline ✓'; toast(`🗺️ Map saved for offline use (${S.offline.mb} MB${fail ? `, ${fail} pieces missed — try again on Wi-Fi` : ''})`);
-  } catch (e) { btn.textContent = 'Save map offline'; toast('Could not save the map — check your connection and try again'); }
-  finally { btn.disabled = false; }
+    OFFL_LABEL = ''; offlSet('Map saved offline ✓'); OFFL_LABEL = ''; toast(`🗺️ Map saved for offline use (${S.offline.mb} MB${fail ? `, ${fail} pieces missed — try again on Wi-Fi` : ''})`);
+  } catch (e) { OFFL_LABEL = ''; offlSet('Save map offline'); OFFL_LABEL = ''; toast('Could not save the map — check your connection and try again'); }
+  finally { OFFL_LABEL = ''; const b = $('#offl'); if (b) b.disabled = false; }
 }
 function copyPlan() { const ctx = buildCtx(), days = buildDays(); let t = cities().map(c => c.name).join(' → ') + '\n';
   days.forEach((d, di) => { t += `\nDay ${di + 1} · ${dayTitle(di)} (${dayShort(di)})\n`; const pd = PL().days[di]; (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type === 'visit') t += `${Core.fmt(e.start)}  ${S.places[e.idx].name}\n`; else if (e.type === 'break' || isMeal(e.type)) { const pk = pickFor(di, e, pd); t += `${Core.fmt(e.start)}  ${e.type === 'break' ? 'Coffee' : e.type === 'lunch' ? 'Lunch' : 'Dinner'}${pk ? ' at ' + pk.name : ''}\n`; } }); });
