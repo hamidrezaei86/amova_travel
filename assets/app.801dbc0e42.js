@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'where', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -1624,7 +1624,7 @@ async function renderPlan(fitIt = true) {
   const wdN = d => new Date(tripDates()[d] + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'long', timeZone: 'UTC' });
   if (spare.length) h += `<div class="lbl">Saved for later</div>` + spare.map(p => { const shut = closedOn(p, di), open = tripDates().map((_, d) => d).filter(d => dayCity(d)?.id === p.city && !closedOn(p, d));
     return `<div class="row"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : p.emoji || '📍'}</div><div class="mid"><b>${esc(p.name)}</b><small>${fmtDur(p.duration)}${shut ? ` · <span class="closedw"><span>Closed</span> ${wdN(di)}${open.length ? ' — <span>try day</span> ' + open.map(d => d + 1).join(' / ') : ''}</span>` : ''}</small></div>${shut ? (open.length ? `<button class="mini" data-spare="${p.id}" data-spared="${open[0]}">+ Day ${open[0] + 1}</button>` : '') : `<button class="mini" data-spare="${p.id}">+ Day ${di + 1}</button>`}</div>`; }).join('');
-  h += `<div class="seg" style="margin-top:14px"><button class="pill sm on" id="shareB">Share trip</button><button class="pill sm" id="ics">Add to calendar</button><button class="pill sm" id="copy">Copy plan</button><button class="pill sm" id="costB">Trip costs</button><button class="pill sm" id="printB">Print day sheets</button><button class="pill sm" id="redo">Rebuild plan</button><button class="pill sm" id="sugB" title="Add suggested sights near your picks to fill free time">Fill free time: ${S.settings.autoFill === false ? "Off" : S.settings.autoFill ? "On" : "Auto"}</button><button class="pill sm" id="offl">${S.offline?.at ? "Map saved offline ✓" : "Save map offline"}${!S.offline?.at && payOn() && !isPro() ? ' <span class="protag">Pro</span>' : ''}</button></div>`;
+  h += `<div class="seg" style="margin-top:14px"><button class="pill sm on" id="shareB">Share trip</button><button class="pill sm" id="ics">Add to calendar</button><button class="pill sm" id="copy">Copy plan</button><button class="pill sm" id="costB">Trip costs</button><button class="pill sm" id="printB">Print day sheets</button><button class="pill sm" id="redo">Rebuild plan</button><button class="pill sm" id="sugB" title="Add suggested sights near your picks to fill free time">Fill free time: ${S.settings.autoFill === false ? "Off" : S.settings.autoFill ? "On" : "Auto"}</button><button class="pill sm" id="offl">${OFFL_LABEL || (S.offline?.at ? "Map saved offline ✓" : "Save map offline")}${!S.offline?.at && payOn() && !isPro() ? ' <span class="protag">Pro</span>' : ''}</button></div>`;
   $('#planOut').innerHTML = h; renderAdds();
   $('#shareB').onclick = openShare; $('#ics').onclick = addToCalendar; $('#offl').onclick = saveOffline; $('#copy').onclick = copyPlan; $('#printB').onclick = printDays; $('#costB').onclick = openCosts; if ($('#tightB')) $('#tightB').onclick = async () => { const pd = PL().days[planDay], ps = pd.seq.map(pById).filter(Boolean), mine = ps.filter(p => !p.auto), cen = (mine.length ? mine : ps).reduce((a, p, _, A) => ({ lat: a.lat + p.lat / A.length, lng: a.lng + p.lng / A.length }), { lat: 0, lng: 0 });
     const far = ps.filter(p => p.auto).sort((a, b) => Core.hav(cen, b) - Core.hav(cen, a)); let n = 0;
@@ -1779,10 +1779,12 @@ function cityBox(c) { const pts = [c, ...S.places.filter(p => p.city === c.id)],
   let [w, so, e, n] = [Math.min(...pts.map(p => p.lng)), Math.min(...pts.map(p => p.lat)), Math.max(...pts.map(p => p.lng)), Math.max(...pts.map(p => p.lat))];
   w -= pad; e += pad; so -= pad; n += pad; const cx = (w + e) / 2, cy = (so + n) / 2, mw = 0.04, mh = 0.03;
   if (e - w < mw * 2) { w = cx - mw; e = cx + mw; } if (n - so < mh * 2) { so = cy - mh; n = cy + mh; } return [w, so, e, n]; }
+let OFFL_LABEL = '';   // progress label while saving, kept across plan re-renders
+const offlSet = t => { OFFL_LABEL = t; const b = $('#offl'); if (b) b.textContent = t; };
 async function saveOffline() {
   if (!S.offline?.at && !needPro('offline')) return;
   if (!('caches' in window)) return toast('This browser cannot save maps offline');
-  const btn = $('#offl'); btn.disabled = true;
+  const btn = $('#offl'); if (OFFL_LABEL) return; btn.disabled = true; offlSet('Saving map… 0%');
   try {
     const tj = await fetchT('https://tiles.openfreemap.org/planet', 15000).then(r => r.json()), tpl = tj.tiles[0], maxz = Math.min(14, tj.maxzoom || 14);
     const urls = new Set([STYLES[0], 'https://tiles.openfreemap.org/planet', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css']);
@@ -1798,14 +1800,14 @@ async function saveOffline() {
     [...tiles].slice(0, 3000).forEach(u => urls.add(u));
     const list = [...urls], cache = await caches.open(OFF_CACHE); let done = 0, bytes = 0, fail = 0;
     const worker = async () => { while (list.length && bytes < 50 * 1048576) { const u = list.shift(); try { const r = await fetchT(u, 20000); if (r.ok) { bytes += +(r.headers.get('content-length') || 0) || (await r.clone().arrayBuffer()).byteLength; await cache.put(u, r); } else fail++; } catch (x) { fail++; }
-      if (++done % 20 === 0) btn.textContent = `Saving map… ${Math.round(done / urls.size * 100)}%`; } };
+      if (++done % 20 === 0) offlSet(`Saving map… ${Math.round(done / urls.size * 100)}%`); } };
     await Promise.all(Array.from({ length: 4 }, worker));
     navigator.storage?.persist?.().catch(() => {});
-    btn.textContent = 'Saving audio guides…'; await saveGuidesOffline().catch(() => 0);
+    offlSet('Saving audio guides…'); await saveGuidesOffline().catch(() => 0);
     S.offline = { at: Date.now(), cities: cities().map(c => c.id), mb: Math.round(bytes / 1048576 * 10) / 10 }; saveNow(); track('offline');
-    btn.textContent = 'Map saved offline ✓'; toast(`🗺️ Map saved for offline use (${S.offline.mb} MB${fail ? `, ${fail} pieces missed — try again on Wi-Fi` : ''})`);
-  } catch (e) { btn.textContent = 'Save map offline'; toast('Could not save the map — check your connection and try again'); }
-  finally { btn.disabled = false; }
+    OFFL_LABEL = ''; offlSet('Map saved offline ✓'); OFFL_LABEL = ''; toast(`🗺️ Map saved for offline use (${S.offline.mb} MB${fail ? `, ${fail} pieces missed — try again on Wi-Fi` : ''})`);
+  } catch (e) { OFFL_LABEL = ''; offlSet('Save map offline'); OFFL_LABEL = ''; toast('Could not save the map — check your connection and try again'); }
+  finally { OFFL_LABEL = ''; const b = $('#offl'); if (b) b.disabled = false; }
 }
 function copyPlan() { const ctx = buildCtx(), days = buildDays(); let t = cities().map(c => c.name).join(' → ') + '\n';
   days.forEach((d, di) => { t += `\nDay ${di + 1} · ${dayTitle(di)} (${dayShort(di)})\n`; const pd = PL().days[di]; (daySim(ctx, days, di).sim.ev || []).forEach(e => { if (e.type === 'visit') t += `${Core.fmt(e.start)}  ${S.places[e.idx].name}\n`; else if (e.type === 'break' || isMeal(e.type)) { const pk = pickFor(di, e, pd); t += `${Core.fmt(e.start)}  ${e.type === 'break' ? 'Coffee' : e.type === 'lunch' ? 'Lunch' : 'Dinner'}${pk ? ' at ' + pk.name : ''}\n`; } }); });
@@ -2296,7 +2298,7 @@ const ivList = () => IVQ.filter(q => !q.show || q.show(IV.a));
 // "Maybe later" asks again after a week, twice at most
 function ivDue() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (!v) return true; if (!v.startsWith('later')) return false;
   const [, at, n] = v.split(':'); return (+n || 1) < 3 && Date.now() - (+at || 0) > 7 * 864e5; }
-(function ivOffer(tries) { setTimeout(() => { if (TEST || !ivDue() || !S.plans) return; if (document.querySelector('.sheet.on')) { if (tries < 24) ivOffer(tries + 1); return; } openInterview(true); }, tries ? 5000 : 4000); })(0);
+(function ivOffer(tries) { setTimeout(() => { if (TEST || window.AMOVA_EMBED || !ivDue() || !S.plans) return; if (document.querySelector('.sheet.on')) { if (tries < 24) ivOffer(tries + 1); return; } openInterview(true); }, tries ? 5000 : 4000); })(0);
 function openInterview(force) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
   IV = { i: -1, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open'); }
 
@@ -2562,8 +2564,7 @@ function printCheck() { const L = checkItems(), D = S.checked || {}, groups = [.
   w.document.write(`<!DOCTYPE html><html lang="${LANG}" dir="${document.documentElement.dir || 'ltr'}"><head><meta charset="utf-8"><title>${e(tripName())}: ${e(t('Trip checklist'))}</title><style>body{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:#14204a;max-width:720px;margin:28px auto;padding:0 20px}h1{font-size:22px;margin:0 0 2px}p.s{color:#5a6485;margin:0 0 16px}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#0b7d70;margin:18px 0 6px;border-bottom:1px solid #e3e7f0;padding-bottom:3px}.i{display:flex;gap:10px;padding:5px 0;break-inside:avoid}.b{width:15px;height:15px;border:1.6px solid #14204a;border-radius:3px;flex:none;margin-top:2px;text-align:center;font-size:12px;line-height:14px}.done{color:#8a92ad}small{display:block;color:#5a6485;font-size:12px}a{color:#0b7d70;word-break:break-all}.f{margin-top:22px;color:#8a92ad;font-size:11.5px}@media print{body{margin:0 auto}}</style></head><body>
     <h1>✅ ${e(tripName())}</h1><p class="s">${e(t('Trip checklist'))} · ${L.filter(x => D[x.k]).length} / ${L.length}</p>
     ${groups.map(g => `<h2>${e(t(g))}</h2>${L.filter(x => x.g === g).map(x => `<div class="i ${D[x.k] ? 'done' : ''}"><span class="b">${D[x.k] ? '✓' : ''}</span><div>${e(x.t)}${x.sub ? `<small>${e(x.sub)}</small>` : ''}${x.link && x.link !== '#book' ? `<small><a href="${e(x.link)}">${e(x.link)}</a></small>` : ''}</div></div>`).join('')}`).join('')}
-    <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); w.document.close(); track('check:print'); }
+    <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); track('check:print'); }
 const CHECK_SYS = `You write Amova's trip checklist. Given a trip (countries, dates, travellers by age group, pets, passport country), reply ONLY with JSON {"items":[{"g":"Entry rules|Health|Documents|Pet|Money|Local rules","t":"one specific, checkable item, max 20 words","sub":"why or when, max 15 words","link":"official government URL or empty"}]} with at most 12 items: visas or electronic travel authorisations (ETIAS, eTA, ESTA), passport validity, rules for children and pets entering, required vaccinations, customs limits, local driving permits. Only well-established rules; when unsure, say "check the official site". Never invent URLs: only official government domains you are sure of, otherwise empty.`;
 $('#checkIn').addEventListener('change', e => { const k = e.target.dataset.ck; if (!k) return; S.checked = S.checked || {}; if (e.target.checked) S.checked[k] = Date.now(); else delete S.checked[k]; save(); renderCheck(); const L = checkItems(); if (e.target.checked && L.length && L.every(x => S.checked[x.k])) toast('🎉 Everything on the list is done. Have a wonderful trip!'); });
 $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
@@ -4571,7 +4572,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
