@@ -37,12 +37,15 @@ async function start() {
     try { sessionStorage.setItem('amova.connect', id); localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); } catch (e) {}
     return show(`<h1>Sign in to connect ${app}</h1><p><b>${app}</b> (${host}) wants to use your Amova Travel account. Sign in to Amova first; you'll come back here to allow it.</p>
       <div class="btns"><a class="b go" href="/?connect=${encodeURIComponent(id)}">Sign in to Amova</a></div><p class="small">New to Amova? Signing in creates your free account.</p>
-      <details class="small rev"><summary>App reviewer sign-in</summary><p class="small">For app-directory reviewers with a demo account from Amova.</p>
-      <input id="ru" autocomplete="username" placeholder="Username"><input id="rp" type="password" autocomplete="current-password" placeholder="Password">
+      <details class="small rev"><summary>App reviewer sign-in</summary><p class="small">For app-directory review teams. Enter your review email and we'll send a one-time code.</p>
+      <input id="rm" type="email" autocomplete="email" placeholder="Review email"><div class="btns"><button class="no" id="rsend">Send code</button></div>
+      <input id="rc" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" style="margin-top:10px">
       <div class="btns"><button class="go" id="rgo">Sign in and allow ${app}</button></div><p class="err" id="re"></p></details>`);
-    document.getElementById('rgo').onclick = async () => { const bt = document.getElementById('rgo'), er = document.getElementById('re'); bt.disabled = true; er.textContent = '';
-      try { const x = await fetch(API + '/oauth/review-approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, allow: true, username: document.getElementById('ru').value, password: document.getElementById('rp').value }) }); const j = await x.json();
-        if (!j.redirect) throw new Error(j.error || 'failed'); show(`<h1>Connected</h1><p>Returning you to ${app}…</p>`); location.replace(j.redirect);
+    const er = document.getElementById('re'), post = async (path, body) => { const x = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...body }) }); return x.json(); };
+    document.getElementById('rsend').onclick = async () => { er.textContent = ''; try { const j = await post('/oauth/review-code', { email: document.getElementById('rm').value }); if (!j.sent) throw new Error(j.error || 'failed'); er.style.color = 'var(--teal)'; er.textContent = 'Code sent. Check the inbox.'; } catch (e) { er.style.color = ''; er.textContent = 'Could not send: ' + e.message; } };
+    document.getElementById('rgo').onclick = async () => { const bt = document.getElementById('rgo'); bt.disabled = true; er.style.color = ''; er.textContent = '';
+      try { const j = await post('/oauth/review-approve', { allow: true, code: document.getElementById('rc').value }); if (!j.redirect) throw new Error(j.error || 'failed');
+        show(`<h1>Connected</h1><p>Returning you to ${app}…</p>`); location.replace(j.redirect);
       } catch (e) { er.textContent = 'Could not sign in: ' + e.message; bt.disabled = false; } };
     return;
   }
