@@ -268,13 +268,16 @@ async function findTours(a, env, P) {
     : `Live tour listings aren't available right now. Search tours and tickets for "${q}":\n`) + `More on ${md(search)}\n${NOTE}`;
   return { content: [{ type: 'text', text }], structuredContent: { query: q, live: !!live.enabled, tours, search, note: NOTE, ...sd } };
 }
+const IATA = { LIS: 'Lisbon', OPO: 'Porto', FAO: 'Faro', MAD: 'Madrid', BCN: 'Barcelona', AGP: 'Malaga', SVQ: 'Seville', PMI: 'Palma de Mallorca', FCO: 'Rome', CIA: 'Rome', MXP: 'Milan', LIN: 'Milan', VCE: 'Venice', FLR: 'Florence', NAP: 'Naples', CDG: 'Paris', ORY: 'Paris', NCE: 'Nice', LHR: 'London', LGW: 'London', STN: 'London', DUB: 'Dublin', EDI: 'Edinburgh', AMS: 'Amsterdam', BRU: 'Brussels', FRA: 'Frankfurt', MUC: 'Munich', BER: 'Berlin', VIE: 'Vienna', ZRH: 'Zurich', GVA: 'Geneva', PRG: 'Prague', BUD: 'Budapest', ATH: 'Athens', IST: 'Istanbul', KEF: 'Reykjavik', CPH: 'Copenhagen', OSL: 'Oslo', ARN: 'Stockholm', HEL: 'Helsinki', JFK: 'New York', EWR: 'New York', LGA: 'New York', LAX: 'Los Angeles', SFO: 'San Francisco', SEA: 'Seattle', YVR: 'Vancouver', YYZ: 'Toronto', YUL: 'Montreal', MIA: 'Miami', ORD: 'Chicago', LAS: 'Las Vegas', HNL: 'Honolulu', MEX: 'Mexico City', CUN: 'Cancun', NRT: 'Tokyo', HND: 'Tokyo', KIX: 'Osaka', ICN: 'Seoul', BKK: 'Bangkok', SIN: 'Singapore', HKG: 'Hong Kong', DXB: 'Dubai', SYD: 'Sydney', MEL: 'Melbourne', AKL: 'Auckland', CPT: 'Cape Town' };
+function carCity(x) { const t = String(x || '').trim(), u = t.toUpperCase(), k = (t.match(/\(([A-Z]{3})\)/) || [])[1]; if (IATA[u]) return IATA[u]; if (k && IATA[k]) return IATA[k];
+  return t.replace(/\(([A-Z]{3})\)/, '').replace(/\b(international|intl\.?|airport|aeroporto|aeropuerto|a[eé]roport|flughafen|aeroporto internazionale|train station|station)\b/gi, '').replace(/^\s*(de|da|do|di|del|of)\s+/i, '').replace(/\s+,/g, ',').replace(/\s+/g, ' ').replace(/^[\s,-]+|[\s,-]+$/g, '').trim() || t; }
 async function findCars(a, P) {
   const from = String(a.pickup || '').slice(0, 120).trim(); if (!from) throw new Error('Give a pick-up place: a city or an airport code such as "FCO".');
   const to = String(a.dropoff || from).slice(0, 120).trim(), d1 = isoOk(a.pickup_date) ? a.pickup_date : addDays(new Date().toISOString().slice(0, 10), 14), d2 = isoOk(a.dropoff_date) && a.dropoff_date >= d1 ? a.dropoff_date : addDays(d1, 3);
   const tm = x => /^\d{1,2}:\d{2}$/.test(x || '') ? x.padStart(5, '0') : '10:00', links = carLinks(P, from, to, d1, d2, tm(a.pickup_time), tm(a.dropoff_time));
   const text = `Rental cars from ${from}${to.toLowerCase() !== from.toLowerCase() ? ' to ' + to + ' (one way)' : ''}, ${d1} ${tm(a.pickup_time)} to ${d2} ${tm(a.dropoff_time)}:\n` + links.map(x => `- [${x.partner}](${x.url})`).join('\n') + `\nDiscover Cars compares the big rental brands and local firms with free cancellation on most cars.\n${NOTE}`;
   const days = Math.max(1, nightsBetween(d1, d2)), one = to.toLowerCase() !== from.toLowerCase();
-  const sd = await seed({ destinations: one ? [{ city: from, nights: Math.max(1, days - 1) }, { city: to, nights: 1 }] : [{ city: from, nights: days }], start_date: d1, travel_mode: 'drive' }, P, 'where');
+  const sd = await seed({ destinations: one ? [{ city: carCity(from), nights: Math.max(1, days - 1) }, { city: carCity(to), nights: 1 }] : [{ city: carCity(from), nights: days }], start_date: d1, travel_mode: 'drive' }, P, 'where');
   return { content: [{ type: 'text', text }], structuredContent: { pickup: from, dropoff: to, pickup_date: d1, dropoff_date: d2, links, note: NOTE, ...sd } };
 }
 
