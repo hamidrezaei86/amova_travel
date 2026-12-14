@@ -2589,7 +2589,7 @@ function compareLinks(h) { const { c, ci, co, ad } = stayOf(h), q = encodeURICom
     ['Agoda', `https://www.agoda.com/search?textToSearch=${q}&checkIn=${ci}&checkOut=${co}&adults=${ad}&rooms=1`], ['Google Hotels', `https://www.google.com/travel/search?q=${encodeURIComponent(h.name + ' ' + (c?.name || '') + (d ? ' ' + d : ''))}`]]; }
 var CURR = { CA: 'CAD', US: 'USD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', CH: 'CHF', JP: 'JPY', IN: 'INR', AE: 'AED', SE: 'SEK', NO: 'NOK', DK: 'DKK', MX: 'MXN', TR: 'TRY' }; var EURO = /^(AT|BE|CY|DE|EE|ES|FI|FR|GR|HR|IE|IT|LT|LU|LV|MT|NL|PT|SI|SK)$/;
 function myCurrency() { try { const c = localStorage.getItem('amova.currency'); if (c && typeof FX !== 'undefined' && FX[c]) return c; } catch (e) {} if (S.settings.currency) return S.settings.currency; const r = (navigator.language || 'en-CA').split('-')[1]?.toUpperCase() || 'CA'; if (!CURR) return 'CAD'; return CURR[r] || (EURO.test(r) ? 'EUR' : 'USD'); }
-const money = (v, c) => { try { return new Intl.NumberFormat(LOC, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch (e) { return Math.round(v) + ' ' + c; } };
+function money(v, c) { try { return new Intl.NumberFormat(typeof LOC !== 'undefined' ? LOC : undefined, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch (e) { return Math.round(v) + ' ' + c; } }   // function declaration: hoisted, so early callers (hotelPrefText at start-up) work
 async function hotelRates(cid, force) {
   const H = S.hotelBy?.[cid]; if (!H?.list?.length || !navigator.onLine) return; const c = picksCentre(), st = stayOf({ city: cid });
   const key = [c.lat.toFixed(3), c.lng.toFixed(3), st.ci, st.co, st.ad, myCurrency()].join('|'); if (!force && H.rateKey === key) return;
