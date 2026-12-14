@@ -154,10 +154,10 @@ const OUT = {
   get_my_travel_memory: O({ notes: ARR({ type: 'string' }) }, ['notes']),
   get_my_trip: O({ trip: { type: ['object', 'null'] } }, ['trip']),
   plan_trip: O({ start_date: { type: 'string' }, days: { type: 'number' }, cities: ARR(O({ name: { type: 'string' }, nights: { type: 'number' } })), itinerary: ANY, book: ANY, open_in_amova: LINK }),
-  find_hotels: O({ city: { type: 'string' }, checkin: { type: 'string' }, checkout: { type: 'string' }, nights: { type: 'number' }, adults: { type: 'number' }, live: { type: 'boolean' }, hotels: ARR(O({})), search: ANY, note: { type: 'string' } }, ['hotels']),
-  find_tours: O({ query: { type: 'string' }, live: { type: 'boolean' }, tours: ARR(O({})), search: ANY, note: { type: 'string' } }, ['tours']),
+  find_hotels: O({ city: { type: 'string' }, checkin: { type: 'string' }, checkout: { type: 'string' }, nights: { type: 'number' }, adults: { type: 'number' }, live: { type: 'boolean' }, hotels: ARR(O({})), search: ANY, note: { type: 'string' } }),
+  find_tours: O({ query: { type: 'string' }, live: { type: 'boolean' }, tours: ARR(O({})), search: ANY, note: { type: 'string' } }),
   find_car_rentals: O({ pickup: ANY, dropoff: ANY, pickup_date: { type: 'string' }, dropoff_date: { type: 'string' }, links: ANY, note: { type: 'string' } }),
-  find_sights: O({ city: { type: 'string' }, sights: ARR(O({ name: { type: 'string' }, about: { type: 'string' }, lat: { type: 'number' }, lng: { type: 'number' }, minutes: { type: 'number' }, wiki: { type: 'string' } }, ['name', 'lat', 'lng'])) }, ['city', 'sights']),
+  find_sights: O({ city: { type: 'string' }, sights: ARR(O({ name: { type: 'string' }, about: { type: 'string' }, lat: { type: 'number' }, lng: { type: 'number' }, minutes: { type: 'number' }, wiki: { type: 'string' } }, ['name', 'lat', 'lng'])) }, ['city']),
   search: O({ results: ARR(O({ id: { type: 'string' }, title: { type: 'string' }, url: { type: 'string' } })) }, ['results']),
   fetch: O({ id: { type: 'string' }, title: { type: 'string' }, text: { type: 'string' }, url: { type: 'string' } }, ['id', 'title', 'text']),
 };
@@ -340,7 +340,7 @@ const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code
 // ChatGPT: the person works only inside the Amova app. Model-facing output is cut to a one-line pointer so ChatGPT
 // has nothing to restate; the full result rides in _meta (hidden from the model, delivered to the app).
 const APP_TOOLS = { plan_trip: 'Plan', find_hotels: 'Stay', find_tours: 'Explore', find_car_rentals: 'Where', find_sights: 'Explore', open_amova: '' };
-const REQUIRED = { find_hotels: { hotels: [] }, find_tours: { tours: [] }, find_sights: { sights: [] } };
+const REQUIRED = {};   // result lists stay out of the model's view (an empty list read as "no results")
 export function appOnly(name, r, a = {}) {
   if (!(name in APP_TOOLS) || !r || r.isError) return r;
   const sc = r.structuredContent || {}, scr = sc.amova_screen ? sc.amova_screen[0].toUpperCase() + sc.amova_screen.slice(1) : APP_TOOLS[name];
