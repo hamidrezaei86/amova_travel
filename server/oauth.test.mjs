@@ -27,6 +27,21 @@ assert.equal((await call('/oauth/approve', { method: 'POST', body: JSON.stringif
 const ap = await (await call('/oauth/approve', { method: 'POST', headers: { Authorization: 'Bearer app-session' }, body: JSON.stringify({ id, allow: true }) })).json();
 const back = new URL(ap.redirect); assert.equal(back.origin + back.pathname, ru); assert.equal(back.searchParams.get('state'), 'xyz'); const code = back.searchParams.get('code'); assert.ok(code);
 
+// directory reviewers: emailed one-time code to OpenAI's review address, signs in to the demo account
+let mailed = null; h.mail = async (to, code) => { mailed = { to, code }; return true; };
+const auth3 = async () => new URL((await call(`/oauth/authorize?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(ru)}&code_challenge=${challenge}&code_challenge_method=S256`)).headers.get('Location')).searchParams.get('id');
+let rid = await auth3();
+assert.equal((await call('/oauth/review-code', { method: 'POST', body: JSON.stringify({ id: rid, email: 'someone@example.com' }) })).status, 403);
+assert.equal(mailed, null);
+assert.equal((await (await call('/oauth/review-code', { method: 'POST', body: JSON.stringify({ id: rid, email: ' MCP-Review@theaicompany.org ' }) })).json()).sent, true);
+assert.equal(mailed.to, 'mcp-review@theaicompany.org'); assert.match(mailed.code, /^\d{6}$/);
+assert.equal((await call('/oauth/review-approve', { method: 'POST', body: JSON.stringify({ id: rid, allow: true, code: '000000' === mailed.code ? '111111' : '000000' }) })).status, 401);
+const rap = await (await call('/oauth/review-approve', { method: 'POST', body: JSON.stringify({ id: rid, allow: true, code: mailed.code }) })).json();
+assert.ok(new URL(rap.redirect).searchParams.get('code'));
+assert.equal(JSON.parse(store.get('ogr:review-demo'))[0].cid, reg.client_id);
+assert.equal((await call('/oauth/review-approve', { method: 'POST', body: JSON.stringify({ id: rid, allow: true, code: mailed.code }) })).status, 401);   // single use
+delete h.mail;
+
 const form = o => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
 assert.equal((await call('/oauth/token', form({ grant_type: 'authorization_code', code, client_id: reg.client_id, redirect_uri: ru, code_verifier: 'wrong'.repeat(10) }))).status, 400);   // and the code is now used up
 r = await call(`/oauth/authorize?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(ru)}&code_challenge=${challenge}&code_challenge_method=S256`);

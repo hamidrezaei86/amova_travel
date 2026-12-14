@@ -262,9 +262,9 @@ export default {
       // ChatGPT plugin directory: proves Amova owns this MCP host (public token from the OpenAI plugin portal)
       if (p === '/.well-known/openai-apps-challenge') return new Response('qD0LJvxuB0RkIGRF1J9gv6TWg0tmZ2uIBGQVA0CK7jQ', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
       if (p.startsWith('/.well-known/oauth') || p === '/.well-known/openid-configuration' || p.startsWith('/oauth/')) {
-        if (p === '/oauth/approve' && overCap(req, 'oauth')) return tooMany(req, 'oauth');   // the person's own browser
+        if ((p === '/oauth/approve' || p === '/oauth/review-approve' || p === '/oauth/review-code') && overCap(req, 'oauth')) return tooMany(req, 'oauth');   // the person's own browser
         if ((p === '/oauth/register' || p === '/oauth/authorize') && overCap(req, 'oauth-new')) return tooMany(req, 'oauth-new');   // each writes to storage: generous cap, since Claude's servers share addresses
-        const r = await oauth(req, env, url, { session: r2 => session(r2, env), key: await skey(env) }); if (r) return r;
+        const r = await oauth(req, env, url, { session: r2 => session(r2, env), key: await skey(env), mail: (to, code) => sendMail(env, to, M.reviewerCode({ code })) }); if (r) return r;
       }
       if (p === '/mcp') { const ek = 'mcp:' + req.method.toLowerCase(); EV[ek] = (EV[ek] || 0) + 1;
         // sign-in is lazy: planning tools work without an account; mcp.js answers 401 (CHALLENGE) only for the tools that use the person's Amova account

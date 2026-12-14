@@ -2,12 +2,13 @@
 // - /.well-known/oauth-protected-resource[/mcp] and /.well-known/oauth-authorization-server: where the client learns how to sign in
 // - /oauth/register: a client registers itself (dynamic registration); a client may instead use a URL as its id (client ID metadata document)
 // - /oauth/authorize: checks the request and sends the person to amovatravel.com/connect.html, where they sign in to Amova and allow or deny
-// - /oauth/request, /oauth/approve: used by that page (approve needs the person's Amova session)
+// - /oauth/request, /oauth/approve: used by that page (approve needs the person's Amova session); /oauth/review-code + /oauth/review-approve: emailed-code sign-in for directory reviewers' demo account
 // - /oauth/token: swaps the one-time code for an access token (1 hour) and a refresh token (90 days, replaced on every use)
 // - /oauth/revoke: the client or the person ends the connection
 // Access tokens are signed, not stored; refresh tokens and codes are stored only as hashes.
 const ISSUER = 'https://api.amovatravel.com', RESOURCE = ISSUER + '/mcp', PAGE = 'https://amovatravel.com/connect.html';
 const SCOPE = 'trips', HOUR = 3600, enc = new TextEncoder();
+const REVIEWERS = ['mcp-review@theaicompany.org', 'support@amovatravel.com'];   // OpenAI's plugin review team (their published demo-account address), and Amova's own inbox for testing
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
 const sha = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
@@ -81,9 +82,27 @@ export async function oauth(req, env, url, h) {
     const r = JSON.parse(await kv.get('oreq:' + (url.searchParams.get('id') || '').slice(0, 30)) || 'null');
     return r ? J({ app: r.name, host: r.host, scope: r.scope }, 200, PAGE_CORS) : J({ error: 'expired' }, 404, PAGE_CORS);
   }
-  if (p === '/oauth/approve' && req.method === 'POST') {
-    const uid = await h.session(req); if (!uid) return J({ error: 'not signed in' }, 401, PAGE_CORS);
+  // App-directory reviewers (OpenAI's review team) sign in to a separate demo account with a one-time code emailed to their
+  // published review address, because Amova itself only offers Google and Microsoft sign-in. No password exists anywhere.
+  if (p === '/oauth/review-code' && req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch (e) {}
+    const em = String(b.email || '').trim().toLowerCase(), rid = String(b.id || '').slice(0, 30);
+    if (!REVIEWERS.includes(em)) return J({ error: 'this email is not a reviewer account' }, 403, PAGE_CORS);
+    if (!await kv.get('oreq:' + rid)) return J({ error: 'this sign-in request has expired; start again from the app' }, 404, PAGE_CORS);
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await kv.put('orc:' + rid, JSON.stringify({ h: await sha(code), n: 0 }), { expirationTtl: 900 });
+    const sent = h.mail ? await h.mail(em, code) : false;
+    return sent ? J({ sent: true }, 200, PAGE_CORS) : J({ error: 'the code could not be emailed; try again' }, 502, PAGE_CORS);
+  }
+  if ((p === '/oauth/approve' || p === '/oauth/review-approve') && req.method === 'POST') {
+    let b = {}; try { b = await req.json(); } catch (e) {}
+    let uid;
+    if (p === '/oauth/review-approve') {
+      const ck = 'orc:' + String(b.id || '').slice(0, 30), c = JSON.parse(await kv.get(ck) || 'null');
+      if (!c || c.n >= 5) { if (c) await kv.delete(ck); return J({ error: 'the code has expired; send a new one' }, 401, PAGE_CORS); }
+      if (!same(await sha(String(b.code || '').replace(/\D/g, '')), c.h)) { c.n++; await kv.put(ck, JSON.stringify(c), { expirationTtl: 900 }); return J({ error: 'wrong code' }, 401, PAGE_CORS); }
+      await kv.delete(ck); uid = 'review-demo';
+    } else { uid = await h.session(req); if (!uid) return J({ error: 'not signed in' }, 401, PAGE_CORS); }
     const k = 'oreq:' + String(b.id || '').slice(0, 30), r = JSON.parse(await kv.get(k) || 'null'); if (!r) return J({ error: 'this sign-in request has expired; start again from the app' }, 404, PAGE_CORS);
     await kv.delete(k); const u = new URL(r.ru);
     if (b.allow !== true) { u.searchParams.set('error', 'access_denied'); u.searchParams.set('error_description', 'The person declined'); }

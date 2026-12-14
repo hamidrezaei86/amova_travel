@@ -212,3 +212,8 @@ export const SAMPLES = {
   reportReviewed: () => reportReviewed({ name: 'Alex', co: 'Northwind Ltd.', title: 'London client visit', status: 'approved', total: 1842.6, currency: 'CAD', note: 'Thanks, paid with the March payroll.', by: 'Sam Owner', link: SITE + '/' }),
   accountDeleted: () => accountDeleted({ name: 'Sam' }),
 };
+
+// one-time code for an app-directory reviewer signing in to Amova's demo account (OpenAI's plugin review)
+export const reviewerCode = ({ code }) => mail(`Your Amova reviewer code: ${code}`, {
+  pre: 'Your one-time code to sign in to the Amova Travel demo account', title: 'Your reviewer sign-in code',
+  lines: [`Enter <b style="font-size:22px;letter-spacing:3px">${esc(code)}</b> on the Amova sign-in page to connect the Amova Travel demo account.`, 'The code works once and expires in 15 minutes.'] }, 'reviewer-code');
