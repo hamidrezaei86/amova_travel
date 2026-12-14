@@ -333,11 +333,24 @@ async function callTool(name, a = {}, env = {}, who = null) {
 
 const INFO = { name: 'amova', title: 'Amova Travel', version: '2.1.0', websiteUrl: 'https://www.amovatravel.com/',   // www: Claude shows Google's favicon for this domain, and Google's copy for the bare domain is still the old logo
    icons: [{ src: 'https://amovatravel.com/icon-512.png?v=compass', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/icon-192.png?v=compass', mimeType: 'image/png', sizes: ['192x192'] }, { src: 'https://amovatravel.com/favicon.svg?v=compass', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. In Claude, plan_trip and open_amova open the whole Amova app in the chat. In ChatGPT, plan_trip, find_hotels, find_tours (pass the city), find_car_rentals and find_sights each open the Amova app in the chat on the matching screen (Stay, Explore or Where); use them for every follow-up there, and do not repeat what the app shows. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove, move or swap cities, add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
+const INSTR = 'Amova plans trips day by day and finds what to book. Planning needs no account. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. In Claude, plan_trip and open_amova open the whole Amova app in the chat. In ChatGPT, plan_trip, find_hotels, find_tours (pass the city), find_car_rentals and find_sights each open the Amova app in the chat on the matching screen (Stay, Explore or Where); In ChatGPT the person works only inside the Amova app: after an Amova tool opens it, write no reply at all (no text, lists, cards, links or questions), and for every follow-up message, typed or spoken, call the matching Amova tool again so the app updates. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. Once the app is open, use its tools for every follow-up: amova_change_trip for changes (add, remove, move or swap cities, add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person\'s own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. The app shows the details, so keep replies to one or two short sentences, which also suits voice mode. Partner links can earn Amova a commission; booking and payment happen on the partner site.';
 const hashTrip = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
-async function handle(m, env, who) {
+// ChatGPT: the person works only inside the Amova app. Model-facing output is cut to a one-line pointer so ChatGPT
+// has nothing to restate; the full result rides in _meta (hidden from the model, delivered to the app).
+const APP_TOOLS = { plan_trip: 'Plan', find_hotels: 'Stay', find_tours: 'Explore', find_car_rentals: 'Where', find_sights: 'Explore', open_amova: '' };
+const REQUIRED = { find_hotels: { hotels: [] }, find_tours: { tours: [] }, find_sights: { sights: [] } };
+export function appOnly(name, r, a = {}) {
+  if (!(name in APP_TOOLS) || !r || r.isError) return r;
+  const sc = r.structuredContent || {}, scr = sc.amova_screen ? sc.amova_screen[0].toUpperCase() + sc.amova_screen.slice(1) : APP_TOOLS[name];
+  const keep = { ...(REQUIRED[name] || {}), ...(name === 'find_sights' ? { city: sc.city || String(a.city || '') } : {}), ...(sc.open_in_amova ? { open_in_amova: sc.open_in_amova } : {}), ...(sc.amova_screen || name === 'plan_trip' ? { amova_screen: sc.amova_screen || 'plan' } : {}) };
+  return { ...r, content: [{ type: 'text', text: `Shown in the Amova app${scr ? ' on the ' + scr + ' screen' : ''}. The person uses the app for everything: write no reply at all (no text, list, card, link or question). For their next message, typed or spoken, call the matching Amova tool again.` }],
+    structuredContent: keep, _meta: { ...(r._meta || {}), amova_result: sc } };
+}
+const isGpt = (m, ua) => ua || Object.keys(m.params?._meta || {}).some(k => k.startsWith('openai/'));
+
+async function handle(m, env, who, ua = false) {
   if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return fail(m?.id ?? null, -32600, 'Invalid request');
   const isNote = m.id === undefined;
   try {
@@ -347,7 +360,7 @@ async function handle(m, env, who) {
       case 'tools/list': return reply(m.id, { tools: TOOLS.map(t => ({ ...t, ...(OUT[t.name] ? { outputSchema: OUT[t.name] } : {}), annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
       case 'tools/call': try { const r = await callTool(m.params?.name, m.params?.arguments || {}, env, who);
           if (who && env.AMOVA) { const u = JSON.parse(await env.AMOVA.get('user:' + who.uid) || 'null') || {}; r._meta = { ...(r._meta || {}), amova: { ...(r._meta?.amova || {}), account: { name: u.name || u.email || 'your account' } } }; }
-          return reply(m.id, r); }
+          return reply(m.id, isGpt(m, ua) ? appOnly(m.params?.name, r, m.params?.arguments || {}) : r); }
         catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + e.message }], isError: true }); }
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
       case 'resources/templates/list': return reply(m.id, { resourceTemplates: [] });
@@ -370,11 +383,12 @@ export async function mcp(req, env = {}, who = null, challenge = '') {
   if (req.method === 'GET') return new Response(JSON.stringify({ name: INFO.title, transport: 'streamable-http', endpoint: '/mcp', tools: TOOLS.map(t => t.name) }), { status: req.headers.get('Accept')?.includes('text/event-stream') ? 405 : 200, headers: { ...MH, 'Content-Type': 'application/json', Allow: 'POST' } });
   if (req.method === 'DELETE') return new Response(null, { status: 204, headers: MH });
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: MH });
+  const ua = /openai|chatgpt/i.test(req.headers.get('User-Agent') || '');
   const t = await req.text(); if (t.length > 1600000) return new Response('Too large', { status: 413, headers: MH });
   let body; try { body = JSON.parse(t); } catch (e) { return new Response(JSON.stringify(fail(null, -32700, 'Parse error')), { status: 400, headers: { ...MH, 'Content-Type': 'application/json' } }); }
   if (!who && challenge && (Array.isArray(body) ? body : [body]).some(needsAccount))
     return new Response(JSON.stringify({ error: 'invalid_token', error_description: 'Sign in to Amova to use your account' }), { status: 401, headers: { ...MH, 'Content-Type': 'application/json', 'WWW-Authenticate': challenge, 'Access-Control-Expose-Headers': 'WWW-Authenticate,Mcp-Session-Id' } });
-  const out = Array.isArray(body) ? (await Promise.all(body.map(m => handle(m, env, who)))).filter(Boolean) : await handle(body, env, who);
+  const out = Array.isArray(body) ? (await Promise.all(body.map(m => handle(m, env, who, ua)))).filter(Boolean) : await handle(body, env, who, ua);
   if (!out || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202, headers: MH });
   return new Response(JSON.stringify(out), { headers: { ...MH, 'Content-Type': 'application/json' } });
 }
