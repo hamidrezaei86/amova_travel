@@ -131,7 +131,7 @@ async function planTrip(a, P = {}) {
 const UI_OPENAI = 'ui://widget/amova-trip-v2.html', UI_MCP = 'ui://amova/trip-planner-v2.html';
 const CSP = { connect_domains: [], resource_domains: [] };
 // The whole Amova app, shown inside Claude (MCP Apps). It runs from its own sandbox origin, so every host it reaches is listed here.
-const UI_APP = 'ui://amova/app-v3.html';
+const UI_APP = 'ui://amova/app-v4.html', UI_APP_OLD = ['ui://amova/app-v3.html'];   // new name per app change: ChatGPT caches the app by its address
 const APP_CSP = {
   connectDomains: ['https://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
     'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee', 'https://*.wikipedia.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org',
@@ -142,6 +142,7 @@ const RESOURCES = [
   { uri: UI_OPENAI, name: 'Amova trip planner', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'An interactive trip planner: the traveller can change cities, nights, dates, travellers, pace and transport, re-plan, and browse hotels, tours and rental cars with booking links. No need to repeat its contents.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://amovatravel.com' } },
   { uri: UI_MCP, name: 'Amova trip planner', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } },
   { uri: UI_APP, name: 'Amova Travel', mimeType: 'text/html;profile=mcp-app', html: () => APP_HTML, _meta: { ui: { prefersBorder: false, csp: APP_CSP } } }];
+const RESOURCES_OLD = UI_APP_OLD.map(uri => ({ ...RESOURCES[2], uri }));   // still readable, not listed
 async function wikiPage(id) {
   const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
   const p = j.query?.pages?.[0]; if (!p || p.missing) throw new Error('Not found: ' + id); return p;
@@ -364,7 +365,7 @@ async function handle(m, env, who, ua = false) {
         catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + e.message }], isError: true }); }
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
       case 'resources/templates/list': return reply(m.id, { resourceTemplates: [] });
-      case 'resources/read': { const r = RESOURCES.find(x => x.uri === m.params?.uri); if (!r) return fail(m.id, -32002, 'Resource not found');
+      case 'resources/read': { const r = RESOURCES.find(x => x.uri === m.params?.uri) || RESOURCES_OLD.find(x => x.uri === m.params?.uri); if (!r) return fail(m.id, -32002, 'Resource not found');
         return reply(m.id, { contents: [{ uri: r.uri, mimeType: r.mimeType, text: r.html ? r.html() : WIDGET, _meta: r._meta }] }); }
       case 'prompts/list': return reply(m.id, { prompts: [] });
       case 'logging/setLevel': return reply(m.id, {});
