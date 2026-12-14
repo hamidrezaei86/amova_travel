@@ -182,8 +182,12 @@ test('Save map offline stores the trip area map pieces', async ({ browser }) => 
   await page.route('**/tiles.openfreemap.org/styles/liberty', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 8, sprite: 'https://tiles.openfreemap.org/sprites/x/ofm', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'l', type: 'symbol', layout: { 'text-font': ['Noto Sans Regular'] } }] }) }));
   await page.route(/tiles\.openfreemap\.org\/(planet\/v1|fonts|sprites)/, r => r.fulfill({ body: 'x' }));
   await page.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ body: '/* lib */', contentType: 'text/javascript' }));
-  await open(page); await page.evaluate(() => { if (typeof PRO_KEY !== 'undefined') localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 1e10, plan: 'year' })); }); await demoTrip(page); await page.click('.step[data-step="plan"]'); await page.click('#offl');
-  await expect(page.locator('#offl')).toHaveText('Map saved offline ✓', { timeout: 90000 });   // thousands of map pieces: slow CI runners need more than 30 s
+  await open(page); await page.evaluate(() => { if (typeof PRO_KEY !== 'undefined') localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 1e10, plan: 'year' })); }); await demoTrip(page); await page.click('.step[data-step="plan"]');
+  await expect(page.locator('#planOut')).toContainText('Day 1');
+  // the plan can redraw right after it appears and swap in a new button, losing the click: click again until saving starts
+  const offl = page.locator('#offl');
+  await expect(async () => { if ((await offl.textContent()).trim() === 'Save map offline') await offl.click(); await expect(offl).not.toHaveText('Save map offline', { timeout: 3000 }); }).toPass({ timeout: 30000 });
+  await expect(offl).toHaveText('Map saved offline ✓', { timeout: 90000 });   // thousands of map pieces: slow CI runners need more than 30 s
   const n = await page.evaluate(async () => (await (await caches.open('amova-offline-v1')).keys()).filter(r => r.url.endsWith('.pbf') && r.url.includes('/planet/v1/14/')).length);
   expect(n).toBeGreaterThan(4);
   await ctx.close();
