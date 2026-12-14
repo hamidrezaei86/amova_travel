@@ -156,7 +156,7 @@ const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['ca
   tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
 function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries(PARTNER_FIELDS)) { out[k] = {}; for (const f of fs) { const v = String(j?.[k]?.[f] ?? '').trim().slice(0, 200); if (v && !/^[\w.:=&%-]+$/.test(v)) throw new Error(`${k}.${f} has characters a partner code never has`); if (v) out[k][f] = v; } } return out; }
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
-function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
+function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; const w = 'w:' + String(a[0]).split(/[:.]/)[0].slice(0, 12); EV[w] = (EV[w] || 0) + 1; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
 async function flushUse(env, force) {
   if (!force && USE.requests < 300 && !USE.feedback && Date.now() - USE_AT < 600000) return; const add = USE, ev = EV; USE = { requests: 0, kvReads: 0, kvWrites: 0 }; EV = {}; USE_AT = Date.now();
   const k = 'use:' + day(), cur = JSON.parse(await env.AMOVA.get(k) || '{}'); add.kvReads++; add.kvWrites++;
@@ -383,7 +383,7 @@ export default {
         e.n++; e.last = now; later(flushErrs({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/status') {
-        await Promise.all([flushUse({ AMOVA: raw }, true), flushErrs({ AMOVA: raw }, true)]);
+        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw }, true), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
         const d = url.searchParams.get('day') || day(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: 'bad day' }, 400);
         const use = JSON.parse(await raw.get('use:' + d) || '{}'), errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
         const pct = Object.fromEntries(Object.keys(LIMITS).map(k => [k, Math.round((use[k] || 0) / LIMITS[k] * 100)]));
