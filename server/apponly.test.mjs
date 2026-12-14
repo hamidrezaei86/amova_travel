@@ -1,0 +1,11 @@
+import assert from 'node:assert';
+import { appOnly } from './mcp.js';
+const r = appOnly('find_hotels', { content: [{ type: 'text', text: 'long list' }], structuredContent: { city: 'Rome', hotels: [{ a: 1 }], open_in_amova: 'https://amovatravel.com/?trip=x', amova_screen: 'stay' } });
+assert.ok(r.content[0].text.startsWith('Shown in the Amova app on the Stay screen'), 'text');
+assert.ok(r.structuredContent.hotels.length === 0 && r.structuredContent.open_in_amova && r.structuredContent.amova_screen === 'stay', 'sc');
+assert.ok(r._meta.amova_result.hotels.length === 1, 'meta');
+const p = appOnly('plan_trip', { content: [{ type: 'text', text: 'x' }], structuredContent: { open_in_amova: 'l' } });
+assert.ok(p.structuredContent.amova_screen === 'plan', 'plan');
+const g = appOnly('get_my_trip', { content: [{ type: 'text', text: 'x' }] }); assert.ok(g.content[0].text === 'x', 'untouched');
+const e = appOnly('find_tours', { content: [{ type: 'text', text: 'err' }], isError: true }); assert.ok(e.content[0].text === 'err', 'err');
+console.log('appOnly ok');
