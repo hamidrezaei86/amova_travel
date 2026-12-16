@@ -1031,3 +1031,26 @@ test('opens on Who, and a new trip starts on Who', async ({ page }) => {
   await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#whoBox')).toContainText("Who's coming?");
 });
+
+test('past trip: cover, photos, collage and video', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => { TLIB.unshift({ id: 'tPast', name: 'Lisbon in spring', start: '2026-04-02', end: '2026-04-06', nights: 4, updated: Date.now(), trip: { cities: [{ id: 'c1', name: 'Lisbon', nights: 4, lat: 38.7, lng: -9.1 }] } }); tlSave(false);
+    $('#setSheet').classList.add('on'); setTab('trips'); });
+  await expect(page.locator('[data-tcov="tPast"]')).toBeVisible();
+  await page.click('[data-tmem="tPast"]');
+  await expect(page.locator('#memSheet')).toHaveClass(/\bon\b/);
+  await page.setInputFiles('#memFile', [require('path').join(__dirname, 'fixtures/photo1.jpg'), require('path').join(__dirname, 'fixtures/photo2.jpg')]);
+  await expect(page.locator('.memgrid figure')).toHaveCount(2);
+  await page.fill('#memLink', 'https://photos.app.goo.gl/abc'); await page.click('[data-memlink]');
+  expect(await page.evaluate(() => TLIB.find(x => x.id === 'tPast').album)).toBe('https://photos.app.goo.gl/abc');
+  await page.click('[data-mfmt="square"]'); await page.click('[data-mmk="collage"]');
+  await expect(page.locator('.memres img')).toBeVisible();
+  await page.click('[data-mmk="video"]');
+  await expect(page.locator('.memres video')).toBeVisible({ timeout: 30000 });
+  expect(await page.evaluate(() => memOut.blob.size > 1000)).toBe(true);
+  // the trip row now uses the traveller's own photo as its cover
+  await page.click('[data-memx]'); await page.evaluate(() => renderTrips());
+  await expect(page.locator('[data-tcov="tPast"] img')).toHaveAttribute('src', /^blob:/);
+  expect(errors).toEqual([]);
+});
