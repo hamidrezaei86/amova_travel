@@ -949,6 +949,16 @@ h2{font-size:22px;font-weight:700;letter-spacing:-.015em;color:var(--p-ink)}
   --n-act:#0b7d70;--n-act-h:#096a5f;--n-act-t:rgba(11,125,112,.1);--n-gold:#d9a441;--n-gold-t:#8a6420;--n-gold-tint:rgba(217,164,65,.12);
   --n-s1:0 1px 2px rgba(12,22,51,.04),0 4px 14px -6px rgba(12,22,51,.08);--n-s2:0 1px 2px rgba(12,22,51,.04),0 18px 48px -18px rgba(12,22,51,.18);--n-s3:0 30px 80px -24px rgba(12,22,51,.28)}
 html,body{background:var(--n-bg);color:var(--n-text)}
+/* themed pick-list for typed fields (home airport, passport country) */
+.cbx{position:fixed;z-index:9999;background:var(--n-surface);border:1px solid var(--n-line2);border-radius:16px;box-shadow:var(--n-s2);max-height:280px;overflow-y:auto;padding:6px;display:none}
+.cbx.on{display:block}
+.cbx button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:11px;padding:9px 10px;font-size:15px;color:var(--n-text);cursor:pointer}
+.cbx button:hover,.cbx button.hi{background:var(--n-act-t)}
+.cbx button b{font-weight:700;min-width:38px;color:var(--n-act)}
+.cbx button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbx button small{color:var(--n-muted);font-size:13px;white-space:nowrap}
+.cbx .cbe{padding:10px;color:var(--n-muted);font-size:14px}
+input.cbok{border-color:var(--n-act)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230b7d70' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px!important}
 body,button,input,select,textarea,h1,h2,h3,.serif{font-family:"Albert Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;letter-spacing:-.005em}
 :lang(fa) body,:lang(fa) button,:lang(fa) input,:lang(fa) h1,:lang(fa) h2{font-family:Vazirmatn,"Albert Sans",system-ui,sans-serif!important}
 :lang(ar) body,:lang(ar) button,:lang(ar) input,:lang(ar) h1,:lang(ar) h2{font-family:"Noto Sans Arabic","Albert Sans",system-ui,sans-serif!important}
@@ -1738,6 +1748,41 @@ async function endFlight(kind, no) {
   if (kind === 'in' && S.inbound.date) S.settings.startDate = S.inbound.date;
   save(); renderWhere(); if (typeof renderFoot === 'function') renderFoot(); else go('where'); flyToHub(S[kind === 'in' ? 'inbound' : 'outbound'].hub);
 }
+// Pick-list for typed fields: [data-combo="airport"] searches airports.json, [data-combo="country"] the world's countries.
+// Choosing an option fills the field and marks it with a check, so the traveller sees Amova understood it.
+const COUNTRIES = (() => { try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', out = [], skip = /^(EU|EZ|UN|QO|ZZ|AA|Q[M-Z]|X[A-JL-Z]|UK|AC|CP|CQ|DG|EA|IC|TA|AN|BU|CS|DD|FX|NT|SU|TP|YU|ZR|YD|DY|HV|NH|RH|VD)$/;
+  for (const a of A) for (const b of A) { const c = a + b; if (skip.test(c)) continue; let n; try { n = dn.of(c); } catch (e) { continue; } if (n && n !== c) out.push([c, n]); }
+  return out.sort((x, y) => x[1].localeCompare(y[1])); } catch (e) { return []; } })();
+const cbNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+async function cbSource(kind, q) { const n = cbNorm(q);
+  if (kind === 'country') { const flag = c => String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0)));
+    return COUNTRIES.filter(([c, nm]) => !n || cbNorm(nm).startsWith(n) || cbNorm(nm).split(/[\s(]+/).some(w => w.startsWith(n)) || c.toLowerCase() === n).slice(0, 40).map(([c, nm]) => ({ v: nm, b: flag(c), t: nm, s: '' })); }
+  if (n.length < 2) return [];
+  if (!AP_LIST) try { AP_LIST = await (await fetchT('airports.json', 15000)).json(); } catch (e) { return []; }
+  const up = q.trim().toUpperCase(), sc = [];
+  for (const r of AP_LIST) { let v = 0; if (r[0] === up) v = 100; const tw = cbNorm(r[2]), nm = cbNorm(r[1]);
+    if (tw.startsWith(n)) v = Math.max(v, 60); else if (nm.startsWith(n)) v = Math.max(v, 50); else if (n.length > 2 && (tw.includes(n) || nm.includes(n) || cbNorm(r[7]).includes(n))) v = Math.max(v, 30);
+    if (v) sc.push([v + r[6] * 8, r]); }
+  return sc.sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, r]) => { const town = r[2].replace(/\s*\(.*\)\s*$/, ''); return { v: `${town} (${r[0]})`, b: r[0], t: r[1], s: [town, r[3]].filter(Boolean).join(', ') }; }); }
+let cbBox, cbInp, cbOpts = [], cbHi = -1, cbSeq = 0;
+function cbPlace() { if (!cbBox || !cbInp) return; const r = cbInp.getBoundingClientRect(), below = innerHeight - r.bottom > 220;
+  Object.assign(cbBox.style, { left: r.left + 'px', width: r.width + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px' }); }
+function cbDraw() { cbBox.innerHTML = cbOpts.length ? cbOpts.map((o, i) => `<button type="button" data-cbi="${i}" class="${i === cbHi ? 'hi' : ''}"><b>${esc(o.b)}</b><span>${esc(o.t)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('')
+    : `<div class="cbe">${cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
+  cbBox.classList.add('on'); cbPlace(); }
+async function cbOpen(inp) { if (!cbBox) { cbBox = document.createElement('div'); cbBox.className = 'cbx'; cbBox.setAttribute('role', 'listbox'); document.body.appendChild(cbBox);
+    cbBox.addEventListener('mousedown', e => e.preventDefault()); cbBox.addEventListener('click', e => { const b = e.target.closest('[data-cbi]'); if (b) cbPick(+b.dataset.cbi); }); }
+  cbInp = inp; const seq = ++cbSeq, list = await cbSource(inp.dataset.combo, inp.value); if (seq !== cbSeq || cbInp !== inp) return; cbOpts = list; cbHi = list.length ? 0 : -1; cbDraw(); }
+function cbClose() { cbBox?.classList.remove('on'); cbInp = null; }
+function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return; inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
+  inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); cbClose(); }
+document.addEventListener('focusin', e => { const i = e.target.closest?.('input[data-combo]'); if (i) { if (i.value && !i.dataset.cbv) { i.dataset.cbv = i.value; i.classList.add('cbok'); } cbOpen(i); } });
+document.addEventListener('input', e => { const i = e.target.closest?.('input[data-combo]'); if (!i || i.dataset.cbv === i.value) return; i.classList.remove('cbok'); delete i.dataset.cbv; cbOpen(i); });
+document.addEventListener('keydown', e => { if (!cbInp || e.target !== cbInp || !cbBox?.classList.contains('on')) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!cbOpts.length) return; cbHi = (cbHi + (e.key === 'ArrowDown' ? 1 : -1) + cbOpts.length) % cbOpts.length; cbDraw(); cbBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter' && cbHi >= 0) { e.preventDefault(); cbPick(cbHi); } else if (e.key === 'Escape') cbClose(); });
+document.addEventListener('focusout', e => { if (e.target === cbInp) setTimeout(() => { if (document.activeElement !== cbInp) cbClose(); }, 120); });
+addEventListener('resize', cbPlace); addEventListener('scroll', cbPlace, true);
 let AP_LIST, AP_TOWNS;   // [iata, name, town, country, lat, lng, size 1–3, keywords] — airports with scheduled flights (OurAirports, public domain)
 async function findAirport(q) {
   const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), town = r => r[2].replace(/\s*\(.*\)\s*$/, '');
@@ -2342,7 +2387,7 @@ function renderTravelPrefs() { const H = PREF.hotel, F = PREF.flight, c = myCurr
     <div class="pf"><span class="pl">Type of stay</span>${seg('hotel.type', HTYPES, H.type)}</div>
     <div class="pf"><label for="pfCh">Preferred hotel chains</label><input class="input" id="pfCh" data-pi="hotel.chains" placeholder="e.g. Marriott, Hilton" value="${esc(H.chains)}"></div>
     <div class="pf"><label for="pfLy">Loyalty programs</label><input class="input" id="pfLy" data-pi="hotel.loyalty" placeholder="e.g. Marriott Bonvoy 123456789" value="${esc(H.loyalty)}"><small class="h">Kept on this device only, for your reference at booking.</small></div>`;
-  else h += `<div class="pf"><label for="pfHome">Home airport</label><input class="input" id="pfHome" data-pi="flight.home" placeholder="e.g. YVR or Vancouver" value="${esc(F.home)}"></div>
+  else h += `<div class="pf"><label for="pfHome">Home airport</label><input class="input" id="pfHome" data-pi="flight.home" data-combo="airport" autocomplete="off" placeholder="Type a city or code, then pick" value="${esc(F.home)}"></div>
     <div class="pf"><span class="pl">Cabin</span>${seg('flight.cabin', CABIN, F.cabin)}</div>
     <div class="pf"><span class="pl">Checked bags</span>${seg('flight.bags', [['0', 'None'], ['1', '1'], ['2', '2']], F.bags)}</div>
     <div class="pf"><span class="pl">Seat</span>${seg('flight.seat', [['any', 'Any'], ['aisle', 'Aisle'], ['window', 'Window']], F.seat)}</div>
@@ -3830,8 +3875,8 @@ function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); 
     <button class="cta" data-iv="start">Let's do it</button><button class="linkbtn" data-iv="later">Maybe later</button>`); return; }
   const opts = typeof q.opts === 'function' ? q.opts() : q.opts || [], cur = IV.a[q.k];
   box.innerHTML = shell(q.k, `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2><p class="lead">${esc(q.sub || IVLEAD[q.k] || '')}</p>
-    ${q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" placeholder="e.g. YVR or Vancouver" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
-      <label class="full">Passport country<input id="ivPass" placeholder="e.g. Canada" value="${esc(IV.a.pass || localStorage.getItem('amova.passport') || '')}"></label>
+    ${q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" data-combo="airport" autocomplete="off" placeholder="Type a city or code, then pick" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
+      <label class="full">Passport country<input id="ivPass" data-combo="country" autocomplete="off" placeholder="Type a country, then pick" value="${esc(IV.a.pass || localStorage.getItem('amova.passport') || '')}"></label>
       <label class="full">Currency<select id="ivCur">${Object.keys(FX).map(k => `<option ${k === (IV.a.cur || myCurrency()) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label class="full">Your birthday (optional, for trip ideas)<span style="display:flex;gap:8px"><select id="ivBm" aria-label="Birthday month"><option value="">Month</option>${MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${(IV.a.md || '').startsWith(String(i + 1).padStart(2, '0') + '-') ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="ivBd" aria-label="Birthday day"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map(d => `<option value="${d}" ${(IV.a.md || '').endsWith('-' + d) ? 'selected' : ''}>${+d}</option>`).join('')}</select></span></label></div>`
     : `<div class="ivopts ${opts.length > 6 ? 'many' : ''}">${opts.map(([k, n]) => { const on = q.many ? (cur || []).includes(k) : cur === k; const m = String(n).match(/^([^\p{L}\p{N}(]+)\s+(.+)$/u), ic = m ? Array.from(m[1].trim())[0] : '', tx = m ? m[2] : n;
@@ -4426,8 +4471,10 @@ function openBookings() {
 async function renderApps() {   // apps connected to this account through the Amova connector (Claude, ChatGPT); remove one to end its access
   const box = $('#appsBox'); if (!box || !cloudSess() || window.AMOVA_EMBED) return;
   let g = []; try { const r = await apiFetch('/oauth/grants'); if (!r.ok) return; g = (await r.json()).grants || []; } catch (e) { return; }
-  box.innerHTML = g.length ? `<div style="margin:12px 2px 4px;font-size:12px;font-weight:600;color:var(--soft)">Connected apps</div>` + g.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>${esc(x.host)} · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini x" data-ungrant="${esc(x.id)}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('') : '';
-  box.querySelectorAll('[data-ungrant]').forEach(b => b.onclick = async () => { if (!confirm('Remove this app\'s access to your Amova account?')) return; try { await apiFetch('/oauth/grants', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove: b.dataset.ungrant }) }); toast('Removed. It can no longer use your account.'); renderApps(); } catch (e) { toast('Could not reach Amova'); } });
+  const G = {}; g.forEach(x => { const k = (x.app || '') + '|' + (x.host || ''); (G[k] = G[k] || { ...x, ids: [] }).ids.push(x.id); if (x.at < G[k].at) G[k].at = x.at; });   // one row per app: reconnecting creates another grant
+  const L = Object.values(G);
+  box.innerHTML = L.length ? `<div style="margin:12px 2px 4px;font-size:12px;font-weight:600;color:var(--soft)">Connected apps</div>` + L.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>${esc(x.host)} · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini" style="white-space:nowrap;flex:none" data-ungrant="${esc(x.ids.join(','))}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('') : '';
+  box.querySelectorAll('[data-ungrant]').forEach(b => b.onclick = async () => { if (!confirm('Remove this app\'s access to your Amova account?')) return; try { for (const id of b.dataset.ungrant.split(',')) await apiFetch('/oauth/grants', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove: id }) }); toast('Removed. It can no longer use your account.'); renderApps(); } catch (e) { toast('Could not reach Amova'); } });
 }
 function renderAccount() {
   const a = S.account, box = $('#acctBox'); if (!box) return; setTimeout(renderApps, 0);
@@ -5235,9 +5282,10 @@ $('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openV
     scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
-    hush: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5h.01M15 9.5h.01M10 15.5h4M12 13v6"/>'
+    hush: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5h.01M15 9.5h.01M10 15.5h4M12 13v6"/>',
+    family: '<circle cx="5.5" cy="9" r="2.4"/><path d="M1.8 20v-1.6a3.7 3.7 0 0 1 7.4 0V20"/><circle cx="18.5" cy="9" r="2.4"/><path d="M14.8 20v-1.6a3.7 3.7 0 0 1 7.4 0V20"/><circle cx="12" cy="5.2" r="1.8"/><path d="M9.6 13v-1a2.4 2.4 0 0 1 4.8 0v1"/>'   // two adults, the child between them and a little higher
   };
-  const M = { '📍':'pin','🚗':'car','🚘':'car','🚕':'car','🚙':'car','🎉':'spark','✨':'spark','✈️':'plane','✈':'plane','🛫':'plane','🛬':'plane','⚠️':'warn','⚠':'warn','🏠':'home','🏡':'home',
+  const M = { '👨‍👩‍👧‍👦':'family','👨‍👩‍👧':'family','👨‍👩‍👦':'family','👪':'family','📍':'pin','🚗':'car','🚘':'car','🚕':'car','🚙':'car','🎉':'spark','✨':'spark','✈️':'plane','✈':'plane','🛫':'plane','🛬':'plane','⚠️':'warn','⚠':'warn','🏠':'home','🏡':'home',
     '🚶':'walk','🚆':'train','🚇':'train','🚄':'train','🚊':'train','🚋':'train','⭐':'star','🌟':'star','🚌':'bus','🚎':'bus','🧳':'bag','🎒':'bag','💳':'card','☕':'coffee','🍽️':'food','🍽':'food','🍝':'food','🍕':'food','🍔':'food','🥐':'food','🍦':'food','🍰':'food',
     '🏨':'bed','🛏️':'bed','🛏':'bed','🐾':'paw','🐕':'paw','🐈':'paw','🐶':'paw','🧑':'person','👤':'person','👨':'person','👩':'person','🧓':'person','🙂':'person','🧒':'child','👶':'child','👧':'child','👦':'child',
     '🎟️':'ticket','🎟':'ticket','🎭':'ticket','🎠':'ticket','🎡':'ticket','📶':'wifi','📡':'wifi','♿':'access','🍷':'wine','🍸':'wine','🍺':'wine','😴':'moon','🌙':'moon','💰':'money','💵':'money','💲':'money','🌳':'tree','🌿':'tree','🌲':'tree','🌷':'tree',
