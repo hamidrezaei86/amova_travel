@@ -2264,7 +2264,7 @@ function bookBanner() { const L = cities().length ? bookItems() : [], left = L.f
 const MEM_KEY = 'amova.memory', MEM0 = () => ({ notes: [], sig: { pick: {}, skip: {}, hotels: [], pace: {}, style: {} }, off: [], updated: 0 });
 let MEM = (() => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || 'null'); if (j && Array.isArray(j.notes)) return { ...MEM0(), ...j, sig: { ...MEM0().sig, ...(j.sig || {}) } }; } catch (e) {} return MEM0(); })();
 let memT;
-let memRT; function memSave(push = true) { MEM.updated = Date.now(); try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} if ($('#stab-memory') && !$('#stab-memory').hidden && $('#setSheet')?.classList.contains('on') && document.activeElement?.id !== 'memPaste') { clearTimeout(memRT); memRT = setTimeout(() => { try { renderMemory(); } catch (e) {} }, 400); } if (push && cloudSess()) { clearTimeout(memT); memT = setTimeout(memPush, 4000); } }
+let memRT; function memSave(push = true) { MEM.updated = Date.now(); try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} if ($('#stab-memory') && !$('#stab-memory').hidden && $('#setSheet')?.classList.contains('on') && !['memPaste', 'memAdd'].includes(document.activeElement?.id) && !memBusyEdit()) { clearTimeout(memRT); memRT = setTimeout(() => { try { renderMemory(); } catch (e) {} }, 400); } if (push && cloudSess()) { clearTimeout(memT); memT = setTimeout(memPush, 4000); } }
 async function memPush() { if (!cloudSess()) return; try { await apiFetch('/me/memory', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memory: MEM, updated: MEM.updated }) }); } catch (e) {} }
 async function memPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/memory'); if (!r.ok) return; const j = await r.json(); const R = j?.memory;
   if (R && Array.isArray(R.notes) && (+j.updated || 0) > (MEM.updated || 0)) { MEM = { ...MEM0(), ...R, sig: { ...MEM0().sig, ...(R.sig || {}) } }; memSave(false); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); }
@@ -2322,32 +2322,64 @@ async function memProse(force) { if (!aiOn()) return; const txt = memText(true);
   try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 5000) }], 'You are Amova, a trip planner. Write 2 to 4 warm, plain sentences in the second person that sum up how this person travels, as a note you keep about them. No lists, no names of other people, no health details, no flattery. Reply with the sentences only.');
     const t = String(raw || '').trim().slice(0, 700); if (t) { MEM.prose = { h, t, at: Date.now() }; memSave(); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); } } catch (e) {} }
 const MEM_PROMPT = 'Please list everything you remember about how I like to travel: places and kinds of trips I enjoy, pace, budget, hotels, flights, food and diet, who I travel with (ages only, no names), things I avoid, and accessibility needs. One short line each, no names, no contact details.';
-const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From Claude or ChatGPT' };
-function renderMemory() { const el = $('#memBox'); if (!el) return; const L = memLearned(), st = memStory(), seen = MEM.seen || {}, fresh = t => Date.now() - (seen[t] || 0) < 3 * 864e5, ivDone = (() => { try { return /^\d/.test(localStorage.getItem(IV_KEY) || ''); } catch (e) { return false; } })();
+const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From another AI', iv: 'From an interview' };
+// standard form for anything typed into memory: short, no subject, present tense ("Avoids early flights", "Home airport: Vancouver (YVR)")
+const memCap = x => { x = String(x || '').trim(); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
+const mem3s = v => { const w = v.toLowerCase(), irr = { have: 'has', do: 'does', go: 'goes', be: 'is', are: 'is', am: 'is' }; return irr[w] || (/(s|x|z|ch|sh|o)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'); };
+function memRule(x) { let s = String(x || '').trim().replace(/^[-*•\d.)\s]+/, '').replace(/[.!]+$/, '').replace(/\s+/g, ' '); if (s.length < 3) return ''; let m;
+  if ((m = s.match(/^(?:my\s+|our\s+)?home airport(?:\s+is|:)?\s+(.+)$/i))) return 'Home airport: ' + memCap(m[1]);
+  if ((m = s.match(/^(?:my\s+|our\s+)?passport(?:\s+is|:)?\s+(?:from\s+)?(.+)$/i))) return 'Passport: ' + memCap(m[1]);
+  if ((m = s.match(/^(?:my\s+)?(home|budget|currency)(?:\s+is|:)\s+(.+)$/i))) return memCap(m[1]) + ': ' + m[2];
+  if ((m = s.match(/^(?:i|we)(?:'m|'re| am| are)\s+(?:a |an )?(.+)$/i))) return memCap(m[1]);
+  if ((m = s.match(/^(?:i|we)\s+(?:don't|dont|do not)\s+(.+)$/i))) return "Doesn't " + m[1];
+  if ((m = s.match(/^(?:i|we)\s+(never|always|usually|often|rarely|sometimes)\s+(\S+)(.*)$/i))) return memCap(m[1].toLowerCase()) + ' ' + mem3s(m[2]) + m[3];
+  if ((m = s.match(/^(?:i|we)\s+(\S+)(.*)$/i))) return memCap(mem3s(m[1])) + m[2];
+  return memCap(s.replace(/^(please\s+)?(remember\s+(that\s+)?)/i, '')); }
+async function memStd(t) { t = String(t || '').trim(); if (!t) return [];
+  if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: t.slice(0, 6000) }], 'Rewrite what a traveller told their trip planner as memory notes in a standard form: short, no subject, present tense, capitalised, no full stop. Examples: "Avoids early flights", "Home airport: Vancouver (YVR)", "Vegetarian", "Prefers boutique hotels". One fact per note. Leave out names of other people, contact details and health details. Reply ONLY with JSON {"notes":["..."]}, at most 25 notes.');
+    const n = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').notes; if (Array.isArray(n) && n.length) return n.map(memRule).filter(Boolean).slice(0, 25); } catch (e) {} }
+  return t.split(/\n+|;\s*|(?<=[.!?])\s+/).map(memRule).filter(x => x && x.length < 200).slice(0, 25); }
+// adds notes, replacing a note about the same thing ("Home airport: …") instead of keeping both
+function memUpsert(list, src) { let n = 0; for (const t of list) { const k = (t.match(/^([^:]{2,28}):\s/) || [])[1]; if (k) MEM.notes = MEM.notes.filter(x => !x.text.toLowerCase().startsWith(k.toLowerCase() + ':') || x.text.toLowerCase() === t.toLowerCase()); if (memNote(t, src)) n++; } return n; }
+function memForgetLearned(k) { MEM.off.push(k); if (k.startsWith('int:')) delete (MEM.sig.int || {})[k.slice(4)]; else if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); }
+let memEdit = null; const memBusyEdit = () => !!memEdit || !!($('#memAdd')?.value || $('#memPaste')?.value);   // { id } of a note, or { lk } of something learned, while it is being changed
+function renderMemory() { const el = $('#memBox'); if (!el) return; const st = memStory(), seen = MEM.seen || {}, fresh = t => Date.now() - (seen[t] || 0) < 3 * 864e5;
+  const noteBy = new Map(MEM.notes.map(n => [n.text, n])), learnBy = new Map(memLearned().map(x => [x.t, x]));
+  const edTxt = memEdit ? (memEdit.id ? MEM.notes.find(n => n.id === memEdit.id)?.text : memLearned().find(x => x.k === memEdit.lk)?.t) : ''; if (memEdit && !edTxt) memEdit = null;
   el.innerHTML = `<div class="fam">
     <div class="livemem"><div class="lmhd"><span class="lmdot" aria-hidden="true"></span><b>Amova's memory of you</b><small>${MEM.updated ? 'Updated ' + ago(MEM.updated) : 'Starts as you plan'}</small></div>
       ${MEM.prose?.t ? `<p class="lmprose">${esc(MEM.prose.t)}</p>` : ''}
-      ${st.length ? st.map(g => `<div class="lmsec"><h4>${esc(g.h)}</h4><ul>${g.L.map(t => `<li>${esc(t)}${fresh(t) ? ' <span class="lmnew">New</span>' : ''}</li>`).join('')}</ul></div>`).join('')
-        : '<p class="lead" style="margin:4px 0 0">Amova writes this page as it gets to know you: who you travel with, how you like your days, the places you choose and the trips you take. Tell it something below, or take the interview.</p>'}
+      ${st.length ? st.map(g => `<div class="lmsec"><h4>${esc(g.h)}</h4><ul>${g.L.map(t => { const n = noteBy.get(t), l = learnBy.get(t), ed = n ? `data-medit="${n.id}"` : l ? `data-medit="L:${esc(l.k)}"` : '';
+          return `<li${ed && edTxt === t ? ' class="ed"' : ''}>${ed ? `<button class="lmitem" ${ed} aria-label="Change: ${esc(t)}">${esc(t)}<span class="lmpen" aria-hidden="true">✏️</span></button>` : esc(t)}${fresh(t) ? ' <span class="lmnew">New</span>' : ''}</li>`; }).join('')}</ul></div>`).join('')
+        : '<p class="lead" style="margin:4px 0 0">Amova writes this page as it gets to know you: who you travel with, how you like your days, the places you choose and the trips you take. Tell it something below, or take an interview.</p>'}
+      <small class="lmhint">${st.length ? 'Tap a line to change or remove it. Travelers and trips change in their own tabs.' : ''}</small>
     </div>
-    <button class="prefbtn" data-ivgo style="width:100%;margin:12px 0"><span class="pi">✨</span><span class="pt"><b>${ivDone ? 'Redo the travel interview' : 'Take the 2-minute travel interview'}</b><small>Answer a few questions and every plan fits you better</small></span><span class="pa">›</span></button>
-    <div class="lbl">Tell Amova something</div>
-    <div class="budin" style="margin:6px 0 4px"><input class="input" id="memAdd" maxlength="200" placeholder="e.g. We avoid early flights" aria-label="Add something to remember"><button class="mini teal" id="memAddB">Add</button></div>
-    <details class="lmedit"${MEM.notes.length + L.length ? '' : ' hidden'}${renderMemory.open ? ' open' : ''}><summary>Edit what Amova remembers (${MEM.notes.length + L.length})</summary>
-      ${MEM.notes.map(n => `<div class="fmem mem"><div class="fmid"><b>${esc(n.text)}</b><small>${MEM_SRC[n.src] || MEM_SRC.you}</small></div><button class="x" data-mdel="${n.id}" aria-label="Forget this">×</button></div>`).join('')}
-      ${L.map(x => `<div class="fmem mem"><div class="fmid"><b>${esc(x.t)}</b><small>Learned from your choices</small></div><button class="x" data-moff="${esc(x.k)}" aria-label="Forget this">×</button></div>`).join('')}</details>
-    <div class="lbl">Bring your memory from Claude or ChatGPT</div>
-    <div class="budbox"><p class="lead" style="margin:0 0 8px">Claude and ChatGPT don't let other apps read their memory, so: copy this question, ask it there, and paste the answer here. You can also open a memory file you saved before.</p>
+    <div class="memtell">${memEdit ? `<div class="lmedchip"><span>Changing: <b>${esc(edTxt)}</b></span><button class="mini" data-medrm>Remove</button><button class="x" data-medx aria-label="Stop changing">×</button></div>` : '<div class="lbl" style="margin-top:14px">Tell Amova something</div>'}
+      <div class="budin" style="margin:6px 0 4px"><input class="input" id="memAdd" maxlength="400" placeholder="${memEdit ? 'Type the new version' : 'e.g. We never take red-eye flights'}" value="${memEdit ? esc(edTxt) : ''}" aria-label="${memEdit ? 'New version' : 'Something to remember'}"><button class="mini teal" id="memAddB">${memEdit ? 'Update' : 'Add'}</button></div>
+      <small class="lmhint">Write it any way you like: Amova saves it in its own short form.</small></div>
+    <div class="lbl">Interviews</div><p class="lead" style="margin:-2px 0 8px">Each one teaches Amova a different side of how you travel.</p>
+    <div class="ivcards">${Object.entries(IVSETS).map(([k, v]) => { const dn = ivSetDone(k); return `<button class="ivcard${dn ? ' done' : ''}" data-ivset="${k}"><span class="ivcimg"><img src="${ivArt(v.art)}" alt="" loading="lazy"></span><span class="ivclv">Level ${v.lvl}</span><b>${esc(v.n)}</b><small>${esc(v.sub)}</small><span class="ivcst">${dn ? '✓ Done · Redo' : v.time}</span></button>`; }).join('')}</div>
+    <div class="lbl">Bring your memory from another AI</div>
+    <div class="budbox"><p class="lead" style="margin:0 0 8px">ChatGPT, Claude, Gemini, Grok and other assistants don't let apps read their memory. Copy this question, ask it in the assistant you use, and paste the answer here. Amova merges it with what it already knows.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="memCopy">Copy the question</button><label class="mini" style="cursor:pointer">Open a file<input type="file" id="memFileIn" accept=".json,.txt,.md,application/json,text/plain,text/markdown" hidden></label></div>
-      <textarea class="input" id="memPaste" rows="4" style="width:100%;margin-top:8px;box-sizing:border-box" placeholder="Paste the answer" aria-label="Paste the answer from Claude or ChatGPT"></textarea>
-      <button class="mini teal" id="memImp" style="margin-top:6px">Import</button></div>
+      <textarea class="input" id="memPaste" rows="4" style="width:100%;margin-top:8px;box-sizing:border-box" placeholder="Paste the answer" aria-label="Paste the answer from another AI"></textarea>
+      <button class="mini teal" id="memImp" style="margin-top:6px">Merge into my memory</button></div>
     <div class="lbl">Take your memory with you</div>
-    <div class="budbox"><p class="lead" style="margin:0 0 8px">Copy it into Claude or ChatGPT so they know how you travel too, or save it as a file to keep or move to another app.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini teal" id="memExpCopy"${st.length ? '' : ' disabled'}>Copy for Claude or ChatGPT</button><button class="mini" id="memExpTxt"${st.length ? '' : ' disabled'}>Save as text</button><button class="mini" id="memExpJson"${st.length ? '' : ' disabled'}>Save a backup file</button></div></div>
-    <button class="linkbtn" id="memWipe" style="color:#b42318">Forget everything</button>
+    <div class="budbox"><p class="lead" style="margin:0 0 8px">Copy it into another AI so it knows how you travel too, or save it as a file to keep or move.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini teal" id="memExpCopy"${st.length ? '' : ' disabled'}>Copy for another AI</button><button class="mini" id="memExpTxt"${st.length ? '' : ' disabled'}>Save as text</button><button class="mini" id="memExpJson"${st.length ? '' : ' disabled'}>Save a backup file</button></div></div>
     <p class="lead" style="margin-top:10px">${cloudSess() ? 'Saved to your Amova account so it follows you to every device.' : 'Saved on this device. Sign in to keep it on every device.'} <a href="privacy.html#memory" target="_blank" rel="noopener">Privacy</a></p></div>`;
   memProse(); }
-$('#memBox').addEventListener('click', async e => { const t = e.target; if (t.closest('[data-ivgo]')) { $('#setSheet').classList.remove('on'); openInterview(true); return; }
+$('#memBox').addEventListener('click', async e => { const t = e.target;
+  const iv = t.closest('[data-ivset]'); if (iv) { $('#setSheet').classList.remove('on'); openInterview(true, iv.dataset.ivset); return; }
+  const me = t.closest('[data-medit]'); if (me) { const v = me.dataset.medit; memEdit = v.startsWith('L:') ? { lk: v.slice(2) } : { id: v }; renderMemory(); const i = $('#memAdd'); i?.focus(); i?.select(); return; }
+  if (t.closest('[data-medx]')) { memEdit = null; renderMemory(); return; }
+  if (t.closest('[data-medrm]')) { if (memEdit.id) MEM.notes = MEM.notes.filter(n => n.id !== memEdit.id); else memForgetLearned(memEdit.lk); memEdit = null; memSave(); renderMemory(); toast('Removed from memory'); return; }
+  if (t.closest('#memAddB')) { const b = t.closest('#memAddB'), raw = $('#memAdd').value.trim(); if (!raw) return; b.disabled = true;
+    const list = await memStd(raw); if (memEdit) { if (memEdit.id) MEM.notes = MEM.notes.filter(n => n.id !== memEdit.id); else memForgetLearned(memEdit.lk); }
+    const n = memUpsert(list, 'you'); track(memEdit ? 'memory:edit' : 'memory:add'); toast(memEdit ? 'Updated' : n ? (n > 1 ? n + ' things saved' : 'Saved: ' + list[0]) : 'Amova already knows that'); memEdit = null; memSave(); renderMemory(); return; }
+  if (t.closest('#memCopy')) { try { await navigator.clipboard.writeText(MEM_PROMPT); toast('Copied. Paste it into the assistant you use'); } catch (x) { toast(MEM_PROMPT); } return; }
+  if (t.closest('#memImp')) { const txt = $('#memPaste').value.trim(); if (!txt) return; const b = t.closest('#memImp'); b.disabled = true; b.textContent = 'Merging…';
+    const n = memUpsert(await memStd(txt), 'import'); track('memory:import'); toast(n ? `Merged: ${n} new thing${n > 1 ? 's' : ''} in your memory` : 'Nothing new: Amova already knew all of it'); renderMemory(); return; }
   const d = t.closest('[data-mdel]'); if (d) { MEM.notes = MEM.notes.filter(n => n.id !== d.dataset.mdel); memSave(); renderMemory(); return; }
   const o = t.closest('[data-moff]'); if (o) { const k = o.dataset.moff; MEM.off.push(k); if (k.startsWith('int:')) delete (MEM.sig.int || {})[k.slice(4)]; else if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); memSave(); renderMemory(); return; }
   if (t.closest('#memAddB')) { if (memNote($('#memAdd').value, 'you')) { track('memory:add'); renderMemory(); } return; }
@@ -2356,11 +2388,10 @@ $('#memBox').addEventListener('click', async e => { const t = e.target; if (t.cl
     if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 6000) }], 'Turn this description of a traveller into short memory notes for a trip planner. Reply ONLY with JSON {"notes":["one preference per note, max 15 words, no names, no contact details, no health details"]}, at most 25 notes.'); lines = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').notes || []); } catch (x) {} }
     if (!lines.length) lines = txt.split(/\n+|(?<=[.!?])\s+/).map(s => s.replace(/^[-*•\d.)\s]+/, '')).filter(s => s.length > 3 && s.length < 200);
     let n = 0; lines.slice(0, 30).forEach(l => { if (memNote(l, 'import')) n++; }); track('memory:import'); toast(n ? `${n} notes added to your memory` : 'Nothing new to add'); renderMemory(); return; }
-  if (t.closest('#memExpCopy')) { const x = memText(true); try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into Claude or ChatGPT and ask it to remember.'); } catch (er) { memDownload('Amova travel memory.txt', x, 'text/plain'); } track('memory:export'); return; }
+  if (t.closest('#memExpCopy')) { const x = memText(true); try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the assistant you use and ask it to remember.'); } catch (er) { memDownload('Amova travel memory.txt', x, 'text/plain'); } track('memory:export'); return; }
   if (t.closest('#memExpTxt')) { memDownload('Amova travel memory.md', memText(false), 'text/markdown'); track('memory:export'); return; }
   if (t.closest('#memExpJson')) { memDownload('Amova travel memory.json', JSON.stringify({ amovaMemory: 1, exported: new Date().toISOString(), memory: { notes: MEM.notes, sig: MEM.sig, off: MEM.off }, travelers: (FAM?.members || []).map(m => ({ ...m, photo: undefined, doc: undefined })) }, null, 1), 'application/json'); track('memory:export'); return; }
-  if (t.closest('#memWipe')) { if (!t.dataset.a) { t.dataset.a = 1; t.textContent = 'Tap again to forget everything'; return; } MEM = MEM0(); memSave(false); if (cloudSess()) apiFetch('/me/memory', { method: 'DELETE' }).catch(() => {}); renderMemory(); toast('Memory cleared'); } });
-$('#memBox').addEventListener('toggle', e => { if (e.target.classList?.contains('lmedit')) renderMemory.open = e.target.open; }, true);
+  });
 $('#memBox').addEventListener('change', async e => { if (e.target.id !== 'memFileIn') return; const f = e.target.files[0]; if (!f || f.size > 2e6) return toast('That file is too big');
   let txt = ''; try { txt = await f.text(); } catch (er) { return toast('That file could not be read'); } let j = null; try { j = JSON.parse(txt); } catch (er) {}
   if (j && j.amovaMemory && j.memory) { let n = 0; (j.memory.notes || []).forEach(x => { if (memNote(x.text, x.src === 'import' ? 'import' : 'you')) n++; });
@@ -2433,7 +2464,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-guid
 // Optional, about two minutes, once for each new traveller (and any time from Settings → Memory). Every answer goes where Amova uses it:
 // travelers, trip style and budget, pace, day rhythm, interests, food, crowds, evenings, home airport, passport and currency, plus memory notes.
 const IV_KEY = 'amova.interview';
-const IVQ = [
+const IVQ_BASE = [
   { k: 'who', q: 'Who do you usually travel with?', sub: 'Pick all that apply.', many: true, opts: [['solo', '🧳 Just me'], ['partner', '💑 My partner'], ['kids', '👨‍👩‍👧 Our kids'], ['friends', '🧑‍🤝‍🧑 Friends'], ['parents', '🧓 My parents'], ['pet', '🐾 Our pet']] },
   { k: 'kids', q: 'How old are the kids?', sub: 'Pick each age group you have.', many: true, show: a => (a.who || []).includes('kids'), opts: [['baby', '👶 Under 1'], ['toddler', '👶 1–3'], ['preschool', '🧒 4–5'], ['kid', '🧒 6–9'], ['tween', '🧒 10–12'], ['teen', '🧑 13–17']] },
   { k: 'pet', q: 'Tell us about your pet', many: false, show: a => (a.who || []).includes('pet'), opts: [['dogs', '🐕 Small dog (under 8 kg with carrier)'], ['dogl', '🐕 Bigger dog'], ['cat', '🐈 Cat'], ['otherpet', '🐾 Another pet']] },
@@ -2445,17 +2476,46 @@ const IVQ = [
   { k: 'crowds', q: 'How do you feel about crowds?', many: false, opts: [['avoid', '🤫 I avoid them'], ['fine', "😄 Don't mind them"]] },
   { k: 'night', q: 'And your evenings?', many: false, opts: [['out', '🍸 Out: bars, music, nightlife'], ['quiet', '🕯️ Quiet dinners'], ['either', '🙂 Depends on the day']] },
   { k: 'home', q: 'A few practical things', sub: 'They make flight searches and travel checklists right for you.', text: true }];
+// three levels of interviews in Settings → Memory: each adds a different side of how the person travels
+const IVQ_STYLE = [
+  { k: 'move', art: 'pace', q: 'How do you like to get around?', n: 'Gets around by', many: true, opts: [['walk', '🚶 Walking'], ['transit', '🚇 Metro and buses'], ['taxi', '🚕 Taxi and ride apps'], ['car', '🚗 A rental car'], ['bike', '🚲 Bikes and scooters'], ['train', '🚆 Trains between cities']] },
+  { k: 'stay', art: 'style', q: 'Where do you like to stay?', n: 'Likes to stay in', many: true, opts: [['central', '🏙️ Central hotels'], ['boutique', '🏨 Boutique hotels'], ['apartment', '🏠 Apartments'], ['resort', '🌴 Resorts'], ['hostel', '🎒 Hostels'], ['quiet', '🌿 Quiet areas']] },
+  { k: 'fly', art: 'home', q: 'When you fly, what matters most?', n: 'Flights: cares most about', many: false, opts: [['price', '💰 The price'], ['fast', '⏱️ The shortest trip'], ['comfort', '💺 Comfort and legroom'], ['times', '🕘 Good departure times']] },
+  { k: 'pack', art: 'style', q: 'How do you pack?', n: 'Packs', many: false, opts: [['carry', '🎒 Carry-on only'], ['one', '🧳 One checked bag'], ['more', '🧳 More than one bag']] },
+  { k: 'plan', art: 'pace', q: 'How planned should a trip be?', n: 'Planning', many: false, opts: [['tight', '🗓️ Every hour planned'], ['mixed', '⚖️ A plan with free time'], ['loose', '🍃 Keep it loose']] },
+  { k: 'tours', art: 'int', q: 'Guided tours?', n: 'Guided tours', many: false, opts: [['love', '👍 Love them'], ['some', '🙂 Now and then'], ['no', '🧭 Prefer exploring alone']] }];
+const IVQ_TASTE = [
+  { k: 'sights', art: 'int', q: 'Which places do you seek out?', n: 'Seeks out', many: true, opts: [['museum', '🏛️ Museums'], ['landmark', '📸 Famous landmarks'], ['hidden', '🗝️ Hidden gems'], ['hoods', '🏘️ Local neighbourhoods'], ['markets', '🧺 Markets'], ['views', '🌄 Viewpoints'], ['sacred', '⛪ Churches, temples and mosques']] },
+  { k: 'outdoor', art: 'pace', q: 'Time outdoors?', n: 'Outdoors', many: true, opts: [['hike', '🥾 Hiking'], ['beach', '🏖️ Beaches'], ['swim', '🏊 Swimming'], ['cycle', '🚴 Cycling'], ['ski', '⛷️ Skiing'], ['wild', '🦌 Wildlife']] },
+  { k: 'eat', art: 'food', q: 'How do you like to eat out?', n: 'Eating out', many: true, opts: [['street', '🌮 Street food'], ['local', '🍝 Where locals eat'], ['fine', '🍷 Fine dining'], ['cafe', '☕ Cafés'], ['foodtour', '🍴 Food tours'], ['cook', '👩‍🍳 Cooking classes']] },
+  { k: 'diet', art: 'food', q: 'Anything you don’t eat?', n: 'Does not eat', many: true, opts: [['meat', '🥦 Meat'], ['pork', '🐖 Pork'], ['seafood', '🦐 Seafood'], ['alcohol', '🚫 Alcohol'], ['dairy', '🥛 Dairy'], ['gluten', '🌾 Gluten']] },
+  { k: 'shop', art: 'crowds', q: 'Shopping on a trip?', n: 'Shopping', many: false, opts: [['love', '🛍️ Love it'], ['some', '🙂 A little'], ['skip', '🙅 Skip it']] }];
+const IVQ_DEEP = [
+  { k: 'when', art: 'chrono', q: 'When do you like to travel?', n: 'Likes to travel in', many: true, opts: [['spring', '🌸 Spring'], ['summer', '☀️ Summer'], ['autumn', '🍂 Autumn'], ['winter', '❄️ Winter'], ['school', '🎒 School holidays'], ['off', '🧘 Off-season']] },
+  { k: 'len', art: 'pace', q: 'How long is a usual trip?', n: 'Usual trip length', many: false, opts: [['weekend', '🗓️ A long weekend'], ['week', '📅 About a week'], ['two', '🗓️ Two weeks'], ['long', '🌍 Longer']] },
+  { k: 'climate', art: 'chrono', q: 'Weather you enjoy?', n: 'Enjoys weather that is', many: true, opts: [['hot', '🌞 Hot and sunny'], ['mild', '🌤️ Mild'], ['cool', '🧥 Cool'], ['snow', '🏔️ Snowy']] },
+  { k: 'access', art: 'who', q: 'Anything that makes a day easier?', n: 'Days are easier with', many: true, opts: [['stepfree', '♿ Step-free access'], ['stairs', '🪜 Few stairs'], ['rest', '🪑 Regular rest stops'], ['quiet', '🤫 Quiet places']] },
+  { k: 'dream', art: 'intro', q: 'Where would you love to go next?', n: 'Dreams of going to', free: 'e.g. Japan in cherry blossom season, Patagonia' },
+  { k: 'loved', art: 'done', q: 'A trip you loved, and why?', n: 'Loved', free: 'e.g. Lisbon: walkable, great food, not too busy' },
+  { k: 'never', art: 'crowds', q: 'Anything you never want on a trip?', n: 'Never wants', free: 'e.g. 5 am starts, long bus rides' }];
+const IVSETS = { basics: { n: 'The basics', lvl: 1, sub: 'Who comes, pace, style, food', art: 'who', time: 'About 2 min', q: IVQ_BASE },
+  style: { n: 'Travel style', lvl: 2, sub: 'Getting around, stays, flights, planning', art: 'home', time: 'About 1 min', q: IVQ_STYLE },
+  taste: { n: 'Places and food', lvl: 2, sub: 'Sights, outdoors, eating out', art: 'food', time: 'About 1 min', q: IVQ_TASTE },
+  deep: { n: 'Deep dive', lvl: 3, sub: 'Seasons, dream trips, what to avoid', art: 'intro', time: 'About 2 min', q: IVQ_DEEP } };
+let IVQ = IVQ_BASE, IVSET = 'basics';
+const ivSetDone = k => { try { return k === 'basics' ? /^\d/.test(localStorage.getItem(IV_KEY) || '') : !!localStorage.getItem('amova.iv.' + k); } catch (e) { return false; } };
 let IV = { i: 0, a: {} };
 const ivList = () => IVQ.filter(q => !q.show || q.show(IV.a));
 // new travellers (also those who signed in straight away, skipping the welcome steps) get the invitation once the screen is free;
 // "Maybe later" asks again after a week, twice at most
 // the interview is offered once per account (it builds the travel memory); after that it only opens from Settings → Memory
-function ivDue() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (v) return false;
+function ivDue() { return false; }   // interviews open only from Settings → Memory now
+function ivDueOld() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (v) return false;
   try { if ((MEM?.notes || []).length >= 3) { localStorage.setItem(IV_KEY, 'mem:' + Date.now()); return false; } } catch (e) {} return true; }
 new MutationObserver(() => { const sh = $('#ivSheet'); if (sh && !sh.classList.contains('on')) try { if (!localStorage.getItem(IV_KEY)) localStorage.setItem(IV_KEY, 'closed:' + Date.now()); } catch (e) {} }).observe(document.getElementById('ivSheet') || document.body, { attributes: true, attributeFilter: ['class'] });
 (function ivOffer(tries) { setTimeout(() => { if (TEST || window.AMOVA_EMBED || !ivDue() || !S.plans) return; if (document.querySelector('.sheet.on')) { if (tries < 24) ivOffer(tries + 1); return; } openInterview(true); }, tries ? 5000 : 4000); })(0);
-function openInterview(force) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
-  IV = { i: -1, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open'); }
+function openInterview(force, set) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
+  IVSET = IVSETS[set] ? set : 'basics'; IVQ = IVSETS[IVSET].q; IV = { i: IVSET === 'basics' ? -1 : 0, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open:' + IVSET); }
 
 // Interview scenes (Dec 2026): a small animated travel picture for each question, drawn in code so it works offline and stays light.
 // Calm motion only; with "reduce motion" on, the pictures stay still.
@@ -2548,7 +2608,7 @@ const ivOptLabel = (q, k) => { const o = (typeof q.opts === 'function' ? q.opts(
 function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); box.classList.add('ivx');
   const shell = (scene, body) => `${ivScene(scene)}<div class="ivbody">${body}</div>`;
   if (IV.done) { const L2 = ivList(), chips = []; L2.forEach(x => { const v = IV.a[x.k]; if (!v || x.text) return; (Array.isArray(v) ? v : [v]).slice(0, 3).forEach(k => { const t = ivOptLabel(x, k); if (t) chips.push(t); }); });
-    box.innerHTML = shell('done', `<h2>You're all set</h2><p class="lead">Amova will plan every trip around you. Change any answer in Settings, under Memory.</p>${chips.length ? `<div class="ivsum">${chips.slice(0, 12).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<button class="cta" data-iv="close">Start planning</button>`); return; }
+    box.innerHTML = shell('done', `<h2>You're all set</h2><p class="lead">${IVSET === 'basics' ? 'Amova will plan every trip around you.' : 'Added to your memory.'} See and change it any time in Settings → Memory.</p>${chips.length ? `<div class="ivsum">${chips.slice(0, 12).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<button class="cta" data-iv="close">${IVSET === 'basics' ? 'Start planning' : 'Done'}</button>`); return; }
   if (IV.inst) { const os = IV.os || (isIOS() ? 'ios' : 'android'), canPrompt = !!(INST && INST.ev);
     box.innerHTML = shell('home', `<div class="ivtop"><span>Last step</span><i class="ivbar"><i style="width:100%"></i></i></div><h2>Keep Amova on your phone</h2><p class="lead">Add it to your home screen. It opens full screen like an app and works offline. No app store needed.</p>
       <div class="ivseg" role="group" aria-label="Phone type"><button data-ivos="ios" aria-pressed="${os === 'ios'}">iPhone</button><button data-ivos="android" aria-pressed="${os === 'android'}">Android</button></div>
@@ -2560,8 +2620,8 @@ function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); 
     <p class="ivnote">About two minutes. Skip any question, and change your answers any time in Settings.</p>
     <button class="cta" data-iv="start">Let's do it</button><button class="linkbtn" data-iv="later">Maybe later</button>`); return; }
   const opts = typeof q.opts === 'function' ? q.opts() : q.opts || [], cur = IV.a[q.k];
-  box.innerHTML = shell(q.k, `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2><p class="lead">${esc(q.sub || IVLEAD[q.k] || '')}</p>
-    ${q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" data-combo="airport" autocomplete="off" placeholder="Type a city or code, then pick" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
+  box.innerHTML = shell(q.art || q.k, `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2><p class="lead">${esc(q.sub || IVLEAD[q.k] || '')}</p>
+    ${q.free ? `<div class="frm"><label class="full"><textarea id="ivFree" class="input" rows="3" maxlength="300" placeholder="${esc(q.free)}" style="padding-left:14px">${esc(IV.a[q.k] || '')}</textarea></label></div>` : q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" data-combo="airport" autocomplete="off" placeholder="Type a city or code, then pick" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
       <label class="full">Passport country<input id="ivPass" data-combo="country" autocomplete="off" placeholder="Type a country, then pick" value="${esc(IV.a.pass || localStorage.getItem('amova.passport') || '')}"></label>
       <label class="full">Currency<select id="ivCur">${Object.keys(FX).map(k => `<option ${k === (IV.a.cur || myCurrency()) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label class="full">Your birthday (optional, for trip ideas)<span style="display:flex;gap:8px"><select id="ivBm" aria-label="Birthday month"><option value="">Month</option>${MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${(IV.a.md || '').startsWith(String(i + 1).padStart(2, '0') + '-') ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="ivBd" aria-label="Birthday day"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map(d => `<option value="${d}" ${(IV.a.md || '').endsWith('-' + d) ? 'selected' : ''}>${+d}</option>`).join('')}</select></span></label></div>`
@@ -2569,6 +2629,12 @@ function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); 
       return `<button class="ivc ${on ? 'on' : ''}" aria-pressed="${on}" data-ivo="${esc(k)}">${ic ? `<span class="ivi" aria-hidden="true">${ic}</span>` : ''}<span>${esc(tx)}</span></button>`; }).join('')}</div>`}
     <div class="ivnav">${IV.i > 0 ? '<button class="cta ghost" data-iv="back">Back</button>' : ''}<button class="cta" data-iv="next">${IV.i === L.length - 1 ? 'Finish' : 'Continue'}</button></div>
     <button class="linkbtn" data-iv="skip">Skip this question</button>`); }
+function ivFinishSet() { const notes = [];
+  for (const q of IVQ) { const v = IV.a[q.k]; if (!v || (Array.isArray(v) && !v.length)) continue;
+    const words = q.free ? [String(v)] : (Array.isArray(v) ? v : [v]).map(k => ivOptLabel(q, k).replace(/^[^\p{L}\p{N}]+\s*/u, '')).filter(Boolean);
+    if (words.length) notes.push(q.n + ': ' + words.join(', ').replace(/^./, c => q.free ? c : c.toLowerCase())); }
+  memUpsert(notes, 'iv'); if (IV.a.diet?.includes('meat')) memUpsert(['Vegetarian'], 'iv');
+  try { localStorage.setItem('amova.iv.' + IVSET, String(Date.now())); } catch (e) {} memSave(); track('interview:done:' + IVSET); IV.done = true; renderInterview(); }
 function ivFinish() { const a = IV.a, st = S.settings, me = famEnsureMe(), notes = [];
   const add = (role, age, extra) => { if (!FAM.members.some(m => m.role === role && m.age === age)) FAM.members.push({ id: uid(), name: '', role, age, int: [], foods: [], walk: '', needs: famNeeds0(age), ...extra }); };
   const who = a.who || []; if (who.includes('partner')) add('partner', 'adult'); if (who.includes('parents')) add('elder', 'senior');
@@ -2590,10 +2656,12 @@ $('#ivIn').addEventListener('click', e => { const L = ivList(), q = L[IV.i], o =
     try { track('interview:install-' + b.dataset.iv); } catch (x) {} IV.inst = false; return ivFinish(); }
   if (o && q) { const k = o.dataset.ivo; if (q.many) { const c = IV.a[q.k] || []; IV.a[q.k] = c.includes(k) ? c.filter(x => x !== k) : [...c, k]; } else IV.a[q.k] = IV.a[q.k] === k ? undefined : k; return renderInterview(); }
   if (!b) return; const v = b.dataset.iv;
+  if (q?.free) IV.a[q.k] = ($('#ivFree')?.value || '').trim().slice(0, 300) || undefined;
   if (q?.text) { IV.a.home = $('#ivHome').value.trim().slice(0, 40); IV.a.pass = $('#ivPass').value.trim().slice(0, 60); IV.a.cur = $('#ivCur').value; IV.a.md = $('#ivBm').value && $('#ivBd').value ? $('#ivBm').value + '-' + $('#ivBd').value : ''; }
   if (v === 'later') { try { const o = String(localStorage.getItem(IV_KEY) || '').split(':'); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':' + ((+o[2] || 0) + 1)); } catch (x) {} $('#ivSheet').classList.remove('on'); toast('You can do it any time in Settings → Memory'); return; }
   if (v === 'start') IV.i = 0; else if (v === 'back') IV.i = Math.max(0, IV.i - 1);
   else if (v === 'skip' && q && !q.text) { delete IV.a[q.k]; IV.i++; } else { IV.i++; }
+  if (IV.i >= ivList().length && IVSET !== 'basics') return ivFinishSet();
   if (IV.i >= ivList().length) { let inApp = true; try { inApp = standalone(); } catch (x) {} if (!inApp) { IV.inst = true; return renderInterview(); } return ivFinish(); } renderInterview(); });
 // ================= trips library =================
 // Settings → Trips: every trip kept with everything it had (cities, dates, places, hotels, travelers, budget, bookings), grouped as planned,
