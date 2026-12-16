@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -327,6 +327,10 @@ const cbNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 async function cbSource(kind, q) { const n = cbNorm(q);
   if (kind === 'country') { const flag = c => String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0)));
     return COUNTRIES.filter(([c, nm]) => !n || cbNorm(nm).startsWith(n) || cbNorm(nm).split(/[\s(]+/).some(w => w.startsWith(n)) || c.toLowerCase() === n).slice(0, 40).map(([c, nm]) => ({ v: nm, b: flag(c), t: nm, s: '' })); }
+  if (kind === 'address') { if (q.trim().length < 4) return []; await new Promise(r => setTimeout(r, 280)); if (cbInp && cbInp.value !== q) return [];
+    try { const r = await fetchT('https://photon.komoot.io/api/?limit=6&q=' + encodeURIComponent(q.trim()) + (['de', 'fr'].includes(LANG) ? '&lang=' + LANG : '&lang=en'), 8000); if (!r.ok) return [];
+      const seen = new Set(); return ((await r.json()).features || []).map(f => { const p = f.properties || {}, street = [p.housenumber, p.street].filter(Boolean).join(' ') || (p.type !== 'city' ? p.name : ''), town = p.city || p.town || p.village || p.county || (p.type === 'city' ? p.name : ''),
+        line = [street, town, [p.state, p.postcode].filter(Boolean).join(' '), p.country].filter(Boolean).join(', '); return line && !seen.has(line) && seen.add(line) ? { v: line, b: '📍', t: street || town || p.name, s: [town, p.state, p.country].filter(Boolean).filter(x => x !== (street || town)).join(', '), country: p.country || '' } : null; }).filter(Boolean); } catch (e) { return []; } }
   if (n.length < 2) return [];
   if (!AP_LIST) try { AP_LIST = await (await fetchT('airports.json', 15000)).json(); } catch (e) { return []; }
   const up = q.trim().toUpperCase(), sc = [];
@@ -338,13 +342,14 @@ let cbBox, cbInp, cbOpts = [], cbHi = -1, cbSeq = 0;
 function cbPlace() { if (!cbBox || !cbInp) return; const r = cbInp.getBoundingClientRect(), below = innerHeight - r.bottom > 220;
   Object.assign(cbBox.style, { left: r.left + 'px', width: r.width + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px' }); }
 function cbDraw() { cbBox.innerHTML = cbOpts.length ? cbOpts.map((o, i) => `<button type="button" data-cbi="${i}" class="${i === cbHi ? 'hi' : ''}"><b>${esc(o.b)}</b><span>${esc(o.t)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('')
-    : `<div class="cbe">${cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
+    : `<div class="cbe">${cbInp.dataset.combo === 'address' ? (cbInp.value.trim().length < 4 ? 'Type the street and city' : 'No suggestion. What you typed is kept') : cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
   cbBox.classList.add('on'); cbPlace(); }
 async function cbOpen(inp) { if (!cbBox) { cbBox = document.createElement('div'); cbBox.className = 'cbx'; cbBox.setAttribute('role', 'listbox'); document.body.appendChild(cbBox);
     cbBox.addEventListener('mousedown', e => e.preventDefault()); cbBox.addEventListener('click', e => { const b = e.target.closest('[data-cbi]'); if (b) cbPick(+b.dataset.cbi); }); }
   cbInp = inp; const seq = ++cbSeq, list = await cbSource(inp.dataset.combo, inp.value); if (seq !== cbSeq || cbInp !== inp) return; cbOpts = list; cbHi = list.length ? 0 : -1; cbDraw(); }
 function cbClose() { cbBox?.classList.remove('on'); cbInp = null; }
 function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return; inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
+  if (o.country) { const f = inp.closest('form, .in, .sheet, div')?.parentElement?.querySelector('input[data-combo="country"]') || document.querySelector('#bizSheet input[data-combo="country"]'); if (f && !f.value) { f.value = o.country; f.classList.add('cbok'); f.dataset.cbv = o.country; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); } }
   inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); cbClose(); }
 document.addEventListener('focusin', e => { const i = e.target.closest?.('input[data-combo]'); if (i) { if (i.value && !i.dataset.cbv) { i.dataset.cbv = i.value; i.classList.add('cbok'); } cbOpen(i); } });
 document.addEventListener('input', e => { const i = e.target.closest?.('input[data-combo]'); if (!i || i.dataset.cbv === i.value) return; i.classList.remove('cbok'); delete i.dataset.cbv; cbOpen(i); });
@@ -535,7 +540,7 @@ function openFeedback() {
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="http"]'); if (!a) return; try { const h = new URL(a.href).hostname.replace(/^www\./, ''); if (!/github\.io$/.test(h)) track('link:' + h.split('.').slice(-2).join('.')); } catch (x) {} }, true);
 track('open');
 // ---- settings tabs ----
-function setTab(k, focus) { document.querySelectorAll('#setSheet .stb').forEach(b => { const on = b.dataset.stab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); document.querySelectorAll('#setSheet .stab').forEach(p => p.hidden = p.id !== 'stab-' + k); if (k === 'rhythm' && typeof renderRhythm === 'function') renderRhythm(); if (k === 'family' && typeof renderFamily === 'function') renderFamily(); if (k === 'trips' && typeof renderTrips === 'function') try { renderTrips(); } catch (e) {} if (k === 'pay' && typeof renderCards === 'function') renderCards(); if (k === 'memory' && typeof renderMemory === 'function') try { renderMemory(); } catch (e) {} try { localStorage.setItem('amova_stab', k); } catch (e) {} }
+function setTab(k, focus) { if (k === 'rhythm') k = 'prefs'; document.querySelectorAll('#setSheet .stb').forEach(b => { const on = b.dataset.stab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); document.querySelectorAll('#setSheet .stab').forEach(p => p.hidden = p.id !== 'stab-' + k); if ((k === 'prefs' || k === 'rhythm') && typeof renderRhythm === 'function') renderRhythm(); if (k === 'family' && typeof renderFamily === 'function') renderFamily(); if (k === 'trips' && typeof renderTrips === 'function') try { renderTrips(); } catch (e) {} if (k === 'pay' && typeof renderCards === 'function') renderCards(); if (k === 'memory' && typeof renderMemory === 'function') try { renderMemory(); } catch (e) {} try { localStorage.setItem('amova_stab', k); } catch (e) {} }
 document.addEventListener('click', e => { const b = e.target.closest('#setSheet .stb'); if (b) setTab(b.dataset.stab); });
 document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('#setSheet .stb'); if (!b || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return; const all = [...document.querySelectorAll('#setSheet .stb')], i = all.indexOf(b), rtl = document.dir === 'rtl'; let n = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + ((e.key === 'ArrowRight') !== rtl ? 1 : -1); n = (n + all.length) % all.length; e.preventDefault(); setTab(all[n].dataset.stab, true); });
 try { const k = localStorage.getItem('amova_stab'); if (k && document.getElementById('stab-' + k)) setTab(k); } catch (e) {}
@@ -972,7 +977,7 @@ $('#prefIn').addEventListener('click', e => {
   const s = e.target.closest('[data-ps]'); if (s) { const [g, k] = s.dataset.ps.split('.'); PREF[g][k] = k === 'stars' ? +s.dataset.v : s.dataset.v; savePref(); renderTravelPrefs(); return; }
   const a = e.target.closest('[data-pam]'); if (a) { const k = a.dataset.pam, L = PREF.hotel.am; PREF.hotel.am = L.includes(k) ? L.filter(x => x !== k) : [...L, k]; savePref(); renderTravelPrefs(); return; }
   if (e.target.closest('[data-preset]')) { PREF[prefTab] = JSON.parse(JSON.stringify(PREF0[prefTab])); savePref(); renderTravelPrefs(); return; }
-  if (e.target.closest('[data-pdone]')) { savePref(); $('#prefSheet').classList.remove('on'); $('#setSheet').classList.add('on'); setTab('prefs'); renderPrefSum(); toast('Saved ✓'); if (S.step === 'stay') renderStay(); }
+  if (e.target.closest('[data-pdone]')) { savePref(); $('#prefSheet').classList.remove('on'); if (prefFrom === 'fam' && famEd) { prefFrom = ''; renderFamEd(); $('#famSheet').classList.add('on'); } else { $('#setSheet').classList.add('on'); setTab('prefs'); } renderPrefSum(); toast('Saved ✓'); if (S.step === 'stay') renderStay(); }
 });
 $('#prefIn').addEventListener('input', e => { const i = e.target.closest('[data-pi]'); if (!i) return; const [g, k] = i.dataset.pi.split('.'); PREF[g][k] = /min|max/.test(k) ? i.value.replace(/[^\d]/g, '') : i.value; if (i.value !== PREF[g][k]) i.value = PREF[g][k]; savePref(); });
 renderPrefSum();
@@ -1040,7 +1045,15 @@ function famLimits(st) { st = st || S.settings; const P = famParty(st), base = d
   if (r.be) st.breakEvery = Math.min(+st.breakEvery || 999, r.be); if (r.bd) st.breakDur = Math.max(+st.breakDur || 0, r.bd); if (r.lunch) st.lunchDur = Math.max(+st.lunchDur || 0, r.lunch);
   st.dinnerStart = r.dinner && tm(r.dinner) < tm(base.dinnerStart) ? r.dinner : base.dinnerStart; st.restDur = r.rest || 0; st.walkCap = r.walk || 0; st.famTarget = r.target || 0; st.famSet = true; }
 function famSeed(st) { if (!FAM?.members.length) return; const F = famFoods(FAM.members); if (F.length) st.foods = F; if (!famReal()) return; st.party = FAM.members.map(famOf); if (humans(st.party).length) st.guests = humans(st.party).length; famLimits(st); }
-function famApply() { const st = S.settings; st.party = famReal() ? famWho().map(famOf) : []; if (humans(st.party).length && famReal()) st.guests = humans(st.party).length; st.foods = famFoods(famWho());
+// day preferences belong to each traveler; the trip follows the people on it (anyone avoiding crowds wins; mornings and evenings when they agree)
+const FDAY = [['chrono', 'Mornings', [['early', 'Early riser'], ['either', 'Either'], ['late', 'Night owl']]], ['crowds', 'Crowds', [['fine', 'Fine'], ['avoid', 'Avoid']]], ['nightlife', 'Evenings', [['quiet', 'Quiet'], ['either', 'Either'], ['out', 'Going out']]]];
+let prefFrom = '';
+const famDayPref = (m, k) => m[k] || (m.role === 'me' ? S.settings[k] : '') || (k === 'crowds' ? 'fine' : 'either');
+function famDays(list) { const H = humans(list); if (!H.length) return; const st = S.settings, v = k => H.map(m => famDayPref(m, k));
+  st.crowds = v('crowds').includes('avoid') ? 'avoid' : 'fine';
+  for (const k of ['chrono', 'nightlife']) { const a = v(k).filter(x => x !== 'either'), u = [...new Set(a)]; st[k] = u.length === 1 ? (k === 'nightlife' && a.length < H.length && u[0] === 'out' ? 'either' : u[0]) : u.includes('quiet') ? 'quiet' : 'either'; }
+  const me = H.find(m => m.role === 'me'); if (me?.walk) st.stamina = me.walk; }
+function famApply() { const st = S.settings; st.party = famReal() ? famWho().map(famOf) : []; if (humans(st.party).length && famReal()) st.guests = humans(st.party).length; st.foods = famFoods(famWho()); try { famDays(famWho()); } catch (e) {}
   famLimits(); for (const k in spotCache) delete spotCache[k]; save(); }
 function famSave() { try { localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); } catch (e) {} famApply(); }
 // what the family settings change, in short phrases (each its own line so it can be translated)
@@ -1112,7 +1125,8 @@ function renderFamEd() { const m = famEd, kid = m.role === 'child', pet = m.role
     <div class="fchips">${[['cabin', 'Under 8 kg with carrier: cabin'], ['hold', 'Heavier: hold or cargo'], ['none', 'Not flying']].map(([k, n]) => `<button class="pill sm ${m.fly === k ? 'on' : ''}" data-ffly="${k}">${n}</button>`).join('')}</div>` : ''}` : `
     <div class="lbl">Loves</div><div class="fchips">${FINT.map(([k, e, n]) => `<button class="pill sm ${m.int.includes(k) ? 'on' : ''}" data-fint="${k}">${e} <span>${n}</span></button>`).join('')}</div>
     <div class="lbl">Food you love</div><div class="fchips">${FOODS.map(([k, n]) => `<button class="pill sm ${m.foods.includes(k) ? 'on' : ''}" data-ffood="${k}">${n}</button>`).join('')}</div>
-    <div class="lbl">Walking</div><div class="fchips">${Object.entries(STAMINA).map(([k, v]) => `<button class="pill sm ${walk === k ? 'on' : ''}" data-fwalk="${k}">${v.n}</button>`).join('')}</div>
+    <div class="lbl">Days</div><div class="fprow"><span>Walking</span><div class="segc fseg" role="radiogroup" aria-label="Walking">${Object.entries(STAMINA).map(([k, v]) => `<button class="pill${walk === k ? ' on' : ''}" role="radio" aria-checked="${walk === k}" data-fwalk="${k}">${v.n}</button>`).join('')}</div></div>${FDAY.map(([k, n, O]) => { const v = famDayPref(m, k); return `<div class="fprow"><span>${n}</span><div class="segc fseg" role="radiogroup" aria-label="${n}">${O.map(([o, t]) => `<button class="pill${v === o ? ' on' : ''}" role="radio" aria-checked="${v === o}" data-fday="${k}:${o}">${t}</button>`).join('')}</div></div>`; }).join('')}
+    ${m.role === 'me' ? `<div class="lbl">Hotels and flights</div><div class="prefrow"><button class="prefbtn" data-fpref="hotel"><span class="pi">🏨</span><span class="pt"><b>Hotels</b><small>${esc($('#prefHotelSum')?.textContent || 'Any')}</small></span><span class="pa">›</span></button><button class="prefbtn" data-fpref="flight"><span class="pi">✈️</span><span class="pt"><b>Flights</b><small>${esc($('#prefFlightSum')?.textContent || 'Any')}</small></span><span class="pa">›</span></button></div>` : ''}
     <div class="lbl">Needs</div><div class="fchips">${FNEEDS.map(([k, n]) => `<button class="pill sm ${m.needs.includes(k) ? 'on' : ''}" data-fneed="${k}">${n}</button>`).join('')}</div>`}
     ${famDateBox(m)}${famInviteBox(m)}
     <p class="lead" style="color:var(--soft);font-size:12.5px">Amova plans by age, interests and needs.</p>
@@ -1181,6 +1195,8 @@ $('#famIn').addEventListener('click', e => { const m = famEd; if (!m) return; co
   else if (d.fage) { m.age = d.fage; if (!m.nt) m.needs = famNeeds0(m.age); }
   else if (d.fint) m.int = m.int.includes(d.fint) ? m.int.filter(x => x !== d.fint) : [...m.int, d.fint];
   else if (d.fwalk) m.walk = d.fwalk;
+  else if (d.fday) { const [k, v] = d.fday.split(':'); m[k] = v; if (m.role === 'me') memLearn(k, v); }
+  else if (d.fpref) { prefFrom = 'fam'; $('#famSheet').classList.remove('on'); openPrefs(d.fpref); return; }
   else if (d.fneed) { m.nt = 1; m.needs = m.needs.includes(d.fneed) ? m.needs.filter(x => x !== d.fneed) : [...m.needs, d.fneed]; }
   else if ('fsave' in d) { const { isNew, nt, ...keep } = m; keep.name = (keep.name || '').trim(); const i = FAM.members.findIndex(x => x.id === m.id); if (i >= 0) FAM.members[i] = keep; else { FAM.members.push(keep); if (Array.isArray(S.settings.who)) S.settings.who.push(keep.id); }
     famSave(); track('family:save'); famBack(); return; }
@@ -2197,7 +2213,7 @@ function bookBanner() { const L = cities().length ? bookItems() : [], left = L.f
 const MEM_KEY = 'amova.memory', MEM0 = () => ({ notes: [], sig: { pick: {}, skip: {}, hotels: [], pace: {}, style: {} }, off: [], updated: 0 });
 let MEM = (() => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || 'null'); if (j && Array.isArray(j.notes)) return { ...MEM0(), ...j, sig: { ...MEM0().sig, ...(j.sig || {}) } }; } catch (e) {} return MEM0(); })();
 let memT;
-function memSave(push = true) { MEM.updated = Date.now(); try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} if (push && cloudSess()) { clearTimeout(memT); memT = setTimeout(memPush, 4000); } }
+let memRT; function memSave(push = true) { MEM.updated = Date.now(); try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} if ($('#stab-memory') && !$('#stab-memory').hidden && $('#setSheet')?.classList.contains('on') && document.activeElement?.id !== 'memPaste') { clearTimeout(memRT); memRT = setTimeout(() => { try { renderMemory(); } catch (e) {} }, 400); } if (push && cloudSess()) { clearTimeout(memT); memT = setTimeout(memPush, 4000); } }
 async function memPush() { if (!cloudSess()) return; try { await apiFetch('/me/memory', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memory: MEM, updated: MEM.updated }) }); } catch (e) {} }
 async function memPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/memory'); if (!r.ok) return; const j = await r.json(); const R = j?.memory;
   if (R && Array.isArray(R.notes) && (+j.updated || 0) > (MEM.updated || 0)) { MEM = { ...MEM0(), ...R, sig: { ...MEM0().sig, ...(R.sig || {}) } }; memSave(false); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); }
@@ -2219,7 +2235,7 @@ function memLearned() { const g = MEM.sig, o = [], top = obj => Object.entries(o
   const st = g.hotels.map(h => +h.stars).filter(Boolean); if (st.length >= 2) o.push({ k: 'stars', t: `Usually chooses ${Math.round(st.reduce((a, b) => a + b, 0) / st.length)}★ hotels` });
   const nt = g.hotels.filter(h => +h.night && h.cur).map(h => fxTo(+h.night, h.cur, myCurrency())).sort((a, b) => a - b); if (nt.length >= 2) o.push({ k: 'night', t: `Hotels around ${money(Math.round(nt[nt.length >> 1]), myCurrency())} a night` });
   const pc = top(g.pace); if (pc && pc[1] >= 2) o.push({ k: 'pace', t: `Likes ${pc[0]} days` });
-  const sy = top(g.style); if (sy && sy[1] >= 1) o.push({ k: 'style', t: `Travels ${BSTYLE[sy[0]]?.n.toLowerCase() || sy[0]}` });
+  const sy = top(g.style); if (sy && sy[1] >= 1) o.push({ k: 'style', t: `Prefers ${BSTYLE[sy[0]]?.n.toLowerCase() || sy[0]} travel` });
   const ch = top(g.chrono || {}); if (ch && ch[0] !== 'either') o.push({ k: 'chrono', t: ch[0] === 'early' ? 'A morning person' : 'A night owl' });
   const cr = top(g.crowds || {}); if (cr && cr[0] === 'avoid') o.push({ k: 'crowds', t: 'Prefers to avoid crowds' });
   const nl = top(g.nightlife || {}); if (nl && nl[0] !== 'either') o.push({ k: 'nightlife', t: nl[0] === 'out' ? 'Enjoys nightlife' : 'Likes quiet evenings' });
@@ -2230,22 +2246,56 @@ function memFactor(x) { const g = MEM.sig, p = g.pick[x.cat] || 0, s = g.skip[x.
 // suggestions ranked for who's coming and what this traveller tends to pick
 function rankSugg(L) { const P = S.settings.party?.length && S.settings.famAuto !== false ? famParty() : [], learn = Object.keys(MEM.sig.pick).length || Object.keys(MEM.sig.skip).length;
   const calm = S.settings.crowds === 'avoid'; if (!P.length && !learn && !calm) return L; const sc = new Map(L.map(x => [x, famScore(x, P) * memFactor(x) * (calm ? (x.views > 100000 ? .65 : x.views > 40000 ? .8 : 1.05) : 1) * memIntF(x)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }
+// the living memory: one written page about the traveller, rebuilt from everything Amova knows (notes, choices, travelers, trips)
+// every time something changes, like Claude's or ChatGPT's memory. New things are marked for a few days.
+const memTripCities = x => (x.trip?.cities || []).map(c => c.name).join(' · ');
+const MEM_ME = /^(home airport|passport|lives|based|name)/i;
+function memStory() { const out = [], sec = (h, L) => { L = L.filter(Boolean); if (L.length) out.push({ h, L }); }, today = isoDay(new Date());
+  const notes = MEM.notes.map(n => n.text), learned = memLearned().map(x => x.t), M = (FAM && FAM.members) || [];
+  sec('About you', [S.account?.name ? 'Name: ' + S.account.name : '', ...notes.filter(t => MEM_ME.test(t))]);
+  sec('Who you travel with', M.filter(m => m.role !== 'me').map(m => isPet(m) ? 'Pet' + (m.name ? ': ' + m.name : '') + (m.age ? ' (' + m.age.replace('otherpet', 'pet') + ')' : '')
+    : (FROLES.find(r => r[0] === m.role)?.[1] || 'Traveler') + (m.name ? ': ' + m.name : '') + ' (' + famAge(m.age)[1].toLowerCase() + ')'));
+  sec('How you like to travel', [...learned, ...notes.filter(t => !MEM_ME.test(t))]);
+  sec('Coming up', TLIB.filter(x => x.start && x.start >= today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 4).map(x => memTripCities(x) + ' · ' + new Date(x.start + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })));
+  sec('Trips you have taken', TLIB.filter(x => x.end && x.end < today).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 8).map(x => memTripCities(x) + (x.start ? ' · ' + new Date(x.start + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '')));
+  // when each line first appeared, so new ones can be marked
+  const first = !MEM.seen, seen = MEM.seen || (MEM.seen = {}), now = Date.now(); let add = first; out.forEach(g => g.L.forEach(t => { if (!seen[t]) { seen[t] = first ? 1 : now; add = true; } }));
+  if (add) { const keep = new Set(out.flatMap(g => g.L)); for (const k in seen) if (!keep.has(k)) delete seen[k]; try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} }
+  return out; }
+function memText(forAI) { const st = memStory(); if (!st.length) return '';
+  return (forAI ? 'Please remember these things about me and how I travel (from my Amova Travel memory):\n\n' : '# My travel memory (Amova Travel)\n\n') + st.map(g => (forAI ? g.h + ':\n' : '## ' + g.h + '\n') + g.L.map(t => '- ' + t).join('\n')).join('\n\n') + (forAI ? '' : '\n\nExported ' + new Date().toISOString().slice(0, 10) + ' from amovatravel.com\n'); }
+function memDownload(name, text, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+// a short written note in Amova's own words, when Amova AI is on; rewritten when the memory changes, at most every 6 hours
+async function memProse(force) { if (!aiOn()) return; const txt = memText(true); if (!txt) return; const h = txt.length + ':' + [...txt].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 0);
+  const P = MEM.prose; if (P && P.h === h) return; if (!force && P && Date.now() - P.at < 6 * 3600e3) return;
+  try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 5000) }], 'You are Amova, a trip planner. Write 2 to 4 warm, plain sentences in the second person that sum up how this person travels, as a note you keep about them. No lists, no names of other people, no health details, no flattery. Reply with the sentences only.');
+    const t = String(raw || '').trim().slice(0, 700); if (t) { MEM.prose = { h, t, at: Date.now() }; memSave(); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); } } catch (e) {} }
 const MEM_PROMPT = 'Please list everything you remember about how I like to travel: places and kinds of trips I enjoy, pace, budget, hotels, flights, food and diet, who I travel with (ages only, no names), things I avoid, and accessibility needs. One short line each, no names, no contact details.';
 const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From Claude or ChatGPT' };
-function renderMemory() { const el = $('#memBox'); if (!el) return; const L = memLearned();
-  el.innerHTML = `<div class="fam"><button class="prefbtn" data-ivgo style="width:100%;margin-bottom:12px"><span class="pi">✨</span><span class="pt"><b>${(() => { try { return /^\d/.test(localStorage.getItem(IV_KEY) || '') ? 'Redo the travel interview' : 'Take the 2-minute travel interview'; } catch (e) { return 'Take the 2-minute travel interview'; } })()}</b><small>Answer a few questions and every plan fits you better</small></span><span class="pa">›</span></button><p class="lead">Amova remembers how you like to travel, so you can just say where you want to go. It learns from what you pick, skip and choose, and from what you tell it.</p>
-    <div class="lbl">Things Amova remembers</div>
-    ${MEM.notes.length ? MEM.notes.map(n => `<div class="fmem mem"><div class="fmid"><b>${esc(n.text)}</b><small>${MEM_SRC[n.src] || MEM_SRC.you}</small></div><button class="x" data-mdel="${n.id}" aria-label="Forget this">×</button></div>`).join('') : '<p class="lead" style="margin:0 0 8px">Nothing yet.</p>'}
+function renderMemory() { const el = $('#memBox'); if (!el) return; const L = memLearned(), st = memStory(), seen = MEM.seen || {}, fresh = t => Date.now() - (seen[t] || 0) < 3 * 864e5, ivDone = (() => { try { return /^\d/.test(localStorage.getItem(IV_KEY) || ''); } catch (e) { return false; } })();
+  el.innerHTML = `<div class="fam">
+    <div class="livemem"><div class="lmhd"><span class="lmdot" aria-hidden="true"></span><b>Amova's memory of you</b><small>${MEM.updated ? 'Updated ' + ago(MEM.updated) : 'Starts as you plan'}</small></div>
+      ${MEM.prose?.t ? `<p class="lmprose">${esc(MEM.prose.t)}</p>` : ''}
+      ${st.length ? st.map(g => `<div class="lmsec"><h4>${esc(g.h)}</h4><ul>${g.L.map(t => `<li>${esc(t)}${fresh(t) ? ' <span class="lmnew">New</span>' : ''}</li>`).join('')}</ul></div>`).join('')
+        : '<p class="lead" style="margin:4px 0 0">Amova writes this page as it gets to know you: who you travel with, how you like your days, the places you choose and the trips you take. Tell it something below, or take the interview.</p>'}
+    </div>
+    <button class="prefbtn" data-ivgo style="width:100%;margin:12px 0"><span class="pi">✨</span><span class="pt"><b>${ivDone ? 'Redo the travel interview' : 'Take the 2-minute travel interview'}</b><small>Answer a few questions and every plan fits you better</small></span><span class="pa">›</span></button>
+    <div class="lbl">Tell Amova something</div>
     <div class="budin" style="margin:6px 0 4px"><input class="input" id="memAdd" maxlength="200" placeholder="e.g. We avoid early flights" aria-label="Add something to remember"><button class="mini teal" id="memAddB">Add</button></div>
-    <div class="lbl">Learned from your choices</div>
-    ${L.length ? L.map(x => `<div class="fmem mem"><div class="fmid"><b>${esc(x.t)}</b></div><button class="x" data-moff="${esc(x.k)}" aria-label="Forget this">×</button></div>`).join('') : '<p class="lead" style="margin:0 0 8px">Amova learns as you pick places and hotels.</p>'}
+    <details class="lmedit"${MEM.notes.length + L.length ? '' : ' hidden'}${renderMemory.open ? ' open' : ''}><summary>Edit what Amova remembers (${MEM.notes.length + L.length})</summary>
+      ${MEM.notes.map(n => `<div class="fmem mem"><div class="fmid"><b>${esc(n.text)}</b><small>${MEM_SRC[n.src] || MEM_SRC.you}</small></div><button class="x" data-mdel="${n.id}" aria-label="Forget this">×</button></div>`).join('')}
+      ${L.map(x => `<div class="fmem mem"><div class="fmid"><b>${esc(x.t)}</b><small>Learned from your choices</small></div><button class="x" data-moff="${esc(x.k)}" aria-label="Forget this">×</button></div>`).join('')}</details>
     <div class="lbl">Bring your memory from Claude or ChatGPT</div>
-    <div class="budbox"><p class="lead" style="margin:0 0 8px">Claude and ChatGPT don't let other apps read their memory, so: copy this question, ask it there, and paste the answer here.</p>
-      <button class="mini" id="memCopy">Copy the question</button>
+    <div class="budbox"><p class="lead" style="margin:0 0 8px">Claude and ChatGPT don't let other apps read their memory, so: copy this question, ask it there, and paste the answer here. You can also open a memory file you saved before.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="memCopy">Copy the question</button><label class="mini" style="cursor:pointer">Open a file<input type="file" id="memFileIn" accept=".json,.txt,.md,application/json,text/plain,text/markdown" hidden></label></div>
       <textarea class="input" id="memPaste" rows="4" style="width:100%;margin-top:8px;box-sizing:border-box" placeholder="Paste the answer" aria-label="Paste the answer from Claude or ChatGPT"></textarea>
       <button class="mini teal" id="memImp" style="margin-top:6px">Import</button></div>
+    <div class="lbl">Take your memory with you</div>
+    <div class="budbox"><p class="lead" style="margin:0 0 8px">Copy it into Claude or ChatGPT so they know how you travel too, or save it as a file to keep or move to another app.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini teal" id="memExpCopy"${st.length ? '' : ' disabled'}>Copy for Claude or ChatGPT</button><button class="mini" id="memExpTxt"${st.length ? '' : ' disabled'}>Save as text</button><button class="mini" id="memExpJson"${st.length ? '' : ' disabled'}>Save a backup file</button></div></div>
     <button class="linkbtn" id="memWipe" style="color:#b42318">Forget everything</button>
-    <p class="lead" style="margin-top:10px">${cloudSess() ? 'Saved to your Amova account so it follows you to every device.' : 'Saved on this device. Sign in to keep it on every device.'} <a href="privacy.html#memory" target="_blank" rel="noopener">Privacy</a></p></div>`; }
+    <p class="lead" style="margin-top:10px">${cloudSess() ? 'Saved to your Amova account so it follows you to every device.' : 'Saved on this device. Sign in to keep it on every device.'} <a href="privacy.html#memory" target="_blank" rel="noopener">Privacy</a></p></div>`;
+  memProse(); }
 $('#memBox').addEventListener('click', async e => { const t = e.target; if (t.closest('[data-ivgo]')) { $('#setSheet').classList.remove('on'); openInterview(true); return; }
   const d = t.closest('[data-mdel]'); if (d) { MEM.notes = MEM.notes.filter(n => n.id !== d.dataset.mdel); memSave(); renderMemory(); return; }
   const o = t.closest('[data-moff]'); if (o) { const k = o.dataset.moff; MEM.off.push(k); if (k.startsWith('int:')) delete (MEM.sig.int || {})[k.slice(4)]; else if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); memSave(); renderMemory(); return; }
@@ -2255,7 +2305,19 @@ $('#memBox').addEventListener('click', async e => { const t = e.target; if (t.cl
     if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 6000) }], 'Turn this description of a traveller into short memory notes for a trip planner. Reply ONLY with JSON {"notes":["one preference per note, max 15 words, no names, no contact details, no health details"]}, at most 25 notes.'); lines = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').notes || []); } catch (x) {} }
     if (!lines.length) lines = txt.split(/\n+|(?<=[.!?])\s+/).map(s => s.replace(/^[-*•\d.)\s]+/, '')).filter(s => s.length > 3 && s.length < 200);
     let n = 0; lines.slice(0, 30).forEach(l => { if (memNote(l, 'import')) n++; }); track('memory:import'); toast(n ? `${n} notes added to your memory` : 'Nothing new to add'); renderMemory(); return; }
+  if (t.closest('#memExpCopy')) { const x = memText(true); try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into Claude or ChatGPT and ask it to remember.'); } catch (er) { memDownload('Amova travel memory.txt', x, 'text/plain'); } track('memory:export'); return; }
+  if (t.closest('#memExpTxt')) { memDownload('Amova travel memory.md', memText(false), 'text/markdown'); track('memory:export'); return; }
+  if (t.closest('#memExpJson')) { memDownload('Amova travel memory.json', JSON.stringify({ amovaMemory: 1, exported: new Date().toISOString(), memory: { notes: MEM.notes, sig: MEM.sig, off: MEM.off }, travelers: (FAM?.members || []).map(m => ({ ...m, photo: undefined })) }, null, 1), 'application/json'); track('memory:export'); return; }
   if (t.closest('#memWipe')) { if (!t.dataset.a) { t.dataset.a = 1; t.textContent = 'Tap again to forget everything'; return; } MEM = MEM0(); memSave(false); if (cloudSess()) apiFetch('/me/memory', { method: 'DELETE' }).catch(() => {}); renderMemory(); toast('Memory cleared'); } });
+$('#memBox').addEventListener('toggle', e => { if (e.target.classList?.contains('lmedit')) renderMemory.open = e.target.open; }, true);
+$('#memBox').addEventListener('change', async e => { if (e.target.id !== 'memFileIn') return; const f = e.target.files[0]; if (!f || f.size > 2e6) return toast('That file is too big');
+  let txt = ''; try { txt = await f.text(); } catch (er) { return toast('That file could not be read'); } let j = null; try { j = JSON.parse(txt); } catch (er) {}
+  if (j && j.amovaMemory && j.memory) { let n = 0; (j.memory.notes || []).forEach(x => { if (memNote(x.text, x.src === 'import' ? 'import' : 'you')) n++; });
+    const g = j.memory.sig || {}; ['pick', 'skip'].forEach(k => Object.entries(g[k] || {}).forEach(([c, v]) => MEM.sig[k][c] = Math.max(MEM.sig[k][c] || 0, +v || 0)));
+    ['pace', 'style', 'chrono', 'crowds', 'nightlife', 'int'].forEach(k => { if (g[k]) MEM.sig[k] = { ...(MEM.sig[k] || {}), ...g[k] }; }); if (Array.isArray(g.hotels) && !MEM.sig.hotels.length) MEM.sig.hotels = g.hotels.slice(0, 20);
+    let tv = 0; if (Array.isArray(j.travelers)) j.travelers.forEach(m => { if (m && m.role !== 'me' && m.id && !FAM.members.some(x => x.id === m.id || (x.name && x.name === m.name))) { FAM.members.push(m); tv++; } }); if (tv) famSave();
+    memSave(); track('memory:restore'); toast(`Memory restored: ${n} notes${tv ? `, ${tv} travelers` : ''}`); renderMemory(); return; }
+  $('#memPaste').value = txt.replace(/^#.*$/gm, '').replace(/^Exported .*$/m, '').trim().slice(0, 6000); $('#memImp').click(); });
 $('#memBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'memAdd') $('#memAddB').click(); });
 setTimeout(memPull, 2500);
 // ================= audio guide =================
@@ -2634,8 +2696,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4270,13 +4331,13 @@ function renderBizSum() { try { renderWS(); } catch (e) {} const a = $('#bizSum'
 const CARD_KIND = [['visa', 'Visa'], ['mc', 'Mastercard'], ['amex', 'Amex'], ['other', 'Other']];
 let bizTab = 'biz', cardDraft = null;
 function openBiz(tab) { bizTab = tab || bizTab; cardDraft = null; renderBiz(); $('#setSheet').classList.remove('on'); $('#bizSheet').classList.add('on'); }
-function renderBiz() { let h = '';   // each opens on its own from Settings (Business trips in Preferences, Payment information in Account)
+function renderBiz() { let h = '';   // each opens on its own from Settings (Business details in Account, Payment information in Payment) and from the Who tab
   const fld = (k, label, ph, extra = '') => `<div class="pf"><label for="bz_${k}">${label}</label><input class="input" id="bz_${k}" data-bz="${k}" placeholder="${esc(ph)}" value="${esc(BIZ[k] || '')}" ${extra}></div>`;
   if (bizTab === 'biz') {
     h += `<h2>Business trips</h2><div class="tgl" role="switch" tabindex="0" aria-checked="${BIZ.on}" data-bizon><div><b>I may use Amova for business trips</b><small>Lets you mark a trip as business and get an expense report with receipts</small></div><span class="sw"></span></div>`;
     if (BIZ.on) h += `<p style="color:var(--soft);font-size:13.5px;margin:-4px 0 12px">These go on the header of your expense reports. They stay on this device.</p>
       ${fld('company', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"')}
-      <div class="pf"><label for="bz_address">Company address</label><textarea class="input" id="bz_address" data-bz="address" rows="2" placeholder="Street, city, province or state, postal code" style="resize:vertical">${esc(BIZ.address)}</textarea></div>
+      <div class="pf"><label for="bz_address">Company address</label><input class="input" id="bz_address" data-bz="address" data-combo="address" autocomplete="off" placeholder="Start typing the street and city" value="${esc(BIZ.address)}"></div>
       <div class="pf grid2"><div>${fld('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${fld('taxId', 'Tax / GST number', 'Optional')}</div></div>
       <div class="pf grid2"><div>${fld('costCentre', 'Cost centre', 'Optional')}</div><div>${fld('employeeId', 'Employee ID', 'Optional')}</div></div>
       ${fld('purpose', 'Usual purpose of business trips', 'e.g. Client meetings')}
@@ -4460,7 +4521,7 @@ function renderTeam() { const o = ORG.org, adm = isAdm(), main = ORG.role === 'o
   $('#teamIn').innerHTML = h; }
 const normE = v => String(v || '').trim().toLowerCase();
 function companyForm(o) { const f = (k, label, ph, extra = '') => `<div class="pf"><label for="co_${k}">${label}</label><input class="input" id="co_${k}" data-co="${k}" placeholder="${esc(ph)}" value="${esc(o[k] || '')}" ${extra}></div>`;
-  return f('name', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"') + f('address', 'Address', 'Street, city, postal code') + `<div class="pf grid2"><div>${f('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${f('taxId', 'Tax / GST number', 'Optional')}</div></div><div class="pf grid2"><div>${f('costCentre', 'Cost centre', 'Optional')}</div><div>${f('currency', 'Report currency', 'e.g. CAD')}</div></div>` + f('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email"'); }
+  return f('name', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"') + f('address', 'Address', 'Start typing the street and city', 'autocomplete="off" data-combo="address"') + `<div class="pf grid2"><div>${f('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${f('taxId', 'Tax / GST number', 'Optional')}</div></div><div class="pf grid2"><div>${f('costCentre', 'Cost centre', 'Optional')}</div><div>${f('currency', 'Report currency', 'e.g. CAD')}</div></div>` + f('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email"'); }
 async function tryJoin() { const t = localStorage.getItem(JOIN_KEY); if (!t || !cloudSess()) return;
   try { const j = await orgApi('/org/join', 'POST', { token: t }); localStorage.removeItem(JOIN_KEY); keepOrg({ ...j, active: true }); refreshPro(); toast(`Welcome to ${j.org.name || 'your company'} on Amova`); openTeam('team'); }
   catch (e) { if (/expired|withdrawn|no longer/.test(e.message)) localStorage.removeItem(JOIN_KEY); toast(e.message); openTeam('team'); } }
@@ -4764,7 +4825,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

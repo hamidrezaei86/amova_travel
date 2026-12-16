@@ -26,3 +26,13 @@ test('airport and country pick-lists', async ({ page }) => {
   await expect(page.locator('.cbx.on .cbe')).toContainText('No match');
   expect(errors).toEqual([]);
 });
+
+test('company address suggests real addresses and fills the country', async ({ page }) => {
+  await offline(page);
+  await page.route('**/photon.komoot.io/api/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [{ properties: { housenumber: '100', street: 'Sample Street', city: 'Vancouver', state: 'British Columbia', postcode: 'V6B 1A1', country: 'Canada', type: 'house' } }] }) }));
+  await open(page); await page.evaluate(() => { BIZ.on = true; openBiz('biz'); });
+  await page.fill('#bz_address', '100 Sample'); await expect(page.locator('.cbx.on')).toContainText('Sample Street');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#bz_address')).toHaveValue('100 Sample Street, Vancouver, British Columbia V6B 1A1, Canada');
+  await expect(page.locator('#bizSheet input[data-combo="country"]')).toHaveValue('Canada');
+});
