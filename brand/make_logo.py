@@ -4,7 +4,7 @@ site, PWA, Android and iOS apps use.  Run:  python3 brand/make_logo.py && node b
 """
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
-NAVY, TEAL, GOLD = '#0c1633', '#30D5C8', '#d9a441'
+NAVY, TEAL, GOLD = '#0c1633', '#0b7d70', '#d9a441'
 
 def defs(p='lg_'):
     return (f'<defs><linearGradient id="{p}bg" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset="1" stop-color="{NAVY}"/></linearGradient>'
