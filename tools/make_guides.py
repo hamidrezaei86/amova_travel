@@ -34,16 +34,16 @@ def amova_link(g):
             err = x; time.sleep(8 * (i + 1))
     print('  no trip link for', g['city'], err); return BASE
 
-CSS = """:root{--ink:#14204a;--soft:#55607f;--paper:#f7f3ea;--line:#e3dccb;--teal:#30D5C8;--teal-ink:#0a7d75;--navy:#0c1633}
+CSS = """:root{--ink:#14204a;--soft:#55607f;--paper:#f7f3ea;--line:#e3dccb;--teal:#0b7d70;--navy:#0c1633}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Albert Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
-a{color:var(--teal-ink)}.wrap{max-width:760px;margin:0 auto;padding:0 22px}
+a{color:var(--teal)}.wrap{max-width:760px;margin:0 auto;padding:0 22px}
 header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}.brand img{width:36px;height:36px;border-radius:9px}header nav a{white-space:nowrap}@media(max-width:480px){.brand small{display:none}}.brand small{font-size:.55em;font-weight:600;letter-spacing:.12em;color:#b8862f;margin-left:-4px;align-self:flex-end;padding-bottom:5px}
 nav a{color:var(--soft);text-decoration:none;margin-left:16px;font-size:15px}
 .crumb{font-size:14px;color:var(--soft)}.crumb a{color:var(--soft)}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:8px 0 14px}
 .lead{font-size:19px;color:var(--soft);margin:0 0 22px}
-.cta{display:inline-block;background:var(--teal);color:var(--navy,#0c1633);text-decoration:none;font-weight:700;padding:13px 22px;border-radius:14px}
+.cta{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:14px}
 .day{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:18px 0}
 .day h2{font-size:21px;margin:0 0 10px}.day ol{margin:0;padding-left:22px}.day li{margin:6px 0}.day li span{color:var(--soft)}
 h2.s{font-size:24px;margin:34px 0 10px}ul.tips li{margin:6px 0}

@@ -5,7 +5,7 @@
 <style>
 body{font:15px/1.45 "Albert Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;background:#f5f6f4;margin:0;padding:20px}
 main{max-width:860px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}p.s{color:#5f6673;margin:0 0 16px}
-form{display:flex;gap:8px;margin:12px 0}input{flex:1;font:inherit;padding:10px 12px;border:1px solid #d5d9de;border-radius:10px}button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:10px;background:#30D5C8;color:#0c1633;cursor:pointer}
+form{display:flex;gap:8px;margin:12px 0}input{flex:1;font:inherit;padding:10px 12px;border:1px solid #d5d9de;border-radius:10px}button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:10px;background:#0b7d70;color:#fff;cursor:pointer}
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 10px;border-bottom:1px solid #eef0f2;font-size:13.5px}th:first-child,td:first-child{text-align:left}th{background:#f0f2f4;font-weight:600}
 .fb{background:#fff;border-radius:12px;padding:12px 14px;margin:8px 0}.fb small{color:#5f6673;display:block;margin-top:6px}.err{color:#b3261e}
 .tot{display:flex;flex-wrap:wrap;gap:10px}.tot div{background:#fff;border-radius:12px;padding:10px 14px;min-width:110px}.tot b{display:block;font-size:22px}.tot span{color:#5f6673;font-size:12.5px}
@@ -39,7 +39,7 @@ function costs(j) {
     ['Website hosting (GitHub Pages)', 'free', '', 0, 0, null, ''],
     ['Stripe', '', 'per sale', 0, 0, null, '2.9% + 30¢ per sale, plus 0.5% for Stripe Tax; see the Stripe dashboard'],
   ];
-  const state = r => r[3] >= 1 ? ['Over', '#b3261e'] : r[3] >= 0.7 ? ['Near the limit', '#b26a00'] : ['OK', '#30D5C8'];
+  const state = r => r[3] >= 1 ? ['Over', '#b3261e'] : r[3] >= 0.7 ? ['Near the limit', '#b26a00'] : ['OK', '#0b7d70'];
   const over = i => rows[i][3] >= 1;   // rows 0-2 share one Workers Paid plan
   const now$ = rows.reduce((s, r) => s + r[4], 0) + (over(0) || over(1) || over(2) ? 5 : 0) + (over(4) ? 20 : 0);
   const measured = r => /a day|a month/.test(r[1]) && !/not set/.test(r[2]);
