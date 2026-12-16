@@ -50,7 +50,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   balanced: { dayStart: '09:00', dayEnd: '20:00', breakEvery: 120, breakDur: 20, lunchDur: 60 },
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
-const blank = () => ({ v: 2, step: 'where', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
+const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
 const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -121,7 +121,8 @@ function initMap() {
     const start = () => { if (initMap.state !== 'waiting') return; initMap.state = 'loading'; ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => removeEventListener(ev, start, true));
       loadMapLib().then(() => { initMap.state = typeof maplibregl === 'undefined' ? 'failed' : 'done'; initMap(); if (map) try { refresh(true); } catch (e) {} }); };
     if (TEST || window.AMOVA_EMBED || cities().length || /trip=|live=/.test(location.hash)) { if (document.readyState === 'complete') setTimeout(start, 0); else addEventListener('load', () => setTimeout(start, 50), { once: true }); }
-    else ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, start, { capture: true, passive: true }));
+    else { ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, start, { capture: true, passive: true }));
+      const idle = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(start), 1500); if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true }); }   // never leave the map blank
     return; }
   try {
     map = new maplibregl.Map({ container: 'map', style: STYLES[0], center: cur() ? [cur().lng, cur().lat] : [10, 30], zoom: cur() ? 12 : 1.6, attributionControl: { compact: true } });
@@ -192,7 +193,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
   pulling = true; S = { ...blank(), ...cleanTrip(remote), ...keep, updatedAt: updated, syncedAt: updated }; S.settings = { ...DEF, ...S.settings, gkey: gk }; S.track = { points: [], visited: {}, delays: {}, day: 0, ...S.track }; if (!S.track.points.length) S.track.points = pts;
-  S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; if (typeof go === 'function') go(cities().length ? (S.step || 'where') : 'where'); }
+  S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; if (typeof go === 'function') go(cities().length ? (S.step || 'who') : 'who'); }
 async function cloudPull() {
   if (!cloudSess()) return; let j; try { const r = await apiFetch(tripPath()); if (r.status === 401) { localStorage.removeItem(SESS_KEY); return; } if (!r.ok) return; j = await r.json(); } catch (e) { return; }
   pulled = true; const remote = j?.trip, ru = j?.updated || 0;
@@ -217,7 +218,7 @@ async function cloudStart() {   // already signed in from before the server exis
 async function deleteAccount() {
   if (!confirm('Delete your Amova account? Your trip is removed from Amova\'s server and this device. This can\'t be undone.')) return;
   try { if (cloudSess()) { const r = await apiFetch('/me', { method: 'DELETE' }); if (!r.ok && r.status !== 401) throw 0; } } catch (e) { toast('Could not reach Amova. Check your connection and try again.'); return; }
-  try { localStorage.removeItem(SESS_KEY); } catch (e) {} signOut(true); S = blank(); saveNow(); go('where'); toast('Account and trip deleted');
+  try { localStorage.removeItem(SESS_KEY); } catch (e) {} signOut(true); S = blank(); saveNow(); go('who'); toast('Account and trip deleted');
 }
 const freshTrip = () => { const t = { ...blank(), links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, settings: { ...DEF, gkey: S.settings?.gkey || '', nav: S.settings?.nav || DEF.nav } }; famSeed(t.settings); return t; };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -2512,7 +2513,7 @@ function tlOpen(id) { const row = TLIB.find(x => x.id === id); if (!row) return;
   const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai };
   S = { ...blank(), ...t, ...keep, tripId: row.id, settings: { ...DEF, ...t.settings, gkey: S.settings?.gkey || '' }, step: 'plan', planHash: null, syncHash: '' }; saveNow(); track('trips:open');
   $('#setSheet').classList.remove('on'); go(cities().length ? 'plan' : 'where'); toast('🧳 ' + row.name); }
-function tlNew() { tlKeep(); if (tlFull()) { toast('The free plan keeps 2 trips: delete one first, or get Amova Pro'); openPaywall('trips'); return; } S = freshTrip(); S.tripId = 't' + uid(); saveNow(); track('trips:new'); $('#setSheet').classList.remove('on'); go('where'); toast('A new trip: add where you are going'); }
+function tlNew() { tlKeep(); if (tlFull()) { toast('The free plan keeps 2 trips: delete one first, or get Amova Pro'); openPaywall('trips'); return; } S = freshTrip(); S.tripId = 't' + uid(); saveNow(); track('trips:new'); $('#setSheet').classList.remove('on'); go('who'); toast('A new trip: pick who is coming, then where'); }
 function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities().length) { const i = TLIB.findIndex(x => x.id === S.tripId); if (i < 0) tlKeep(); }
   const today = isoDay(new Date()), grp = { now: [], next: [], past: [], undated: [] };
   TLIB.forEach(x => (!x.start ? grp.undated : x.end && x.end < today ? grp.past : x.start <= today ? grp.now : grp.next).push(x));
@@ -4438,7 +4439,7 @@ renderInstall();
 function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { return WS === 'biz'; } }
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
   b.innerHTML = [['me', 'Personal', 'Private to you'], ['biz', 'Business', 'Shared with your company']].map(([k, n, t]) => `<button type="button" class="pill sm ${WS === k ? 'on' : ''}" data-ws="${k}" aria-pressed="${WS === k}" title="${t}">${n}</button>`).join(''); }
-async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); } catch (e) {}
+async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); sessionStorage.setItem('amova.toWho', '1'); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
   try { localStorage.setItem(TKEY(), JSON.stringify(n && n.v === 2 ? { ...n, ...keep, settings: { ...DEF, ...n.settings, gkey: keep.settings?.gkey || '' } } : { ...blank(), ...keep })); } catch (e) {}
@@ -4562,7 +4563,7 @@ $('#reset').onclick = () => { if (!$('#reset').dataset.a) { $('#reset').dataset.
   const done = () => location.reload(); if (!cloudSess()) return done();
   const body = tripForCloud(), updated = Date.now(); apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip: body, updated, clear: true }) }, 8000).then(r => { if (r.ok) { S.syncHash = hashStr(JSON.stringify(body)); S.syncedAt = updated; localStorage.setItem(TKEY(), JSON.stringify(S)); } }).catch(() => {}).finally(done); };
 $('#sample').onclick = () => {
-  S = freshTrip(); S.cities = [{ id: 'cRome', name: 'Roma', sub: 'Lazio, Italy', lat: 41.8933, lng: 12.4829, extent: [12.40, 41.95, 12.56, 41.85], nights: 3 }]; S.cur = 'cRome'; S.settings.startDate = plus(1);
+  S = freshTrip(); S.cities = [{ id: 'cRome', name: 'Roma', sub: 'Lazio, Italy', lat: 41.8933, lng: 12.4829, extent: [12.40, 41.95, 12.56, 41.85], nights: 3 }]; S.cur = 'cRome'; S.step = 'where'; S.settings.startDate = plus(1);
   [['Hotel Artemide', 41.9003, 12.4925, 'base', 0, '', '🏠'], ['Colosseum', 41.8902, 12.4922, 'stop', 90, 'must', '🏰', '09:00', '19:00'], ['Roman Forum', 41.8925, 12.4853, 'stop', 120, 'must', '🏰', '09:00', '19:00'], ['Pantheon', 41.8986, 12.4769, 'stop', 30, 'must', '⛪', '09:00', '19:00'], ['Trevi Fountain', 41.9009, 12.4833, 'stop', 20, 'must', '⛲'], ['Spanish Steps', 41.9057, 12.4823, 'stop', 20, 'nice', '⛲'], ['Piazza Navona', 41.8992, 12.4731, 'stop', 30, 'nice', '⛲'], ['Vatican Museums', 41.9065, 12.4536, 'stop', 180, 'must', '🏛️', '', '18:00', '10:00'], ["St. Peter's Basilica", 41.9022, 12.4539, 'stop', 60, 'must', '⛪', '07:00', '18:30'], ["Castel Sant'Angelo", 41.9031, 12.4663, 'stop', 75, 'nice', '🏰', '09:00', '19:30'], ['Trastevere', 41.8894, 12.4703, 'stop', 60, 'nice', '🌳'], ["Campo de' Fiori", 41.8956, 12.4722, 'stop', 30, 'nice', '⛲'], ['Galleria Borghese', 41.9142, 12.4921, 'stop', 120, 'must', '🏛️', '09:00', '19:00'], ['Gianicolo', 41.8913, 12.4613, 'stop', 30, 'nice', '🌅']]
     .forEach(a => addPlace({ name: a[0], lat: a[1], lng: a[2], type: a[3], duration: a[4] || 60, priority: a[5] || 'must', emoji: a[6], open: a[7], close: a[8], fixed: a[9] }));
   saveNow(); location.reload();
@@ -4840,4 +4841,4 @@ function connectStart() { const id = new URLSearchParams(location.search).get('c
   if (connectGo()) return true;
   $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
 const CONNECTING = !window.AMOVA_EMBED && connectStart();
-initMap(); go(cities().length ? S.step : 'where'); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
+initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);

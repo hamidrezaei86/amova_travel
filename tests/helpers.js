@@ -22,5 +22,7 @@ async function offline(page, opts = {}) {
   });
   return errors;
 }
-const open = (page, q = '') => page.goto((process.env.AMOVA_PAGE || '') + '?test=1' + q);
-module.exports = { offline, open };
+// The app opens on Who; most tests start from Where, so open() moves there (openWho() keeps the first screen)
+const openWho = (page, q = '') => page.goto((process.env.AMOVA_PAGE || '') + '?test=1' + q);
+const open = async (page, q = '') => { const r = await openWho(page, q); try { await page.waitForFunction(() => typeof go === 'function' && document.querySelector('.step[data-step="where"]'), null, { timeout: 8000 }); await page.evaluate(() => { if (!cities().length) go('where'); }); } catch (e) {} return r; };
+module.exports = { offline, open, openWho };

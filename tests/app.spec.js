@@ -1,6 +1,6 @@
 // Amova end-to-end tests (phone size, fully offline — see helpers.js)
 const { test, expect } = require('@playwright/test');
-const { offline, open } = require('./helpers');
+const { offline, open, openWho } = require('./helpers');
 // Features that are on the staging copy only until they are published: their tests skip on the live page.
 const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''), 'staging-only feature (not published yet)');
 
@@ -527,6 +527,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#wsBtn')).toBeVisible(); await expect(page.locator('#wsBtn')).toContainText('Personal');
   await page.$eval('#wsBtn [data-ws="biz"]', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
   await expect(page.locator('#wsBtn [data-ws="biz"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Who
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await page.evaluate(() => openTeam('book'));
@@ -1023,4 +1024,10 @@ test('Travel insurance: See price opens SafetyWing calculator filled with the tr
   await expect(host.locator('.sw-start')).toHaveValue(dates[0]); await expect(host.locator('.sw-end')).toHaveValue(dates[dates.length - 1]);
   await ins.locator('[data-insp]').click(); await expect(page.locator('#insBox')).toBeEmpty();
   expect(errors).toEqual([]);
+});
+
+test('opens on Who, and a new trip starts on Who', async ({ page }) => {
+  await offline(page); await openWho(page); await page.waitForTimeout(800);
+  await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#whoBox')).toContainText("Who's coming?");
 });
