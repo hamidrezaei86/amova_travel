@@ -127,9 +127,9 @@
   function layout() { var full = hostCtx.displayMode === 'fullscreen', can = !hostCtx.availableDisplayModes || hostCtx.availableDisplayModes.indexOf('fullscreen') >= 0; fs.hidden = full || !can;
     if (!full) note('ui/notifications/size-changed', { height: Math.min(760, Math.max(560, document.documentElement.scrollHeight)) }); }
   var sv = document.createElement('button'); sv.id = 'embedSave'; sv.type = 'button'; sv.hidden = true;
-  sv.style.cssText = 'position:fixed;z-index:9999;top:10px;left:64px;border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0b7d70;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
+  sv.style.cssText = 'position:fixed;z-index:9999;top:10px;left:64px;border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#30D5C8;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
   sv.onclick = function () { if (AUTO) return; saveToAccount().then(function (t) { if (t === NEED) { req('ui/message', { role: 'user', content: [{ type: 'text', text: 'Save this trip to my Amova account.' }] }).catch(function () { try { toast('Ask Claude: "Save this trip to my Amova account"'); } catch (e) {} }); } else { try { toast(t); } catch (e) {} } }); };
-  function bar() { sv.hidden = !cities().length; sv.textContent = AUTO ? '✓ Saved to my Amova' : '☁ Save to my Amova'; sv.style.background = AUTO ? 'rgba(12,22,51,.85)' : '#0b7d70'; sv.style.cursor = AUTO ? 'default' : 'pointer'; }
+  function bar() { sv.hidden = !cities().length; sv.textContent = AUTO ? '✓ Saved to my Amova' : '☁ Save to my Amova'; sv.style.background = AUTO ? 'rgba(12,22,51,.85)' : '#30D5C8'; sv.style.cursor = AUTO ? 'default' : 'pointer'; }
   setInterval(bar, 2000);
   document.body.appendChild(fs); document.body.appendChild(sv);
   req('ui/initialize', { appInfo: { name: 'Amova Travel', version: '3.0.0' }, appCapabilities: { tools: { listChanged: true }, availableDisplayModes: ['inline', 'fullscreen'] }, protocolVersion: '2025-11-21' })

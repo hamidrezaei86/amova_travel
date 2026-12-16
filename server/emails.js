@@ -4,7 +4,7 @@
 
 export const SITE = 'https://amovatravel.com';
 export const PORTAL = 'https://billing.stripe.com/p/login/9B6aEXc7Ig1Ca1B3sc97G00';   // Stripe billing page: cancel, restart, update card, invoices
-const C = { navy: '#0c1633', ink: '#14204a', soft: '#55607f', paper: '#f7f3ea', line: '#e3dccb', teal: '#0b7d70', gold: '#d9a441', goldInk: '#b8862f', mute: '#8a8fa3' };
+const C = { navy: '#0c1633', ink: '#14204a', soft: '#55607f', paper: '#f7f3ea', line: '#e3dccb', teal: '#30D5C8', gold: '#d9a441', goldInk: '#b8862f', mute: '#8a8fa3' };
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const b = t => `<b style="color:${C.ink}">${esc(t)}</b>`;
