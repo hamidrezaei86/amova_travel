@@ -935,6 +935,8 @@ html,body{background:var(--n-bg);color:var(--n-text)}
 /* themed pick-list for typed fields (home airport, passport country) */
 .cbx{position:fixed;z-index:9999;background:var(--n-surface);border:1px solid var(--n-line2);border-radius:16px;box-shadow:var(--n-s2);max-height:280px;overflow-y:auto;padding:6px;display:none}
 .cbx.on{display:block}
+.slx button{justify-content:space-between}.slx button.sel{font-weight:600}.slx button.sel:after{content:"";width:16px;height:16px;flex:none;background:var(--n-act,#0b7d70);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.slx button[disabled]{opacity:.45;cursor:default}.slx .slg{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);padding:8px 10px 4px}
 .cbx button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:11px;padding:9px 10px;font-size:15px;color:var(--n-text);cursor:pointer}
 .cbx button:hover,.cbx button.hi{background:var(--n-act-t)}
 .cbx button b{font-weight:700;min-width:38px;color:var(--n-act)}
@@ -1065,3 +1067,7 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
 .lmsec ul{margin:0;padding:0 0 0 18px}.lmsec li{font-size:14px;line-height:1.45;margin:2px 0}.lmnew{display:inline-block;font-size:10.5px;font-weight:700;color:#0b6b60;background:rgba(11,125,112,.1);border-radius:99px;padding:1px 7px;vertical-align:1px}
 .lmedit{margin:10px 0 4px}.lmedit summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--n-act,#0b7d70);padding:6px 0;list-style:none}.lmedit summary::-webkit-details-marker{display:none}.lmedit[open] summary{margin-bottom:6px}
 .fprow{display:flex;align-items:center;gap:10px;margin:0 0 8px}.fprow>span{flex:none;width:78px;font-size:13.5px;color:var(--soft)}.fprow .fseg{flex:1;min-width:0;margin:0;padding:3px}.fprow .fseg .pill{flex:1;padding:7px 6px;font-size:13px;white-space:nowrap}
+.fdate{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.1fr) minmax(0,.75fr);gap:8px;align-items:center;margin:0 0 8px}
+.fdate .fdt{font-weight:600;font-size:14px;padding-left:2px}.fdate select[data-fdt]{font-size:13.5px;padding-left:12px}
+.fdate select.input{height:42px;padding:0 30px 0 14px;font-size:14.5px;border-radius:14px;margin:0;min-width:0;text-overflow:ellipsis}
+select.input{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:16px!important;padding-right:32px;cursor:pointer}

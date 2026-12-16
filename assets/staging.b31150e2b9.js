@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -338,6 +338,32 @@ async function cbSource(kind, q) { const n = cbNorm(q);
     if (tw.startsWith(n)) v = Math.max(v, 60); else if (nm.startsWith(n)) v = Math.max(v, 50); else if (n.length > 2 && (tw.includes(n) || nm.includes(n) || cbNorm(r[7]).includes(n))) v = Math.max(v, 30);
     if (v) sc.push([v + r[6] * 8, r]); }
   return sc.sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, r]) => { const town = r[2].replace(/\s*\(.*\)\s*$/, ''); return { v: `${town} (${r[0]})`, b: r[0], t: r[1], s: [town, r[3]].filter(Boolean).join(', ') }; }); }
+// every <select> opens Amova's own themed list instead of the browser's grey one; the real <select> stays (keyboard, screen readers, forms)
+let slBox = null, slSel = null, slHi = -1, slMap = [];
+function slPlace() { if (!slBox || !slSel) return; const r = slSel.getBoundingClientRect(), w = Math.max(r.width, 180), below = innerHeight - r.bottom > 240 || r.top < 240;
+  Object.assign(slBox.style, { left: Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px', width: w + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px', maxHeight: Math.max(160, Math.min(320, (below ? innerHeight - r.bottom : r.top) - 20)) + 'px' }); }
+function slDraw() { let h = '', gl = null; slMap = [];
+  [...slSel.options].forEach((o, i) => { const g = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : null; if (g && g !== gl) { h += `<div class="slg">${esc(g)}</div>`; } gl = g; if (o.hidden) return;
+    slMap.push(i); h += `<button type="button" role="option" aria-selected="${i === slSel.selectedIndex}" data-sli="${i}" class="${i === slSel.selectedIndex ? 'sel' : ''}${i === slHi ? ' hi' : ''}"${o.disabled ? ' disabled' : ''}><span>${esc(o.textContent)}</span></button>`; });
+  slBox.innerHTML = h; }
+function slOpen(sel) { if (!slBox) { slBox = document.createElement('div'); slBox.className = 'cbx slx'; slBox.setAttribute('role', 'listbox'); document.body.appendChild(slBox);
+    slBox.addEventListener('mousedown', e => e.preventDefault()); slBox.addEventListener('click', e => { const b = e.target.closest('[data-sli]'); if (b && !b.disabled) slPick(+b.dataset.sli); }); }
+  cbClose?.(); slSel = sel; slHi = sel.selectedIndex; slDraw(); slBox.classList.add('on'); slPlace(); slBox.querySelector('.sel,.hi')?.scrollIntoView({ block: 'nearest' }); }
+function slClose() { slBox?.classList.remove('on'); slSel = null; }
+function slPick(i) { const s = slSel; if (!s) return; slClose(); if (s.selectedIndex !== i) { s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); } s.focus({ preventScroll: true }); }
+const slOk = s => s && s.tagName === 'SELECT' && !s.multiple && !s.disabled && !s.hasAttribute('data-native') && (s.size || 1) <= 1;
+let slTouch = 0;
+document.addEventListener('touchend', e => { const s = e.target.closest?.('select'); if (!slOk(s)) return; e.preventDefault(); slTouch = Date.now(); s.focus({ preventScroll: true }); slSel === s ? slClose() : slOpen(s); }, { passive: false });
+document.addEventListener('mousedown', e => { const s = e.target.closest?.('select');
+  if (slOk(s) && e.button === 0) { e.preventDefault(); if (Date.now() - slTouch < 700) return; s.focus({ preventScroll: true }); slSel === s ? slClose() : slOpen(s); return; }
+  if (slSel && !e.target.closest?.('.slx')) slClose(); }, true);
+document.addEventListener('keydown', e => { const s = e.target; if (!slOk(s)) return;
+  if (slSel !== s) { if (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown') || e.key === 'F4') { e.preventDefault(); slOpen(s); } return; }
+  const mv = d => { let k = slMap.indexOf(slHi); do { k = Math.max(0, Math.min(slMap.length - 1, k + d)); } while (s.options[slMap[k]]?.disabled && k > 0 && k < slMap.length - 1); slHi = slMap[k]; slDraw(); slBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); };
+  if (e.key === 'ArrowDown') { e.preventDefault(); mv(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mv(-1); } else if (e.key === 'Home') { e.preventDefault(); slHi = slMap[0]; slDraw(); } else if (e.key === 'End') { e.preventDefault(); slHi = slMap[slMap.length - 1]; slDraw(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (slHi >= 0 && !s.options[slHi].disabled) slPick(slHi); } else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); slClose(); }
+  else if (e.key.length === 1) { const q = e.key.toLowerCase(), k = slMap.findIndex((i, n) => n > slMap.indexOf(slHi) && s.options[i].textContent.trim().toLowerCase().startsWith(q)), j = k >= 0 ? k : slMap.findIndex(i => s.options[i].textContent.trim().toLowerCase().startsWith(q)); if (j >= 0) { slHi = slMap[j]; slDraw(); slBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); } } }, true);
+addEventListener('resize', slClose); document.addEventListener('scroll', e => { if (slSel && !e.target.closest?.('.slx')) slPlace(); }, true);
 let cbBox, cbInp, cbOpts = [], cbHi = -1, cbSeq = 0;
 function cbPlace() { if (!cbBox || !cbInp) return; const r = cbInp.getBoundingClientRect(), below = innerHeight - r.bottom > 220;
   Object.assign(cbBox.style, { left: r.left + 'px', width: r.width + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px' }); }
@@ -1146,9 +1172,9 @@ const famOcc = (m, t) => t === 'birthday' ? (m.role === 'me' ? 'mybirthday' : 'b
 function famDateBox(m) { const rows = famDates(m), opts = DATE_OPTS[famRoleKey(m)], days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
   return `<div class="lbl">Special dates <span style="font-weight:500;text-transform:none;letter-spacing:0">(optional)</span></div>
     ${rows.map((d, i) => { const [mm, dd] = (d.md || '-').split('-'), fixed = !!d.t && DATE_DEF[famRoleKey(m)].includes(d.t) && i < DATE_DEF[famRoleKey(m)].length;
-      return `<div class="fchips fdate" data-fdi="${i}" style="gap:6px;margin-bottom:6px;align-items:center">${fixed ? `<span class="fdt" data-fdt="${d.t}" style="min-width:120px;font-weight:600;font-size:14px">${DATE_T[d.t]}</span>` : `<select class="input" data-fdt aria-label="Kind of date" style="width:auto"><option value="">Add a date…</option>${opts.map(o => `<option value="${o}" ${d.t === o ? 'selected' : ''}>${DATE_T[o]}</option>`).join('')}</select>`}
-        <select class="input" data-fdm aria-label="${esc(DATE_T[d.t] || 'Date')}: month" style="width:auto"><option value="">Month</option>${MONTHS.map((n, k) => `<option value="${String(k + 1).padStart(2, '0')}" ${mm === String(k + 1).padStart(2, '0') ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <select class="input" data-fdd aria-label="${esc(DATE_T[d.t] || 'Date')}: day" style="width:auto"><option value="">Day</option>${days.map(x => `<option value="${x}" ${dd === x ? 'selected' : ''}>${+x}</option>`).join('')}</select></div>`; }).join('')}
+      return `<div class="fdate" data-fdi="${i}">${fixed ? `<span class="fdt" data-fdt="${d.t}">${DATE_T[d.t]}</span>` : `<select class="input" data-fdt aria-label="Kind of date"><option value="" hidden>Add a date…</option>${opts.map(o => `<option value="${o}" ${d.t === o ? 'selected' : ''}>${DATE_T[o]}</option>`).join('')}</select>`}
+        <select class="input" data-fdm aria-label="${esc(DATE_T[d.t] || 'Date')}: month"><option value="" hidden>Month</option>${MONTHS.map((n, k) => `<option value="${String(k + 1).padStart(2, '0')}" ${mm === String(k + 1).padStart(2, '0') ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select class="input" data-fdd aria-label="${esc(DATE_T[d.t] || 'Date')}: day"><option value="" hidden>Day</option>${days.map(x => `<option value="${x}" ${dd === x ? 'selected' : ''}>${+x}</option>`).join('')}</select></div>`; }).join('')}
     <p class="lead" style="margin:2px 0 0;font-size:12.5px;color:var(--soft)">Amova sends trip ideas three months and one month before each date. Only the month and day are kept.</p>`; }
 function famReadDates(m) { const out = []; $$('#famIn .fdate').forEach(r => { const t = r.querySelector('[data-fdt]')?.dataset?.fdt || r.querySelector('select[data-fdt]')?.value || '', mm = r.querySelector('[data-fdm]').value, dd = r.querySelector('[data-fdd]').value;
     if (t && mm && dd && !out.some(x => x.t === t && x.md === mm + '-' + dd)) out.push({ t, md: mm + '-' + dd }); }); m.dates = out.slice(0, 8); }
@@ -2590,13 +2616,13 @@ function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities(
     <p class="lead" style="margin-top:12px">${cloudSess() ? 'Saved to your Amova account, on every device.' : 'Saved on this device. Sign in to keep your trips on every device.'}</p></div>`; fillCovers(); }
 // ---- trip covers and memories: a real photo of the destination on every trip; after a trip, the traveller's own photos,
 // a cloud album link, and a video, collage or album made from them to keep and share. Photos stay on this device (IndexedDB). ----
-const COV_KEY = 'amova.covers'; let COV = {}; try { COV = JSON.parse(localStorage.getItem(COV_KEY) || '{}'); } catch (e) {}
+const COV_KEY = 'amova.covers2'; let COV = {}; try { COV = JSON.parse(localStorage.getItem(COV_KEY) || '{}'); } catch (e) {}
 const MEMCOV = {};   // trip id -> object URL of the traveller's first photo
 const tripMain = x => { const C = (x.trip?.cities || []).slice(); C.sort((a, b) => (b.nights || 0) - (a.nights || 0)); return C[0]; };
-function coverImg(x) { const u = MEMCOV[x.id] || (tripMain(x) && COV[tripMain(x).name.toLowerCase()]); return u ? `<img src="${esc(u)}" alt="" loading="lazy">` : '<i>🧳</i>'; }
+function coverImg(x) { const u = MEMCOV[x.id] || (tripMain(x) && COV[tripMain(x).name.toLowerCase()]); return u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'🧳'}))">` : '<i>🧳</i>'; }
 async function coverFor(name) { const k = name.toLowerCase(); if (COV[k] !== undefined) return COV[k]; COV[k] = '';
   for (const l of [...new Set([LANG, 'en'])]) { try { const r = await fetchT(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name.replace(/ /g, '_'))}`, 8000); if (!r.ok) continue; const j = await r.json(); if (j.type === 'disambiguation') continue;
-    const u = j.thumbnail?.source || j.originalimage?.source; if (u) { COV[k] = u.replace(/\/\d+px-/, '/400px-'); break; } } catch (e) {} }
+    const u = j.thumbnail?.source || j.originalimage?.source; if (u) { COV[k] = u.replace(/\/\d+px-/, '/500px-'); break; } } catch (e) {} }
   try { localStorage.setItem(COV_KEY, JSON.stringify(COV)); } catch (e) {} return COV[k]; }
 async function fillCovers() { for (const x of TLIB) { const box = document.querySelector(`[data-tcov="${CSS.escape(x.id)}"]`); if (!box) continue;
     try { const ph = await memList(x.id); if (ph.length) { if (!MEMCOV[x.id]) MEMCOV[x.id] = URL.createObjectURL(ph[0].blob); box.innerHTML = coverImg(x); continue; } } catch (e) {}
@@ -2606,7 +2632,13 @@ let memDB = null; const MEMDB = () => memDB || (memDB = new Promise((res, rej) =
 async function memList(tid) { const db = await MEMDB(); return new Promise(r => { const out = [], c = db.transaction('ph').objectStore('ph').openCursor();
   c.onsuccess = () => { const k = c.result; if (!k) return r(out.sort((a, b) => a.t - b.t)); if (k.value.trip === tid) out.push(k.value); k.continue(); }; c.onerror = () => r(out); }); }
 async function memTx(fn) { const db = await MEMDB(); return new Promise(r => { const tx = db.transaction('ph', 'readwrite'); fn(tx.objectStore('ph')); tx.oncomplete = () => r(true); tx.onerror = () => r(false); }); }
-async function shrinkPhoto(f) { const bm = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+const isHeic = f => /image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name || '');
+async function heicToJpeg(f) { if (!window.heic2any) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  const out = await window.heic2any({ blob: f, toType: 'image/jpeg', quality: .9 }); return Array.isArray(out) ? out[0] : out; }
+async function decodePhoto(f) { try { return await createImageBitmap(f); } catch (e) {}
+  try { const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode(); const bm = await createImageBitmap(im); URL.revokeObjectURL(u); return bm; } catch (e) {}
+  if (isHeic(f)) return createImageBitmap(await heicToJpeg(f)); throw new Error('unreadable'); }
+async function shrinkPhoto(f) { const bm = await decodePhoto(f); const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
   cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .86)); return { blob, w: cv.width, h: cv.height }; }
 const MEM_MAX = 60; let memTrip = null, memPh = [], memFmt = 'story', memOut = null, memBusy = false;
 const MEM_FMT = { story: [1080, 1920, 'Story and Reel'], square: [1080, 1080, 'Square'], wide: [1920, 1080, 'Wide'] };
@@ -2619,7 +2651,7 @@ function renderMem() { const x = memRow(), el = $('#memIn'); if (!x || !el) retu
   el.innerHTML = `<div class="memhd"><div><h2>${esc(x.name)}</h2><small>${esc(memDays(x))}${x.nights ? ' · ' + x.nights + ' nights' : ''}</small></div><button class="x" data-memx aria-label="Close">×</button></div>
     <div class="lbl">Your photos</div>
     <div class="memgrid">${memPh.map(p => `<figure><img src="${p.url}" alt=""><button class="x" data-memdel="${p.id}" aria-label="Remove photo">×</button></figure>`).join('')}
-      ${n < MEM_MAX ? `<label class="memadd"><input type="file" id="memFile" accept="image/*" multiple hidden><b>+</b><span>${n ? 'Add more' : 'Add photos'}</span></label>` : ''}</div>
+      ${n < MEM_MAX ? `<label class="memadd"><input type="file" id="memFile" accept="image/*,.heic,.heif" multiple hidden><b>+</b><span>${n ? 'Add more' : 'Add photos'}</span></label>` : ''}</div>
     <p class="lead">${n ? `${n} photo${n > 1 ? 's' : ''} · ` : ''}Photos stay on this device. Amova does not upload them.</p>
     <div class="lbl">Cloud album</div>
     <div class="memlink"><input class="input" id="memLink" type="url" inputmode="url" placeholder="Google Photos, iCloud or Dropbox album link" value="${esc(x.album || '')}">
@@ -2640,10 +2672,10 @@ $('#memSheet').addEventListener('click', async e => { if (e.target.id === 'memSh
   const f = e.target.closest('[data-mfmt]'); if (f) { memFmt = f.dataset.mfmt; renderMem(); return; }
   const m = e.target.closest('[data-mmk]'); if (m && !memBusy) return memMake(m.dataset.mmk);
   if (e.target.closest('[data-mshare]')) return memShare(); });
-$('#memSheet').addEventListener('change', async e => { if (e.target.id !== 'memFile') return; const files = [...e.target.files].filter(f => /^image\//.test(f.type)).slice(0, MEM_MAX - memPh.length); if (!files.length) return;
+$('#memSheet').addEventListener('change', async e => { if (e.target.id !== 'memFile') return; const files = [...e.target.files].filter(f => /^image\//.test(f.type) || isHeic(f) || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)).slice(0, MEM_MAX - memPh.length); if (!files.length) return;
   toast('Adding ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…'); let bad = 0;
   for (const file of files) { try { const r = await shrinkPhoto(file), rec = { id: 'p' + uid(), trip: memTrip, t: file.lastModified || Date.now(), ...r }; await memTx(st => st.put(rec)); rec.url = URL.createObjectURL(rec.blob); memPh.push(rec); } catch (er) { bad++; } }
-  memPh.sort((a, b) => a.t - b.t); delete MEMCOV[memTrip]; renderMem(); track('mem:add'); if (bad) toast(bad + ' photo' + (bad > 1 ? 's' : '') + ' could not be read'); if (!$('#stab-trips')?.hidden) renderTrips(); });
+  memPh.sort((a, b) => a.t - b.t); delete MEMCOV[memTrip]; renderMem(); track('mem:add'); if (bad) toast(bad + ' photo' + (bad > 1 ? 's' : '') + " could not be opened. Try saving them as JPEG or PNG first."); if (!$('#stab-trips')?.hidden) renderTrips(); });
 // drawing helpers
 const memImgs = () => Promise.all(memPh.map(p => createImageBitmap(p.blob)));
 function cover(g, im, x, y, w, h, z = 1, px = .5, py = .5) { const k = Math.max(w / im.width, h / im.height) * z, iw = im.width * k, ih = im.height * k; g.drawImage(im, x + (w - iw) * px, y + (h - ih) * py, iw, ih); }
@@ -2696,7 +2728,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4825,7 +4858,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
