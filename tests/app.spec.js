@@ -70,7 +70,7 @@ test('settings work as a dialog from the keyboard', async ({ page }) => {
 });
 
 test('day rhythm can be changed with arrow keys', async ({ page }) => {
-  await offline(page); await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#stb-rhythm');
+  await offline(page); await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#stb-prefs');
   const h = page.locator('#rhTrk [data-rh="start"]'); const before = await h.getAttribute('aria-valuenow');
   await h.focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#rhTrk [data-rh="start"]')).toHaveAttribute('aria-valuenow', String(+before + 15));
@@ -352,7 +352,7 @@ test('leave-time reminders: the phone gets "Leave in 10 min for …" at the righ
     requestPermissions: async () => ({ display: 'granted' }), cancel: async () => ({}), schedule: async o => { window.__sched.push(...o.notifications); return {}; } } } };
     S.cities.forEach(c => c.tz = 'Europe/Rome'); const d = new Date(Date.now() + 3 * 864e5); S.settings.startDate = d.toISOString().slice(0, 10); save(); });
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
-  await page.click('#gear'); await page.click('#stb-rhythm'); await page.click('[data-rem="10"]');
+  await page.click('#gear'); await page.click('#stb-prefs'); await page.click('[data-rem="10"]');
   await expect.poll(() => page.evaluate(() => window.__sched.length)).toBeGreaterThan(2);
   const first = await page.evaluate(() => { const n = window.__sched[0], ctx = buildCtx(), days = buildDays(), leg = daySim(ctx, days, 0).sim.ev.find(e => e.type === 'leg' && e.min >= 3 && S.places[e.to]?.type !== 'base');
     return { title: n.title, at: +new Date(n.schedule.at), want: zonedMs(days[0].date, Math.round(leg.start - 10), 'Europe/Rome'), name: S.places[leg.to].name }; });
@@ -719,7 +719,7 @@ test('Confirm and book: one list of what to book, each item filled in, ticked of
 
 test('Memory: notes can be added, imported and forgotten; picks teach Amova and go to the AI with every request', async ({ page }) => {
     const errors = await offline(page); await open(page); await demoTrip(page);
-  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Things Amova remembers');
+  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText("Amova's memory of you");
   await page.fill('#memAdd', 'We avoid early flights'); await page.click('#memAddB');
   await expect(page.locator('#memBox')).toContainText('We avoid early flights');
   await page.fill('#memPaste', '- Loves food markets\n- Prefers boutique hotels'); await page.click('#memImp');
@@ -728,8 +728,16 @@ test('Memory: notes can be added, imported and forgotten; picks teach Amova and 
   await page.click('#stb-prefs'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Often picks museums');
   const ai = await page.evaluate(() => memForAI()); expect(ai).toContain('We avoid early flights'); expect(ai).toContain('Often picks museums');
   expect(await page.evaluate(() => rankSugg([{ name: 'A park', cat: 'park', views: 1000 }, { name: 'A museum', cat: 'museum', views: 900 }])[0].name)).toBe('A museum');
-  await page.locator('#memBox [data-mdel]').first().click(); await expect(page.locator('#memBox .fmem.mem')).toHaveCount(3);
-  await page.click('#memWipe'); await page.click('#memWipe'); await expect(page.locator('#memBox')).toContainText('Nothing yet');
+  // the living page groups what Amova knows, and can be taken elsewhere
+  await expect(page.locator('.livemem')).toContainText('How you like to travel'); await expect(page.locator('.livemem')).toContainText('Often picks museums');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#memExpTxt')]); expect(dl.suggestedFilename()).toBe('Amova travel memory.md');
+  const md = require('fs').readFileSync(await dl.path(), 'utf8'); expect(md).toContain('We avoid early flights'); expect(md).toContain('## How you like to travel');
+  const [dj] = await Promise.all([page.waitForEvent('download'), page.click('#memExpJson')]); const backup = require('fs').readFileSync(await dj.path(), 'utf8'); expect(JSON.parse(backup).amovaMemory).toBe(1);
+  await page.click('.lmedit summary'); await page.locator('#memBox [data-mdel]').first().click(); await expect(page.locator('#memBox .fmem.mem')).toHaveCount(3);
+  await page.click('#memWipe'); await page.click('#memWipe'); await expect(page.locator('#memBox')).toContainText('Amova writes this page');
+  // a saved backup file brings it all back
+  await page.setInputFiles('#memFileIn', { name: 'Amova travel memory.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+  await expect(page.locator('.livemem')).toContainText('We avoid early flights');
   expect(errors).toEqual([]);
 });
 
@@ -764,14 +772,12 @@ test('Audio guide: 🎧 on a planned stop plays the guide in the phone voice, wi
   expect(errors).toEqual([]);
 });
 
-test('Preferences: night owl moves the day, avoiding crowds lowers the busiest sights, and searches teach interests', async ({ page }) => {
+test('Preferences (each traveler): night owl moves the day, avoiding crowds lowers the busiest sights, and searches teach interests', async ({ page }) => {
     const errors = await offline(page); await open(page); await demoTrip(page);
-  await page.click('#gear'); await page.click('#stb-prefs');
   const before = await page.evaluate(() => [S.settings.dayStart, S.settings.dayEnd]);
-  await page.click('#chronoPref [data-sv="chrono:late"]');
+  await page.evaluate(() => openFamEd(famEnsureMe().id)); await page.click('[data-fday="chrono:late"]'); await page.click('[data-fday="crowds:avoid"]'); await page.click('[data-fsave]');
   const after = await page.evaluate(() => [S.settings.dayStart, S.settings.dayEnd, S.settings.dinnerStart]);
   expect(after[0] > before[0]).toBe(true); expect(after[2]).toBe('20:00');
-  await page.click('#crowdPref [data-sv="crowds:avoid"]');
   expect(await page.evaluate(() => rankSugg([{ name: 'Huge', cat: 'landmark', views: 200000 }, { name: 'Quiet', cat: 'landmark', views: 90000 }])[0].name)).toBe('Quiet');
   await page.evaluate(() => { memSearch('science museum for the kids'); memSearch('planetarium'); });
   await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Interested in science');
@@ -784,16 +790,16 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = true;   // Travelers and Memory are live
-  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Preferences/, /Day rhythm/, /Map/, /Payment/]);
+  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Days/, /Map/, /Payment/]);
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#curSel')).toBeVisible();
-  await page.click('#stb-prefs'); await expect(page.locator('#foodToFam')).toBeVisible(); await expect(page.locator('#stamPref')).toBeVisible(); await expect(page.locator('#prefHotels')).toBeVisible();
+  await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible(); await expect(page.locator('#prefBudget')).toBeVisible(); await expect(page.locator('#stamPref')).toBeHidden();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
   if (fam) { await page.click('#stb-family'); await expect(page.locator('#famBox')).toBeVisible(); }
   await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#stb-rhythm')).toBeFocused(); await expect(page.locator('#rhythm')).toBeVisible();
+  await expect(page.locator('#stb-map')).toBeFocused(); await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible();
   await page.click('#stb-map'); await expect(page.locator('select[data-s="nav"]')).toBeVisible();
   await page.click('#stb-pay'); await expect(page.locator('#payOpen')).toBeVisible(); await expect(page.locator('#cardManage')).toHaveCount(0);
-  await page.click('#stb-prefs'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toHaveCount(0);   // business trips stay, the company plan is gone
+  await page.click('#stb-account'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toHaveCount(0);   // business trips stay, the company plan is gone
   await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
 });
 
