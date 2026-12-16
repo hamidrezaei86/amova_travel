@@ -1118,6 +1118,16 @@ select.input{-webkit-appearance:none;appearance:none;background-image:url("data:
 .ivcard .ivcimg{display:block;width:100%;aspect-ratio:16/9;background:#e9e2d4;overflow:hidden;margin-bottom:6px}.ivcard .ivcimg img{width:100%;height:100%;object-fit:cover;display:block}
 .ivcard .ivclv{margin:0 10px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6e5320}.ivcard b{margin:0 10px;font-size:14.5px;line-height:1.25}.ivcard small{margin:0 10px;color:var(--soft);font-size:12px;line-height:1.35}
 .ivcard .ivcst{margin:6px 10px 0;font-size:12px;font-weight:600;color:var(--soft)}.ivcard.done .ivcst{color:#0b6b60}.ivcard.done:after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--n-act,#0b7d70);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.bizcard{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 6px;padding:14px 16px;border-radius:20px;border:1px solid var(--n-line);background:var(--n-surface);color:var(--n-text);font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 26px -14px rgba(12,22,51,.25);transition:transform .15s,box-shadow .15s}
+.bizcard:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 14px 30px -14px rgba(12,22,51,.32)}
+.bizcard .bzi{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:var(--n-act-t);color:var(--n-act)}
+.bizcard .bzt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.bizcard .bzl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--n-muted)}
+.bizcard b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bizcard #bizSub{font-size:12.5px;color:var(--n-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bizcard .bza{flex:none;color:var(--n-muted);font-size:20px}
+textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!important;font:inherit;font-size:15px}
+.hrow{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--n-line);background:var(--n-surface);color:var(--n-text);font:inherit;text-align:left;text-decoration:none;cursor:pointer;box-shadow:0 8px 22px -16px rgba(12,22,51,.3)}
+.hrow .hi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--n-act-t);color:var(--n-act)}.hrow .ht{flex:1;min-width:0;display:flex;flex-direction:column}.hrow b{font-size:15px}.hrow small{color:var(--n-muted);font-size:12.5px}.hrow .ha{flex:none;color:var(--n-muted);font-size:20px}
+.intnote{display:block;color:var(--soft);font-size:12.5px;margin:8px 2px 4px;line-height:1.4}.tbfile{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+.hrow.addrow{border-style:dashed;box-shadow:none;background:transparent}.hrow.addrow .hi{font-size:20px;font-weight:600}.fmem.paycard{border-radius:18px}
 </style>
 </head>
 <body>
@@ -1197,16 +1207,15 @@ select.input{-webkit-appearance:none;appearance:none;background-image:url("data:
 <!-- settings sheet -->
 <div class="sheet" id="setSheet"><div class="in">
   <h2>Settings</h2>
-  <div class="stabs" role="tablist" aria-label="Settings sections"><button class="stb on" id="stb-account" role="tab" aria-selected="true" aria-controls="stab-account" data-stab="account"><span aria-hidden="true">👤</span> Account</button><button class="stb" id="stb-trips" role="tab" aria-selected="false" aria-controls="stab-trips" data-stab="trips"><span aria-hidden="true">🧳</span> Trips</button><button class="stb" id="stb-family" role="tab" aria-selected="false" aria-controls="stab-family" data-stab="family"><span aria-hidden="true">👨‍👩‍👧</span> Travelers</button><button class="stb" id="stb-memory" role="tab" aria-selected="false" aria-controls="stab-memory" data-stab="memory"><span aria-hidden="true">✨</span> Memory</button><button class="stb" id="stb-prefs" role="tab" aria-selected="false" aria-controls="stab-prefs" data-stab="prefs"><span aria-hidden="true">🕘</span> Days</button><button class="stb" id="stb-map" role="tab" aria-selected="false" aria-controls="stab-map" data-stab="map"><span aria-hidden="true">🗺️</span> Map</button><button class="stb" id="stb-pay" role="tab" aria-selected="false" aria-controls="stab-pay" data-stab="pay"><span aria-hidden="true">💳</span> Payment</button></div>
+  <div class="stabs" role="tablist" aria-label="Settings sections"><button class="stb on" id="stb-account" role="tab" aria-selected="true" aria-controls="stab-account" data-stab="account"><span aria-hidden="true">👤</span> Account</button><button class="stb" id="stb-trips" role="tab" aria-selected="false" aria-controls="stab-trips" data-stab="trips"><span aria-hidden="true">🧳</span> Trips</button><button class="stb" id="stb-family" role="tab" aria-selected="false" aria-controls="stab-family" data-stab="family"><span aria-hidden="true">👨‍👩‍👧</span> Travelers</button><button class="stb" id="stb-memory" role="tab" aria-selected="false" aria-controls="stab-memory" data-stab="memory"><span aria-hidden="true">✨</span> Memory</button><button class="stb" id="stb-prefs" role="tab" aria-selected="false" aria-controls="stab-prefs" data-stab="prefs"><span aria-hidden="true">🕘</span> Days</button><button class="stb" id="stb-int" role="tab" aria-selected="false" aria-controls="stab-int" data-stab="int"><span aria-hidden="true">🔗</span> Integrations</button><button class="stb" id="stb-pay" role="tab" aria-selected="false" aria-controls="stab-pay" data-stab="pay"><span aria-hidden="true">💳</span> Payment</button><button class="stb" id="stb-help" role="tab" aria-selected="false" aria-controls="stab-help" data-stab="help"><span aria-hidden="true">💬</span> Help</button></div>
   <div class="stab" id="stab-account" role="tabpanel" aria-labelledby="stb-account">
   <div id="proBox"></div>
   <div id="acctBox"></div>
-  <div class="prefrow" style="margin:12px 0 0"><button class="prefbtn" id="bizOpen"><span class="pi">💼</span><span class="pt"><b>Business details</b><small id="bizSum">Off</small></span><span class="pa">›</span></button></div>
+  <button class="bizcard" id="bizOpen"><span class="bzi" aria-hidden="true">💼</span><span class="bzt"><small class="bzl">Business</small><b id="bizSum">Off</b><small id="bizSub">Company, tax number and expense details</small></span><span class="bza" aria-hidden="true">›</span></button>
   <div id="installBox" hidden><div class="probox"><div><b>📲 Get the Amova app</b><small id="installSub">Install Amova on this device: it opens full screen, from your home screen, and works offline.</small></div><button class="mini teal" id="installBtn">Install</button></div></div>
   <div class="langrow" style="margin-top:16px"><label for="langSel">Language</label><select id="langSel"></select></div>
   <div class="langrow"><label for="curSel">Currency</label><select id="curSel"></select></div>
-  <div class="lbl">Trip data</div>
-  <div class="seg"><button class="pill sm" id="sample">Load Rome demo</button><button class="pill sm" id="exp">Export</button><label class="pill sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="pill sm" id="reset" style="color:#d9472b">Start over</button><button class="pill sm" id="fbOpen">Send feedback</button><a class="pill sm" href="help.html" target="_blank" rel="noopener" style="text-decoration:none">Help</a></div>
+  <div hidden aria-hidden="true" id="tripFileCtl"><div class="seg"><button class="pill sm" id="sample">Load Rome demo</button><button class="pill sm" id="exp">Export</button><label class="pill sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="pill sm" id="reset" style="color:#d9472b">Start over</button><button class="pill sm" id="fbOpen">Send feedback</button><a class="pill sm" href="help.html" target="_blank" rel="noopener" style="text-decoration:none">Help</a></div></div>
   </div>
   <div class="stab" id="stab-trips" role="tabpanel" aria-labelledby="stb-trips" hidden><div id="tripsBox"></div></div>
   <div class="stab" id="stab-family" role="tabpanel" aria-labelledby="stb-family" hidden><div id="famBox"></div></div>
@@ -1220,13 +1229,15 @@ select.input{-webkit-appearance:none;appearance:none;background-image:url("data:
   <div id="rhythm" class="rhy"></div>
   <div class="lbl">Hotel per day</div>
   <div id="dayBases"></div>
-  <div class="lbl">Leave-time reminders</div><div class="seg segc" id="remPref"></div><p class="remnote" id="remNote"></p>
-  </div>
-  <div class="stab" id="stab-map" role="tabpanel" aria-labelledby="stb-map" hidden>
-  <div class="lbl">Navigation</div>
-  <div class="frm"><label class="full">Navigate with<select data-s="nav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option></select></label></div>
   <div class="lbl">Audio guide</div>
   <div class="tgl" role="switch" tabindex="0" id="agTgl" aria-checked="true"><div><b>Play the guide when I arrive</b><small>Tap “I'm here” in Go and the story of the place starts</small></div><span class="sw"></span></div>
+  <div class="lbl">Leave-time reminders</div><div class="seg segc" id="remPref"></div><p class="remnote" id="remNote"></p>
+  </div>
+  <div class="stab" id="stab-int" role="tabpanel" aria-labelledby="stb-int" hidden>
+  <div class="lbl">Calendars and accounts</div><div id="intAcct"></div>
+  <div class="lbl">AI assistants</div><div id="intApps"></div>
+  <div class="lbl">Navigation app</div>
+  <div class="frm"><label class="full">Turn-by-turn directions open in<select data-s="nav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option></select></label></div>
   <div class="lbl">Rides</div>
   <div class="conn">
     <div class="row"><div class="em lg logo-ic"><img src="https://www.google.com/s2/favicons?domain=uber.com&sz=128" alt="Uber" onerror="this.replaceWith(document.createTextNode('U'))"></div><div class="mid"><b>Uber</b><small id="uberState">Book rides between your stops</small></div><button class="mini" data-conn="Uber">How it works</button></div>
@@ -1237,8 +1248,16 @@ select.input{-webkit-appearance:none;appearance:none;background-image:url("data:
     <div style="display:flex;gap:8px;margin-top:8px"><input class="input" id="gKey" type="password" placeholder="AIza…" style="padding:10px 12px;font-size:14px"><button class="mini teal" id="gSave" style="padding:0 14px">Save</button></div><small id="gState" style="display:block;margin-top:6px"></small></div></div>
   </div>
   <div class="stab" id="stab-pay" role="tabpanel" aria-labelledby="stb-pay" hidden>
+  <div class="lbl" style="margin-top:4px">Your plan</div>
+  <button class="hrow" id="planRow"><span class="hi">✨</span><span class="ht"><b id="planName">Free plan</b><small id="planSub">See Amova Pro and Trip Pass</small></span><span class="ha">›</span></button>
   <div id="cardsBox"></div>
-  <div class="prefrow"><button class="prefbtn" id="payOpen"><span class="pi">💳</span><span class="pt"><b>Payment information</b><small id="paySum">Free plan</small></span><span class="pa">›</span></button></div>
+  <div class="lbl">Company cards for expense reports</div>
+  <button class="hrow" id="payOpen"><span class="hi">🧾</span><span class="ht"><b>Expense cards</b><small id="paySum">Name the cards you pay trips with</small></span><span class="ha">›</span></button>
+  </div>
+  <div class="stab" id="stab-help" role="tabpanel" aria-labelledby="stb-help" hidden>
+  <a class="hrow" href="help.html" target="_blank" rel="noopener"><span class="hi">📖</span><span class="ht"><b>Questions and answers</b><small>How Amova plans, saves and books</small></span><span class="ha">›</span></a>
+  <button class="hrow" type="button" onclick="$('#fbOpen').click()"><span class="hi">💬</span><span class="ht"><b>Send feedback</b><small>An idea, a problem, something you love</small></span><span class="ha">›</span></button>
+  <a class="hrow" href="mailto:support@amovatravel.com?subject=Amova%20Travel"><span class="hi">✉️</span><span class="ht"><b>Contact us</b><small>support@amovatravel.com</small></span><span class="ha">›</span></a>
   </div>
   <div style="margin-top:18px"><button class="cta" data-close>Done</button></div>
 </div></div>
@@ -1825,7 +1844,8 @@ async function cbSource(kind, q) { const n = cbNorm(q);
   if (kind === 'address') { if (q.trim().length < 4) return []; await new Promise(r => setTimeout(r, 280)); if (cbInp && cbInp.value !== q) return [];
     try { const r = await fetchT('https://photon.komoot.io/api/?limit=6&q=' + encodeURIComponent(q.trim()) + (['de', 'fr'].includes(LANG) ? '&lang=' + LANG : '&lang=en'), 8000); if (!r.ok) return [];
       const seen = new Set(); return ((await r.json()).features || []).map(f => { const p = f.properties || {}, street = [p.housenumber, p.street].filter(Boolean).join(' ') || (p.type !== 'city' ? p.name : ''), town = p.city || p.town || p.village || p.county || (p.type === 'city' ? p.name : ''),
-        line = [street, town, [p.state, p.postcode].filter(Boolean).join(' '), p.country].filter(Boolean).join(', '); return line && !seen.has(line) && seen.add(line) ? { v: line, b: '📍', t: street || town || p.name, s: [town, p.state, p.country].filter(Boolean).filter(x => x !== (street || town)).join(', '), country: p.country || '' } : null; }).filter(Boolean); } catch (e) { return []; } }
+        line = [street, town, [p.state, p.postcode].filter(Boolean).join(' '), p.country].filter(Boolean).join(', '); const sub = [town, [p.state, p.postcode].filter(Boolean).join(' '), p.country].filter(Boolean).filter(x => x !== (street || town)).join(', '), key = (street || town || p.name) + '|' + sub;
+        return line && !seen.has(key) && seen.add(key) ? { v: line, b: '📍', t: street || town || p.name, s: sub, country: p.country || '' } : null; }).filter(Boolean); } catch (e) { return []; } }
   if (n.length < 2) return [];
   if (!AP_LIST) try { AP_LIST = await (await fetchT('airports.json', 15000)).json(); } catch (e) { return []; }
   const up = q.trim().toUpperCase(), sc = [];
@@ -1875,8 +1895,8 @@ function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return;
   inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
   if (o.country) { const f = inp.closest('form, .in, .sheet, div')?.parentElement?.querySelector('input[data-combo="country"]') || document.querySelector('#bizSheet input[data-combo="country"]'); if (f && !f.value) { f.value = o.country; f.classList.add('cbok'); f.dataset.cbv = o.country; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); } }
   inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); cbClose(); }
-document.addEventListener('focusin', e => { const i = e.target.closest?.('input[data-combo]'); if (i) { if (i.value && !i.dataset.cbv) { i.dataset.cbv = i.value; i.classList.add('cbok'); } cbOpen(i); } });
-document.addEventListener('input', e => { const i = e.target.closest?.('input[data-combo]'); if (!i || i.dataset.cbv === i.value) return; i.classList.remove('cbok'); delete i.dataset.cbv; cbOpen(i); });
+document.addEventListener('focusin', e => { const i = e.target.closest?.('input[data-combo], textarea[data-combo]'); if (i) { if (i.value && !i.dataset.cbv) { i.dataset.cbv = i.value; i.classList.add('cbok'); } cbOpen(i); } });
+document.addEventListener('input', e => { const i = e.target.closest?.('input[data-combo], textarea[data-combo]'); if (!i || i.dataset.cbv === i.value) return; i.classList.remove('cbok'); delete i.dataset.cbv; cbOpen(i); });
 document.addEventListener('keydown', e => { if (!cbInp || e.target !== cbInp || !cbBox?.classList.contains('on')) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!cbOpts.length) return; cbHi = (cbHi + (e.key === 'ArrowDown' ? 1 : -1) + cbOpts.length) % cbOpts.length; cbDraw(); cbBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); }
   else if (e.key === 'Enter' && cbHi >= 0) { e.preventDefault(); cbPick(cbHi); } else if (e.key === 'Escape') cbClose(); });
@@ -2064,7 +2084,7 @@ function openFeedback() {
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="http"]'); if (!a) return; try { const h = new URL(a.href).hostname.replace(/^www\./, ''); if (!/github\.io$/.test(h)) track('link:' + h.split('.').slice(-2).join('.')); } catch (x) {} }, true);
 track('open');
 // ---- settings tabs ----
-function setTab(k, focus) { if (k === 'rhythm') k = 'prefs'; document.querySelectorAll('#setSheet .stb').forEach(b => { const on = b.dataset.stab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); document.querySelectorAll('#setSheet .stab').forEach(p => p.hidden = p.id !== 'stab-' + k); if ((k === 'prefs' || k === 'rhythm') && typeof renderRhythm === 'function') renderRhythm(); if (k === 'family' && typeof renderFamily === 'function') renderFamily(); if (k === 'trips' && typeof renderTrips === 'function') try { renderTrips(); } catch (e) {} if (k === 'pay' && typeof renderCards === 'function') renderCards(); if (k === 'memory' && typeof renderMemory === 'function') try { renderMemory(); } catch (e) {} try { localStorage.setItem('amova_stab', k); } catch (e) {} }
+function setTab(k, focus) { if (k === 'rhythm') k = 'prefs'; if (k === 'map') k = 'int'; document.querySelectorAll('#setSheet .stb').forEach(b => { const on = b.dataset.stab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); document.querySelectorAll('#setSheet .stab').forEach(p => p.hidden = p.id !== 'stab-' + k); if ((k === 'prefs' || k === 'rhythm') && typeof renderRhythm === 'function') renderRhythm(); if (k === 'family' && typeof renderFamily === 'function') renderFamily(); if (k === 'trips' && typeof renderTrips === 'function') try { renderTrips(); } catch (e) {} if (k === 'pay' && typeof renderCards === 'function') renderCards(); if (k === 'memory' && typeof renderMemory === 'function') try { renderMemory(); } catch (e) {} try { localStorage.setItem('amova_stab', k); } catch (e) {} }
 document.addEventListener('click', e => { const b = e.target.closest('#setSheet .stb'); if (b) setTab(b.dataset.stab); });
 document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('#setSheet .stb'); if (!b || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return; const all = [...document.querySelectorAll('#setSheet .stb')], i = all.indexOf(b), rtl = document.dir === 'rtl'; let n = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + ((e.key === 'ArrowRight') !== rtl ? 1 : -1); n = (n + all.length) % all.length; e.preventDefault(); setTab(all[n].dataset.stab, true); });
 try { const k = localStorage.getItem('amova_stab'); if (k && document.getElementById('stab-' + k)) setTab(k); } catch (e) {}
@@ -4331,6 +4351,8 @@ function openTripMenu() { const today = isoDay(new Date()), others = TLIB.filter
     <div class="lbl">Open a saved trip</div>
     ${others.length ? others.map(x => `<div class="fmem trip"><span class="tcov" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? d(x.start) + ' – ' + d(x.end) + ' · ' : ''}${x.nights} nights${x.end && x.end < today ? ' · past' : ''}</small></div><div class="tact"><button class="mini teal" data-tbopen="${esc(x.id)}">Open</button></div></div>`).join('')
       : '<p class="lead">No other saved trips yet.</p>'}
+    <div class="lbl">Trip file</div>
+    <div class="tbfile">${has ? '<button class="mini" data-tbexp>Export this trip</button>' : ''}<button class="mini" data-tbimp>Import a trip</button><button class="mini" data-tbdemo>Load Rome demo</button></div>
     ${TLIB.length ? '<button class="linkbtn" data-tbmanage>Manage trips, photos and albums in Settings</button>' : ''}`;
   $('#tbSheet').classList.add('on'); }
 function tbSave() { if (!cities().length) return; const was = tbSaved(); tlKeep(); if (!tbSaved()) return; tlSave(); if (cloudSess()) tlPush(); if (was) toast('Trip saved'); renderTripBar(); }
@@ -4342,6 +4364,9 @@ document.addEventListener('click', e => { const t = e.target;
   if (t.closest('[data-tbnew]')) { $('#tbSheet').classList.remove('on'); return tlNew(); }
   if (t.closest('[data-tblater]')) { tbSave(); $('#tbSheet').classList.remove('on'); if (tbSaved()) { tlNew(); toast('Saved for later. Open it any time from the trip name.'); } return; }
   const o = t.closest('[data-tbopen]'); if (o) { $('#tbSheet').classList.remove('on'); return tlOpen(o.dataset.tbopen); }
+  if (t.closest('[data-tbexp]')) { $('#tbSheet').classList.remove('on'); return $('#exp').click(); }
+  if (t.closest('[data-tbimp]')) { $('#tbSheet').classList.remove('on'); return $('#imp').click(); }
+  if (t.closest('[data-tbdemo]')) { $('#tbSheet').classList.remove('on'); return $('#sample').click(); }
   if (t.closest('[data-tbmanage]')) { $('#tbSheet').classList.remove('on'); $('#setSheet').classList.add('on'); setTab('trips'); } });
 $('#tripsBox').addEventListener('click', e => { const o = e.target.closest('[data-topen]'); if (o) return tlOpen(o.dataset.topen);
   const mm = e.target.closest('[data-tmem]'); if (mm) return openMem(mm.dataset.tmem);
@@ -4438,14 +4463,14 @@ $('#checkIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 // ================= saved cards (Settings → Payment) =================
 // "Add a card" opens Stripe's own secure page (Amova's Stripe account, setup mode); the card stays with Stripe. Amova shows brand and last 4 only.
 async function renderCards() { const el = $('#cardsBox'); if (!el) return;
-  if (!cloudSess()) { el.innerHTML = `<div class="lbl">Saved cards for paying Amova</div><p class="lead">Sign in to save a card for faster checkout.</p>`; return; }
-  el.innerHTML = `<div class="lbl">Saved cards for paying Amova</div><div class="skel" style="height:56px"></div>`;
+  if (!cloudSess()) { el.innerHTML = `<div class="lbl">Cards for paying Amova</div><p class="lead">Sign in to save a card for faster checkout.</p>`; return; }
+  el.innerHTML = `<div class="lbl">Cards for paying Amova</div><div class="skel" style="height:56px"></div>`;
   let j = {}; try { const r = await apiFetch('/pay/methods', {}, 12000); j = await r.json(); } catch (e) {}
   if (j.enabled === false) { el.innerHTML = ''; return; }
   const B = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', discover: 'Discover', jcb: 'JCB', unionpay: 'UnionPay', diners: 'Diners Club' };
-  el.innerHTML = `<div class="lbl">Saved cards for paying Amova</div>${(j.cards || []).map(c => `<div class="fmem"><span class="fav" aria-hidden="true">💳</span><div class="fmid"><b>${esc(B[c.brand] || c.brand)} •••• ${esc(c.last4)}</b><small>Expires ${esc(c.exp)}</small></div><span class="cardacts"><a href="#" data-cedit="${esc(c.id || '')}" aria-label="Edit ${esc(B[c.brand] || c.brand)} ending ${esc(c.last4)}">Edit</a><a href="#" class="del" data-cdel="${esc(c.id || '')}" aria-label="Delete ${esc(B[c.brand] || c.brand)} ending ${esc(c.last4)}">Delete</a></span></div>`).join('') || (j.manage ? '<p class="lead">Your saved cards are on your billing page.</p>' : '<p class="lead">No card saved yet.</p>')}
-    <div class="fchips"><button class="mini teal" id="cardAdd">+ Save a card with Stripe</button></div>
-    <small style="display:block;color:var(--soft);font-size:12px;margin-top:6px">Used for Amova Pro, Trip Pass and Business payments. Cards are kept by Stripe, Amova's payment provider; Amova never sees or stores the card number. Card names for expense reports are under Payment information.</small>`; }
+  el.innerHTML = `<div class="lbl">Cards for paying Amova</div>${(j.cards || []).map(c => `<div class="fmem paycard"><span class="fav" aria-hidden="true">💳</span><div class="fmid"><b>${esc(B[c.brand] || c.brand)} •••• ${esc(c.last4)}</b><small>Expires ${esc(c.exp)}</small></div><span class="cardacts"><a href="#" data-cedit="${esc(c.id || '')}" aria-label="Edit ${esc(B[c.brand] || c.brand)} ending ${esc(c.last4)}">Edit</a><a href="#" class="del" data-cdel="${esc(c.id || '')}" aria-label="Delete ${esc(B[c.brand] || c.brand)} ending ${esc(c.last4)}">Delete</a></span></div>`).join('') || (j.manage ? '<a href="#" class="hrow" data-cedit=""><span class="hi">💳</span><span class="ht"><b>Cards on your subscription</b><small>See or change them on Stripe\'s billing page</small></span><span class="ha">›</span></a>' : '')}
+    <button class="hrow addrow" id="cardAdd"><span class="hi">＋</span><span class="ht"><b>Add a card</b><small>Opens Stripe's secure page</small></span><span class="ha">›</span></button>
+    <small class="intnote">For Amova Pro and Trip Pass. Stripe, Amova's payment provider, keeps the card; Amova never sees the number.</small>`; }
 document.addEventListener('click', async e => { if (e.target.closest('#cardAdd')) { const b = e.target.closest('#cardAdd'); b.disabled = true;
     try { const r = await apiFetch('/pay/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ back: location.origin + location.pathname }) }, 20000); const j = await r.json(); if (j.url) { track('card:add'); location.href = j.url; return; } toast(j.error || 'Could not open Stripe right now'); } catch (x) { toast('Could not open Stripe right now'); }
     b.disabled = false; return; }
@@ -4867,7 +4892,7 @@ async function renderApps() {   // apps connected to this account through the Am
   const L = Object.values(G), has = re => L.some(x => re.test((x.app || '') + ' ' + (x.host || '')));
   // apps not connected yet: a button that opens Amova's listing there (ChatGPT's appears once OpenAI publishes the app)
   const ADD = [['Claude', /claude/i, 'https://claude.ai/directory/connectors/amova-travel'], ['ChatGPT', /chatgpt|openai/i, CHATGPT_APP_URL]].filter(([, re, u]) => u && !has(re));
-  box.innerHTML = `<div style="margin:12px 2px 4px;font-size:12px;font-weight:600;color:var(--soft)">Use Amova inside Claude and ChatGPT</div>`
+  box.innerHTML = `<small class="intnote" style="margin:0 2px 8px">Use Amova inside Claude and ChatGPT: plan trips by chatting, with your saved trips and memory.</small>`
     + L.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>Connected · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini" style="white-space:nowrap;flex:none" data-ungrant="${esc(x.ids.join(','))}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('')
     + ADD.map(([n, , u]) => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${n}</b><small>Not connected · plan trips by chatting in ${n}</small></div><a class="mini teal" style="white-space:nowrap;flex:none" href="${u}" target="_blank" rel="noopener">Add to ${n}</a></div>`).join('');
   box.querySelectorAll('[data-ungrant]').forEach(b => b.onclick = async () => { if (!confirm('Remove this app\'s access to your Amova account?')) return; try { for (const id of b.dataset.ungrant.split(',')) await apiFetch('/oauth/grants', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove: id }) }); toast('Removed. It can no longer use your account.'); renderApps(); } catch (e) { toast('Could not reach Amova'); } });
@@ -4881,10 +4906,12 @@ function renderAccount() {
     if (main(l)) return `<div class="prow mine"><div class="av">${a.picture ? `<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer">` : esc((a.name || '?')[0].toUpperCase())}<span class="badge">${ICON[l.prov]}</span></div><div class="pmid"><b>${esc(a.name)}</b><small>${esc(a.email)}</small></div>${right}</div>`;
     return `<div class="prow"><span class="pic">${ICON[l.prov]}</span><div class="pmid"><b>${esc(l.email)}</b><small>${PNAME[l.prov]}</small></div>${right}</div>`; };
   const addRow = `<div class="prow addr"><span class="addl">Add account</span><button class="mini addb" data-add="google" aria-label="Add a Google account">${ICON.google}</button><button class="mini addb" data-add="microsoft" aria-label="Add a Microsoft account">${ICON.microsoft}</button></div>`;
-  box.innerHTML = a ? `<div class="links">${ls.map(row).join('')}${addRow}</div>
+  const ia = $('#intAcct'), ip = $('#intApps');
+  if (ia) ia.innerHTML = a ? `<div class="links">${ls.filter(l => !main(l)).map(row).join('')}${addRow}</div><small class="intnote">Amova adds your plans to these calendars and finds flights and hotel stays already on them. It never reads your email.</small>` : `<p class="lead">Sign in on the Account tab to connect Google or Microsoft calendars.</p>`;
+  if (ip) ip.innerHTML = a ? '<div id="appsBox"></div>' : '<p class="lead">Sign in on the Account tab to use Amova inside Claude and ChatGPT.</p>';
+  box.innerHTML = a ? `<div class="links">${ls.filter(main).map(row).join('')}</div>
       <div class="note" id="acctNote" style="display:none;font-size:13px;margin:8px 0"></div>
-      <div id="appsBox"></div>
-      <small style="display:block;color:var(--soft);font-size:12px;margin:10px 2px 0"><span>Amova adds your plans to your calendar and finds flights and hotel stays already on it. It never reads your email.</span> ${cloudSess() ? 'Your trip syncs between your devices.' : 'Your trip is saved on this device.'}</small>
+      <small style="display:block;color:var(--soft);font-size:12px;margin:10px 2px 0">${cloudSess() ? 'Your trip syncs between your devices.' : 'Your trip is saved on this device.'}</small>
       <div class="acctfoot"><span><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></span><a href="#" id="delAcct">Delete account</a></div>`
     : `<div class="signin"><b>Sign in to Amova</b><small>Sign in to keep your trips with your account, add your plan to your calendar and find bookings already on it.</small>${signBtns()}<small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
 }
@@ -5969,8 +5996,12 @@ document.addEventListener('click', async e => { const a = e.target.closest('a[da
 const BIZ_KEY = 'amova.biz', BIZ0 = { on: false, company: '', address: '', country: '', taxId: '', costCentre: '', employeeId: '', purpose: '', approver: '', currency: '', cards: [] };
 let BIZ = (() => { try { return { ...BIZ0, ...JSON.parse(localStorage.getItem(BIZ_KEY) || '{}') }; } catch (e) { return { ...BIZ0 }; } })();
 function saveBiz() { try { localStorage.setItem(BIZ_KEY, JSON.stringify(BIZ)); } catch (e) {} renderBizSum(); }
-function renderBizSum() { try { renderWS(); } catch (e) {} const a = $('#bizSum'), b = $('#paySum'); if (a) a.textContent = BIZ.on ? (BIZ.company.trim() || 'On — add your company') : 'Off';
-  if (b) { const st = proState(), on = (st.until || 0) > Date.now(); b.textContent = (on ? 'Amova Pro' : 'Free plan') + (BIZ.cards.length ? ` · ${BIZ.cards.length} card${BIZ.cards.length > 1 ? 's' : ''}` : ''); } }
+function renderBizSum() { try { renderWS(); } catch (e) {} const a = $('#bizSum'), b = $('#paySum'), sb = $('#bizSub'); if (a) a.textContent = BIZ.on || BIZ.company.trim() ? (BIZ.company.trim() || 'Add your company') : 'Add your company'; if (sb) sb.textContent = [BIZ.address.trim().split(',').slice(-3).join(',').trim(), BIZ.taxId.trim() ? 'Tax no. ' + BIZ.taxId.trim() : ''].filter(Boolean).join(' · ') || 'Company, address, tax number and expense details';
+  const st = proState(), on = (st.until || 0) > Date.now(); if (b) b.textContent = BIZ.cards.length ? BIZ.cards.map(c => c.name || (CARD_KIND.find(k => k[0] === c.kind)?.[1] || 'Card') + (c.last ? ' •••• ' + c.last : '')).slice(0, 3).join(' · ') : 'Name the cards you pay trips with';
+  const pn = $('#planName'), ps = $('#planSub'); if (pn) pn.textContent = on ? 'Amova Pro' : 'Free plan'; if (ps) ps.textContent = on ? (st.until ? 'Renews or ends ' + new Date(st.until).toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Billing and invoices' : 'Billing and invoices') : 'See Amova Pro and Trip Pass'; }
+$('#planRow').onclick = async () => { const st = proState(); if (!((st.until || 0) > Date.now())) { $('#setSheet').classList.remove('on'); return openPaywall(); }
+  const w = window.open('', '_blank'); let url = PAY.portal; try { const r = await apiFetch('/pay/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ back: location.origin + location.pathname }) }, 10000); const j = r.ok ? await r.json() : {}; if (j.url) url = j.url; } catch (x) {}
+  if (w) { w.opener = null; w.location.href = url; } else location.href = url; };
 const CARD_KIND = [['visa', 'Visa'], ['mc', 'Mastercard'], ['amex', 'Amex'], ['other', 'Other']];
 let bizTab = 'biz', cardDraft = null;
 function openBiz(tab) { bizTab = tab || bizTab; cardDraft = null; renderBiz(); $('#setSheet').classList.remove('on'); $('#bizSheet').classList.add('on'); }
@@ -5980,7 +6011,7 @@ function renderBiz() { let h = '';   // each opens on its own from Settings (Bus
     h += `<h2>Business trips</h2><div class="tgl" role="switch" tabindex="0" aria-checked="${BIZ.on}" data-bizon><div><b>I may use Amova for business trips</b><small>Lets you mark a trip as business and get an expense report with receipts</small></div><span class="sw"></span></div>`;
     if (BIZ.on) h += `<p style="color:var(--soft);font-size:13.5px;margin:-4px 0 12px">These go on the header of your expense reports. They stay on this device.</p>
       ${fld('company', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"')}
-      <div class="pf"><label for="bz_address">Company address</label><input class="input" id="bz_address" data-bz="address" data-combo="address" autocomplete="off" placeholder="Start typing the street and city" value="${esc(BIZ.address)}"></div>
+      <div class="pf"><label for="bz_address">Company address</label><textarea class="input addrbox" id="bz_address" data-bz="address" data-combo="address" autocomplete="off" rows="2" placeholder="Start typing the street and city, then pick">${esc(BIZ.address)}</textarea></div>
       <div class="pf grid2"><div>${fld('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${fld('taxId', 'Tax / GST number', 'Optional')}</div></div>
       <div class="pf grid2"><div>${fld('costCentre', 'Cost centre', 'Optional')}</div><div>${fld('employeeId', 'Employee ID', 'Optional')}</div></div>
       ${fld('purpose', 'Usual purpose of business trips', 'e.g. Client meetings')}
@@ -6163,8 +6194,8 @@ function renderTeam() { const o = ORG.org, adm = isAdm(), main = ORG.role === 'o
   h += `<div style="margin-top:12px"><button class="cta ghost" data-tdone style="width:100%">Done</button></div>`;
   $('#teamIn').innerHTML = h; }
 const normE = v => String(v || '').trim().toLowerCase();
-function companyForm(o) { const f = (k, label, ph, extra = '') => `<div class="pf"><label for="co_${k}">${label}</label><input class="input" id="co_${k}" data-co="${k}" placeholder="${esc(ph)}" value="${esc(o[k] || '')}" ${extra}></div>`;
-  return f('name', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"') + f('address', 'Address', 'Start typing the street and city', 'autocomplete="off" data-combo="address"') + `<div class="pf grid2"><div>${f('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${f('taxId', 'Tax / GST number', 'Optional')}</div></div><div class="pf grid2"><div>${f('costCentre', 'Cost centre', 'Optional')}</div><div>${f('currency', 'Report currency', 'e.g. CAD')}</div></div>` + f('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email"'); }
+function companyForm(o) { const f = (k, label, ph, extra = '') => k === 'address' ? `<div class="pf"><label for="co_${k}">${label}</label><textarea class="input addrbox" id="co_${k}" data-co="${k}" rows="2" placeholder="${esc(ph)}" ${extra}>${esc(o[k] || '')}</textarea></div>` : `<div class="pf"><label for="co_${k}">${label}</label><input class="input" id="co_${k}" data-co="${k}" placeholder="${esc(ph)}" value="${esc(o[k] || '')}" ${extra}></div>`;
+  return f('name', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"') + f('address', 'Address', 'Start typing the street and city, then pick', 'autocomplete="off" data-combo="address"') + `<div class="pf grid2"><div>${f('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${f('taxId', 'Tax / GST number', 'Optional')}</div></div><div class="pf grid2"><div>${f('costCentre', 'Cost centre', 'Optional')}</div><div>${f('currency', 'Report currency', 'e.g. CAD')}</div></div>` + f('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email"'); }
 async function tryJoin() { const t = localStorage.getItem(JOIN_KEY); if (!t || !cloudSess()) return;
   try { const j = await orgApi('/org/join', 'POST', { token: t }); localStorage.removeItem(JOIN_KEY); keepOrg({ ...j, active: true }); refreshPro(); toast(`Welcome to ${j.org.name || 'your company'} on Amova`); openTeam('team'); }
   catch (e) { if (/expired|withdrawn|no longer/.test(e.message)) localStorage.removeItem(JOIN_KEY); toast(e.message); openTeam('team'); } }

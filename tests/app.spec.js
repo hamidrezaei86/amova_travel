@@ -11,7 +11,7 @@ async function skipWelcome(page) {   // since the 7 Dec review, new travellers l
   await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
 }
 async function demoTrip(page) {
-  await skipWelcome(page); await page.click('#gear'); await page.click('#sample'); await page.waitForLoadState('load');
+  await skipWelcome(page); await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load');
   await expect(page.locator('#cityList')).toContainText('Roma');
 }
 async function axeViolations(page) {
@@ -82,7 +82,7 @@ test('no serious accessibility problems on any screen', async ({ page }) => {
   expect(await axeViolations(page), 'welcome').toEqual([]);
   await skipWelcome(page); await page.waitForTimeout(600);
   expect(await axeViolations(page), 'empty trip').toEqual([]);
-  await page.click('#gear'); await page.click('#sample'); await page.waitForLoadState('load');
+  await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load');
   for (const s of ['where', 'explore', 'stay', 'plan', 'go']) { await page.click(`.step[data-step="${s}"]`); await page.waitForTimeout(700); expect(await axeViolations(page), s).toEqual([]); }
   await page.click('#gear'); expect(await axeViolations(page), 'settings').toEqual([]);
 });
@@ -126,7 +126,7 @@ test('map switches to the backup style when the main map service is down', async
 test('feedback form sends the message to the Amova server', async ({ page }) => {
   await offline(page); let body = null;
   await page.route('**/api.amovatravel.com/feedback', r => { body = JSON.parse(r.request().postData()); r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); });
-  await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#fbOpen');
+  await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#stb-help'); await page.click('#stab-help button.hrow');
   await expect(page.locator('#fbSheet')).toHaveClass(/\bon\b/);
   await page.fill('#fbMsg', 'Love the rental car option'); await page.click('#fbSend');
   await expect(page.locator('#fbSheet')).not.toHaveClass(/\bon\b/);
@@ -803,14 +803,14 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await open(page); await skipWelcome(page); await page.click('#gear');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = true;   // Travelers and Memory are live
-  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Days/, /Map/, /Payment/]);
+  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Days/, /Integrations/, /Payment/, /Help/]);
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#curSel')).toBeVisible();
   await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible(); await expect(page.locator('#prefBudget')).toBeVisible(); await expect(page.locator('#stamPref')).toBeHidden();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');
   if (fam) { await page.click('#stb-family'); await expect(page.locator('#famBox')).toBeVisible(); }
   await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#stb-map')).toBeFocused(); await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible();
-  await page.click('#stb-map'); await expect(page.locator('select[data-s="nav"]')).toBeVisible();
+  await expect(page.locator('#stb-int')).toBeFocused(); await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible();
+  await page.click('#stb-int'); await expect(page.locator('select[data-s="nav"]')).toBeVisible(); await page.click('#stb-help'); await expect(page.locator('#stab-help')).toContainText('Contact us');
   await page.click('#stb-pay'); await expect(page.locator('#payOpen')).toBeVisible(); await expect(page.locator('#cardManage')).toHaveCount(0);
   await page.click('#stb-account'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toHaveCount(0);   // business trips stay, the company plan is gone
   await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
@@ -886,7 +886,7 @@ test('Welcome interview, currency and saved trips: answers set up travelers and 
   expect(st.roles).toContain('me'); expect(st.roles).toContain('partner'); expect(st.roles).toContain('child'); expect(st.mem).toBeGreaterThan(0);
   await page.evaluate(() => { localStorage.setItem('amova.currency', 'EUR'); }); expect(await page.evaluate(() => myCurrency())).toBe('EUR');
   await page.evaluate(() => $$('.sheet.on').forEach(x => x.classList.remove('on')));
-  await page.click('#gear'); await page.click('#sample'); await page.waitForLoadState('load'); await page.click('#gear'); await page.click('#stb-trips'); await expect(page.locator('#tripsBox')).toContainText(/Rom/);
+  await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load'); await page.click('#gear'); await page.click('#stb-trips'); await expect(page.locator('#tripsBox')).toContainText(/Rom/);
   await page.click('#stb-pay'); await expect(page.locator('#cardsBox')).toContainText('Sign in to save a card');
   expect(errors).toEqual([]);
 });
@@ -960,7 +960,7 @@ test('Saved cards: each card has Edit and Delete links; delete asks twice and re
   const box = page.locator('#cardsBox'); await expect(box).toContainText('Visa •••• 4242');
   await expect(box.locator('[data-cedit]')).toHaveText('Edit'); await expect(box.locator('#cardManage')).toHaveCount(0);
   await box.locator('[data-cdel]').click(); await expect(box.locator('[data-cdel]')).toHaveText('Tap again to delete'); expect(deleted).toBeNull();
-  await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box).toContainText('No card saved yet');
+  await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box.locator('.paycard')).toHaveCount(0);
   expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([false, false, false, false]);   // never offered on its own now; offered once per account, never re-offered automatically
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });

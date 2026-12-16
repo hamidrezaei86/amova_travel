@@ -33,7 +33,7 @@ window.AMOVA_V = '2026.12.09-0100';
   addEventListener('unhandledrejection', e => { const r = e.reason; if (r == null || r?.name === 'AbortError') return; send('Unhandled: ' + (r?.message || r), r?.stack); });
   window.amovaReport = send; })();
 </script>
-<link rel="stylesheet" href="assets/app.291736e961.css">
+<link rel="stylesheet" href="assets/app.3101bf8e83.css">
 </head>
 <body>
 <a class="skiplink" href="#panel" onclick="setTimeout(()=>document.querySelector('#panel button, #panel input')?.focus(),0)">Skip to trip planner</a>
@@ -112,16 +112,15 @@ window.AMOVA_V = '2026.12.09-0100';
 <!-- settings sheet -->
 <div class="sheet" id="setSheet"><div class="in">
   <h2>Settings</h2>
-  <div class="stabs" role="tablist" aria-label="Settings sections"><button class="stb on" id="stb-account" role="tab" aria-selected="true" aria-controls="stab-account" data-stab="account"><span aria-hidden="true">👤</span> Account</button><button class="stb" id="stb-trips" role="tab" aria-selected="false" aria-controls="stab-trips" data-stab="trips"><span aria-hidden="true">🧳</span> Trips</button><button class="stb" id="stb-family" role="tab" aria-selected="false" aria-controls="stab-family" data-stab="family"><span aria-hidden="true">👨‍👩‍👧</span> Travelers</button><button class="stb" id="stb-memory" role="tab" aria-selected="false" aria-controls="stab-memory" data-stab="memory"><span aria-hidden="true">✨</span> Memory</button><button class="stb" id="stb-prefs" role="tab" aria-selected="false" aria-controls="stab-prefs" data-stab="prefs"><span aria-hidden="true">🕘</span> Days</button><button class="stb" id="stb-map" role="tab" aria-selected="false" aria-controls="stab-map" data-stab="map"><span aria-hidden="true">🗺️</span> Map</button><button class="stb" id="stb-pay" role="tab" aria-selected="false" aria-controls="stab-pay" data-stab="pay"><span aria-hidden="true">💳</span> Payment</button></div>
+  <div class="stabs" role="tablist" aria-label="Settings sections"><button class="stb on" id="stb-account" role="tab" aria-selected="true" aria-controls="stab-account" data-stab="account"><span aria-hidden="true">👤</span> Account</button><button class="stb" id="stb-trips" role="tab" aria-selected="false" aria-controls="stab-trips" data-stab="trips"><span aria-hidden="true">🧳</span> Trips</button><button class="stb" id="stb-family" role="tab" aria-selected="false" aria-controls="stab-family" data-stab="family"><span aria-hidden="true">👨‍👩‍👧</span> Travelers</button><button class="stb" id="stb-memory" role="tab" aria-selected="false" aria-controls="stab-memory" data-stab="memory"><span aria-hidden="true">✨</span> Memory</button><button class="stb" id="stb-prefs" role="tab" aria-selected="false" aria-controls="stab-prefs" data-stab="prefs"><span aria-hidden="true">🕘</span> Days</button><button class="stb" id="stb-int" role="tab" aria-selected="false" aria-controls="stab-int" data-stab="int"><span aria-hidden="true">🔗</span> Integrations</button><button class="stb" id="stb-pay" role="tab" aria-selected="false" aria-controls="stab-pay" data-stab="pay"><span aria-hidden="true">💳</span> Payment</button><button class="stb" id="stb-help" role="tab" aria-selected="false" aria-controls="stab-help" data-stab="help"><span aria-hidden="true">💬</span> Help</button></div>
   <div class="stab" id="stab-account" role="tabpanel" aria-labelledby="stb-account">
   <div id="proBox"></div>
   <div id="acctBox"></div>
-  <div class="prefrow" style="margin:12px 0 0"><button class="prefbtn" id="bizOpen"><span class="pi">💼</span><span class="pt"><b>Business details</b><small id="bizSum">Off</small></span><span class="pa">›</span></button></div>
+  <button class="bizcard" id="bizOpen"><span class="bzi" aria-hidden="true">💼</span><span class="bzt"><small class="bzl">Business</small><b id="bizSum">Off</b><small id="bizSub">Company, tax number and expense details</small></span><span class="bza" aria-hidden="true">›</span></button>
   <div id="installBox" hidden><div class="probox"><div><b>📲 Get the Amova app</b><small id="installSub">Install Amova on this device: it opens full screen, from your home screen, and works offline.</small></div><button class="mini teal" id="installBtn">Install</button></div></div>
   <div class="langrow" style="margin-top:16px"><label for="langSel">Language</label><select id="langSel"></select></div>
   <div class="langrow"><label for="curSel">Currency</label><select id="curSel"></select></div>
-  <div class="lbl">Trip data</div>
-  <div class="seg"><button class="pill sm" id="sample">Load Rome demo</button><button class="pill sm" id="exp">Export</button><label class="pill sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="pill sm" id="reset" style="color:#d9472b">Start over</button><button class="pill sm" id="fbOpen">Send feedback</button><a class="pill sm" href="help.html" target="_blank" rel="noopener" style="text-decoration:none">Help</a></div>
+  <div hidden aria-hidden="true" id="tripFileCtl"><div class="seg"><button class="pill sm" id="sample">Load Rome demo</button><button class="pill sm" id="exp">Export</button><label class="pill sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="pill sm" id="reset" style="color:#d9472b">Start over</button><button class="pill sm" id="fbOpen">Send feedback</button><a class="pill sm" href="help.html" target="_blank" rel="noopener" style="text-decoration:none">Help</a></div></div>
   </div>
   <div class="stab" id="stab-trips" role="tabpanel" aria-labelledby="stb-trips" hidden><div id="tripsBox"></div></div>
   <div class="stab" id="stab-family" role="tabpanel" aria-labelledby="stb-family" hidden><div id="famBox"></div></div>
@@ -135,13 +134,15 @@ window.AMOVA_V = '2026.12.09-0100';
   <div id="rhythm" class="rhy"></div>
   <div class="lbl">Hotel per day</div>
   <div id="dayBases"></div>
-  <div class="lbl">Leave-time reminders</div><div class="seg segc" id="remPref"></div><p class="remnote" id="remNote"></p>
-  </div>
-  <div class="stab" id="stab-map" role="tabpanel" aria-labelledby="stb-map" hidden>
-  <div class="lbl">Navigation</div>
-  <div class="frm"><label class="full">Navigate with<select data-s="nav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option></select></label></div>
   <div class="lbl">Audio guide</div>
   <div class="tgl" role="switch" tabindex="0" id="agTgl" aria-checked="true"><div><b>Play the guide when I arrive</b><small>Tap “I'm here” in Go and the story of the place starts</small></div><span class="sw"></span></div>
+  <div class="lbl">Leave-time reminders</div><div class="seg segc" id="remPref"></div><p class="remnote" id="remNote"></p>
+  </div>
+  <div class="stab" id="stab-int" role="tabpanel" aria-labelledby="stb-int" hidden>
+  <div class="lbl">Calendars and accounts</div><div id="intAcct"></div>
+  <div class="lbl">AI assistants</div><div id="intApps"></div>
+  <div class="lbl">Navigation app</div>
+  <div class="frm"><label class="full">Turn-by-turn directions open in<select data-s="nav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option></select></label></div>
   <div class="lbl">Rides</div>
   <div class="conn">
     <div class="row"><div class="em lg logo-ic"><img src="https://www.google.com/s2/favicons?domain=uber.com&sz=128" alt="Uber" onerror="this.replaceWith(document.createTextNode('U'))"></div><div class="mid"><b>Uber</b><small id="uberState">Book rides between your stops</small></div><button class="mini" data-conn="Uber">How it works</button></div>
@@ -152,8 +153,16 @@ window.AMOVA_V = '2026.12.09-0100';
     <div style="display:flex;gap:8px;margin-top:8px"><input class="input" id="gKey" type="password" placeholder="AIza…" style="padding:10px 12px;font-size:14px"><button class="mini teal" id="gSave" style="padding:0 14px">Save</button></div><small id="gState" style="display:block;margin-top:6px"></small></div></div>
   </div>
   <div class="stab" id="stab-pay" role="tabpanel" aria-labelledby="stb-pay" hidden>
+  <div class="lbl" style="margin-top:4px">Your plan</div>
+  <button class="hrow" id="planRow"><span class="hi">✨</span><span class="ht"><b id="planName">Free plan</b><small id="planSub">See Amova Pro and Trip Pass</small></span><span class="ha">›</span></button>
   <div id="cardsBox"></div>
-  <div class="prefrow"><button class="prefbtn" id="payOpen"><span class="pi">💳</span><span class="pt"><b>Payment information</b><small id="paySum">Free plan</small></span><span class="pa">›</span></button></div>
+  <div class="lbl">Company cards for expense reports</div>
+  <button class="hrow" id="payOpen"><span class="hi">🧾</span><span class="ht"><b>Expense cards</b><small id="paySum">Name the cards you pay trips with</small></span><span class="ha">›</span></button>
+  </div>
+  <div class="stab" id="stab-help" role="tabpanel" aria-labelledby="stb-help" hidden>
+  <a class="hrow" href="help.html" target="_blank" rel="noopener"><span class="hi">📖</span><span class="ht"><b>Questions and answers</b><small>How Amova plans, saves and books</small></span><span class="ha">›</span></a>
+  <button class="hrow" type="button" onclick="$('#fbOpen').click()"><span class="hi">💬</span><span class="ht"><b>Send feedback</b><small>An idea, a problem, something you love</small></span><span class="ha">›</span></button>
+  <a class="hrow" href="mailto:support@amovatravel.com?subject=Amova%20Travel"><span class="hi">✉️</span><span class="ht"><b>Contact us</b><small>support@amovatravel.com</small></span><span class="ha">›</span></a>
   </div>
   <div style="margin-top:18px"><button class="cta" data-close>Done</button></div>
 </div></div>
@@ -180,7 +189,7 @@ window.AMOVA_V = '2026.12.09-0100';
 
 <script id="core" src="assets/app.5465fcd2ce.js"></script>
 
-<script src="assets/app.1ac934d80a.js"></script>
+<script src="assets/app.a3829e5c93.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
