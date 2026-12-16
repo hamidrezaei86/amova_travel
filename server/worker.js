@@ -193,16 +193,21 @@ function overCap(req, kind) {
 const tooMany = (req, kind) => { EV['limit:' + kind] = (EV['limit:' + kind] || 0) + 1; return new Response(JSON.stringify({ error: 'too many requests, try again later' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(3600 - Math.floor(Date.now() / 1000) % 3600), ...cors(req) } }); };
 const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2 && Array.isArray(t.cities) && Array.isArray(t.places) && !t.links && !t.ai && !t.account;
 // ---- hourly watch from Cloudflare (cron in wrangler.toml). GitHub's hourly check often runs only every 9-12 hours,
-// so this backstop emails support@amovatravel.com when the website or a core service is down, at most once every 6 hours. ----
+// so this backstop emails support@amovatravel.com when the website or a core service is down: at once for a new outage, then at most every 6 hours.
+// Place search (Photon) drops out often and has a backup (Nominatim), so it is reported only after 2 hours down. ----
 const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search (Photon)', 'https://photon.komoot.io/api/?q=Rome&limit=1'], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
-async function watch(env) {
+const WATCH_WAIT = { 'Place search (Photon)': 2 * 36e5 - 5 * 6e4 };   // how long a service may be down before the first email (5 minutes' slack for the cron)
+export async function watch(env, now = Date.now()) {
   const up = async u => { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { 'User-Agent': 'Amova-watch/1.0 (+https://amovatravel.com/)' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return true; } catch (e) {} await new Promise(r => setTimeout(r, 5000)); } return false; };
   const down = (await Promise.all(WATCH.map(async ([n, u]) => (await up(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;
-  const was = await kv.get('watch:down');
-  if (!down.length) { if (was) { await kv.delete('watch:down'); await sendMail(env, 'support@amovatravel.com', 'Amova: everything is working again', mailHtml({ title: 'Everything is working again', lines: ['The hourly check found the website and its services up again.'] })); } return; }
-  if (was && Date.now() - (JSON.parse(was).at || 0) < 6 * 36e5) return;
-  await kv.put('watch:down', JSON.stringify({ at: Date.now(), down }));
-  await sendMail(env, 'support@amovatravel.com', 'Amova: ' + down.join(', ') + ' not responding', mailHtml({ title: 'Something is not responding', lines: ['The hourly check from Cloudflare could not reach:', down.map(escH).join('<br>'), 'If it is the website, check GitHub Pages (repository Settings → Pages). Outside services usually recover by themselves; the app falls back where it can.'] }));
+  const was = await kv.get('watch:down'), st = was ? JSON.parse(was) : {}, told = st.mailed || st.down || [];   // st.down: the format before 15 Dec 2026
+  const since = Object.fromEntries(down.map(n => [n, st.since?.[n] || (told.includes(n) && st.at) || now]));
+  const due = down.filter(n => now - since[n] >= (WATCH_WAIT[n] || 0)), still = told.filter(n => down.includes(n));
+  const alert = due.some(n => !still.includes(n)) || (still.length > 0 && now - (st.at || 0) >= 6 * 36e5), clear = !alert && told.length > 0 && !still.length;
+  const next = down.length ? JSON.stringify({ at: alert ? now : st.at || 0, since, mailed: alert ? due : still }) : null;
+  if (next !== was) { if (next) await kv.put('watch:down', next); else await kv.delete('watch:down'); }
+  if (clear) await sendMail(env, 'support@amovatravel.com', 'Amova: everything is working again', mailHtml({ title: 'Everything is working again', lines: ['The hourly check found the website and its services up again.'] }));
+  if (alert) await sendMail(env, 'support@amovatravel.com', 'Amova: ' + due.join(', ') + ' not responding', mailHtml({ title: 'Something is not responding', lines: ['The hourly check from Cloudflare could not reach:', due.map(escH).join('<br>'), 'If it is the website, check GitHub Pages (repository Settings → Pages). Outside services usually recover by themselves; the app falls back where it can.'] }));
 }
 // ---- once a day (the 17:41 UTC run of the hourly cron, mid-morning in Vancouver): tell each Trip Pass holder when the pass has 3 days or less left
 // (the next day catches up if a run is missed).
