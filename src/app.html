@@ -5,6 +5,8 @@
 <meta charset="utf-8">
 <link rel="canonical" href="https://amovatravel.com/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script>(function(){try{var t=localStorage.getItem("amova.theme")||"system",d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light")}catch(e){}})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Amova"><meta name="theme-color" content="#eef1f5">
 <title>Amova Travel — free day-by-day trip planner and itinerary builder</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="amova-icon-180.png?v=compass3"><link rel="icon" type="image/png" sizes="180x180" href="amova-icon-180.png?v=compass3"><link rel="icon" type="image/svg+xml" href="amova-icon.svg?v=compass3"><link rel="icon" type="image/png" sizes="32x32" href="amova-icon-32.png?v=compass3"><link rel="icon" type="image/png" sizes="64x64" href="amova-icon-64.png?v=compass3"><link rel="shortcut icon" href="amova-icon.ico?v=compass3"><meta name="apple-mobile-web-app-title" content="Amova"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c1633"><meta name="description" content="Free trip planner: add your cities and Amova builds a day-by-day itinerary around opening hours, travel times, meals and breaks, then guides you stop by stop. Free to plan; offline maps and voice planning with Trip Pass or Pro."><meta property="og:type" content="website"><meta property="og:site_name" content="Amova Travel"><meta property="og:title" content="Amova Travel — your trip, planned day by day"><meta property="og:description" content="Your trip, planned day by day, and a guide that walks it with you."><meta property="og:url" content="https://amovatravel.com/"><meta property="og:image" content="https://amovatravel.com/og.png"><meta property="og:image:alt" content="Amova Travel trip planner on a phone"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Amova Travel — your trip, planned day by day"><meta name="twitter:description" content="Add your cities. Amova plans each day around opening hours and travel times, then walks it with you."><meta name="twitter:image" content="https://amovatravel.com/og.png">
@@ -1144,9 +1146,31 @@ textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!i
 .asktips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}.asktips.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.asktips.row::-webkit-scrollbar{display:none}
 .asktip{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--n-line2);background:var(--n-surface);color:var(--n-text);border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;white-space:nowrap}.asktip:hover{border-color:var(--n-act);color:var(--n-act-ink,var(--n-act))}.asktip span{font-size:14px}
 #askSheet .askbox textarea,#askSheet .askbox textarea:focus{border:0!important;box-shadow:none!important;outline:none!important;background:transparent!important;border-radius:0!important}
+@keyframes ao-spin{to{transform:rotate(360deg)}}@keyframes ao-spinr{to{transform:rotate(-360deg)}}@keyframes ao-br{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}@keyframes ao-halo{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.75;transform:scale(1.08)}}@keyframes ao-talk{0%,100%{transform:scale(1)}18%{transform:scale(1.07)}32%{transform:scale(.99)}51%{transform:scale(1.1)}70%{transform:scale(1.02)}86%{transform:scale(1.06)}}
+.aorb{display:inline-grid;place-items:center;flex:none;overflow:visible}.aorb svg{overflow:visible;display:block}
+.aorb g{transform-box:view-box;transform-origin:200px 200px}
+.aorb .body{animation:ao-br 4.8s ease-in-out infinite}.aorb .halo{animation:ao-halo 4.8s ease-in-out infinite}.aorb .core{animation:ao-halo 3.2s ease-in-out infinite}
+.aorb .b1{animation:ao-spin 14s linear infinite}.aorb .b2{animation:ao-spinr 18s linear infinite}.aorb .b3{animation:ao-spin 23s linear infinite}
+.aorb .ring{opacity:0;transition:opacity .4s}
+.aorb[data-state="listen"] .body{animation:ao-talk .9s ease-in-out infinite}.aorb[data-state="listen"] .halo{animation-duration:.9s}.aorb[data-state="listen"] .b1{animation-duration:5s}.aorb[data-state="listen"] .b2{animation-duration:6s}.aorb[data-state="listen"] .b3{animation-duration:7s}
+.aorb[data-state="think"] .b1{animation-duration:2.6s}.aorb[data-state="think"] .b2{animation-duration:3.2s}.aorb[data-state="think"] .b3{animation-duration:3.8s}.aorb[data-state="think"] .ring{opacity:1;animation:ao-spin 1.6s linear infinite}
+@media (prefers-reduced-motion:reduce){.aorb *{animation:none!important}}
+.vorb>.aorb{width:100%!important;height:100%!important}.vorb>.aorb svg{width:100%;height:100%}
+.askic.orbic,.vmic.orbmic{background:none!important;box-shadow:none!important;border-radius:50%}
+.vmic.orbmic{width:120px;height:120px;animation:none!important}.vmic.orbmic.on{background:none!important}
+.askbar .aorb{margin:-2px 0}
+.wsseg .wstag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--n-surface2);color:var(--n-text);border:1px solid var(--n-line)}.wsseg .wstag::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--n-act)}.wsseg .wstag.biz::before{background:#d9a441}
+.themeseg{margin:0;width:auto}.themeseg .pill{padding:7px 14px;font-size:13.5px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<filter id="aoB" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+<filter id="aoG" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
+<clipPath id="aoC"><circle cx="200" cy="200" r="128"/></clipPath>
+<radialGradient id="aoL" cx=".35" cy=".28" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="aoR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd9cf"/><stop offset=".5" stop-color="#30d5c8" stop-opacity=".2"/><stop offset="1" stop-color="#f3c774"/></linearGradient>
+</defs></svg>
 <a class="skiplink" href="#panel" onclick="setTimeout(()=>document.querySelector('#panel button, #panel input')?.focus(),0)">Skip to trip planner</a>
 <noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#0e1525"><h1>Amova Travel: a free day-by-day trip planner</h1><p>Add the cities you're visiting and your dates. Amova suggests each city's best-known sights, orders every day so you don't double back, checks opening hours, and fits in lunch, dinner and breaks. On the day it guides you from stop to stop; your plan's text keeps working offline (offline maps come with Trip Pass or Pro).</p><ul><li>Multi-city itineraries with travel times between stops</li><li>Flight and hotel bookings from your calendar, or from confirmation files you save</li><li>Hotels, tours and rental cars to compare and book</li><li>Live shared trips, calendar export and printable day sheets</li><li>English, French, Spanish, Farsi and Arabic</li></ul><p>Amova needs JavaScript. <a href="about.html">About Amova</a> · <a href="guides/">City itineraries</a> · <a href="help.html">Help</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p></div></noscript>
 <div id="map"></div>
@@ -1157,7 +1181,7 @@ textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!i
   <div class="top">
     <div class="logo"><svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg_bg" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset="1" stop-color="#0c1633"/></linearGradient><linearGradient id="lg_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d58b"/><stop offset="1" stop-color="#d99a2b"/></linearGradient><linearGradient id="lg_tq" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b7d70"/><stop offset="1" stop-color="#5fe0cf"/></linearGradient><radialGradient id="lg_gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="lg_sh" cx="0.3" cy="0.12" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="lg_r"><rect width="512" height="512" rx="114"/></clipPath></defs><defs><clipPath id="lg_c"><rect width="512" height="512" rx="114"/></clipPath></defs><g clip-path="url(#lg_c)"><rect width="512" height="512" fill="url(#lg_bg)"/><circle cx="256" cy="256" r="172" fill="none" stroke="url(#lg_gd)" stroke-width="14"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(0 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(45 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(90 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(135 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(180 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(225 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(270 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(315 256 256)"/><g transform="rotate(35 256 256)"><path d="M256 104 L294 256 L218 256Z" fill="url(#lg_gd)"/><path d="M256 408 L294 256 L218 256Z" fill="url(#lg_tq)"/><path d="M256 104 L256 256 L218 256Z" fill="#fff" opacity=".18"/><path d="M256 408 L256 256 L294 256Z" fill="#000" opacity=".15"/></g><circle cx="256" cy="256" r="20" fill="#f4ead8"/><circle cx="256" cy="256" r="8" fill="#0c1633"/><rect width="512" height="512" fill="url(#lg_sh)"/></g></svg><span>Amova<small class="ltag">travel</small></span></div>
     <div style="flex:1"></div>
-    <div class="segc wsseg" id="wsBtn" hidden role="group" aria-label="Personal or Business section"></div>
+    <div class="wsseg" id="wsBtn" hidden aria-label="Trip type"></div>
     <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#18295c" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.5h10M18.5 8.5H20M4 15.5h1.5M10 15.5h10"/><circle cx="16.2" cy="8.5" r="2.2"/><circle cx="7.8" cy="15.5" r="2.2"/></svg></button>
   </div>
   <div class="steps">
@@ -1177,7 +1201,7 @@ textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!i
       <div id="resume"></div>
       <div id="glance"></div>
       <h1>Where to next?</h1>
-      <button class="voicebtn" id="voiceOpen"><span class="vorb" aria-hidden="true"><span class="vring"></span><span class="vring r2"></span><span class="vcore"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></span><span class="vtxt"><b>Talk to Amova</b><small>Say your trip — Amova sets it up, plans every day and answers you</small></span><span class="vwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <button class="voicebtn" id="voiceOpen"><span class="vorb" aria-hidden="true" id="vorbHome"></span><span class="vtxt"><b>Talk to Amova</b><small>Say your trip — Amova sets it up, plans every day and answers you</small></span><span class="vwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
       <div id="tripCards"></div>
       <button class="linkbtn" id="impWhere" style="margin:-4px 0 10px">Already booked? Find your flights & hotels in your calendar</button>
       <div class="endcard" id="arriveBox"></div>
@@ -1231,6 +1255,7 @@ textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!i
   <div id="installBox" hidden><div class="probox"><div><b>📲 Get the Amova app</b><small id="installSub">Install Amova on this device: it opens full screen, from your home screen, and works offline.</small></div><button class="mini teal" id="installBtn">Install</button></div></div>
   <div class="langrow" style="margin-top:16px"><label for="langSel">Language</label><select id="langSel"></select></div>
   <div class="langrow"><label for="curSel">Currency</label><select id="curSel"></select></div>
+  <div class="langrow"><span id="themeLbl">Appearance</span><div class="segc themeseg" id="themeSeg" role="radiogroup" aria-labelledby="themeLbl"><button class="pill" role="radio" data-theme-pick="system">Auto</button><button class="pill" role="radio" data-theme-pick="light">Light</button><button class="pill" role="radio" data-theme-pick="dark">Dark</button></div></div>
   <div hidden aria-hidden="true" id="tripFileCtl"><div class="seg"><button class="pill sm" id="sample">Load Rome demo</button><button class="pill sm" id="exp">Export</button><label class="pill sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="pill sm" id="reset" style="color:#d9472b">Start over</button><button class="pill sm" id="fbOpen">Send feedback</button><a class="pill sm" href="help.html" target="_blank" rel="noopener" style="text-decoration:none">Help</a></div></div>
   </div>
   <div class="stab" id="stab-trips" role="tabpanel" aria-labelledby="stb-trips" hidden><div id="tripsBox"></div></div>
@@ -2308,7 +2333,7 @@ function isPicked(s) { return S.places.some(p => (s.wid && p.wid === s.wid) || C
 function renderExplore() {
   cityTabs('#exCities', () => { exCat = 'all'; refresh(true); });
   $('#exTitle').textContent = cur() ? cur().name : 'Explore';
-  $('#exAsk').innerHTML = !aiOn() ? '' : `<button class="askbar" onclick="openAsk()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Ask Amova</span><small>${aiOn() ? aiName() : 'connect Claude or ChatGPT'}</small></button>`;
+  $('#exAsk').innerHTML = !aiOn() ? '' : `<button class="askbar" onclick="openAsk()">${aOrb(26)}<span>Ask Amova</span><small>${aiOn() ? aiName() : 'connect Claude or ChatGPT'}</small></button>`;
   const present = new Set(SG().map(s => s.cat));
   $('#cats').innerHTML = [`<button class="pill sm ${exCat === 'all' ? 'on' : ''}" data-c="all">Top picks</button>`, `<button class="pill sm ${exCat === 'mine' ? 'on' : ''}" data-c="mine">Saved ${stopsC().length || ''}</button>`]
     .concat(CATS.filter(c => present.has(c.k)).map(c => `<button class="pill sm ${exCat === c.k ? 'on' : ''}" data-c="${c.k}">${c.n}</button>`)).join('');
@@ -3209,7 +3234,7 @@ async function renderPlan(fitIt = true) {
   if (spotView) { await drawPlanMap(false); return renderSpot(); }
   const ctx = buildCtx(), days = buildDays(), pl = PL(); planDay = Math.min(planDay, days.length - 1);
   const di = planDay, pd = pl.days[di], { sim, late } = daySim(ctx, days, di), col = DAYCOL[di % 14], LG = logFor(di);
-  let h = (aiOn() ? `<button class="askbar" onclick="openAsk()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Ask Amova</span><small>${aiOn() ? aiName() : 'connect Claude or ChatGPT'}</small></button>` : '') + '<div class="dcards">' + days.map((d, i) => `<button class="dcard ${i === di ? 'on' : ''}" data-day="${i}" style="--c:${DAYCOL[i % 14]}"><span>${days[i].travel ? days[i].travel.L.M.e + ' ' : ''}Day ${i + 1} · ${dayShort(i)}${wxTag(i)}</span><b>${esc(dayTitle(i))}</b></button>`).join('') + '</div>';
+  let h = (aiOn() ? `<button class="askbar" onclick="openAsk()">${aOrb(26)}<span>Ask Amova</span><small>${aiOn() ? aiName() : 'connect Claude or ChatGPT'}</small></button>` : '') + '<div class="dcards">' + days.map((d, i) => `<button class="dcard ${i === di ? 'on' : ''}" data-day="${i}" style="--c:${DAYCOL[i % 14]}"><span>${days[i].travel ? days[i].travel.L.M.e + ' ' : ''}Day ${i + 1} · ${dayShort(i)}${wxTag(i)}</span><b>${esc(dayTitle(i))}</b></button>`).join('') + '</div>';
   const img = dayPlaces(di).find(p => p.img)?.img;
   const nV = sim.ev.filter(e => e.type === 'visit').length;
   h += `<div class="hero" style="--c:${col};${img ? `background-image:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(40,25,40,.6)),url('${esc(img)}')` : ''}"><small>Day ${di + 1} · ${dayShort(di)}</small><h3>${esc(dayTitle(di))}</h3><span>${days[di].travel ? `${days[di].travel.L.M.e} ${days[di].travel.from?.name ? 'Travel day from ' + esc(days[di].travel.from.name) : 'Arrival day'}${highlights(di) ? ' · ' + esc(highlights(di)) : ''}` : esc(highlights(di) || 'A slow day — add something below')}</span>
@@ -4384,6 +4409,14 @@ document.addEventListener('click', e => { const t = e.target;
   if (t.closest('[data-tbimp]')) { $('#tbSheet').classList.remove('on'); return $('#imp').click(); }
   if (t.closest('[data-tbdemo]')) { $('#tbSheet').classList.remove('on'); return $('#sample').click(); }
   if (t.closest('[data-tbmanage]')) { $('#tbSheet').classList.remove('on'); $('#setSheet').classList.add('on'); setTab('trips'); } });
+// ---- appearance: Auto follows the device; Light and Dark stay as chosen (the dark styles are made from the stylesheet at build time) ----
+const THEME_KEY = 'amova.theme', themePref = () => { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch (e) { return 'system'; } };
+const themeMQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() { const t = themePref(), d = t === 'dark' || (t === 'system' && themeMQ.matches); document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light');
+  $$('#themeSeg [data-theme-pick]').forEach(b => { const on = b.dataset.themePick === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
+themeMQ.addEventListener?.('change', applyTheme);
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-pick]'); if (!b) return; try { localStorage.setItem(THEME_KEY, b.dataset.themePick); } catch (x) {} applyTheme(); track('theme:' + b.dataset.themePick); });
+applyTheme();
 $('#tripsBox').addEventListener('click', e => { const o = e.target.closest('[data-topen]'); if (o) return tlOpen(o.dataset.topen);
   const mm = e.target.closest('[data-tmem]'); if (mm) return openMem(mm.dataset.tmem);
   if (e.target.closest('[data-tnew]')) return tlNew();
@@ -5474,7 +5507,7 @@ let aiHist = [];
 const ASK_TIPS = [['🛏️', 'Find us a well-located hotel'], ['🌿', 'Make day 2 more relaxed'], ['🎟️', 'Best tours to book here?'], ['🚗', 'We need a rental car'], ['🍷', 'A romantic dinner for our last night']];
 function openAsk(prefill) {
   const c = aiCfg(), started = aiHist.some(m => m.show);
-  $('#askIn').innerHTML = `<div class="askhead"><span class="askic" aria-hidden="true">✨</span><div class="askht"><h2>Ask Amova</h2><small>${aiOn() ? 'Your trip assistant' + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : 'Not available right now'}${aiOn() && !userAI() && aiLeftTxt() ? ` · <span class="aileft">${aiLeftTxt()}</span>` : ''}</small></div><button class="askx" data-close aria-label="Close">×</button></div>
+  $('#askIn').innerHTML = `<div class="askhead"><span class="askic orbic" aria-hidden="true">${aOrb(42)}</span><div class="askht"><h2>Ask Amova</h2><small>${aiOn() ? 'Your trip assistant' + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : 'Not available right now'}${aiOn() && !userAI() && aiLeftTxt() ? ` · <span class="aileft">${aiLeftTxt()}</span>` : ''}</small></div><button class="askx" data-close aria-label="Close">×</button></div>
     ${aiOn() ? '' : aiLocked() ? `<div class="warn askwarn">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn askwarn">Amova AI is not available right now. Please try again in a little while.</div>`}
     <div id="askLog" class="asklog${started ? '' : ' empty'}">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="askhello"><b>Where are we going?</b><span>Ask for changes, places, hotels or tours. Amova changes the plan for you.</span></div>`}</div>
     <div class="askbox${aiOn() ? '' : ' off'}"><textarea id="askQ" rows="1" placeholder="Ask anything about your trip…" autocomplete="off" aria-label="Your question" ${aiOn() ? '' : 'disabled'}></textarea>
@@ -5489,9 +5522,9 @@ function openAsk(prefill) {
 async function askSend() {
   const q = $('#askQ').value.trim(); if (!q || !aiOn()) return; $('#askQ').value = '';
   const ctxMsg = `Current trip (JSON):\n${JSON.stringify(tripContext())}\n\nUser: ${q}`;
-  aiHist.push({ role: 'user', content: ctxMsg, html: esc(q), show: true }); openAskLog(); const log = $('#askLog'); log.insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Thinking…</div>'); log.scrollTop = 1e9;
+  aiHist.push({ role: 'user', content: ctxMsg, html: esc(q), show: true }); openAskLog(); const log = $('#askLog'); log.insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Thinking…</div>'); log.scrollTop = 1e9; const ao = $('#askIn .askic .aorb'); if (ao) ao.dataset.state = 'think';
   try {
-    const raw = await aiCall(aiHist.slice(-10)); let out; try { out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { out = { reply: raw, actions: [] }; }
+    const raw = await aiCall(aiHist.slice(-10)).finally(() => { if (ao) ao.dataset.state = 'rest'; }); let out; try { out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { out = { reply: raw, actions: [] }; }
     const acts = Array.isArray(out.actions) ? out.actions : [], finds = acts.filter(a => /^find_(hotels|tours|cars)$/.test(a?.type));
     const done = await aiApply(acts.filter(a => !finds.includes(a))); aiHist.push({ role: 'assistant', content: raw, html: esc(out.reply || '') + (done.length ? `<div class="aidone">${done.map(esc).join('<br>')}</div>` : ''), show: true });
     if (finds.length) { openAskLog(); $('#askLog').insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Checking Amova\'s booking partners…</div>'); $('#askLog').scrollTop = 1e9; await aiBook(finds); }
@@ -5530,13 +5563,16 @@ If the user is finished (says thanks, goodbye, that's all), reply with {"reply":
 const V = { on: false, phase: 'idle', rec: null, mr: null, stream: null, ac: null, idle: 0, hist: [] };
 const vEngine = () => !aiOn() ? '' : aiCfg().prov === 'openai' && window.MediaRecorder && navigator.mediaDevices?.getUserMedia ? 'openai' : SpeechRec ? 'browser' : '';
 const vLang = () => ({ en: navigator.language?.startsWith('en') ? navigator.language : 'en-US', fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR', ar: 'ar-SA' })[LANG] || 'en-US';
+// ---- Amova AI orb: the living aurora logo used for Talk to Amova and Ask Amova ----
+function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#30d5c8" opacity=".35" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0a1830"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#30d5c8" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#0b7d70" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#f3c774" opacity=".9" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#fff" opacity=".22" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="5"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#8fd9cf" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
+{ const h = document.getElementById('vorbHome'); if (h) h.innerHTML = aOrb(44); }
 const MIC_SVG = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
 function openVoice() {
   const m = vEngine(), P = aiOn() ? aiName() : '';
   $('#voiceIn').innerHTML = `<h2>Talk to Amova</h2>
     <p class="vhint">${cities().length ? 'Ask for changes out loud: “make Porto four nights”, “add a food tour”, “find hotels under 200”.' : 'Say where and when, who\'s coming, how you like to travel and what you love. Amova sets it all up, plans every day and answers you.'}</p>
     ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(11,125,112,.07);color:var(--ink);border-color:rgba(11,125,112,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Amova AI is not available right now. Please try again in a little while.</div>`}
-    <div class="vmicwrap">${m ? `<button class="vmic" id="vMic" aria-pressed="false" aria-label="Start talking">${MIC_SVG}</button>` : ''}
+    <div class="vmicwrap">${m ? `<button class="vmic orbmic" id="vMic" aria-pressed="false" aria-label="Start talking">${aOrb(120)}</button>` : ''}
     <small id="vState" role="status" aria-live="polite">${!aiOn() ? '' : m ? 'Tap and talk. Amova answers and keeps listening.' : 'Voice isn\'t available in this browser. Type below.'}</small></div>
     <div class="vlog" id="vLog" aria-live="polite"></div><div class="vlive" id="vLive"></div>
     <div class="askrow" style="margin-top:10px"><input class="input" id="vText" placeholder="Or type here" autocomplete="off" ${aiOn() ? '' : 'disabled'}><button class="cta" id="vGo" style="width:auto;padding:0 16px" ${aiOn() ? '' : 'disabled'}>Send</button></div>
@@ -5551,7 +5587,7 @@ function openVoice() {
   track('voice:open');
 }
 function vDrawLog() { const L = $('#vLog'); if (!L) return; L.innerHTML = V.hist.slice(-8).map(m => `<div class="msg ${m.who === 'you' ? 'user' : 'assistant'}">${esc(m.t)}</div>`).join(''); L.scrollTop = 1e9; }
-function vState(phase, msg) { V.phase = phase; const b = $('#vMic'); if (b) { b.classList.toggle('on', phase === 'listening'); b.classList.toggle('busy', phase === 'thinking' || phase === 'speaking'); b.setAttribute('aria-pressed', V.on); b.setAttribute('aria-label', V.on ? (phase === 'speaking' ? 'Interrupt and talk' : 'Pause') : 'Start talking'); } if (msg != null && $('#vState')) $('#vState').textContent = msg; }
+function vState(phase, msg) { V.phase = phase; const b = $('#vMic'); if (b) { b.classList.toggle('on', phase === 'listening'); b.classList.toggle('busy', phase === 'thinking' || phase === 'speaking'); const o = b.querySelector('.aorb'); if (o) o.dataset.state = phase === 'listening' || phase === 'speaking' ? 'listen' : phase === 'thinking' ? 'think' : 'rest'; b.setAttribute('aria-pressed', V.on); b.setAttribute('aria-label', V.on ? (phase === 'speaking' ? 'Interrupt and talk' : 'Pause') : 'Start talking'); } if (msg != null && $('#vState')) $('#vState').textContent = msg; }
 function voiceStart() { if (!vEngine()) return; V.on = true; V.idle = 0; try { speechSynthesis.getVoices(); } catch (e) {} track('voice:start'); vListen(); }
 function voiceEnd(msg) { V.on = false; try { V.rec && V.rec.abort(); } catch (e) {} V.rec = null; if (V.mr && V.mr.state === 'recording') { V.mr._cancel = true; V.mr.stop(); } V.mr = null;
   try { V.audio?.pause(); } catch (e) {} if (V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; } if (V.ac) { V.ac.close().catch(() => {}); V.ac = null; } try { speechSynthesis.cancel(); } catch (e) {}
@@ -6306,7 +6342,8 @@ renderInstall();
 // ---- Personal and Business sections: one account, two trips; the Business one is shared with the company ----
 function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { return WS === 'biz'; } }
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
-  b.innerHTML = [['me', 'Personal', 'Private to you'], ['biz', 'Business', 'Shared with your company']].map(([k, n, t]) => `<button type="button" class="pill sm ${WS === k ? 'on' : ''}" data-ws="${k}" aria-pressed="${WS === k}" title="${t}">${n}</button>`).join(''); }
+  // shows which kind of trip this is; it is chosen on Who when a trip starts
+  const bz = WS === 'biz'; b.innerHTML = `<span class="wstag ${bz ? 'biz' : ''}" title="${bz ? 'Business trip, shared with your company' : 'Personal trip, private to you'}">${bz ? 'Business trip' : 'Personal trip'}</span>`; }
 async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); sessionStorage.setItem('amova.toWho', '1'); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
