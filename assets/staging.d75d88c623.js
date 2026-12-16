@@ -2519,14 +2519,128 @@ function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities(
   TLIB.forEach(x => (!x.start ? grp.undated : x.end && x.end < today ? grp.past : x.start <= today ? grp.now : grp.next).push(x));
   grp.next.sort((a, b) => a.start.localeCompare(b.start)); grp.past.sort((a, b) => b.start.localeCompare(a.start));
   const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
-  const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="fav" aria-hidden="true">${x.id === S.tripId ? '📍' : '🧳'}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
-    ${x.id === S.tripId ? '' : `<button class="mini teal" data-topen="${x.id}">Open</button>`}<button class="x" data-tdel="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div>`;
+  const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="tcov" data-tcov="${esc(x.id)}" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
+    <div class="tact">${x.start && x.start <= today ? `<button class="mini memb" data-tmem="${esc(x.id)}" aria-label="Photos and memories of ${esc(x.name)}">📸 Photos</button>` : ''}${x.id === S.tripId ? '' : `<button class="mini teal" data-topen="${x.id}">Open</button>`}<button class="x" data-tdel="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div></div>`;
   const sec = (t, L) => L.length ? `<div class="lbl">${t}</div>${L.map(row).join('')}` : '';
   el.innerHTML = `<div class="fam"><button class="cta" data-tnew style="margin-bottom:12px">+ Plan a new trip</button>
     ${sec('Happening now', grp.now)}${sec('Planned', grp.next)}${sec('Not dated yet', grp.undated)}${sec('Past trips', grp.past)}
     ${TLIB.length ? '' : '<p class="lead">Your trips will appear here. Start one, and it is saved as you plan.</p>'}
-    <p class="lead" style="margin-top:12px">${cloudSess() ? 'Saved to your Amova account, on every device.' : 'Saved on this device. Sign in to keep your trips on every device.'}</p></div>`; }
+    <p class="lead" style="margin-top:12px">${cloudSess() ? 'Saved to your Amova account, on every device.' : 'Saved on this device. Sign in to keep your trips on every device.'}</p></div>`; fillCovers(); }
+// ---- trip covers and memories: a real photo of the destination on every trip; after a trip, the traveller's own photos,
+// a cloud album link, and a video, collage or album made from them to keep and share. Photos stay on this device (IndexedDB). ----
+const COV_KEY = 'amova.covers'; let COV = {}; try { COV = JSON.parse(localStorage.getItem(COV_KEY) || '{}'); } catch (e) {}
+const MEMCOV = {};   // trip id -> object URL of the traveller's first photo
+const tripMain = x => { const C = (x.trip?.cities || []).slice(); C.sort((a, b) => (b.nights || 0) - (a.nights || 0)); return C[0]; };
+function coverImg(x) { const u = MEMCOV[x.id] || (tripMain(x) && COV[tripMain(x).name.toLowerCase()]); return u ? `<img src="${esc(u)}" alt="" loading="lazy">` : '<i>🧳</i>'; }
+async function coverFor(name) { const k = name.toLowerCase(); if (COV[k] !== undefined) return COV[k]; COV[k] = '';
+  for (const l of [...new Set([LANG, 'en'])]) { try { const r = await fetchT(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name.replace(/ /g, '_'))}`, 8000); if (!r.ok) continue; const j = await r.json(); if (j.type === 'disambiguation') continue;
+    const u = j.thumbnail?.source || j.originalimage?.source; if (u) { COV[k] = u.replace(/\/\d+px-/, '/400px-'); break; } } catch (e) {} }
+  try { localStorage.setItem(COV_KEY, JSON.stringify(COV)); } catch (e) {} return COV[k]; }
+async function fillCovers() { for (const x of TLIB) { const box = document.querySelector(`[data-tcov="${CSS.escape(x.id)}"]`); if (!box) continue;
+    try { const ph = await memList(x.id); if (ph.length) { if (!MEMCOV[x.id]) MEMCOV[x.id] = URL.createObjectURL(ph[0].blob); box.innerHTML = coverImg(x); continue; } } catch (e) {}
+    const c = tripMain(x); if (!c || box.querySelector('img')) continue; const u = await coverFor(c.name); if (u) box.innerHTML = coverImg(x); } }
+// photos on this device
+let memDB = null; const MEMDB = () => memDB || (memDB = new Promise((res, rej) => { const q = indexedDB.open('amova-mem', 1); q.onupgradeneeded = () => q.result.createObjectStore('ph', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
+async function memList(tid) { const db = await MEMDB(); return new Promise(r => { const out = [], c = db.transaction('ph').objectStore('ph').openCursor();
+  c.onsuccess = () => { const k = c.result; if (!k) return r(out.sort((a, b) => a.t - b.t)); if (k.value.trip === tid) out.push(k.value); k.continue(); }; c.onerror = () => r(out); }); }
+async function memTx(fn) { const db = await MEMDB(); return new Promise(r => { const tx = db.transaction('ph', 'readwrite'); fn(tx.objectStore('ph')); tx.oncomplete = () => r(true); tx.onerror = () => r(false); }); }
+async function shrinkPhoto(f) { const bm = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+  cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .86)); return { blob, w: cv.width, h: cv.height }; }
+const MEM_MAX = 60; let memTrip = null, memPh = [], memFmt = 'story', memOut = null, memBusy = false;
+const MEM_FMT = { story: [1080, 1920, 'Story and Reel'], square: [1080, 1080, 'Square'], wide: [1920, 1080, 'Wide'] };
+const memRow = () => TLIB.find(x => x.id === memTrip);
+const memDays = x => { const d = v => v ? new Date(v + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''; return x.start ? d(x.start) + ' – ' + d(x.end) : ''; };
+const memCities = x => (x.trip?.cities || []).map(c => c.name).join(' · ');
+const memName = x => memCities(x) || (x.name || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '');
+async function openMem(id) { memTrip = id; memOut = null; let L = []; try { L = await memList(id); } catch (e) {} if (memTrip !== id) return; memPh = L; memPh.forEach(p => p.url ||= URL.createObjectURL(p.blob)); renderMem(); $('#memSheet').classList.add('on'); }
+function renderMem() { const x = memRow(), el = $('#memIn'); if (!x || !el) return; const n = memPh.length;
+  el.innerHTML = `<div class="memhd"><div><h2>${esc(x.name)}</h2><small>${esc(memDays(x))}${x.nights ? ' · ' + x.nights + ' nights' : ''}</small></div><button class="x" data-memx aria-label="Close">×</button></div>
+    <div class="lbl">Your photos</div>
+    <div class="memgrid">${memPh.map(p => `<figure><img src="${p.url}" alt=""><button class="x" data-memdel="${p.id}" aria-label="Remove photo">×</button></figure>`).join('')}
+      ${n < MEM_MAX ? `<label class="memadd"><input type="file" id="memFile" accept="image/*" multiple hidden><b>+</b><span>${n ? 'Add more' : 'Add photos'}</span></label>` : ''}</div>
+    <p class="lead">${n ? `${n} photo${n > 1 ? 's' : ''} · ` : ''}Photos stay on this device. Amova does not upload them.</p>
+    <div class="lbl">Cloud album</div>
+    <div class="memlink"><input class="input" id="memLink" type="url" inputmode="url" placeholder="Google Photos, iCloud or Dropbox album link" value="${esc(x.album || '')}">
+      ${x.album ? `<a class="mini" href="${esc(x.album)}" target="_blank" rel="noopener">Open</a>` : ''}<button class="mini teal" data-memlink>Save</button></div>
+    <div class="lbl">Make something to share</div>
+    <div class="segc" id="memFmt" role="radiogroup" aria-label="Shape">${Object.entries(MEM_FMT).map(([k, v]) => `<button class="pill${memFmt === k ? ' on' : ''}" role="radio" aria-checked="${memFmt === k}" data-mfmt="${k}">${v[2]}</button>`).join('')}</div>
+    <div class="memmk"><button class="cta" data-mmk="video"${n ? '' : ' disabled'}>Make a video</button><button class="mini" data-mmk="collage"${n ? '' : ' disabled'}>Collage</button><button class="mini" data-mmk="album"${n ? '' : ' disabled'}>Album</button></div>
+    ${n ? '' : '<p class="lead">Add a few photos to make a video, a collage or an album for the family.</p>'}
+    <div id="memRes">${memOutHTML()}</div>`; }
+function memOutHTML() { if (memBusy) return `<div class="memprog"><div class="bar"><i id="memBar" style="width:0%"></i></div><small id="memMsg">Making it…</small></div>`; if (!memOut) return '';
+  const v = memOut.type.startsWith('video'); return `<div class="memres">${v ? `<video src="${memOut.url}" controls playsinline loop></video>` : `<img src="${memOut.url}" alt="${esc(memOut.name)}">`}
+    <div class="memmk"><button class="cta" data-mshare>Share</button><a class="mini" href="${memOut.url}" download="${esc(memOut.name)}">Download</a></div>
+    <small class="lead">Share sends it to WhatsApp, Instagram, Messages, email or anything else on your phone.</small></div>`; }
+$('#memSheet').addEventListener('click', async e => { if (e.target.id === 'memSheet' || e.target.closest('[data-memx]')) return $('#memSheet').classList.remove('on');
+  const d = e.target.closest('[data-memdel]'); if (d) { const id = d.dataset.memdel; await memTx(st => st.delete(id)); memPh = memPh.filter(p => p.id !== id); delete MEMCOV[memTrip]; renderMem(); if (!$('#stab-trips')?.hidden) renderTrips(); return; }
+  if (e.target.closest('[data-memlink]')) { const v = $('#memLink').value.trim(), x = memRow(); if (v && !/^https:\/\/\S+$/.test(v)) return toast('Paste a link that starts with https://');
+    x.album = v.slice(0, 500); x.updated = Date.now(); tlSave(); toast(v ? 'Album link saved' : 'Album link removed'); renderMem(); return; }
+  const f = e.target.closest('[data-mfmt]'); if (f) { memFmt = f.dataset.mfmt; renderMem(); return; }
+  const m = e.target.closest('[data-mmk]'); if (m && !memBusy) return memMake(m.dataset.mmk);
+  if (e.target.closest('[data-mshare]')) return memShare(); });
+$('#memSheet').addEventListener('change', async e => { if (e.target.id !== 'memFile') return; const files = [...e.target.files].filter(f => /^image\//.test(f.type)).slice(0, MEM_MAX - memPh.length); if (!files.length) return;
+  toast('Adding ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…'); let bad = 0;
+  for (const file of files) { try { const r = await shrinkPhoto(file), rec = { id: 'p' + uid(), trip: memTrip, t: file.lastModified || Date.now(), ...r }; await memTx(st => st.put(rec)); rec.url = URL.createObjectURL(rec.blob); memPh.push(rec); } catch (er) { bad++; } }
+  memPh.sort((a, b) => a.t - b.t); delete MEMCOV[memTrip]; renderMem(); track('mem:add'); if (bad) toast(bad + ' photo' + (bad > 1 ? 's' : '') + ' could not be read'); if (!$('#stab-trips')?.hidden) renderTrips(); });
+// drawing helpers
+const memImgs = () => Promise.all(memPh.map(p => createImageBitmap(p.blob)));
+function cover(g, im, x, y, w, h, z = 1, px = .5, py = .5) { const k = Math.max(w / im.width, h / im.height) * z, iw = im.width * k, ih = im.height * k; g.drawImage(im, x + (w - iw) * px, y + (h - ih) * py, iw, ih); }
+function memTitle(g, W, H, x, a = 1) { g.save(); g.globalAlpha = a; const s = W / 1080; g.fillStyle = '#fff'; g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 24 * s;
+  let fs = 92 * s; g.font = `700 ${fs}px Inter, system-ui, sans-serif`; const t = memName(x); while (g.measureText(t).width > W * .86 && fs > 40 * s) { fs -= 4 * s; g.font = `700 ${fs}px Inter, system-ui, sans-serif`; }
+  g.fillText(t, W / 2, H * .46); g.font = `500 ${40 * s}px Inter, system-ui, sans-serif`; g.fillText(memDays(x), W / 2, H * .46 + 70 * s); g.restore(); }
+function memMark(g, W, H, a = .85) { const s = W / 1080; g.save(); g.globalAlpha = a; g.fillStyle = '#fff'; g.font = `600 ${30 * s}px Inter, system-ui, sans-serif`; g.textAlign = 'right'; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 10 * s; g.fillText('Amova Travel', W - 40 * s, H - 44 * s); g.restore(); }
+function shade(g, W, H) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+function memProg(p, msg) { const b = $('#memBar'); if (b) b.style.width = Math.round(p * 100) + '%'; if (msg) { const m = $('#memMsg'); if (m) m.textContent = msg; } }
+const memSlug = x => (x.name || 'trip').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 50) || 'Trip';
+async function memMake(kind) { const x = memRow(); if (!x || !memPh.length) return; if (memOut) { URL.revokeObjectURL(memOut.url); memOut = null; }
+  if (kind === 'album') return memAlbum(x);
+  memBusy = true; $('#memRes').innerHTML = memOutHTML(); track('mem:' + kind);
+  try { const ims = await memImgs(), [W, H] = MEM_FMT[memFmt], cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    if (kind === 'collage') { await memCollage(g, W, H, ims, x); const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9)); memOut = { blob, url: URL.createObjectURL(blob), type: 'image/jpeg', name: memSlug(x) + ' collage.jpg' }; }
+    else memOut = await memVideo(cv, g, W, H, ims, x);
+  } catch (er) { toast(kind === 'video' ? 'This browser could not make the video. Try Chrome, Edge or Safari.' : 'Could not make it'); }
+  memBusy = false; const r = $('#memRes'); if (r) r.innerHTML = memOutHTML(); }
+async function memCollage(g, W, H, ims, x) { g.fillStyle = '#f6f1e8'; g.fillRect(0, 0, W, H); const s = W / 1080, pad = 18 * s, head = 200 * s, L = ims.slice(0, 9), n = L.length;
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), cw = (W - pad * (cols + 1)) / cols, rh = (H - head - pad * (rows + 1)) / rows;
+  L.forEach((im, i) => { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, w = (W - pad * (inRow + 1)) / inRow, c = i - r * cols, X = pad + c * (w + pad), Y = head + pad + r * (rh + pad);
+    g.save(); g.beginPath(); g.roundRect(X, Y, w, rh, 22 * s); g.clip(); cover(g, im, X, Y, w, rh); g.restore(); });
+  g.fillStyle = '#1d2a3a'; g.textAlign = 'left'; let fs = 64 * s; const t = memName(x); g.font = `700 ${fs}px Inter, system-ui, sans-serif`; while (g.measureText(t).width > W - 80 * s && fs > 32 * s) { fs -= 3 * s; g.font = `700 ${fs}px Inter, system-ui, sans-serif`; }
+  g.fillText(t, 40 * s, 96 * s); g.fillStyle = '#6b7280'; g.font = `500 ${32 * s}px Inter, system-ui, sans-serif`; g.fillText(memDays(x), 40 * s, 150 * s);
+  g.textAlign = 'right'; g.fillStyle = '#0b7d70'; g.font = `600 ${28 * s}px Inter, system-ui, sans-serif`; g.fillText('Amova Travel', W - 40 * s, 150 * s); }
+async function memVideo(cv, g, W, H, ims, x) { if (!cv.captureStream || typeof MediaRecorder === 'undefined') throw new Error('no recorder');
+  const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type) throw new Error('no type');
+  const L = ims.slice(0, 40), PER = 2.6, FADE = .6, INTRO = 2.6, OUTRO = 2.2, total = INTRO + L.length * PER + OUTRO, FPS = 30;
+  const frame = t => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const draw = (i, lt, a) => { const im = L[i]; if (!im) return; g.globalAlpha = a; const z = 1.04 + .1 * (lt / PER), dir = i % 2; cover(g, im, 0, 0, W, H, z, dir ? .35 + .3 * lt / PER : .65 - .3 * lt / PER, .5); g.globalAlpha = 1; };
+    if (t < INTRO) { draw(0, 0, 1); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H); memTitle(g, W, H, x, Math.min(1, t / .6)); return; }
+    const u = t - INTRO, i = Math.floor(u / PER), lt = u - i * PER;
+    if (i < L.length) { draw(i, lt, 1); if (lt < FADE && i > 0) draw(i - 1, PER + lt, 1 - lt / FADE); if (lt < FADE && i === 0) { g.fillStyle = `rgba(0,0,0,${.35 * (1 - lt / FADE)})`; g.fillRect(0, 0, W, H); } shade(g, W, H); memMark(g, W, H); return; }
+    const o = u - L.length * PER; draw(L.length - 1, PER, 1); g.fillStyle = `rgba(0,0,0,${Math.min(.6, o / .8 * .6)})`; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = Math.min(1, o / .8); g.fillStyle = '#fff'; g.textAlign = 'center'; const s = W / 1080; g.font = `600 ${44 * s}px Inter, system-ui, sans-serif`; g.fillText(memDays(x), W / 2, H * .47);
+    g.font = `500 ${32 * s}px Inter, system-ui, sans-serif`; g.fillText('Planned with Amova Travel · amovatravel.com', W / 2, H * .47 + 64 * s); g.restore(); };
+  frame(0); const stream = cv.captureStream(FPS), rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: W * H > 1.5e6 ? 8e6 : 5e6 }), chunks = [];
+  rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data); const done = new Promise(r => rec.onstop = r); rec.start(500);
+  const t0 = performance.now(); await new Promise(res => { const tick = () => { const t = (performance.now() - t0) / 1000; frame(Math.min(t, total)); memProg(t / total, 'Making your video… keep this screen open');
+    if (t >= total) return res(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop()); const mime = type.split(';')[0], blob = new Blob(chunks, { type: mime });
+  return { blob, url: URL.createObjectURL(blob), type: mime, name: memSlug(x) + (mime === 'video/mp4' ? '.mp4' : '.webm') }; }
+function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to open the album');
+  const ph = memPh.map(p => p.url), d = w.document; track('mem:album');
+  d.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(x.name)}</title><style>
+    body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f6f1e8;color:#1d2a3a}.hero{position:relative;height:62vh;min-height:320px;background:#000 center/cover no-repeat;display:flex;align-items:flex-end}
+    .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.6))}.hero div{position:relative;z-index:1;color:#fff;padding:32px 28px}
+    h1{margin:0;font-size:clamp(30px,6vw,56px)}p{margin:6px 0 0;opacity:.9}.grid{columns:3 260px;column-gap:14px;padding:18px}.grid img{width:100%;border-radius:14px;margin:0 0 14px;break-inside:avoid;display:block}
+    .bar{display:flex;gap:10px;justify-content:center;padding:6px 0 26px}button{font:600 15px Inter,system-ui,sans-serif;border:0;border-radius:999px;padding:12px 22px;background:#0b7d70;color:#fff;cursor:pointer}
+    footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
+    <div class="hero" style="background-image:url('${ph[0]}')"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
+    <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
+async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
 $('#tripsBox').addEventListener('click', e => { const o = e.target.closest('[data-topen]'); if (o) return tlOpen(o.dataset.topen);
+  const mm = e.target.closest('[data-tmem]'); if (mm) return openMem(mm.dataset.tmem);
   if (e.target.closest('[data-tnew]')) return tlNew();
   const d = e.target.closest('[data-tdel]'); if (d) { if (!d.dataset.a) { d.dataset.a = 1; d.textContent = '?'; d.setAttribute('aria-label', 'Tap again to delete'); toast('Tap × again to delete this trip'); return; }
     const id = d.dataset.tdel, cal = tripCalEvents(id), n = Object.values(cal).reduce((a, v) => a + v.length, 0);
@@ -2606,8 +2720,7 @@ function printCheck() { const L = checkItems(), D = S.checked || {}, groups = [.
   w.document.write(`<!DOCTYPE html><html lang="${LANG}" dir="${document.documentElement.dir || 'ltr'}"><head><meta charset="utf-8"><title>${e(tripName())}: ${e(t('Trip checklist'))}</title><style>body{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:#14204a;max-width:720px;margin:28px auto;padding:0 20px}h1{font-size:22px;margin:0 0 2px}p.s{color:#5a6485;margin:0 0 16px}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#0b7d70;margin:18px 0 6px;border-bottom:1px solid #e3e7f0;padding-bottom:3px}.i{display:flex;gap:10px;padding:5px 0;break-inside:avoid}.b{width:15px;height:15px;border:1.6px solid #14204a;border-radius:3px;flex:none;margin-top:2px;text-align:center;font-size:12px;line-height:14px}.done{color:#8a92ad}small{display:block;color:#5a6485;font-size:12px}a{color:#0b7d70;word-break:break-all}.f{margin-top:22px;color:#8a92ad;font-size:11.5px}@media print{body{margin:0 auto}}</style></head><body>
     <h1>✅ ${e(tripName())}</h1><p class="s">${e(t('Trip checklist'))} · ${L.filter(x => D[x.k]).length} / ${L.length}</p>
     ${groups.map(g => `<h2>${e(t(g))}</h2>${L.filter(x => x.g === g).map(x => `<div class="i ${D[x.k] ? 'done' : ''}"><span class="b">${D[x.k] ? '✓' : ''}</span><div>${e(x.t)}${x.sub ? `<small>${e(x.sub)}</small>` : ''}${x.link && x.link !== '#book' ? `<small><a href="${e(x.link)}">${e(x.link)}</a></small>` : ''}</div></div>`).join('')}`).join('')}
-    <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); w.document.close(); track('check:print'); }
+    <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); track('check:print'); }
 const CHECK_SYS = `You write Amova's trip checklist. Given a trip (countries, dates, travellers by age group, pets, passport country), reply ONLY with JSON {"items":[{"g":"Entry rules|Health|Documents|Pet|Money|Local rules","t":"one specific, checkable item, max 20 words","sub":"why or when, max 15 words","link":"official government URL or empty"}]} with at most 12 items: visas or electronic travel authorisations (ETIAS, eTA, ESTA), passport validity, rules for children and pets entering, required vaccinations, customs limits, local driving permits. Only well-established rules; when unsure, say "check the official site". Never invent URLs: only official government domains you are sure of, otherwise empty.`;
 $('#checkIn').addEventListener('change', e => { const k = e.target.dataset.ck; if (!k) return; S.checked = S.checked || {}; if (e.target.checked) S.checked[k] = Date.now(); else delete S.checked[k]; save(); renderCheck(); const L = checkItems(); if (e.target.checked && L.length && L.every(x => S.checked[x.k])) toast('🎉 Everything on the list is done. Have a wonderful trip!'); });
 $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
