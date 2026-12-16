@@ -33,6 +33,9 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
+    sys.path.insert(0, str(root / 'tools'))
+    import turquoise   # colour preview on staging only, until Hamid confirms it
+    s = turquoise.convert(s)
     def sub(old, new):
         nonlocal s
         if old not in s:
