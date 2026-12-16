@@ -33,7 +33,7 @@ window.AMOVA_V = '2026.12.09-0100';
   addEventListener('unhandledrejection', e => { const r = e.reason; if (r == null || r?.name === 'AbortError') return; send('Unhandled: ' + (r?.message || r), r?.stack); });
   window.amovaReport = send; })();
 </script>
-<link rel="stylesheet" href="assets/app.63924c95a5.css">
+<link rel="stylesheet" href="assets/app.8e25f7d819.css">
 </head>
 <body>
 <a class="skiplink" href="#panel" onclick="setTimeout(()=>document.querySelector('#panel button, #panel input')?.focus(),0)">Skip to trip planner</a>
@@ -59,6 +59,7 @@ window.AMOVA_V = '2026.12.09-0100';
   </div>
   <div class="body" id="body" tabindex="0" role="region" aria-label="Trip details">
     <!-- WHERE -->
+    <div id="tripBar"></div>
     <div id="budBar"></div>
     <section class="view" id="v-who"><div id="whoBox"></div></section>
     <section class="view" id="v-where">
@@ -161,6 +162,7 @@ window.AMOVA_V = '2026.12.09-0100';
 <div class="sheet" id="voiceSheet"><div class="in" id="voiceIn"></div></div>
 <div class="sheet" id="askSheet"><div class="in" id="askIn"></div></div>
 <div class="sheet" id="impSheet"><div class="in" id="impIn"></div></div>
+<div class="sheet" id="tbSheet" role="dialog" aria-modal="true" aria-label="Your trips"><div class="in" id="tbIn"></div></div>
 <div class="sheet" id="memSheet" role="dialog" aria-modal="true" aria-label="Trip photos"><div class="in" id="memIn"></div></div>
 <div class="sheet" id="shareSheet"><div class="in" id="shareIn"></div></div>
 <div class="sheet" id="costSheet"><div class="in" id="costIn"></div></div>
@@ -178,7 +180,7 @@ window.AMOVA_V = '2026.12.09-0100';
 
 <script id="core" src="assets/app.5465fcd2ce.js"></script>
 
-<script src="assets/app.5a1f58bec0.js"></script>
+<script src="assets/app.ec9236006f.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');

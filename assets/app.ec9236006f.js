@@ -327,6 +327,9 @@ const cbNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 async function cbSource(kind, q) { const n = cbNorm(q);
   if (kind === 'country') { const flag = c => String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0)));
     return COUNTRIES.filter(([c, nm]) => !n || cbNorm(nm).startsWith(n) || cbNorm(nm).split(/[\s(]+/).some(w => w.startsWith(n)) || c.toLowerCase() === n).slice(0, 40).map(([c, nm]) => ({ v: nm, b: flag(c), t: nm, s: '' })); }
+  if (kind === 'airline') { const parts = q.split(','), last = cbNorm(parts[parts.length - 1]), have = parts.slice(0, -1).map(x => cbNorm(x));
+    return AIRLINES.filter(([c, nm]) => !have.includes(cbNorm(nm)) && (!last || cbNorm(nm).startsWith(last) || cbNorm(nm).split(/\s+/).some(w => w.startsWith(last)) || c.toLowerCase() === last)).slice(0, 40)
+      .map(([c, nm, al]) => ({ v: [...parts.slice(0, -1).map(x => x.trim()).filter(Boolean), nm].join(', ') + ', ', b: c, t: nm, s: al || '', multi: 1 })); }
   if (kind === 'address') { if (q.trim().length < 4) return []; await new Promise(r => setTimeout(r, 280)); if (cbInp && cbInp.value !== q) return [];
     try { const r = await fetchT('https://photon.komoot.io/api/?limit=6&q=' + encodeURIComponent(q.trim()) + (['de', 'fr'].includes(LANG) ? '&lang=' + LANG : '&lang=en'), 8000); if (!r.ok) return [];
       const seen = new Set(); return ((await r.json()).features || []).map(f => { const p = f.properties || {}, street = [p.housenumber, p.street].filter(Boolean).join(' ') || (p.type !== 'city' ? p.name : ''), town = p.city || p.town || p.village || p.county || (p.type === 'city' ? p.name : ''),
@@ -364,17 +367,20 @@ document.addEventListener('keydown', e => { const s = e.target; if (!slOk(s)) re
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (slHi >= 0 && !s.options[slHi].disabled) slPick(slHi); } else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); slClose(); }
   else if (e.key.length === 1) { const q = e.key.toLowerCase(), k = slMap.findIndex((i, n) => n > slMap.indexOf(slHi) && s.options[i].textContent.trim().toLowerCase().startsWith(q)), j = k >= 0 ? k : slMap.findIndex(i => s.options[i].textContent.trim().toLowerCase().startsWith(q)); if (j >= 0) { slHi = slMap[j]; slDraw(); slBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); } } }, true);
 addEventListener('resize', slClose); document.addEventListener('scroll', e => { if (slSel && !e.target.closest?.('.slx')) slPlace(); }, true);
+const AIRLINES = [["AC","Air Canada","Star Alliance"],["WS","WestJet",""],["PD","Porter Airlines",""],["TS","Air Transat",""],["F8","Flair Airlines",""],["AA","American Airlines","oneworld"],["DL","Delta Air Lines","SkyTeam"],["UA","United Airlines","Star Alliance"],["AS","Alaska Airlines","oneworld"],["B6","JetBlue",""],["WN","Southwest Airlines",""],["NK","Spirit Airlines",""],["F9","Frontier Airlines",""],["HA","Hawaiian Airlines",""],["AM","Aeroméxico","SkyTeam"],["Y4","Volaris",""],["CM","Copa Airlines","Star Alliance"],["AV","Avianca","Star Alliance"],["LA","LATAM Airlines",""],["AR","Aerolíneas Argentinas","SkyTeam"],["G3","GOL",""],["AD","Azul",""],["BA","British Airways","oneworld"],["VS","Virgin Atlantic","SkyTeam"],["EI","Aer Lingus",""],["AF","Air France","SkyTeam"],["KL","KLM","SkyTeam"],["LH","Lufthansa","Star Alliance"],["LX","SWISS","Star Alliance"],["OS","Austrian Airlines","Star Alliance"],["SN","Brussels Airlines","Star Alliance"],["IB","Iberia","oneworld"],["VY","Vueling",""],["UX","Air Europa","SkyTeam"],["TP","TAP Air Portugal","Star Alliance"],["AZ","ITA Airways","SkyTeam"],["SK","SAS","SkyTeam"],["AY","Finnair","oneworld"],["LO","LOT Polish Airlines","Star Alliance"],["OK","Czech Airlines",""],["A3","Aegean Airlines","Star Alliance"],["TK","Turkish Airlines","Star Alliance"],["PC","Pegasus Airlines",""],["FR","Ryanair",""],["U2","easyJet",""],["W6","Wizz Air",""],["DY","Norwegian",""],["EW","Eurowings",""],["DE","Condor",""],["LG","Luxair",""],["JU","Air Serbia",""],["RO","TAROM",""],["EK","Emirates",""],["EY","Etihad Airways",""],["QR","Qatar Airways","oneworld"],["GF","Gulf Air",""],["WY","Oman Air","oneworld"],["SV","Saudia","SkyTeam"],["RJ","Royal Jordanian","oneworld"],["MS","EgyptAir","Star Alliance"],["FZ","flydubai",""],["G9","Air Arabia",""],["ME","Middle East Airlines","SkyTeam"],["IR","Iran Air",""],["W5","Mahan Air",""],["ET","Ethiopian Airlines","Star Alliance"],["KQ","Kenya Airways","SkyTeam"],["SA","South African Airways","Star Alliance"],["AT","Royal Air Maroc","oneworld"],["AI","Air India","Star Alliance"],["6E","IndiGo",""],["UL","SriLankan Airlines","oneworld"],["SQ","Singapore Airlines","Star Alliance"],["TR","Scoot",""],["CX","Cathay Pacific","oneworld"],["JL","Japan Airlines","oneworld"],["NH","ANA","Star Alliance"],["KE","Korean Air","SkyTeam"],["OZ","Asiana Airlines","Star Alliance"],["CI","China Airlines","SkyTeam"],["BR","EVA Air","Star Alliance"],["CA","Air China","Star Alliance"],["MU","China Eastern","SkyTeam"],["CZ","China Southern",""],["HU","Hainan Airlines",""],["TG","Thai Airways","Star Alliance"],["VN","Vietnam Airlines","SkyTeam"],["MH","Malaysia Airlines","oneworld"],["GA","Garuda Indonesia","SkyTeam"],["PR","Philippine Airlines",""],["5J","Cebu Pacific",""],["AK","AirAsia",""],["QF","Qantas","oneworld"],["VA","Virgin Australia",""],["JQ","Jetstar",""],["NZ","Air New Zealand","Star Alliance"],["FJ","Fiji Airways",""],["PK","Pakistan International Airlines",""],["BG","Biman Bangladesh Airlines",""]];
 let cbBox, cbInp, cbOpts = [], cbHi = -1, cbSeq = 0;
 function cbPlace() { if (!cbBox || !cbInp) return; const r = cbInp.getBoundingClientRect(), below = innerHeight - r.bottom > 220;
   Object.assign(cbBox.style, { left: r.left + 'px', width: r.width + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px' }); }
 function cbDraw() { cbBox.innerHTML = cbOpts.length ? cbOpts.map((o, i) => `<button type="button" data-cbi="${i}" class="${i === cbHi ? 'hi' : ''}"><b>${esc(o.b)}</b><span>${esc(o.t)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('')
-    : `<div class="cbe">${cbInp.dataset.combo === 'address' ? (cbInp.value.trim().length < 4 ? 'Type the street and city' : 'No suggestion. What you typed is kept') : cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
+    : `<div class="cbe">${cbInp.dataset.combo === 'airline' ? 'Not in the list. What you typed is kept' : cbInp.dataset.combo === 'address' ? (cbInp.value.trim().length < 4 ? 'Type the street and city' : 'No suggestion. What you typed is kept') : cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
   cbBox.classList.add('on'); cbPlace(); }
 async function cbOpen(inp) { if (!cbBox) { cbBox = document.createElement('div'); cbBox.className = 'cbx'; cbBox.setAttribute('role', 'listbox'); document.body.appendChild(cbBox);
     cbBox.addEventListener('mousedown', e => e.preventDefault()); cbBox.addEventListener('click', e => { const b = e.target.closest('[data-cbi]'); if (b) cbPick(+b.dataset.cbi); }); }
   cbInp = inp; const seq = ++cbSeq, list = await cbSource(inp.dataset.combo, inp.value); if (seq !== cbSeq || cbInp !== inp) return; cbOpts = list; cbHi = list.length ? 0 : -1; cbDraw(); }
 function cbClose() { cbBox?.classList.remove('on'); cbInp = null; }
-function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return; inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
+function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return;
+  if (o.multi) { inp.value = o.v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); cbOpen(inp); return; }
+  inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
   if (o.country) { const f = inp.closest('form, .in, .sheet, div')?.parentElement?.querySelector('input[data-combo="country"]') || document.querySelector('#bizSheet input[data-combo="country"]'); if (f && !f.value) { f.value = o.country; f.classList.add('cbok'); f.dataset.cbv = o.country; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); } }
   inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); cbClose(); }
 document.addEventListener('focusin', e => { const i = e.target.closest?.('input[data-combo]'); if (i) { if (i.value && !i.dataset.cbv) { i.dataset.cbv = i.value; i.classList.add('cbok'); } cbOpen(i); } });
@@ -941,7 +947,7 @@ async function addAirbnb() {
   changed(); renderStay(); drawStay(); renderFoot(); toast('🏡 Your Airbnb is your base in ' + cur().name);
 }
 // ---- travel preferences: hotel and flight defaults on this device, used by every hotel and flight search ----
-const PREF_KEY = 'amova.prefs', PREF0 = { hotel: { stars: 0, min: '', max: '', am: [], type: 'any', chains: '', loyalty: '' }, flight: { home: '', cabin: 'economy', stops: 'any', bags: '1', seat: 'any', airlines: '', avoid: '', alliance: 'any', time: 'any' } };
+const PREF_KEY = 'amova.prefs', PREF0 = { hotel: { stars: 0, min: '', max: '', am: [], type: 'any', chains: '', loyalty: '' }, flight: { home: '', cabin: 'economy', stops: 'any', bags: '1', seat: 'any', airlines: '', avoid: '', alliance: 'any', time: 'any', loyalty: '', ktn: '' } };
 let PREF = (() => { try { const j = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (j) return { hotel: { ...PREF0.hotel, ...j.hotel }, flight: { ...PREF0.flight, ...j.flight } }; } catch (e) {} return JSON.parse(JSON.stringify(PREF0)); })();
 const AMEN = [['breakfast', '🍳 Breakfast', 'mealplan=1'], ['cancel', '↩️ Free cancellation', 'fc=2'], ['wifi', '📶 Wi-Fi', 'hotelfacility=107'], ['parking', '🅿️ Parking', 'hotelfacility=2'], ['pool', '🏊 Pool', 'hotelfacility=433'], ['gym', '🏋️ Gym', 'hotelfacility=11'], ['spa', '💆 Spa', 'hotelfacility=54'], ['ac', '❄️ Air conditioning', 'hotelfacility=109'], ['pets', '🐾 Pets allowed', 'hotelfacility=4'], ['kitchen', '🍽️ Kitchen', ''], ['access', '♿ Accessible', ''], ['family', '👨‍👩‍👧 Family rooms', 'hotelfacility=28']];
 const HTYPES = [['any', 'Any'], ['hotel', 'Hotel', 204], ['apartment', 'Apartment', 201], ['bnb', 'B&B / guesthouse', 208], ['hostel', 'Hostel', 203]];
@@ -992,8 +998,10 @@ function renderTravelPrefs() { const H = PREF.hotel, F = PREF.flight, c = myCurr
     <div class="pf"><span class="pl">Cabin</span>${seg('flight.cabin', CABIN, F.cabin)}</div>
     <div class="pf"><span class="pl">Checked bags</span>${seg('flight.bags', [['0', 'None'], ['1', '1'], ['2', '2']], F.bags)}</div>
     <div class="pf"><span class="pl">Seat</span>${seg('flight.seat', [['any', 'Any'], ['aisle', 'Aisle'], ['window', 'Window']], F.seat)}</div>
-    <div class="pf"><label for="pfAir">Preferred airlines</label><input class="input" id="pfAir" data-pi="flight.airlines" placeholder="e.g. Air Canada, Lufthansa" value="${esc(F.airlines)}"></div>
-    <div class="pf"><label for="pfAv">Airlines to avoid</label><input class="input" id="pfAv" data-pi="flight.avoid" placeholder="Optional" value="${esc(F.avoid)}"></div>
+    <div class="pf"><label for="pfAir">Preferred airlines</label><input class="input" id="pfAir" data-pi="flight.airlines" data-combo="airline" autocomplete="off" placeholder="Type an airline, then pick" value="${esc(F.airlines)}"></div>
+    <div class="pf"><label for="pfAv">Airlines to avoid</label><input class="input" id="pfAv" data-pi="flight.avoid" data-combo="airline" autocomplete="off" placeholder="Type an airline, then pick" value="${esc(F.avoid)}"></div>
+    <div class="pf"><label for="pfFf">Frequent flyer numbers</label><input class="input" id="pfFf" data-pi="flight.loyalty" autocomplete="off" placeholder="e.g. Aeroplan 123456789, Miles &amp; More 9920…" value="${esc(F.loyalty)}"></div>
+    <div class="pf"><label for="pfKtn">Trusted traveler number</label><input class="input" id="pfKtn" data-pi="flight.ktn" autocomplete="off" placeholder="NEXUS, Global Entry or TSA PreCheck (KTN)" value="${esc(F.ktn)}"><small class="h">Program numbers are kept on this device only, and shown in Confirm and book when you book a flight.</small></div>
     <div class="pf"><span class="pl">Alliance</span>${seg('flight.alliance', [['any', 'Any'], ['Star Alliance', 'Star Alliance'], ['oneworld', 'oneworld'], ['SkyTeam', 'SkyTeam']], F.alliance)}</div>`;
   h += `<div style="display:flex;gap:8px;margin-top:6px"><button class="cta" data-pdone style="flex:1">Save</button><button class="pill" data-preset>Reset ${prefTab === 'hotel' ? 'hotels' : 'flights'}</button></div>`;
   $('#prefIn').innerHTML = h; }
@@ -2158,7 +2166,7 @@ function budState() { const b = +S.settings.budget || 0; if (!cities().length) r
 function budNightCap() { const s = budState(); if (!s || !s.b) return 0; const stay = s.T.by.Stay || 0, rest = s.T.total - stay, nights = cities().reduce((n, c) => n + nightsOf(c), 0) || 1, rooms = Math.ceil(Math.max(1, +S.settings.guests || 2) / 2);
   return Math.max(0, Math.floor((s.b - rest) / nights / rooms)); }
 function hotelBud(x) { const cap = budNightCap(), n = x.rate && !x.rate.none ? fxTo(x.rate.night || 0, x.rate.cur || myCurrency(), myCurrency()) : 0; if (!cap || !n) return null; return n <= cap ? { ok: true } : { ok: false, by: Math.round(n - cap) }; }
-function renderBud() { const el = $('#budBar'); if (!el) return; const s = cities().length && S.step !== 'go' ? budState() : null; if (!s) { el.innerHTML = ''; return; }
+function renderBud() { try { renderTripBar(); } catch (e) {} const el = $('#budBar'); if (!el) return; const s = cities().length && S.step !== 'go' ? budState() : null; if (!s) { el.innerHTML = ''; return; }
   const m = v => money(Math.abs(Math.round(v)), s.T.cur);
   if (!s.b) { el.innerHTML = `<button class="budbar unset" data-bud><span class="bi" aria-hidden="true">💰</span><span class="bt"><b>Set a trip budget</b><small>${S.places.some(p => p.type === 'base' && !p.temp) || stops().length ? `<span>Estimated so far</span> ${m(s.T.total)}` : '<span>Add a hotel or places to estimate</span>'}</small></span><span class="pa">›</span></button>`; return; }
   const pct = Math.min(100, s.T.total / s.b * 100);
@@ -2203,7 +2211,8 @@ function showInsPrice(box) { const iso = tripDates();
 function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })), iso = tripDates(), O = [], B = S.booked || {}, home = PREF.flight.home.trim().toUpperCase();
   const add = (k, ic, t, sub, url, done, go) => O.push({ k, ic, t, sub, url, done: !!(done || B[k]), go });
   if (cs.length) { const I = S.inbound, c0 = cs[0], last = cs[cs.length - 1], Ob = S.outbound;
-    add('in', I?.mode === 'train' ? '🚆' : '✈️', `Getting to ${c0.name}`, I?.no ? `${I.no} · ${I.date || ds[0] || ''}` : ds[0] || '', I?.no ? '' : gFlights(home || 'my home airport', I?.hub?.code || I?.hub?.name || c0.name, iso[0]), !!I?.no);
+    const progs = [PREF.flight.loyalty, PREF.flight.ktn ? 'KTN ' + PREF.flight.ktn : ''].map(x => (x || '').trim()).filter(Boolean).join(' · ');
+    add('in', I?.mode === 'train' ? '🚆' : '✈️', `Getting to ${c0.name}`, (I?.no ? `${I.no} · ${I.date || ds[0] || ''}` : ds[0] || '') + (progs && I?.mode !== 'train' ? ' · ' + progs : ''), I?.no ? '' : gFlights(home || 'my home airport', I?.hub?.code || I?.hub?.name || c0.name, iso[0]), !!I?.no);
     cs.forEach((c, i) => { const L = i ? S.legs?.[c.id] : null; if (L && L.mode !== 'car') add('leg:' + c.id, MODES[L.mode]?.e || '🚆', `${cs[i - 1].name} → ${c.name}`, ds[dayIndexOfCity(c.id)] || '', ticketUrl({ ...L, from: cs[i - 1], to: c }), L.booked);
       const h = hotelOf(c.id); add('stay:' + c.id, '🏨', h ? h.name : `Hotel in ${c.name}`, `${nightsOf(c)} nights · ${ds[dayIndexOfCity(c.id)] || ''}`, h && !h.airbnb ? bookUrl({ ...h, city: c.id }) : '', h?.booked || h?.airbnb, h ? '' : c.id); });
     if (S.car && !S.car.booked) { const cc = carCfg(); add('car', '🚗', 'Rental car', `${cc.d1} → ${cc.d2}`, carLinks(cc)[0]?.[1] || '', false); } else if (S.car?.booked) add('car', '🚗', 'Rental car', S.car.company || '', '', true);
@@ -2610,9 +2619,9 @@ function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities(
   const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="tcov" data-tcov="${esc(x.id)}" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
     <div class="tact">${x.start && x.start <= today ? `<button class="mini memb" data-tmem="${esc(x.id)}" aria-label="Photos and memories of ${esc(x.name)}">📸 Photos</button>` : ''}${x.id === S.tripId ? '' : `<button class="mini teal" data-topen="${x.id}">Open</button>`}<button class="x" data-tdel="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div></div>`;
   const sec = (t, L) => L.length ? `<div class="lbl">${t}</div>${L.map(row).join('')}` : '';
-  el.innerHTML = `<div class="fam"><button class="cta" data-tnew style="margin-bottom:12px">+ Plan a new trip</button>
+  el.innerHTML = `<div class="fam">
     ${sec('Happening now', grp.now)}${sec('Planned', grp.next)}${sec('Not dated yet', grp.undated)}${sec('Past trips', grp.past)}
-    ${TLIB.length ? '' : '<p class="lead">Your trips will appear here. Start one, and it is saved as you plan.</p>'}
+    ${TLIB.length ? '' : '<p class="lead">Your trips will appear here. Start one from the trip name at the top of the planner, and it is saved as you plan.</p>'}
     <p class="lead" style="margin-top:12px">${cloudSess() ? 'Saved to your Amova account, on every device.' : 'Saved on this device. Sign in to keep your trips on every device.'}</p></div>`; fillCovers(); }
 // ---- trip covers and memories: a real photo of the destination on every trip; after a trip, the traveller's own photos,
 // a cloud album link, and a video, collage or album made from them to keep and share. Photos stay on this device (IndexedDB). ----
@@ -2732,6 +2741,32 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
+// ---- the trip bar on the main page: the trip's name, save it, and a menu to start a new trip, keep this one for later, or open another ----
+const tbSaved = () => !!S.tripId && TLIB.some(x => x.id === S.tripId);
+function renderTripBar() { const el = $('#tripBar'); if (!el) return; const has = cities().length, name = has ? (autoTripName(S) || 'My trip') : 'New trip', sv = has && tbSaved();
+  el.innerHTML = `<div class="tripbar"><button class="tbname" data-tbmenu aria-haspopup="dialog"><span class="tbic" aria-hidden="true">🧳</span><span class="tbt"><b>${esc(name)}</b><small>${has ? (sv ? 'Saved' : 'Not saved yet') : 'Start by picking who is coming'}</small></span><span class="tbcar" aria-hidden="true">▾</span></button>
+    ${has ? `<button class="mini${sv ? '' : ' teal'}" data-tbsave>${sv ? 'Saved ✓' : 'Save trip'}</button>` : ''}</div>`; }
+function openTripMenu() { const today = isoDay(new Date()), others = TLIB.filter(x => x.id !== S.tripId).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8), has = cities().length;
+  const d = v => v ? new Date(v + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  $('#tbIn').innerHTML = `<div class="memhd"><h2>Your trips</h2><button class="x" data-tbx aria-label="Close">×</button></div>
+    <div class="tbacts"><button class="cta" data-tbnew>+ Plan a new trip</button>
+      ${has ? `<button class="prefbtn" data-tbsave><span class="pi">💾</span><span class="pt"><b>${tbSaved() ? 'Saved to your trips' : 'Save this trip'}</b><small>${cloudSess() ? 'On every device you sign in to' : 'On this device. Sign in to keep it everywhere'}</small></span></button>
+      <button class="prefbtn" data-tblater><span class="pi">🔖</span><span class="pt"><b>Save for later</b><small>Keep this trip and start a fresh one</small></span></button>` : ''}</div>
+    <div class="lbl">Open a saved trip</div>
+    ${others.length ? others.map(x => `<div class="fmem trip"><span class="tcov" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? d(x.start) + ' – ' + d(x.end) + ' · ' : ''}${x.nights} nights${x.end && x.end < today ? ' · past' : ''}</small></div><div class="tact"><button class="mini teal" data-tbopen="${esc(x.id)}">Open</button></div></div>`).join('')
+      : '<p class="lead">No other saved trips yet.</p>'}
+    ${TLIB.length ? '<button class="linkbtn" data-tbmanage>Manage trips, photos and albums in Settings</button>' : ''}`;
+  $('#tbSheet').classList.add('on'); }
+function tbSave() { if (!cities().length) return; const was = tbSaved(); tlKeep(); if (!tbSaved()) return; tlSave(); if (cloudSess()) tlPush(); if (was) toast('Trip saved'); renderTripBar(); }
+document.addEventListener('click', e => { const t = e.target;
+  if (t.closest('[data-tbmenu]')) return openTripMenu();
+  if (!t.closest('#tripBar, #tbSheet')) return;
+  if (t.id === 'tbSheet' || t.closest('[data-tbx]')) return $('#tbSheet').classList.remove('on');
+  if (t.closest('[data-tbsave]')) { tbSave(); if ($('#tbSheet').classList.contains('on')) openTripMenu(); return; }
+  if (t.closest('[data-tbnew]')) { $('#tbSheet').classList.remove('on'); return tlNew(); }
+  if (t.closest('[data-tblater]')) { tbSave(); $('#tbSheet').classList.remove('on'); if (tbSaved()) { tlNew(); toast('Saved for later. Open it any time from the trip name.'); } return; }
+  const o = t.closest('[data-tbopen]'); if (o) { $('#tbSheet').classList.remove('on'); return tlOpen(o.dataset.tbopen); }
+  if (t.closest('[data-tbmanage]')) { $('#tbSheet').classList.remove('on'); $('#setSheet').classList.add('on'); setTab('trips'); } });
 $('#tripsBox').addEventListener('click', e => { const o = e.target.closest('[data-topen]'); if (o) return tlOpen(o.dataset.topen);
   const mm = e.target.closest('[data-tmem]'); if (mm) return openMem(mm.dataset.tmem);
   if (e.target.closest('[data-tnew]')) return tlNew();

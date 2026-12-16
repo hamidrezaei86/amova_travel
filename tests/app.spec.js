@@ -1060,3 +1060,24 @@ test('past trip: cover, photos, collage and video', async ({ page }) => {
   await expect(page.locator('[data-tcov="tPast"] img')).toHaveAttribute('src', /^blob:/);
   expect(errors).toEqual([]);
 });
+
+test('trip bar: save this trip, save for later and open it again', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await expect(page.locator('#tripBar')).toContainText('Roma');
+  await page.click('#tripBar [data-tbsave]'); await expect(page.locator('#tripBar [data-tbsave]')).toHaveText('Saved ✓');
+  await page.click('[data-tbmenu]'); await expect(page.locator('#tbSheet')).toHaveClass(/\bon\b/);
+  await page.click('#tbSheet [data-tblater]'); await expect(page.locator('#tripBar')).toContainText('New trip');
+  await page.click('[data-tbmenu]'); await page.click('#tbSheet [data-tbopen]');
+  await expect(page.locator('#tripBar')).toContainText('Roma');
+  expect(errors).toEqual([]);
+});
+
+test('airline fields suggest airlines, one after another', async ({ page }) => {
+  await offline(page); await open(page); await page.evaluate(() => openPrefs('flight'));
+  await page.fill('#pfAir', 'luft'); await expect(page.locator('.cbx.on')).toContainText('Lufthansa'); await page.keyboard.press('Enter');
+  await expect(page.locator('#pfAir')).toHaveValue('Lufthansa, ');
+  await page.keyboard.type('air can'); await expect(page.locator('.cbx.on')).toContainText('Air Canada'); await page.keyboard.press('Enter');
+  await expect(page.locator('#pfAir')).toHaveValue('Lufthansa, Air Canada, ');
+  expect(await page.evaluate(() => PREF.flight.airlines)).toBe('Lufthansa, Air Canada, ');
+  await page.fill('#pfFf', 'Aeroplan 123'); expect(await page.evaluate(() => PREF.flight.loyalty)).toBe('Aeroplan 123');
+});
