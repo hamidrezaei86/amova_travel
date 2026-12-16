@@ -564,7 +564,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 .memcard .mi{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#a77a22}
 .memcard.free .mi{color:#0b7d70}
 .memcard .mt{flex:1;min-width:0;display:flex;flex-direction:column}
-.memcard .ml{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8a6f3c}.memcard.free .ml{color:#3f7d73}
+.memcard .ml{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6e5320}.memcard.free .ml{color:#2c6158}
 .memcard b{font-size:17px}.memcard .mt>small:last-child{color:var(--soft);font-size:13px}
 .memcard .mini{flex:none}
 .cardacts{display:flex;gap:14px;margin-left:auto;font-size:13.5px;font-weight:600}.cardacts a{color:#0b7d70;text-decoration:underline;text-underline-offset:2px}.cardacts a.del{color:#b3261e}

@@ -599,7 +599,7 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 .memcard .mi{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#a77a22}
 .memcard.free .mi{color:#0b7d70}
 .memcard .mt{flex:1;min-width:0;display:flex;flex-direction:column}
-.memcard .ml{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8a6f3c}.memcard.free .ml{color:#3f7d73}
+.memcard .ml{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6e5320}.memcard.free .ml{color:#2c6158}
 .memcard b{font-size:17px}.memcard .mt>small:last-child{color:var(--soft);font-size:13px}
 .memcard .mini{flex:none}
 .cardacts{display:flex;gap:14px;margin-left:auto;font-size:13.5px;font-weight:600}.cardacts a{color:#0b7d70;text-decoration:underline;text-underline-offset:2px}.cardacts a.del{color:#b3261e}
@@ -4484,12 +4484,17 @@ function openBookings() {
   found = []; $('#impIn').innerHTML = `<h2>Your bookings</h2><p style="color:var(--soft);margin-top:-4px">Flights, trains and hotel stays from your calendar.</p><div id="bkLog"></div><div id="impOut"></div><div style="margin-top:14px"><button class="cta" data-close>Done</button></div>`;
   $('#setSheet').classList.remove('on'); $('#impSheet').classList.add('on');
 }
+const CHATGPT_APP_URL = '';   // fill in when OpenAI publishes the Amova app (in review since 13 Dec 2026)
 async function renderApps() {   // apps connected to this account through the Amova connector (Claude, ChatGPT); remove one to end its access
   const box = $('#appsBox'); if (!box || !cloudSess() || window.AMOVA_EMBED) return;
   let g = []; try { const r = await apiFetch('/oauth/grants'); if (!r.ok) return; g = (await r.json()).grants || []; } catch (e) { return; }
   const G = {}; g.forEach(x => { const k = (x.app || '') + '|' + (x.host || ''); (G[k] = G[k] || { ...x, ids: [] }).ids.push(x.id); if (x.at < G[k].at) G[k].at = x.at; });   // one row per app: reconnecting creates another grant
-  const L = Object.values(G);
-  box.innerHTML = L.length ? `<div style="margin:12px 2px 4px;font-size:12px;font-weight:600;color:var(--soft)">Connected apps</div>` + L.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>${esc(x.host)} · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini" style="white-space:nowrap;flex:none" data-ungrant="${esc(x.ids.join(','))}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('') : '';
+  const L = Object.values(G), has = re => L.some(x => re.test((x.app || '') + ' ' + (x.host || '')));
+  // apps not connected yet: a button that opens Amova's listing there (ChatGPT's appears once OpenAI publishes the app)
+  const ADD = [['Claude', /claude/i, 'https://claude.ai/directory/connectors/amova-travel'], ['ChatGPT', /chatgpt|openai/i, CHATGPT_APP_URL]].filter(([, re, u]) => u && !has(re));
+  box.innerHTML = `<div style="margin:12px 2px 4px;font-size:12px;font-weight:600;color:var(--soft)">Use Amova inside Claude and ChatGPT</div>`
+    + L.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>Connected · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini" style="white-space:nowrap;flex:none" data-ungrant="${esc(x.ids.join(','))}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('')
+    + ADD.map(([n, , u]) => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${n}</b><small>Not connected · plan trips by chatting in ${n}</small></div><a class="mini teal" style="white-space:nowrap;flex:none" href="${u}" target="_blank" rel="noopener">Add to ${n}</a></div>`).join('');
   box.querySelectorAll('[data-ungrant]').forEach(b => b.onclick = async () => { if (!confirm('Remove this app\'s access to your Amova account?')) return; try { for (const id of b.dataset.ungrant.split(',')) await apiFetch('/oauth/grants', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove: id }) }); toast('Removed. It can no longer use your account.'); renderApps(); } catch (e) { toast('Could not reach Amova'); } });
 }
 function renderAccount() {
