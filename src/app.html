@@ -3528,6 +3528,8 @@ function budEditor(T) { const st = S.settings, s = budState(), m = v => money(Ma
 const gFlights = (a, b, d) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a} to ${b}${d ? ' on ' + d : ''} ${flightPrefWords()}`.trim())}`;
 // Travel insurance: SafetyWing Nomad Insurance through Amova's Ambassador link (10% referral, joined 13 Dec 2026).
 // CJ applications (World Nomads, Heymondo, Travel Guard) are pending; Insurance is sold by the partner, never by Amova.
+// eSIM: Simbye through Awin (advertiser 107814, joined 15 Dec 2026; 15-20% commission, 30-day cookie, deep links).
+const ESIM_URL = () => 'https://www.awin1.com/cread.php?awinmid=107814&awinaffid=3174242&ued=' + encodeURIComponent('https://simbye.com/');
 const INS_URL = () => 'https://safetywing.com/nomad-insurance?referenceID=26656793&utm_source=26656793&utm_medium=Ambassador';
 // SafetyWing's own price calculator (loaded only when the traveller taps "See price"), filled in with the trip dates and US travel.
 const SW_JS = 'https://storage.googleapis.com/safetywing-static/widget/safetywing-price-widget-v2.js';
@@ -3548,6 +3550,7 @@ function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d
       const h = hotelOf(c.id); add('stay:' + c.id, '🏨', h ? h.name : `Hotel in ${c.name}`, `${nightsOf(c)} nights · ${ds[dayIndexOfCity(c.id)] || ''}`, h && !h.airbnb ? bookUrl({ ...h, city: c.id }) : '', h?.booked || h?.airbnb, h ? '' : c.id); });
     if (S.car && !S.car.booked) { const cc = carCfg(); add('car', '🚗', 'Rental car', `${cc.d1} → ${cc.d2}`, carLinks(cc)[0]?.[1] || '', false); } else if (S.car?.booked) add('car', '🚗', 'Rental car', S.car.company || '', '', true);
     add('ins', '🛡️', 'Travel insurance', 'Medical and trip cover for these dates', INS_URL(iso[0], iso[iso.length - 1]), false);
+    add('esim', '📶', 'eSIM for mobile data', 'Data plans in 190+ countries, set up before you fly', ESIM_URL(), false);
     S.places.filter(p => !p.skip && bookInfo(p)).forEach(p => add('tix:' + p.id, '🎟️', shortName(p.name), 'Timed tickets sell out', bookInfo(p).url, false));
     add('out', Ob?.mode === 'train' ? '🚆' : '✈️', `Home from ${last.name}`, Ob?.no ? Ob.no : ds[ds.length - 1] || '', Ob?.no ? '' : gFlights(Ob?.hub?.code || Ob?.hub?.name || last.name, home || 'my home airport', iso[iso.length - 1]), !!Ob?.no); }
   return O; }
