@@ -448,7 +448,7 @@ test('Business trips and payment information: business details and cards (last 4
   expect(await page.locator('#bz_company').count()).toBe(0);
   await page.$eval('[data-bizon]', e => e.click());
   await page.$eval('#bz_company', e => { e.value = 'Amova Solutions Inc.'; e.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.$eval('[data-btab="pay"]', e => e.click());
+  await page.evaluate(() => openBiz('pay'));
   await page.$eval('[data-cadd]', e => e.click());
   await page.$eval('#cdLabel', e => { e.value = 'Work Visa'; });
   await page.$eval('#cdLast', e => { e.value = '4242424242424242'; e.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -622,17 +622,17 @@ test('partner codes from the server turn plain links into commission links', asy
 
 test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partners and recommends them with partner links', async ({ page }) => {
   const errors = await offline(page, { api: 200 }); const asks = [];
-  await page.route('**/api.anthropic.com/v1/messages', r => { const b = JSON.parse(r.request().postData()); asks.push(b);
+  await page.route('**/api.amovatravel.com/ai', r => { if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }); const b = JSON.parse(r.request().postData()); asks.push(b);
     const text = /Pick the 2-3/.test(b.system) ? JSON.stringify({ reply: 'Hotel Artemide is the best base: central and refundable.', picks: [{ id: 'h0', why: 'Central, refundable, near your sights' }, { id: 't2', why: 'Skip the line at the Colosseum' }] })
       : JSON.stringify({ reply: 'Let me check stays, tours and cars for you.', actions: [{ type: 'find_hotels', city: 'Roma' }, { type: 'find_tours', query: 'Colosseum', city: 'Roma' }, { type: 'find_cars' }] });
-    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text }] }) }); });
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text }) }); });
   let rates = null;
   await page.route('**/api.amovatravel.com/hotel-rates', r => { rates = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, currency: 'CAD', hotels: [
     { name: 'Hotel Artemide', lat: 41.9003, lng: 12.4935, stars: 4, available: true, total: 900, cur: 'CAD', refundable: true },
     { name: 'Hotel Centro Budget', lat: 41.8990, lng: 12.4960, stars: 2, available: true, total: 300, cur: 'CAD' }] }) }); });
   await page.route('**/api.amovatravel.com/tours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ enabled: true, tours: [{ src: 'viator', title: 'Colosseum skip-the-line tour', url: 'https://www.viator.com/tours/x?pid=P00123', rating: 4.7, reviews: 900, price: 59, cur: 'USD', dur: '3 h' }] }) }));
   await open(page); await demoTrip(page);
-  await page.evaluate(() => { AFF.booking.aid = '1234567'; AFF.dcars.aid = 'amova'; AFF.viator.pid = 'P00123'; S.ai = { prov: 'claude', key: 'sk-ant-test', model: 'claude-sonnet-5-5' }; save(); openAsk(); });
+  await page.evaluate(() => { AFF.booking.aid = '1234567'; AFF.dcars.aid = 'amova'; AFF.viator.pid = 'P00123'; SRV_AI = true; localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); save(); openAsk(); });
   await page.fill('#askQ', 'Where should we stay, what should we book, and we need a car'); await page.click('#askGo');
   const box = page.locator('#askLog .msg.assistant').last();
   await expect(box.locator('.aibook')).toHaveCount(3);
@@ -805,13 +805,13 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
     Object.defineProperty(window, 'speechSynthesis', { value: { speaking: false, getVoices: () => [], cancel() {}, speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend?.(), 20); } } });
   });
-  await page.route('**/api.anthropic.com/v1/messages', r => { const b = JSON.parse(r.request().postData()); asks.push(b); const m = b.messages[0].content;
+  await page.route('**/api.amovatravel.com/ai', r => { if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }); const b = JSON.parse(r.request().postData()); asks.push(b); const m = b.messages[0].content;
     const text = /spoken trip description/.test(b.system) ? JSON.stringify({ reply: 'Three easy days in Rome with local food. Want hotels near the centre?', ready: true, startDate: '2099-05-10', travellers: 2, cities: [{ city: 'Rome, Italy', nights: 3, mustSee: [] }], pace: 'relaxed', stamina: 'easy', modes: ['walk', 'metro'], foods: ['local'], dayStart: null, dayEnd: null, hotel: { minStars: 3, maxPerNight: 200, near: null }, tours: [], car: false })
       : /User \(spoken\): make Rome four nights/.test(m) ? JSON.stringify({ reply: 'Rome is now four nights.', actions: [{ type: 'set_nights', city: 'Roma', nights: 4 }] })
       : /User \(spoken\): thanks/.test(m) ? JSON.stringify({ reply: 'Enjoy Rome!', actions: [], end: true }) : JSON.stringify({ reply: 'ok', actions: [] });
-    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text }] }) }); });
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text }) }); });
   await open(page); await skipWelcome(page);
-  await page.evaluate(() => { S.ai = { prov: 'claude', key: 'sk-ant-test', model: 'claude-sonnet-5-5' }; save(); });
+  await page.evaluate(() => { SRV_AI = true; localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); save(); });
   await page.click('#voiceOpen'); await expect(page.locator('#voiceSheet')).toHaveClass(/\bon\b/);
   await page.click('#vMic');
   await expect(page.locator('#vLog')).toContainText('Enjoy Rome!', { timeout: 20000 });

@@ -131,10 +131,7 @@ window.AMOVA_V = '2026.12.09-0100';
   <div class="lbl">Evenings</div><div class="seg" id="nightPref"></div>
   <div class="lbl">Travel preferences</div>
   <div class="prefrow"><button class="prefbtn" id="prefBudget" onclick="$('#setSheet').classList.remove('on');openCosts()"><span class="pi">💰</span><span class="pt"><b>Budget and style</b><small id="prefBudSum">Comfort</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefHotels"><span class="pi">🏨</span><span class="pt"><b>Hotels</b><small id="prefHotelSum">Any</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefFlights"><span class="pi">✈️</span><span class="pt"><b>Flights</b><small id="prefFlightSum">Any</small></span><span class="pa">›</span></button></div>
-  <div class="lbl">AI engine</div>
-  <div class="aieng"><div class="seg" id="aiPick"><button class="pill sm" data-aip="claude"><img src="https://www.google.com/s2/favicons?domain=claude.ai&sz=64" alt=""> Claude</button><button class="pill sm" data-aip="openai"><img src="https://www.google.com/s2/favicons?domain=chatgpt.com&sz=64" alt=""> ChatGPT</button></div>
-  <small id="aiState" style="display:block;color:var(--soft);margin-top:6px">Off — searches use Amova's built-in matching.</small><div id="aiForm"></div></div>
-  <div class="note" id="aiNote" style="display:none;font-size:13px;color:var(--soft);background:#fff;border-radius:14px;padding:12px 14px;margin:6px 0"></div>
+  <div id="aiNote" hidden></div>
   </div>
   <div class="stab" id="stab-rhythm" role="tabpanel" aria-labelledby="stb-rhythm" hidden>
   <div class="lbl">Day rhythm</div>
@@ -184,7 +181,7 @@ window.AMOVA_V = '2026.12.09-0100';
 
 <script id="core" src="assets/app.5465fcd2ce.js"></script>
 
-<script src="assets/app.42ae20abe5.js"></script>
+<script src="assets/app.a5905cbf5e.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');

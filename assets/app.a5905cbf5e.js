@@ -3478,7 +3478,8 @@ function renderFound() {
 const AI_PROV = {
   claude: { name: 'Claude', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], labels: ['Sonnet · balanced', 'Opus · smartest', 'Haiku · fastest'], keyUrl: 'https://console.anthropic.com/settings/keys' },
   openai: { name: 'ChatGPT', models: ['gpt-5', 'gpt-5-mini'], labels: ['GPT-5 · smartest', 'GPT-5 mini · fastest'], keyUrl: 'https://platform.openai.com/api-keys' } };
-const aiCfg = () => S.ai || {};
+const aiCfg = () => ({});   // personal Claude/ChatGPT keys removed 15 Dec 2026 (Hamid): Amova AI is built in
+try { if (S && S.ai) S.ai = null; } catch (e) {}   // forget any key saved before
 // Amova's own AI (on Amova's server) is built in; a traveller can still connect their own Claude or ChatGPT key, which then takes over.
 let SRV_AI = false; const proNow = () => { try { return isPro(); } catch (e) { return false; } }, userAI = () => !!(aiCfg().key && aiCfg().prov), aiOn = () => userAI() || (SRV_AI && proNow()), aiLocked = () => !userAI() && SRV_AI && !proNow(), aiName = () => userAI() ? AI_PROV[aiCfg().prov].name : 'Amova AI';
 setTimeout(() => apiFetch('/ai', {}, 8000).then(r => r.json()).then(j => { SRV_AI = !!j.enabled; if (j.trips) window.AITRIPS = j.trips; if (SRV_AI) { if (typeof refresh === 'function' && S.step !== 'go') refresh(false); } }).catch(() => {}), 400);
@@ -3602,7 +3603,7 @@ async function aiFind(q) {
 let aiHist = [];
 function openAsk(prefill) {
   const c = aiCfg(); $('#askIn').innerHTML = `<div class="askhead"><h2>Ask Amova</h2><span class="aibadge">${aiOn() ? aiName() + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : 'Not connected'}</span></div>${aiOn() && !userAI() ? `<small class="aileft" style="display:block;color:var(--soft);margin:-4px 0 8px">${aiLeftTxt()}</small>` : ''}
-    ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(11,125,112,.07);color:var(--ink);border-color:rgba(11,125,112,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Connect Claude or ChatGPT in Settings to plan by chat. <a href="#" id="askConn">Connect now</a></div>`}
+    ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(11,125,112,.07);color:var(--ink);border-color:rgba(11,125,112,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Amova AI is not available right now. Please try again in a little while.</div>`}
     <div id="askLog" class="asklog">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="asktips">${['Make day 2 more relaxed', 'Find us a well-located hotel', 'Best tours to book here?', 'We need a rental car', 'Find a romantic dinner for our last night'].map(t => `<button class="pill sm" data-tip="${t}">${t}</button>`).join('')}</div>`}</div>
     <div class="askrow"><input class="input" id="askQ" placeholder="Ask anything about your trip…" autocomplete="off" ${aiOn() ? '' : 'disabled'}>${SpeechRec && aiOn() ? '<button class="askmic" id="askMic" aria-pressed="false" aria-label="Speak your question"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>' : ''}<button class="cta" id="askGo" style="width:auto;padding:0 18px" ${aiOn() ? '' : 'disabled'}>Send</button></div>
     <div style="margin-top:10px"><button class="cta ghost" data-close>Close</button></div>`;
@@ -3660,7 +3661,7 @@ function openVoice() {
   const m = vEngine(), P = aiOn() ? aiName() : '';
   $('#voiceIn').innerHTML = `<h2>Talk to Amova</h2>
     <p class="vhint">${cities().length ? 'Ask for changes out loud: “make Porto four nights”, “add a food tour”, “find hotels under 200”.' : 'Say where and when, who\'s coming, how you like to travel and what you love. Amova sets it all up, plans every day and answers you.'}</p>
-    ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(11,125,112,.07);color:var(--ink);border-color:rgba(11,125,112,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Talk to Amova is switching on: Amova's own AI will answer here. You can also use your own Claude or ChatGPT. <a href="#" id="vConn">Connect now</a></div>`}
+    ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(11,125,112,.07);color:var(--ink);border-color:rgba(11,125,112,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Amova AI is not available right now. Please try again in a little while.</div>`}
     <div class="vmicwrap">${m ? `<button class="vmic" id="vMic" aria-pressed="false" aria-label="Start talking">${MIC_SVG}</button>` : ''}
     <small id="vState" role="status" aria-live="polite">${!aiOn() ? '' : m ? 'Tap and talk. Amova answers and keeps listening.' : 'Voice isn\'t available in this browser. Type below.'}</small></div>
     <div class="vlog" id="vLog" aria-live="polite"></div><div class="vlive" id="vLive"></div>
@@ -3854,7 +3855,7 @@ $('#voiceOpen').onclick = () => openVoice(); $('#destMic').onclick = () => openV
     hush: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5h.01M15 9.5h.01M10 15.5h4M12 13v6"/>',
     family: '<circle cx="5.5" cy="9" r="2.4"/><path d="M1.8 20v-1.6a3.7 3.7 0 0 1 7.4 0V20"/><circle cx="18.5" cy="9" r="2.4"/><path d="M14.8 20v-1.6a3.7 3.7 0 0 1 7.4 0V20"/><circle cx="12" cy="5.2" r="1.8"/><path d="M9.6 13v-1a2.4 2.4 0 0 1 4.8 0v1"/>'   // two adults, the child between them and a little higher
   };
-  const M = { '👨‍👩‍👧‍👦':'family','👨‍👩‍👧':'family','👨‍👩‍👦':'family','👪':'family','📍':'pin','🚗':'car','🚘':'car','🚕':'car','🚙':'car','🎉':'spark','✨':'spark','✈️':'plane','✈':'plane','🛫':'plane','🛬':'plane','⚠️':'warn','⚠':'warn','🏠':'home','🏡':'home',
+  const M = { '🕐':'clock','🕑':'clock','🕒':'clock','🕓':'clock','🕔':'clock','🕕':'clock','🕖':'clock','🕗':'clock','🕘':'clock','🕙':'clock','🕚':'clock','🕛':'clock','🕜':'clock','🕝':'clock','🕞':'clock','🕟':'clock','🕠':'clock','🕡':'clock','🕢':'clock','🕣':'clock','🕤':'clock','🕥':'clock','🕦':'clock','🕧':'clock','👨‍👩‍👧‍👦':'family','👨‍👩‍👧':'family','👨‍👩‍👦':'family','👪':'family','📍':'pin','🚗':'car','🚘':'car','🚕':'car','🚙':'car','🎉':'spark','✨':'spark','✈️':'plane','✈':'plane','🛫':'plane','🛬':'plane','⚠️':'warn','⚠':'warn','🏠':'home','🏡':'home',
     '🚶':'walk','🚆':'train','🚇':'train','🚄':'train','🚊':'train','🚋':'train','⭐':'star','🌟':'star','🚌':'bus','🚎':'bus','🧳':'bag','🎒':'bag','💳':'card','☕':'coffee','🍽️':'food','🍽':'food','🍝':'food','🍕':'food','🍔':'food','🥐':'food','🍦':'food','🍰':'food',
     '🏨':'bed','🛏️':'bed','🛏':'bed','🐾':'paw','🐕':'paw','🐈':'paw','🐶':'paw','🧑':'person','👤':'person','👨':'person','👩':'person','🧓':'person','🙂':'person','🧒':'child','👶':'child','👧':'child','👦':'child',
     '🎟️':'ticket','🎟':'ticket','🎭':'ticket','🎠':'ticket','🎡':'ticket','📶':'wifi','📡':'wifi','♿':'access','🍷':'wine','🍸':'wine','🍺':'wine','😴':'moon','🌙':'moon','💰':'money','💵':'money','💲':'money','🌳':'tree','🌿':'tree','🌲':'tree','🌷':'tree',
@@ -3929,7 +3930,7 @@ async function aiBook(finds) {
     { role: 'assistant', content: JSON.stringify({ reply: reply || 'Here are options to book.', actions: [] }), html: html + AFF_NOTE, show: true });
 }
 function openAskLog() { const log = $('#askLog'); if (!log) return; log.innerHTML = aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join(''); log.scrollTop = 1e9; }
-function openAIConnect(prov) {
+function openAIConnect(prov) { if (!$('#aiForm')) return;
   const c = aiCfg(), P = AI_PROV[prov], on = c.prov === prov && c.key, other = !on && c.key ? AI_PROV[c.prov]?.name : '', n = $('#aiForm'); n.style.display = 'block'; n.className = 'note aiform';
   n.innerHTML = `<span>Paste an API key from <a href="${P.keyUrl}" target="_blank" rel="noopener">${P.keyUrl.replace('https://', '').split('/')[0]}</a>. It stays in this browser only and is sent only to ${P.name}.${other ? ` <b>Only one AI engine runs at a time — connecting ${P.name} disconnects ${other}.</b>` : ''} (A Claude.ai or ChatGPT Plus subscription can't be shared with other apps — an API key is how they allow it.)</span>
     <div class="frm" style="margin-top:10px"><label class="full">API key<input type="password" id="aiKey" placeholder="${prov === 'claude' ? 'sk-ant-…' : 'sk-…'}" value="${on ? '••••••••' + esc(c.key.slice(-4)) : ''}"></label>
@@ -3942,9 +3943,9 @@ function openAIConnect(prov) {
     try { const r = await aiCall([{ role: 'user', content: 'Reply with {"reply":"ok","actions":[]}' }]); $('#aiMsg').innerHTML = /ok/i.test(r) ? '<span class="okc">Works ✓</span>' : 'Unexpected answer: ' + esc(r.slice(0, 80)); } catch (e) { $('#aiMsg').innerHTML = '<span style="color:#a33a36">' + esc(e.message) + '</span>'; }
     if (!old || old.key !== S.ai.key) S.ai = old; };
 }
-function renderConn() { const c = aiCfg(), on = userAI(); $$('#aiPick [data-aip]').forEach(b => b.classList.toggle('on', on && b.dataset.aip === c.prov));
+function renderConn() { if (!$('#aiState')) return; const c = aiCfg(), on = userAI(); $$('#aiPick [data-aip]').forEach(b => b.classList.toggle('on', on && b.dataset.aip === c.prov));
   $('#aiState').innerHTML = on ? `<span class="okc">Connected</span> — ${AI_PROV[c.prov].name} (${esc(c.model)}) powers your searches and Ask Amova.` : (SRV_AI ? '<span class="okc">Built in</span> — Amova AI plans with you, answers Ask Amova and Talk to Amova. Optional: use your own Claude or ChatGPT key instead.' : 'Not connected — pick Claude or ChatGPT. Until then, searches use Amova\'s built-in matching.'); if (!on) { $('#aiForm').innerHTML = ''; $$('#aiPick [data-aip]').forEach(x => x.classList.remove('sel')); } }
-$('#aiPick').onclick = e => { const b = e.target.closest('[data-aip]'); if (!b) return; $$('#aiPick [data-aip]').forEach(x => x.classList.toggle('sel', x === b)); openAIConnect(b.dataset.aip); };
+$('#aiPick') && ($('#aiPick').onclick = e => { const b = e.target.closest('[data-aip]'); if (!b) return; $$('#aiPick [data-aip]').forEach(x => x.classList.toggle('sel', x === b)); openAIConnect(b.dataset.aip); });
 
 // ================= PLACE DETAILS (photos, ratings, reviews, price) =================
 // Free data (OpenStreetMap) has names, cuisine and hours. Ratings, reviews, photos and price range come from
@@ -4145,14 +4146,14 @@ function renderBizSum() { try { renderWS(); } catch (e) {} const a = $('#bizSum'
 const CARD_KIND = [['visa', 'Visa'], ['mc', 'Mastercard'], ['amex', 'Amex'], ['other', 'Other']];
 let bizTab = 'biz', cardDraft = null;
 function openBiz(tab) { bizTab = tab || bizTab; cardDraft = null; renderBiz(); $('#setSheet').classList.remove('on'); $('#bizSheet').classList.add('on'); }
-function renderBiz() { let h = `<div class="ptabs"><button class="pill sm ${bizTab === 'biz' ? 'on' : ''}" data-btab="biz">💼 Business trips</button><button class="pill sm ${bizTab === 'pay' ? 'on' : ''}" data-btab="pay">💳 Payment information</button></div>`;
+function renderBiz() { let h = '';   // each opens on its own from Settings (Business trips in Preferences, Payment information in Account)
   const fld = (k, label, ph, extra = '') => `<div class="pf"><label for="bz_${k}">${label}</label><input class="input" id="bz_${k}" data-bz="${k}" placeholder="${esc(ph)}" value="${esc(BIZ[k] || '')}" ${extra}></div>`;
   if (bizTab === 'biz') {
     h += `<h2>Business trips</h2><div class="tgl" role="switch" tabindex="0" aria-checked="${BIZ.on}" data-bizon><div><b>I may use Amova for business trips</b><small>Lets you mark a trip as business and get an expense report with receipts</small></div><span class="sw"></span></div>`;
     if (BIZ.on) h += `<p style="color:var(--soft);font-size:13.5px;margin:-4px 0 12px">These go on the header of your expense reports. They stay on this device.</p>
       ${fld('company', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"')}
       <div class="pf"><label for="bz_address">Company address</label><textarea class="input" id="bz_address" data-bz="address" rows="2" placeholder="Street, city, province or state, postal code" style="resize:vertical">${esc(BIZ.address)}</textarea></div>
-      <div class="pf grid2"><div>${fld('country', 'Country', 'e.g. Canada', 'autocomplete="country-name"')}</div><div>${fld('taxId', 'Tax / GST number', 'Optional')}</div></div>
+      <div class="pf grid2"><div>${fld('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${fld('taxId', 'Tax / GST number', 'Optional')}</div></div>
       <div class="pf grid2"><div>${fld('costCentre', 'Cost centre', 'Optional')}</div><div>${fld('employeeId', 'Employee ID', 'Optional')}</div></div>
       ${fld('purpose', 'Usual purpose of business trips', 'e.g. Client meetings')}
       ${fld('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email" inputmode="email"')}
@@ -4335,7 +4336,7 @@ function renderTeam() { const o = ORG.org, adm = isAdm(), main = ORG.role === 'o
   $('#teamIn').innerHTML = h; }
 const normE = v => String(v || '').trim().toLowerCase();
 function companyForm(o) { const f = (k, label, ph, extra = '') => `<div class="pf"><label for="co_${k}">${label}</label><input class="input" id="co_${k}" data-co="${k}" placeholder="${esc(ph)}" value="${esc(o[k] || '')}" ${extra}></div>`;
-  return f('name', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"') + f('address', 'Address', 'Street, city, postal code') + `<div class="pf grid2"><div>${f('country', 'Country', 'e.g. Canada')}</div><div>${f('taxId', 'Tax / GST number', 'Optional')}</div></div><div class="pf grid2"><div>${f('costCentre', 'Cost centre', 'Optional')}</div><div>${f('currency', 'Report currency', 'e.g. CAD')}</div></div>` + f('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email"'); }
+  return f('name', 'Company name', 'e.g. Amova Solutions Inc.', 'autocomplete="organization"') + f('address', 'Address', 'Street, city, postal code') + `<div class="pf grid2"><div>${f('country', 'Country', 'Type a country, then pick', 'autocomplete="off" data-combo="country"')}</div><div>${f('taxId', 'Tax / GST number', 'Optional')}</div></div><div class="pf grid2"><div>${f('costCentre', 'Cost centre', 'Optional')}</div><div>${f('currency', 'Report currency', 'e.g. CAD')}</div></div>` + f('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email"'); }
 async function tryJoin() { const t = localStorage.getItem(JOIN_KEY); if (!t || !cloudSess()) return;
   try { const j = await orgApi('/org/join', 'POST', { token: t }); localStorage.removeItem(JOIN_KEY); keepOrg({ ...j, active: true }); refreshPro(); toast(`Welcome to ${j.org.name || 'your company'} on Amova`); openTeam('team'); }
   catch (e) { if (/expired|withdrawn|no longer/.test(e.message)) localStorage.removeItem(JOIN_KEY); toast(e.message); openTeam('team'); } }
