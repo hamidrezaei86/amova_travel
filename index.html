@@ -33,7 +33,7 @@ window.AMOVA_V = '2026.12.09-0100';
   addEventListener('unhandledrejection', e => { const r = e.reason; if (r == null || r?.name === 'AbortError') return; send('Unhandled: ' + (r?.message || r), r?.stack); });
   window.amovaReport = send; })();
 </script>
-<link rel="stylesheet" href="assets/app.08c95a915b.css">
+<link rel="stylesheet" href="assets/app.3101bf8e83.css">
 </head>
 <body>
 <a class="skiplink" href="#panel" onclick="setTimeout(()=>document.querySelector('#panel button, #panel input')?.focus(),0)">Skip to trip planner</a>
@@ -153,8 +153,11 @@ window.AMOVA_V = '2026.12.09-0100';
     <div style="display:flex;gap:8px;margin-top:8px"><input class="input" id="gKey" type="password" placeholder="AIza…" style="padding:10px 12px;font-size:14px"><button class="mini teal" id="gSave" style="padding:0 14px">Save</button></div><small id="gState" style="display:block;margin-top:6px"></small></div></div>
   </div>
   <div class="stab" id="stab-pay" role="tabpanel" aria-labelledby="stb-pay" hidden>
+  <div class="lbl" style="margin-top:4px">Your plan</div>
+  <button class="hrow" id="planRow"><span class="hi">✨</span><span class="ht"><b id="planName">Free plan</b><small id="planSub">See Amova Pro and Trip Pass</small></span><span class="ha">›</span></button>
   <div id="cardsBox"></div>
-  <div class="prefrow"><button class="prefbtn" id="payOpen"><span class="pi">💳</span><span class="pt"><b>Payment information</b><small id="paySum">Free plan</small></span><span class="pa">›</span></button></div>
+  <div class="lbl">Company cards for expense reports</div>
+  <button class="hrow" id="payOpen"><span class="hi">🧾</span><span class="ht"><b>Expense cards</b><small id="paySum">Name the cards you pay trips with</small></span><span class="ha">›</span></button>
   </div>
   <div class="stab" id="stab-help" role="tabpanel" aria-labelledby="stb-help" hidden>
   <a class="hrow" href="help.html" target="_blank" rel="noopener"><span class="hi">📖</span><span class="ht"><b>Questions and answers</b><small>How Amova plans, saves and books</small></span><span class="ha">›</span></a>
@@ -186,7 +189,7 @@ window.AMOVA_V = '2026.12.09-0100';
 
 <script id="core" src="assets/app.5465fcd2ce.js"></script>
 
-<script src="assets/app.0bcf38b8b9.js"></script>
+<script src="assets/app.a3829e5c93.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');

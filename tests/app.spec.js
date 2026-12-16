@@ -960,7 +960,7 @@ test('Saved cards: each card has Edit and Delete links; delete asks twice and re
   const box = page.locator('#cardsBox'); await expect(box).toContainText('Visa •••• 4242');
   await expect(box.locator('[data-cedit]')).toHaveText('Edit'); await expect(box.locator('#cardManage')).toHaveCount(0);
   await box.locator('[data-cdel]').click(); await expect(box.locator('[data-cdel]')).toHaveText('Tap again to delete'); expect(deleted).toBeNull();
-  await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box).toContainText('No card saved yet');
+  await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box.locator('.paycard')).toHaveCount(0);
   expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([false, false, false, false]);   // never offered on its own now; offered once per account, never re-offered automatically
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
