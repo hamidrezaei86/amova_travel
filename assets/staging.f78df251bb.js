@@ -982,7 +982,7 @@ renderPrefSum();
 // so companions and other devices build the same plan.
 var FAM = null;
 const FAM_KEY = 'amova.family';
-const FROLES = [['me', 'You'], ['partner', 'Partner or spouse'], ['child', 'Child'], ['adult', 'Another adult'], ['elder', 'Grandparent'], ['pet', 'Pet']];
+const FROLES = [['me', 'You'], ['partner', 'Partner or spouse'], ['child', 'Child'], ['adult', 'Another adult'], ['colleague', 'Colleague'], ['elder', 'Grandparent'], ['pet', 'Pet']];
 const FAGES = [['baby', 'Baby', 'under 1', '👶'], ['toddler', 'Toddler', '1–3', '👶'], ['preschool', 'Preschooler', '4–5', '🧒'], ['kid', 'Child', '6–9', '🧒'], ['tween', 'Pre-teen', '10–12', '🧒'], ['teen', 'Teen', '13–17', '🧑'], ['adult', 'Adult', '18–64', '🧑'], ['senior', 'Senior', '65+', '🧓'], ['dog', 'Dog', '', '🐕'], ['cat', 'Cat', '', '🐈'], ['otherpet', 'Other pet', '', '🐾']];
 const PETA = ['dog', 'cat', 'otherpet'], isPet = m => PETA.includes(m?.age), humans = P => P.filter(m => !isPet(m)), petsOut = P => P.filter(m => isPet(m) && m.pet?.comes !== 'hotel');
 const AVATARS = ['🧑', '🧒', '👶', '🧓', '🙂', '😎', '🤓', '🥳', '🧑‍🎨', '🧑‍🚀', '🦸', '🐕', '🐈', '🐦', '🐇', '🐠', '🐾', '⭐'];
@@ -1068,10 +1068,10 @@ function famLine(m) { const a = famAge(m.age), ints = (m.int || []).map(k => FIN
   if (isPet(m)) return `<span>${a[1]}</span>${m.size ? ` · <span>${{ s: 'Small', m: 'Medium', l: 'Large' }[m.size]}</span>` : ''} · <span>${m.comes === 'hotel' ? 'Stays at the hotel' : 'Comes along'}</span>`;
   return `<span>${a[1]}</span> · <span>${a[2]}</span>${ints.length ? ' · ' + ints.slice(0, 3).map(f => `<span>${f[2]}</span>`).join(', ') + (ints.length > 3 ? ' +' + (ints.length - 3) : '') : ''}`; }
 function renderFamily() { const el = $('#famBox'); if (!el || !FAM) return; const st = S.settings, M = FAM.members, who = famWho().map(m => m.id), kids = famKids();
-  let h = `<div class="fam"><p class="lead">Add the people you travel with. Amova plans every day around all of you: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.</p>`;
+  let h = `<div class="fam"><p class="lead">Everyone you travel with, saved once for all your trips. Pick who comes on each trip in the Who tab. Amova plans every day around them: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.</p>`;
   if (!M.length && famParty().length) h += `<div class="famfx"><b>This trip is planned for ${famParty().length} travelers</b><span>Add them here to change who's coming on this device.</span></div>`;
   h += M.map(m => `<div class="fmem${m.role === 'me' ? ' fhl' : ''}"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><div class="fmid"><b>${m.role === 'me' ? esc(m.name || S.account?.name || 'You') : m.name ? esc(m.name) : FROLES.find(r => r[0] === m.role)?.[1] || 'Traveler'}</b><small>${m.role === 'me' ? '<span>You</span> · ' : ''}${famLine(m)}</small></div>
-    <label class="fgo"><input type="checkbox" data-fwho="${m.id}" ${who.includes(m.id) ? 'checked' : ''}><span>On this trip</span></label><button class="mini" data-fedit="${m.id}">Edit</button></div>`).join('');
+    <button class="mini" data-fedit="${m.id}">Edit</button></div>`).join('');
   h += `<button class="cta ghost" data-fedit="new" style="margin:4px 0 14px">+ Add a traveler</button>`;
   if (M.length) {
     h += `<div class="tgl" role="switch" tabindex="0" aria-checked="${st.famAuto !== false}" data-famauto><div><b>Plan around everyone</b><small>Adjust the pace, breaks, walking and suggestions to who's coming</small></div><span class="sw"></span></div>`;
@@ -1093,8 +1093,8 @@ function renderFamily() { const el = $('#famBox'); if (!el || !FAM) return; cons
   h += `<p class="lead" style="margin-top:12px">Names and photos stay on this device. Trips keep only age groups, interests and needs. <a href="privacy.html#travelers" target="_blank" rel="noopener">Privacy</a></p></div>`;
   el.innerHTML = h; }
 let famEd = null;
-function openFamEd(id) { const m = FAM.members.find(x => x.id === id);
-  famEd = m ? { ...JSON.parse(JSON.stringify(m)), isNew: false } : { id: uid(), name: '', role: FAM.members.some(x => x.role === 'partner') ? 'child' : 'partner', age: '', int: [], foods: [], walk: '', needs: [], isNew: true };
+function openFamEd(id, role) { const m = FAM.members.find(x => x.id === id);
+  famEd = m ? { ...JSON.parse(JSON.stringify(m)), isNew: false } : { id: uid(), name: '', role: role || (FAM.members.some(x => x.role === 'partner') ? 'child' : 'partner'), age: '', int: [], foods: [], walk: '', needs: [], isNew: true };
   if (!famEd.age) { famEd.age = famEd.role === 'child' ? 'kid' : 'adult'; famEd.needs = famNeeds0(famEd.age); }
   renderFamEd(); $('#setSheet').classList.remove('on'); $('#famSheet').classList.add('on'); }
 function renderFamEd() { const m = famEd, kid = m.role === 'child', pet = m.role === 'pet', ages = FAGES.filter(a => pet ? PETA.includes(a[0]) : kid ? KIDA.includes(a[0]) : !KIDA.includes(a[0]) && !PETA.includes(a[0])), walk = m.walk || famWalk0(m.age);
@@ -1137,7 +1137,7 @@ function famDateBox(m) { const rows = famDates(m), opts = DATE_OPTS[famRoleKey(m
     <p class="lead" style="margin:2px 0 0;font-size:12.5px;color:var(--soft)">Amova sends trip ideas three months and one month before each date. Only the month and day are kept.</p>`; }
 function famReadDates(m) { const out = []; $$('#famIn .fdate').forEach(r => { const t = r.querySelector('[data-fdt]')?.dataset?.fdt || r.querySelector('select[data-fdt]')?.value || '', mm = r.querySelector('[data-fdm]').value, dd = r.querySelector('[data-fdd]').value;
     if (t && mm && dd && !out.some(x => x.t === t && x.md === mm + '-' + dd)) out.push({ t, md: mm + '-' + dd }); }); m.dates = out.slice(0, 8); }
-function famInviteBox(m) { if (!['partner', 'adult', 'elder'].includes(m.role) || m.isNew) return '';
+function famInviteBox(m) { if (!['partner', 'adult', 'elder', 'colleague'].includes(m.role) || (m.isNew && m.role !== 'colleague')) return '';
   const st = m.answered ? `<small style="color:#0b7d70;font-weight:600">✓ Their answers are in (${new Date(m.answered).toLocaleDateString()})</small>` : m.invited ? `<small style="color:var(--soft)">Invite sent ${new Date(m.invited).toLocaleDateString()}. Their answers appear here when they reply.</small>` : '';
   return `<div class="lbl">Let them add their own preferences</div><p class="lead" style="margin:-2px 0 6px;font-size:12.5px">Amova emails them a 2-minute form: pace, food, what they love and what makes travel easier. No account needed.</p>
     <div class="budin"><input class="input" type="email" data-femail maxlength="200" autocomplete="off" placeholder="Their email address" value="${esc(m.email || '')}" aria-label="Their email address"><button class="mini teal" data-finvite>${m.invited ? 'Send again' : 'Send invite'}</button></div>${st}`; }
@@ -1161,7 +1161,8 @@ async function invPull() { if (!cloudSess()) return; let j; try { j = await (awa
   try { await apiFetch('/me/invites', { method: 'DELETE' }, 12000); } catch (e) {} }
 setTimeout(invPull, 4000);
 document.addEventListener('click', e => { if (e.target.closest('#famIn [data-fsave], #famIn [data-fdel], [data-fideas]')) setTimeout(datesPushSoon, 200); });
-function famBack() { $('#famSheet').classList.remove('on'); famEd = null; openFamily(); }
+function famBack() { $('#famSheet').classList.remove('on'); famEd = null; if (famFromWho) { famFromWho = false; refresh(); return; } openFamily(); }
+let famFromWho = false;
 $('#famIn').addEventListener('change', e => { const f = e.target.closest('[data-fphoto]')?.files?.[0]; if (!f || !famEd) return;   // a photo is shrunk to a small square on the phone and kept on this device only
   const img = new Image(), url = URL.createObjectURL(f); img.onload = () => { const c = document.createElement('canvas'), n = 160, sz = Math.min(img.width, img.height); c.width = c.height = n;
     c.getContext('2d').drawImage(img, (img.width - sz) / 2, (img.height - sz) / 2, sz, sz, 0, 0, n, n); famEd.photo = c.toDataURL('image/jpeg', .82); URL.revokeObjectURL(url); renderFamEd(); }; img.onerror = () => toast('That picture could not be read'); img.src = url; });
@@ -2334,8 +2335,10 @@ let IV = { i: 0, a: {} };
 const ivList = () => IVQ.filter(q => !q.show || q.show(IV.a));
 // new travellers (also those who signed in straight away, skipping the welcome steps) get the invitation once the screen is free;
 // "Maybe later" asks again after a week, twice at most
-function ivDue() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (!v) return true; if (!v.startsWith('later')) return false;
-  const [, at, n] = v.split(':'); return (+n || 1) < 3 && Date.now() - (+at || 0) > 7 * 864e5; }
+// the interview is offered once per account (it builds the travel memory); after that it only opens from Settings → Memory
+function ivDue() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (v) return false;
+  try { if ((MEM?.notes || []).length >= 3) { localStorage.setItem(IV_KEY, 'mem:' + Date.now()); return false; } } catch (e) {} return true; }
+new MutationObserver(() => { const sh = $('#ivSheet'); if (sh && !sh.classList.contains('on')) try { if (!localStorage.getItem(IV_KEY)) localStorage.setItem(IV_KEY, 'closed:' + Date.now()); } catch (e) {} }).observe(document.getElementById('ivSheet') || document.body, { attributes: true, attributeFilter: ['class'] });
 (function ivOffer(tries) { setTimeout(() => { if (TEST || window.AMOVA_EMBED || !ivDue() || !S.plans) return; if (document.querySelector('.sheet.on')) { if (tries < 24) ivOffer(tries + 1); return; } openInterview(true); }, tries ? 5000 : 4000); })(0);
 function openInterview(force) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
   IV = { i: -1, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open'); }
@@ -4566,10 +4569,34 @@ $('#sample').onclick = () => {
 };
 
 // ================= navigation =================
-const ORDER = ['where', 'explore', 'stay', 'plan', 'go'];
+// ---- Who: the people on this trip, picked from the travelers saved once in Settings; business details for a Business trip ----
+function renderWho() { const el = $('#whoBox'); if (!el) return; const M = (FAM && FAM.members) || [], who = M.length ? famWho().map(m => m.id) : [], biz = WS === 'biz';
+  let h = `<div class="whohd"><h2>Who's coming?</h2><p class="lead">Pick everyone on this trip. Amova plans the pace, breaks, food and sights around them.</p></div>`;
+  if (wsAvailable() || biz) h += `<div class="segc whows" role="group" aria-label="Trip type">${[['me', 'Personal trip'], ['biz', 'Business trip']].map(([k, n]) => `<button type="button" class="pill sm ${WS === k ? 'on' : ''}" data-ws="${k}">${n}</button>`).join('')}</div>`;
+  if (!M.length) h += `<div class="wcard on"><span class="fav" aria-hidden="true">${S.account?.picture ? `<img src="${esc(S.account.picture)}" alt="" referrerpolicy="no-referrer">` : '🙂'}</span><div class="fmid"><b>${esc(S.account?.name || 'You')}</b><small>Add the people you travel with once; then pick them for each trip</small></div></div>`;
+  h += M.map(m => { const on = who.includes(m.id), nm = m.role === 'me' ? (m.name || S.account?.name || 'You') : (m.name || FROLES.find(r => r[0] === m.role)?.[1] || 'Traveler');
+    return `<button type="button" class="wcard ${on ? 'on' : ''}" data-wwho="${m.id}" aria-pressed="${on}"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><span class="fmid"><b>${esc(nm)}</b><small>${m.role === 'me' ? 'You · ' : m.role === 'colleague' ? 'Colleague · ' : ''}${famLine(m)}</small></span><span class="wchk" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('');
+  h += `<div class="whoadd"><button class="cta ghost" data-wadd="">+ Add a traveler</button>${biz ? '<button class="cta ghost" data-wadd="colleague">+ Add a colleague</button>' : ''}</div>`;
+  if (biz) { const cols = M.filter(m => m.role === 'colleague' && who.includes(m.id));
+    h += `<div class="lbl">Business details</div><div class="wcard static"><span class="fav" aria-hidden="true">💼</span><span class="fmid"><b>${esc(BIZ.company.trim() || 'Your company')}</b><small>${BIZ.company.trim() ? 'On your expense reports' : 'Add the company for expense reports'}</small></span><button class="mini" data-wbiz>Edit</button></div>
+      <div class="pf"><label for="wPurpose">Purpose of this trip</label><input class="input" id="wPurpose" maxlength="120" placeholder="${esc(BIZ.purpose || 'e.g. Client meetings')}" value="${esc(S.purpose || '')}"></div>`;
+    if (cols.length) h += `<div class="lbl">Colleagues on this trip</div>` + cols.map(m => `<div class="wcard static"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><span class="fmid"><b>${esc(m.name || 'Colleague')}</b><small>${m.invited ? 'Invited to Amova ✓' : m.email ? esc(m.email) : 'Add their email to invite them'}</small></span><button class="mini ${m.invited ? '' : 'teal'}" data-winv="${m.id}">${m.invited ? 'Invite again' : 'Invite'}</button></div>`).join('')
+      + `<p class="note" style="margin-top:6px">Colleagues who aren't on Amova get an email to join and add their own preferences, so the plan fits them too.</p>`; }
+  el.innerHTML = h; }
+$('#whoBox').addEventListener('click', async e => { const q = s => e.target.closest(s);
+  let b = q('[data-wwho]'); if (b) { const id = b.dataset.wwho, now = famWho().map(m => m.id); S.settings.who = now.includes(id) ? now.filter(x => x !== id) : [...now, id]; famApply(); save(); renderWho(); return; }
+  b = q('[data-ws]'); if (b) { switchWS(b.dataset.ws); return; }
+  b = q('[data-wadd]'); if (b) { famFromWho = true; openFamEd('new', b.dataset.wadd || undefined); return; }
+  if (q('[data-wbiz]')) { openBiz('biz'); return; }
+  b = q('[data-winv]'); if (b) { const m = FAM.members.find(x => x.id === b.dataset.winv); if (!m) return; if (!m.email) { famFromWho = true; openFamEd(m.id); return toast('Add their email, then Send invite'); }
+    if (!cloudSess()) return toast('Sign in first to invite colleagues');
+    b.disabled = true; try { const r = await apiFetch('/fam/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: m.email, mid: m.id, role: 'adult' }) }, 20000); const j = await r.json().catch(() => ({}));
+      if (r.ok) { m.invited = Date.now(); famCommit(m); track('who:invite'); toast('✉️ Invite sent to ' + m.email); renderWho(); return; } toast(j.error || 'Could not send the invite'); } catch (x) { toast('Could not send the invite'); } b.disabled = false; } });
+$('#whoBox').addEventListener('input', e => { if (e.target.id === 'wPurpose') { S.purpose = e.target.value.slice(0, 120); save(); } });
+const ORDER = ['who', 'where', 'explore', 'stay', 'plan', 'go'];
 function go(step) { if (step !== 'plan') { spotView = null; clearMk('alt'); }
   if (step === 'go' && !S.locAsked && !TEST && !window.AMOVA_EMBED) setTimeout(askLocation, 400);   // AT-09: location is asked only when the trip starts
-  if (step !== 'where' && !cities().length) { toast('Add a destination first'); step = 'where'; }
+  if (step !== 'where' && step !== 'who' && !cities().length) { toast('Add a destination first'); step = 'where'; }
   S.step = step; save(); track('step:' + step);
   $$('.step').forEach(b => { b.classList.toggle('on', b.dataset.step === step); b.classList.toggle('done', ORDER.indexOf(b.dataset.step) < ORDER.indexOf(step)); });
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + step)); $('#body').scrollTop = 0; popup?.remove();
@@ -4579,6 +4606,7 @@ function go(step) { if (step !== 'plan') { spotView = null; clearMk('alt'); }
 function refresh(fitIt) {
   const st = S.step;
   clearMk('city'); clearMk('hub');
+  if (st === 'who') { renderWho(); drawWhere(!!fitIt); }
   if (st === 'where') { renderWhere(); clearMk('sugg'); clearMk('pick'); clearMk('plan'); clearMk('hotel'); clearMk('cafe'); setData('route', fc([])); setData('track', fc([])); drawWhere(!!fitIt); }
   if (st === 'explore') { renderExplore(); if (!SG().length) loadSuggestions(); else drawExplore(!!fitIt); setData('track', fc([])); }
   if (st === 'stay') { renderStay(); drawStay(); loadHotels(); setData('track', fc([])); if (fitIt) fit(stopsC().map(p => [p.lat, p.lng]).concat(basesC().map(b => [b.lat, b.lng])).concat(stopsC().length ? [] : [[cur().lat, cur().lng]]), 14); }
@@ -4590,7 +4618,8 @@ function refresh(fitIt) {
 }
 function renderFoot() {
   const st = S.step, F = $('#foot'); const n = stops().length;
-  if (st === 'where') F.innerHTML = `<button class="cta" ${cities().length ? '' : 'disabled'} onclick="S.cur=cities()[0]?.id;go('explore')">${cities().length ? `Explore ${esc(cities()[0].name)} →` : 'Add a city to start'}</button>`;
+  if (st === 'who') F.innerHTML = `<button class="cta" onclick="go('where')">${cities().length ? 'Next: Where →' : 'Next: choose where →'}</button>`;
+  else if (st === 'where') F.innerHTML = `<button class="cta" ${cities().length ? '' : 'disabled'} onclick="S.cur=cities()[0]?.id;go('explore')">${cities().length ? `Explore ${esc(cities()[0].name)} →` : 'Add a city to start'}</button>`;
   else if (st === 'explore') { const i = cityIndex(cur()?.id), nx = cities()[i + 1], m = stopsC().length;
     F.innerHTML = nx && m ? `<button class="cta" onclick="S.cur='${nx.id}';exCat='all';go('explore')">${m} picked · Next: ${esc(nx.name)} →</button>` : `<button class="cta" ${n ? '' : 'disabled'} onclick="S.cur=cities()[0].id;go('stay')">${n ? `${n} picked · Where to stay →` : 'Tap + to pick places'}</button>`; }
   else if (st === 'stay') { const nb = cities().find(c => !baseOf(c.id));
