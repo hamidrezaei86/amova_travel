@@ -970,6 +970,8 @@ html,body{background:var(--n-bg);color:var(--n-text)}
 /* themed pick-list for typed fields (home airport, passport country) */
 .cbx{position:fixed;z-index:9999;background:var(--n-surface);border:1px solid var(--n-line2);border-radius:16px;box-shadow:var(--n-s2);max-height:280px;overflow-y:auto;padding:6px;display:none}
 .cbx.on{display:block}
+.slx button{justify-content:space-between}.slx button.sel{font-weight:600}.slx button.sel:after{content:"";width:16px;height:16px;flex:none;background:var(--n-act,#0b7d70);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.slx button[disabled]{opacity:.45;cursor:default}.slx .slg{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);padding:8px 10px 4px}
 .cbx button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:11px;padding:9px 10px;font-size:15px;color:var(--n-text);cursor:pointer}
 .cbx button:hover,.cbx button.hi{background:var(--n-act-t)}
 .cbx button b{font-weight:700;min-width:38px;color:var(--n-act)}
@@ -1100,6 +1102,22 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
 .lmsec ul{margin:0;padding:0 0 0 18px}.lmsec li{font-size:14px;line-height:1.45;margin:2px 0}.lmnew{display:inline-block;font-size:10.5px;font-weight:700;color:#0b6b60;background:rgba(11,125,112,.1);border-radius:99px;padding:1px 7px;vertical-align:1px}
 .lmedit{margin:10px 0 4px}.lmedit summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--n-act,#0b7d70);padding:6px 0;list-style:none}.lmedit summary::-webkit-details-marker{display:none}.lmedit[open] summary{margin-bottom:6px}
 .fprow{display:flex;align-items:center;gap:10px;margin:0 0 8px}.fprow>span{flex:none;width:78px;font-size:13.5px;color:var(--soft)}.fprow .fseg{flex:1;min-width:0;margin:0;padding:3px}.fprow .fseg .pill{flex:1;padding:7px 6px;font-size:13px;white-space:nowrap}
+.fdate{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.1fr) minmax(0,.75fr);gap:8px;align-items:center;margin:0 0 8px}
+.fdate .fdt{font-weight:600;font-size:14px;padding-left:2px}.fdate select[data-fdt]{font-size:13.5px;padding-left:12px}
+.fdate select.input{height:42px;padding:0 30px 0 14px;font-size:14.5px;border-radius:14px;margin:0;min-width:0;text-overflow:ellipsis}
+select.input{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:16px!important;padding-right:32px;cursor:pointer}
+.tripbar{display:flex;align-items:center;gap:8px;margin:0 0 10px}.tbname{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--n-surface,#fff);border:0;border-radius:16px;padding:8px 12px;font:inherit;color:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 0 #fff inset,0 0 0 1px rgba(20,32,74,.05),0 6px 18px rgba(40,60,110,.07)}
+.tbname .tbic{flex:none;font-size:18px;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--n-act-t,rgba(11,125,112,.1));color:var(--n-act,#0b7d70)}.tbname .tbt{flex:1;min-width:0;display:flex;flex-direction:column}.tbname b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbname small{font-size:12px;color:var(--soft)}.tbname .tbcar{flex:none;color:var(--soft);font-size:12px}
+.tripbar .mini{flex:none;white-space:nowrap}.tbacts{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}.tbacts .cta{margin:0}.tbacts .prefbtn{width:100%}
+.docbox{margin:6px 0 4px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 0 0 1px rgba(20,32,74,.05)}.docbox summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}.docbox summary::-webkit-details-marker{display:none}.docbox summary b{font-size:14.5px}.docbox summary b:after{content:" ›";color:var(--soft)}.docbox[open] summary b:after{content:" ⌄"}.docbox summary small{color:var(--soft);font-size:12.5px}
+.docgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}.docgrid label{font-size:12.5px;color:var(--soft);display:flex;flex-direction:column}.docgrid input{font-size:14.5px;color:var(--n-text);box-sizing:border-box;min-width:0;width:100%;height:44px;padding:0 12px}.docgrid>label{min-width:0}
+.docwarn{color:#b54708;font-size:12.5px;margin:6px 0 4px}.docwarn:empty{display:none}.docsm{display:block;color:var(--soft);font-size:12.5px;margin:6px 2px 0}.wcard .wwarn{color:#b54708;font-size:12px;white-space:normal}
+.lmitem{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:inline}.lmitem:hover{color:var(--n-act,#0b7d70)}.lmpen{font-size:11px;margin-left:6px;opacity:.45}.lmsec li.ed{background:var(--n-act-t,rgba(11,125,112,.1));border-radius:6px}
+.lmhint{display:block;color:var(--soft);font-size:12px;margin:4px 2px 2px}.lmedchip{display:flex;align-items:center;gap:8px;margin:14px 0 2px;background:var(--n-act-t,rgba(11,125,112,.1));border-radius:12px;padding:8px 10px}.lmedchip span{flex:1;min-width:0;font-size:13.5px}.lmedchip .mini{flex:none}
+.ivcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}.ivcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--n-surface,#fff);border:0;border-radius:18px;padding:0 0 10px;overflow:hidden;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 0 #fff inset,0 0 0 1px rgba(20,32,74,.05),0 8px 22px rgba(40,60,110,.08)}
+.ivcard .ivcimg{display:block;width:100%;aspect-ratio:16/9;background:#e9e2d4;overflow:hidden;margin-bottom:6px}.ivcard .ivcimg img{width:100%;height:100%;object-fit:cover;display:block}
+.ivcard .ivclv{margin:0 10px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6e5320}.ivcard b{margin:0 10px;font-size:14.5px;line-height:1.25}.ivcard small{margin:0 10px;color:var(--soft);font-size:12px;line-height:1.35}
+.ivcard .ivcst{margin:6px 10px 0;font-size:12px;font-weight:600;color:var(--soft)}.ivcard.done .ivcst{color:#0b6b60}.ivcard.done:after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--n-act,#0b7d70);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -1126,6 +1144,7 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
   </div>
   <div class="body" id="body" tabindex="0" role="region" aria-label="Trip details">
     <!-- WHERE -->
+    <div id="tripBar"></div>
     <div id="budBar"></div>
     <section class="view" id="v-who"><div id="whoBox"></div></section>
     <section class="view" id="v-where">
@@ -1228,6 +1247,7 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
 <div class="sheet" id="voiceSheet"><div class="in" id="voiceIn"></div></div>
 <div class="sheet" id="askSheet"><div class="in" id="askIn"></div></div>
 <div class="sheet" id="impSheet"><div class="in" id="impIn"></div></div>
+<div class="sheet" id="tbSheet" role="dialog" aria-modal="true" aria-label="Your trips"><div class="in" id="tbIn"></div></div>
 <div class="sheet" id="memSheet" role="dialog" aria-modal="true" aria-label="Trip photos"><div class="in" id="memIn"></div></div>
 <div class="sheet" id="shareSheet"><div class="in" id="shareIn"></div></div>
 <div class="sheet" id="costSheet"><div class="in" id="costIn"></div></div>
@@ -1799,6 +1819,9 @@ const cbNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 async function cbSource(kind, q) { const n = cbNorm(q);
   if (kind === 'country') { const flag = c => String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0)));
     return COUNTRIES.filter(([c, nm]) => !n || cbNorm(nm).startsWith(n) || cbNorm(nm).split(/[\s(]+/).some(w => w.startsWith(n)) || c.toLowerCase() === n).slice(0, 40).map(([c, nm]) => ({ v: nm, b: flag(c), t: nm, s: '' })); }
+  if (kind === 'airline') { const parts = q.split(','), last = cbNorm(parts[parts.length - 1]), have = parts.slice(0, -1).map(x => cbNorm(x));
+    return AIRLINES.filter(([c, nm]) => !have.includes(cbNorm(nm)) && (!last || cbNorm(nm).startsWith(last) || cbNorm(nm).split(/\s+/).some(w => w.startsWith(last)) || c.toLowerCase() === last)).slice(0, 40)
+      .map(([c, nm, al]) => ({ v: [...parts.slice(0, -1).map(x => x.trim()).filter(Boolean), nm].join(', ') + ', ', b: c, t: nm, s: al || '', multi: 1 })); }
   if (kind === 'address') { if (q.trim().length < 4) return []; await new Promise(r => setTimeout(r, 280)); if (cbInp && cbInp.value !== q) return [];
     try { const r = await fetchT('https://photon.komoot.io/api/?limit=6&q=' + encodeURIComponent(q.trim()) + (['de', 'fr'].includes(LANG) ? '&lang=' + LANG : '&lang=en'), 8000); if (!r.ok) return [];
       const seen = new Set(); return ((await r.json()).features || []).map(f => { const p = f.properties || {}, street = [p.housenumber, p.street].filter(Boolean).join(' ') || (p.type !== 'city' ? p.name : ''), town = p.city || p.town || p.village || p.county || (p.type === 'city' ? p.name : ''),
@@ -1810,17 +1833,46 @@ async function cbSource(kind, q) { const n = cbNorm(q);
     if (tw.startsWith(n)) v = Math.max(v, 60); else if (nm.startsWith(n)) v = Math.max(v, 50); else if (n.length > 2 && (tw.includes(n) || nm.includes(n) || cbNorm(r[7]).includes(n))) v = Math.max(v, 30);
     if (v) sc.push([v + r[6] * 8, r]); }
   return sc.sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, r]) => { const town = r[2].replace(/\s*\(.*\)\s*$/, ''); return { v: `${town} (${r[0]})`, b: r[0], t: r[1], s: [town, r[3]].filter(Boolean).join(', ') }; }); }
+// every <select> opens Amova's own themed list instead of the browser's grey one; the real <select> stays (keyboard, screen readers, forms)
+let slBox = null, slSel = null, slHi = -1, slMap = [];
+function slPlace() { if (!slBox || !slSel) return; const r = slSel.getBoundingClientRect(), w = Math.max(r.width, 180), below = innerHeight - r.bottom > 240 || r.top < 240;
+  Object.assign(slBox.style, { left: Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px', width: w + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px', maxHeight: Math.max(160, Math.min(320, (below ? innerHeight - r.bottom : r.top) - 20)) + 'px' }); }
+function slDraw() { let h = '', gl = null; slMap = [];
+  [...slSel.options].forEach((o, i) => { const g = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : null; if (g && g !== gl) { h += `<div class="slg">${esc(g)}</div>`; } gl = g; if (o.hidden) return;
+    slMap.push(i); h += `<button type="button" role="option" aria-selected="${i === slSel.selectedIndex}" data-sli="${i}" class="${i === slSel.selectedIndex ? 'sel' : ''}${i === slHi ? ' hi' : ''}"${o.disabled ? ' disabled' : ''}><span>${esc(o.textContent)}</span></button>`; });
+  slBox.innerHTML = h; }
+function slOpen(sel) { if (!slBox) { slBox = document.createElement('div'); slBox.className = 'cbx slx'; slBox.setAttribute('role', 'listbox'); document.body.appendChild(slBox);
+    slBox.addEventListener('mousedown', e => e.preventDefault()); slBox.addEventListener('click', e => { const b = e.target.closest('[data-sli]'); if (b && !b.disabled) slPick(+b.dataset.sli); }); }
+  cbClose?.(); slSel = sel; slHi = sel.selectedIndex; slDraw(); slBox.classList.add('on'); slPlace(); slBox.querySelector('.sel,.hi')?.scrollIntoView({ block: 'nearest' }); }
+function slClose() { slBox?.classList.remove('on'); slSel = null; }
+function slPick(i) { const s = slSel; if (!s) return; slClose(); if (s.selectedIndex !== i) { s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); } s.focus({ preventScroll: true }); }
+const slOk = s => s && s.tagName === 'SELECT' && !s.multiple && !s.disabled && !s.hasAttribute('data-native') && (s.size || 1) <= 1;
+let slTouch = 0;
+document.addEventListener('touchend', e => { const s = e.target.closest?.('select'); if (!slOk(s)) return; e.preventDefault(); slTouch = Date.now(); s.focus({ preventScroll: true }); slSel === s ? slClose() : slOpen(s); }, { passive: false });
+document.addEventListener('mousedown', e => { const s = e.target.closest?.('select');
+  if (slOk(s) && e.button === 0) { e.preventDefault(); if (Date.now() - slTouch < 700) return; s.focus({ preventScroll: true }); slSel === s ? slClose() : slOpen(s); return; }
+  if (slSel && !e.target.closest?.('.slx')) slClose(); }, true);
+document.addEventListener('keydown', e => { const s = e.target; if (!slOk(s)) return;
+  if (slSel !== s) { if (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown') || e.key === 'F4') { e.preventDefault(); slOpen(s); } return; }
+  const mv = d => { let k = slMap.indexOf(slHi); do { k = Math.max(0, Math.min(slMap.length - 1, k + d)); } while (s.options[slMap[k]]?.disabled && k > 0 && k < slMap.length - 1); slHi = slMap[k]; slDraw(); slBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); };
+  if (e.key === 'ArrowDown') { e.preventDefault(); mv(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mv(-1); } else if (e.key === 'Home') { e.preventDefault(); slHi = slMap[0]; slDraw(); } else if (e.key === 'End') { e.preventDefault(); slHi = slMap[slMap.length - 1]; slDraw(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (slHi >= 0 && !s.options[slHi].disabled) slPick(slHi); } else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); slClose(); }
+  else if (e.key.length === 1) { const q = e.key.toLowerCase(), k = slMap.findIndex((i, n) => n > slMap.indexOf(slHi) && s.options[i].textContent.trim().toLowerCase().startsWith(q)), j = k >= 0 ? k : slMap.findIndex(i => s.options[i].textContent.trim().toLowerCase().startsWith(q)); if (j >= 0) { slHi = slMap[j]; slDraw(); slBox.querySelector('.hi')?.scrollIntoView({ block: 'nearest' }); } } }, true);
+addEventListener('resize', slClose); document.addEventListener('scroll', e => { if (slSel && !e.target.closest?.('.slx')) slPlace(); }, true);
+const AIRLINES = [["AC","Air Canada","Star Alliance"],["WS","WestJet",""],["PD","Porter Airlines",""],["TS","Air Transat",""],["F8","Flair Airlines",""],["AA","American Airlines","oneworld"],["DL","Delta Air Lines","SkyTeam"],["UA","United Airlines","Star Alliance"],["AS","Alaska Airlines","oneworld"],["B6","JetBlue",""],["WN","Southwest Airlines",""],["NK","Spirit Airlines",""],["F9","Frontier Airlines",""],["HA","Hawaiian Airlines",""],["AM","Aeroméxico","SkyTeam"],["Y4","Volaris",""],["CM","Copa Airlines","Star Alliance"],["AV","Avianca","Star Alliance"],["LA","LATAM Airlines",""],["AR","Aerolíneas Argentinas","SkyTeam"],["G3","GOL",""],["AD","Azul",""],["BA","British Airways","oneworld"],["VS","Virgin Atlantic","SkyTeam"],["EI","Aer Lingus",""],["AF","Air France","SkyTeam"],["KL","KLM","SkyTeam"],["LH","Lufthansa","Star Alliance"],["LX","SWISS","Star Alliance"],["OS","Austrian Airlines","Star Alliance"],["SN","Brussels Airlines","Star Alliance"],["IB","Iberia","oneworld"],["VY","Vueling",""],["UX","Air Europa","SkyTeam"],["TP","TAP Air Portugal","Star Alliance"],["AZ","ITA Airways","SkyTeam"],["SK","SAS","SkyTeam"],["AY","Finnair","oneworld"],["LO","LOT Polish Airlines","Star Alliance"],["OK","Czech Airlines",""],["A3","Aegean Airlines","Star Alliance"],["TK","Turkish Airlines","Star Alliance"],["PC","Pegasus Airlines",""],["FR","Ryanair",""],["U2","easyJet",""],["W6","Wizz Air",""],["DY","Norwegian",""],["EW","Eurowings",""],["DE","Condor",""],["LG","Luxair",""],["JU","Air Serbia",""],["RO","TAROM",""],["EK","Emirates",""],["EY","Etihad Airways",""],["QR","Qatar Airways","oneworld"],["GF","Gulf Air",""],["WY","Oman Air","oneworld"],["SV","Saudia","SkyTeam"],["RJ","Royal Jordanian","oneworld"],["MS","EgyptAir","Star Alliance"],["FZ","flydubai",""],["G9","Air Arabia",""],["ME","Middle East Airlines","SkyTeam"],["IR","Iran Air",""],["W5","Mahan Air",""],["ET","Ethiopian Airlines","Star Alliance"],["KQ","Kenya Airways","SkyTeam"],["SA","South African Airways","Star Alliance"],["AT","Royal Air Maroc","oneworld"],["AI","Air India","Star Alliance"],["6E","IndiGo",""],["UL","SriLankan Airlines","oneworld"],["SQ","Singapore Airlines","Star Alliance"],["TR","Scoot",""],["CX","Cathay Pacific","oneworld"],["JL","Japan Airlines","oneworld"],["NH","ANA","Star Alliance"],["KE","Korean Air","SkyTeam"],["OZ","Asiana Airlines","Star Alliance"],["CI","China Airlines","SkyTeam"],["BR","EVA Air","Star Alliance"],["CA","Air China","Star Alliance"],["MU","China Eastern","SkyTeam"],["CZ","China Southern",""],["HU","Hainan Airlines",""],["TG","Thai Airways","Star Alliance"],["VN","Vietnam Airlines","SkyTeam"],["MH","Malaysia Airlines","oneworld"],["GA","Garuda Indonesia","SkyTeam"],["PR","Philippine Airlines",""],["5J","Cebu Pacific",""],["AK","AirAsia",""],["QF","Qantas","oneworld"],["VA","Virgin Australia",""],["JQ","Jetstar",""],["NZ","Air New Zealand","Star Alliance"],["FJ","Fiji Airways",""],["PK","Pakistan International Airlines",""],["BG","Biman Bangladesh Airlines",""]];
 let cbBox, cbInp, cbOpts = [], cbHi = -1, cbSeq = 0;
 function cbPlace() { if (!cbBox || !cbInp) return; const r = cbInp.getBoundingClientRect(), below = innerHeight - r.bottom > 220;
   Object.assign(cbBox.style, { left: r.left + 'px', width: r.width + 'px', top: below ? r.bottom + 6 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 6 + 'px' }); }
 function cbDraw() { cbBox.innerHTML = cbOpts.length ? cbOpts.map((o, i) => `<button type="button" data-cbi="${i}" class="${i === cbHi ? 'hi' : ''}"><b>${esc(o.b)}</b><span>${esc(o.t)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('')
-    : `<div class="cbe">${cbInp.dataset.combo === 'address' ? (cbInp.value.trim().length < 4 ? 'Type the street and city' : 'No suggestion. What you typed is kept') : cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
+    : `<div class="cbe">${cbInp.dataset.combo === 'airline' ? 'Not in the list. What you typed is kept' : cbInp.dataset.combo === 'address' ? (cbInp.value.trim().length < 4 ? 'Type the street and city' : 'No suggestion. What you typed is kept') : cbInp.dataset.combo === 'airport' && cbNorm(cbInp.value).length < 2 ? 'Type a city, airport or code' : 'No match. Check the spelling'}</div>`;
   cbBox.classList.add('on'); cbPlace(); }
 async function cbOpen(inp) { if (!cbBox) { cbBox = document.createElement('div'); cbBox.className = 'cbx'; cbBox.setAttribute('role', 'listbox'); document.body.appendChild(cbBox);
     cbBox.addEventListener('mousedown', e => e.preventDefault()); cbBox.addEventListener('click', e => { const b = e.target.closest('[data-cbi]'); if (b) cbPick(+b.dataset.cbi); }); }
   cbInp = inp; const seq = ++cbSeq, list = await cbSource(inp.dataset.combo, inp.value); if (seq !== cbSeq || cbInp !== inp) return; cbOpts = list; cbHi = list.length ? 0 : -1; cbDraw(); }
 function cbClose() { cbBox?.classList.remove('on'); cbInp = null; }
-function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return; inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
+function cbPick(i) { const o = cbOpts[i], inp = cbInp; if (!o || !inp) return;
+  if (o.multi) { inp.value = o.v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); cbOpen(inp); return; }
+  inp.value = o.v; inp.classList.add('cbok'); inp.dataset.cbv = o.v;
   if (o.country) { const f = inp.closest('form, .in, .sheet, div')?.parentElement?.querySelector('input[data-combo="country"]') || document.querySelector('#bizSheet input[data-combo="country"]'); if (f && !f.value) { f.value = o.country; f.classList.add('cbok'); f.dataset.cbv = o.country; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); } }
   inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); cbClose(); }
 document.addEventListener('focusin', e => { const i = e.target.closest?.('input[data-combo]'); if (i) { if (i.value && !i.dataset.cbv) { i.dataset.cbv = i.value; i.classList.add('cbok'); } cbOpen(i); } });
@@ -2387,7 +2439,7 @@ async function addAirbnb() {
   changed(); renderStay(); drawStay(); renderFoot(); toast('🏡 Your Airbnb is your base in ' + cur().name);
 }
 // ---- travel preferences: hotel and flight defaults on this device, used by every hotel and flight search ----
-const PREF_KEY = 'amova.prefs', PREF0 = { hotel: { stars: 0, min: '', max: '', am: [], type: 'any', chains: '', loyalty: '' }, flight: { home: '', cabin: 'economy', stops: 'any', bags: '1', seat: 'any', airlines: '', avoid: '', alliance: 'any', time: 'any' } };
+const PREF_KEY = 'amova.prefs', PREF0 = { hotel: { stars: 0, min: '', max: '', am: [], type: 'any', chains: '', loyalty: '' }, flight: { home: '', cabin: 'economy', stops: 'any', bags: '1', seat: 'any', airlines: '', avoid: '', alliance: 'any', time: 'any', loyalty: '', ktn: '' } };
 let PREF = (() => { try { const j = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (j) return { hotel: { ...PREF0.hotel, ...j.hotel }, flight: { ...PREF0.flight, ...j.flight } }; } catch (e) {} return JSON.parse(JSON.stringify(PREF0)); })();
 const AMEN = [['breakfast', '🍳 Breakfast', 'mealplan=1'], ['cancel', '↩️ Free cancellation', 'fc=2'], ['wifi', '📶 Wi-Fi', 'hotelfacility=107'], ['parking', '🅿️ Parking', 'hotelfacility=2'], ['pool', '🏊 Pool', 'hotelfacility=433'], ['gym', '🏋️ Gym', 'hotelfacility=11'], ['spa', '💆 Spa', 'hotelfacility=54'], ['ac', '❄️ Air conditioning', 'hotelfacility=109'], ['pets', '🐾 Pets allowed', 'hotelfacility=4'], ['kitchen', '🍽️ Kitchen', ''], ['access', '♿ Accessible', ''], ['family', '👨‍👩‍👧 Family rooms', 'hotelfacility=28']];
 const HTYPES = [['any', 'Any'], ['hotel', 'Hotel', 204], ['apartment', 'Apartment', 201], ['bnb', 'B&B / guesthouse', 208], ['hostel', 'Hostel', 203]];
@@ -2438,8 +2490,10 @@ function renderTravelPrefs() { const H = PREF.hotel, F = PREF.flight, c = myCurr
     <div class="pf"><span class="pl">Cabin</span>${seg('flight.cabin', CABIN, F.cabin)}</div>
     <div class="pf"><span class="pl">Checked bags</span>${seg('flight.bags', [['0', 'None'], ['1', '1'], ['2', '2']], F.bags)}</div>
     <div class="pf"><span class="pl">Seat</span>${seg('flight.seat', [['any', 'Any'], ['aisle', 'Aisle'], ['window', 'Window']], F.seat)}</div>
-    <div class="pf"><label for="pfAir">Preferred airlines</label><input class="input" id="pfAir" data-pi="flight.airlines" placeholder="e.g. Air Canada, Lufthansa" value="${esc(F.airlines)}"></div>
-    <div class="pf"><label for="pfAv">Airlines to avoid</label><input class="input" id="pfAv" data-pi="flight.avoid" placeholder="Optional" value="${esc(F.avoid)}"></div>
+    <div class="pf"><label for="pfAir">Preferred airlines</label><input class="input" id="pfAir" data-pi="flight.airlines" data-combo="airline" autocomplete="off" placeholder="Type an airline, then pick" value="${esc(F.airlines)}"></div>
+    <div class="pf"><label for="pfAv">Airlines to avoid</label><input class="input" id="pfAv" data-pi="flight.avoid" data-combo="airline" autocomplete="off" placeholder="Type an airline, then pick" value="${esc(F.avoid)}"></div>
+    <div class="pf"><label for="pfFf">Frequent flyer numbers</label><input class="input" id="pfFf" data-pi="flight.loyalty" autocomplete="off" placeholder="e.g. Aeroplan 123456789, Miles &amp; More 9920…" value="${esc(F.loyalty)}"></div>
+    <div class="pf"><label for="pfKtn">Trusted traveler number</label><input class="input" id="pfKtn" data-pi="flight.ktn" autocomplete="off" placeholder="NEXUS, Global Entry or TSA PreCheck (KTN)" value="${esc(F.ktn)}"><small class="h">Program numbers are kept on this device only, and shown in Confirm and book when you book a flight.</small></div>
     <div class="pf"><span class="pl">Alliance</span>${seg('flight.alliance', [['any', 'Any'], ['Star Alliance', 'Star Alliance'], ['oneworld', 'oneworld'], ['SkyTeam', 'SkyTeam']], F.alliance)}</div>`;
   h += `<div style="display:flex;gap:8px;margin-top:6px"><button class="cta" data-pdone style="flex:1">Save</button><button class="pill" data-preset>Reset ${prefTab === 'hotel' ? 'hotels' : 'flights'}</button></div>`;
   $('#prefIn').innerHTML = h; }
@@ -2460,7 +2514,7 @@ renderPrefSum();
 // so companions and other devices build the same plan.
 var FAM = null;
 const FAM_KEY = 'amova.family';
-const FROLES = [['me', 'You'], ['partner', 'Partner or spouse'], ['child', 'Child'], ['adult', 'Another adult'], ['colleague', 'Colleague'], ['elder', 'Grandparent'], ['pet', 'Pet']];
+const FROLES = [['me', 'You'], ['partner', 'Partner or spouse'], ['child', 'Child'], ['parent', 'Parent'], ['sibling', 'Brother or sister'], ['elder', 'Grandparent'], ['relative', 'Other relative'], ['friend', 'Friend'], ['colleague', 'Colleague'], ['adult', 'Another adult'], ['pet', 'Pet']];
 const FAGES = [['baby', 'Baby', 'under 1', '👶'], ['toddler', 'Toddler', '1–3', '👶'], ['preschool', 'Preschooler', '4–5', '🧒'], ['kid', 'Child', '6–9', '🧒'], ['tween', 'Pre-teen', '10–12', '🧒'], ['teen', 'Teen', '13–17', '🧑'], ['adult', 'Adult', '18–64', '🧑'], ['senior', 'Senior', '65+', '🧓'], ['dog', 'Dog', '', '🐕'], ['cat', 'Cat', '', '🐈'], ['otherpet', 'Other pet', '', '🐾']];
 const PETA = ['dog', 'cat', 'otherpet'], isPet = m => PETA.includes(m?.age), humans = P => P.filter(m => !isPet(m)), petsOut = P => P.filter(m => isPet(m) && m.pet?.comes !== 'hotel');
 const AVATARS = ['🧑', '🧒', '👶', '🧓', '🙂', '😎', '🤓', '🥳', '🧑‍🎨', '🧑‍🚀', '🦸', '🐕', '🐈', '🐦', '🐇', '🐠', '🐾', '⭐'];
@@ -2583,11 +2637,24 @@ function openFamEd(id, role) { const m = FAM.members.find(x => x.id === id);
   famEd = m ? { ...JSON.parse(JSON.stringify(m)), isNew: false } : { id: uid(), name: '', role: role || (FAM.members.some(x => x.role === 'partner') ? 'child' : 'partner'), age: '', int: [], foods: [], walk: '', needs: [], isNew: true };
   if (!famEd.age) { famEd.age = famEd.role === 'child' ? 'kid' : 'adult'; famEd.needs = famNeeds0(famEd.age); }
   renderFamEd(); $('#setSheet').classList.remove('on'); $('#famSheet').classList.add('on'); }
+// travel details for bookings: legal name, date of birth, address and passport. Kept on this device only: never uploaded, never sent to Amova AI, left out of exports.
+const famMe = () => FAM.members.find(x => x.role === 'me');
+function famPassWarn(m) { const e = m.doc?.passExp; if (!/^\d{4}-\d{2}-\d{2}$/.test(e || '')) return ''; const end = tripDates().slice(-1)[0], six = d => isoDay(new Date(new Date(d + 'T12:00:00Z').getTime() + 182 * 864e5));
+  if (e < isoDay(new Date())) return 'This passport has expired.'; if (end && e < six(end)) return 'This passport expires less than 6 months after this trip. Many countries refuse entry then.'; return ''; }
+function famDocBox(m) { if (m.role === 'pet') return ''; const D = m.doc || {}, me = m.role === 'me', same = !me && D.addrSame !== false, myAddr = famMe()?.doc?.addr || '';
+  const f = (k, label, extra = '', type = 'text') => `<label>${label}<input type="${type}" data-fd="${k}" value="${esc(D[k] || '')}" autocomplete="off" ${extra}></label>`;
+  return `<details class="docbox"${D.first || D.passNo ? ' open' : ''}><summary><b>Travel details</b><small>Name as on passport, birthday, address and passport, for bookings. Kept on this device only.</small></summary>
+    <div class="frm docgrid">${f('first', 'Given names')}${f('last', 'Surname')}${f('dob', 'Date of birth', 'max="' + isoDay(new Date()) + '"', 'date')}
+      ${f('passNo', 'Passport number', 'inputmode="text" spellcheck="false"')}${f('passCountry', 'Passport country', 'data-combo="country" placeholder="Country"')}${f('passExp', 'Passport expiry', '', 'date')}</div>
+    <p class="docwarn" id="famDocWarn">${esc(famPassWarn(m))}</p>
+    ${me ? `<div class="frm"><label class="full">Home address<input data-fd="addr" data-combo="address" autocomplete="off" placeholder="Start typing the street and city" value="${esc(D.addr || '')}"></label></div>`
+      : `<button type="button" class="pill sm ${same ? 'on' : ''}" data-fdsame aria-pressed="${same}">Same address as me${same && myAddr ? '' : ''}</button>${same ? (myAddr ? `<small class="docsm">${esc(myAddr)}</small>` : '<small class="docsm">Add your address in About you.</small>') : `<div class="frm" style="margin-top:8px"><label class="full">Address<input data-fd="addr" data-combo="address" autocomplete="off" placeholder="Start typing the street and city" value="${esc(D.addr || '')}"></label></div>`}`}</details>`; }
 function renderFamEd() { const m = famEd, kid = m.role === 'child', pet = m.role === 'pet', ages = FAGES.filter(a => pet ? PETA.includes(a[0]) : kid ? KIDA.includes(a[0]) : !KIDA.includes(a[0]) && !PETA.includes(a[0])), walk = m.walk || famWalk0(m.age);
   if (!Array.isArray(m.foods)) m.foods = [];
   $('#famIn').innerHTML = `<h2>${m.isNew ? 'Add a traveler' : m.role === 'me' ? 'About you' : 'Edit traveler'}</h2>
     <div class="frm"><label class="full">Name or nickname (optional)<input data-fe="name" maxlength="30" autocomplete="off" value="${esc(m.name)}" placeholder="Only you see this"></label></div>
-    ${m.role === 'me' ? '' : `<div class="lbl">Who</div><div class="fchips">${FROLES.filter(r => r[0] !== 'me').map(([k, n]) => `<button class="pill sm ${m.role === k ? 'on' : ''}" data-frole="${k}">${n}</button>`).join('')}</div>`}
+    ${m.role === 'me' ? '' : `<div class="lbl">Relationship to you</div><div class="fchips">${FROLES.filter(r => r[0] !== 'me').map(([k, n]) => `<button class="pill sm ${m.role === k ? 'on' : ''}" data-frole="${k}">${n}</button>`).join('')}</div>`}
+    ${famDocBox(m)}
     <div class="lbl">Picture</div><div class="favpick"><span class="fav big" aria-hidden="true">${famAvatar(m)}</span><div class="fchips" style="margin:0">${AVATARS.map(a => `<button class="pill sm av ${!m.photo && m.icon === a ? 'on' : ''}" data-ficon="${a}" aria-label="Use ${a}">${a}</button>`).join('')}</div></div>
     <div class="fchips"><label class="mini" style="cursor:pointer">📷 <span>${m.photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-fphoto hidden></label>${m.photo ? '<button class="mini" data-fnophoto>Remove photo</button>' : ''}</div>
     <div class="lbl">${pet ? 'Kind of pet' : 'Age group'}</div><div class="fchips">${ages.map(([k, n, r, e]) => `<button class="pill sm ${m.age === k ? 'on' : ''}" data-fage="${k}">${e} <span>${n}</span>${r ? ` <span style="font-weight:500">${r}</span>` : ''}</button>`).join('')}</div>
@@ -2618,13 +2685,13 @@ const famOcc = (m, t) => t === 'birthday' ? (m.role === 'me' ? 'mybirthday' : 'b
 function famDateBox(m) { const rows = famDates(m), opts = DATE_OPTS[famRoleKey(m)], days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
   return `<div class="lbl">Special dates <span style="font-weight:500;text-transform:none;letter-spacing:0">(optional)</span></div>
     ${rows.map((d, i) => { const [mm, dd] = (d.md || '-').split('-'), fixed = !!d.t && DATE_DEF[famRoleKey(m)].includes(d.t) && i < DATE_DEF[famRoleKey(m)].length;
-      return `<div class="fchips fdate" data-fdi="${i}" style="gap:6px;margin-bottom:6px;align-items:center">${fixed ? `<span class="fdt" data-fdt="${d.t}" style="min-width:120px;font-weight:600;font-size:14px">${DATE_T[d.t]}</span>` : `<select class="input" data-fdt aria-label="Kind of date" style="width:auto"><option value="">Add a date…</option>${opts.map(o => `<option value="${o}" ${d.t === o ? 'selected' : ''}>${DATE_T[o]}</option>`).join('')}</select>`}
-        <select class="input" data-fdm aria-label="${esc(DATE_T[d.t] || 'Date')}: month" style="width:auto"><option value="">Month</option>${MONTHS.map((n, k) => `<option value="${String(k + 1).padStart(2, '0')}" ${mm === String(k + 1).padStart(2, '0') ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <select class="input" data-fdd aria-label="${esc(DATE_T[d.t] || 'Date')}: day" style="width:auto"><option value="">Day</option>${days.map(x => `<option value="${x}" ${dd === x ? 'selected' : ''}>${+x}</option>`).join('')}</select></div>`; }).join('')}
+      return `<div class="fdate" data-fdi="${i}">${fixed ? `<span class="fdt" data-fdt="${d.t}">${DATE_T[d.t]}</span>` : `<select class="input" data-fdt aria-label="Kind of date"><option value="" hidden>Add a date…</option>${opts.map(o => `<option value="${o}" ${d.t === o ? 'selected' : ''}>${DATE_T[o]}</option>`).join('')}</select>`}
+        <select class="input" data-fdm aria-label="${esc(DATE_T[d.t] || 'Date')}: month"><option value="" hidden>Month</option>${MONTHS.map((n, k) => `<option value="${String(k + 1).padStart(2, '0')}" ${mm === String(k + 1).padStart(2, '0') ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select class="input" data-fdd aria-label="${esc(DATE_T[d.t] || 'Date')}: day"><option value="" hidden>Day</option>${days.map(x => `<option value="${x}" ${dd === x ? 'selected' : ''}>${+x}</option>`).join('')}</select></div>`; }).join('')}
     <p class="lead" style="margin:2px 0 0;font-size:12.5px;color:var(--soft)">Amova sends trip ideas three months and one month before each date. Only the month and day are kept.</p>`; }
 function famReadDates(m) { const out = []; $$('#famIn .fdate').forEach(r => { const t = r.querySelector('[data-fdt]')?.dataset?.fdt || r.querySelector('select[data-fdt]')?.value || '', mm = r.querySelector('[data-fdm]').value, dd = r.querySelector('[data-fdd]').value;
     if (t && mm && dd && !out.some(x => x.t === t && x.md === mm + '-' + dd)) out.push({ t, md: mm + '-' + dd }); }); m.dates = out.slice(0, 8); }
-function famInviteBox(m) { if (!['partner', 'adult', 'elder', 'colleague'].includes(m.role) || (m.isNew && m.role !== 'colleague')) return '';
+function famInviteBox(m) { if (!['partner', 'adult', 'elder', 'colleague', 'parent', 'sibling', 'relative', 'friend'].includes(m.role) || (m.isNew && m.role !== 'colleague')) return '';
   const st = m.answered ? `<small style="color:#0b7d70;font-weight:600">✓ Their answers are in (${new Date(m.answered).toLocaleDateString()})</small>` : m.invited ? `<small style="color:var(--soft)">Invite sent ${new Date(m.invited).toLocaleDateString()}. Their answers appear here when they reply.</small>` : '';
   return `<div class="lbl">Let them add their own preferences</div><p class="lead" style="margin:-2px 0 6px;font-size:12.5px">Amova emails them a 2-minute form: pace, food, what they love and what makes travel easier. No account needed.</p>
     <div class="budin"><input class="input" type="email" data-femail maxlength="200" autocomplete="off" placeholder="Their email address" value="${esc(m.email || '')}" aria-label="Their email address"><button class="mini teal" data-finvite>${m.invited ? 'Send again' : 'Send invite'}</button></div>${st}`; }
@@ -2653,7 +2720,8 @@ let famFromWho = false;
 $('#famIn').addEventListener('change', e => { const f = e.target.closest('[data-fphoto]')?.files?.[0]; if (!f || !famEd) return;   // a photo is shrunk to a small square on the phone and kept on this device only
   const img = new Image(), url = URL.createObjectURL(f); img.onload = () => { const c = document.createElement('canvas'), n = 160, sz = Math.min(img.width, img.height); c.width = c.height = n;
     c.getContext('2d').drawImage(img, (img.width - sz) / 2, (img.height - sz) / 2, sz, sz, 0, 0, n, n); famEd.photo = c.toDataURL('image/jpeg', .82); URL.revokeObjectURL(url); renderFamEd(); }; img.onerror = () => toast('That picture could not be read'); img.src = url; });
-$('#famIn').addEventListener('input', e => { if (e.target.dataset.fe === 'name' && famEd) famEd.name = e.target.value.slice(0, 30); });
+$('#famIn').addEventListener('input', e => { if (e.target.dataset.fe === 'name' && famEd) famEd.name = e.target.value.slice(0, 30);
+  const k = e.target.dataset.fd; if (k && famEd) { famEd.doc = famEd.doc || {}; famEd.doc[k] = e.target.value.slice(0, k === 'addr' ? 300 : 80); if (k === 'passExp' || k === 'dob') { const w = $('#famDocWarn'); if (w) w.textContent = famPassWarn(famEd) || ''; } } });
 $('#famIn').addEventListener('click', e => { const m = famEd; if (!m) return; const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.frole) { m.role = d.frole; const kid = m.role === 'child', pet = m.role === 'pet';
     if (pet) { if (!isPet(m)) { m.age = 'dog'; m.needs = []; m.int = []; m.comes = m.comes || 'day'; } }
@@ -2667,10 +2735,12 @@ $('#famIn').addEventListener('click', e => { const m = famEd; if (!m) return; co
   else if (d.fage) { m.age = d.fage; if (!m.nt) m.needs = famNeeds0(m.age); }
   else if (d.fint) m.int = m.int.includes(d.fint) ? m.int.filter(x => x !== d.fint) : [...m.int, d.fint];
   else if (d.fwalk) m.walk = d.fwalk;
+  else if ('fdsame' in d) { m.doc = m.doc || {}; m.doc.addrSame = m.doc.addrSame === false; }
   else if (d.fday) { const [k, v] = d.fday.split(':'); m[k] = v; if (m.role === 'me') memLearn(k, v); }
   else if (d.fpref) { prefFrom = 'fam'; $('#famSheet').classList.remove('on'); openPrefs(d.fpref); return; }
   else if (d.fneed) { m.nt = 1; m.needs = m.needs.includes(d.fneed) ? m.needs.filter(x => x !== d.fneed) : [...m.needs, d.fneed]; }
-  else if ('fsave' in d) { const { isNew, nt, ...keep } = m; keep.name = (keep.name || '').trim(); const i = FAM.members.findIndex(x => x.id === m.id); if (i >= 0) FAM.members[i] = keep; else { FAM.members.push(keep); if (Array.isArray(S.settings.who)) S.settings.who.push(keep.id); }
+  else if ('fsave' in d) { if (m.doc?.dob && /^\d{4}-\d{2}-\d{2}$/.test(m.doc.dob)) { m.dates = (m.dates || []).filter(x => x.t); if (!m.dates.some(x => x.t === 'birthday' && x.md)) { m.dates = m.dates.filter(x => x.t !== 'birthday'); m.dates.push({ t: 'birthday', md: m.doc.dob.slice(5) }); } }
+    const { isNew, nt, ...keep } = m; keep.name = (keep.name || '').trim(); const i = FAM.members.findIndex(x => x.id === m.id); if (i >= 0) FAM.members[i] = keep; else { FAM.members.push(keep); if (Array.isArray(S.settings.who)) S.settings.who.push(keep.id); }
     famSave(); track('family:save'); famBack(); return; }
   else if ('fdel' in d) { FAM.members = FAM.members.filter(x => x.id !== m.id); if (Array.isArray(S.settings.who)) S.settings.who = S.settings.who.filter(x => x !== m.id); famSave(); famBack(); return; }
   else if ('fback' in d) { famBack(); return; }
@@ -3604,7 +3674,7 @@ function budState() { const b = +S.settings.budget || 0; if (!cities().length) r
 function budNightCap() { const s = budState(); if (!s || !s.b) return 0; const stay = s.T.by.Stay || 0, rest = s.T.total - stay, nights = cities().reduce((n, c) => n + nightsOf(c), 0) || 1, rooms = Math.ceil(Math.max(1, +S.settings.guests || 2) / 2);
   return Math.max(0, Math.floor((s.b - rest) / nights / rooms)); }
 function hotelBud(x) { const cap = budNightCap(), n = x.rate && !x.rate.none ? fxTo(x.rate.night || 0, x.rate.cur || myCurrency(), myCurrency()) : 0; if (!cap || !n) return null; return n <= cap ? { ok: true } : { ok: false, by: Math.round(n - cap) }; }
-function renderBud() { const el = $('#budBar'); if (!el) return; const s = cities().length && S.step !== 'go' ? budState() : null; if (!s) { el.innerHTML = ''; return; }
+function renderBud() { try { renderTripBar(); } catch (e) {} const el = $('#budBar'); if (!el) return; const s = cities().length && S.step !== 'go' ? budState() : null; if (!s) { el.innerHTML = ''; return; }
   const m = v => money(Math.abs(Math.round(v)), s.T.cur);
   if (!s.b) { el.innerHTML = `<button class="budbar unset" data-bud><span class="bi" aria-hidden="true">💰</span><span class="bt"><b>Set a trip budget</b><small>${S.places.some(p => p.type === 'base' && !p.temp) || stops().length ? `<span>Estimated so far</span> ${m(s.T.total)}` : '<span>Add a hotel or places to estimate</span>'}</small></span><span class="pa">›</span></button>`; return; }
   const pct = Math.min(100, s.T.total / s.b * 100);
@@ -3649,7 +3719,8 @@ function showInsPrice(box) { const iso = tripDates();
 function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })), iso = tripDates(), O = [], B = S.booked || {}, home = PREF.flight.home.trim().toUpperCase();
   const add = (k, ic, t, sub, url, done, go) => O.push({ k, ic, t, sub, url, done: !!(done || B[k]), go });
   if (cs.length) { const I = S.inbound, c0 = cs[0], last = cs[cs.length - 1], Ob = S.outbound;
-    add('in', I?.mode === 'train' ? '🚆' : '✈️', `Getting to ${c0.name}`, I?.no ? `${I.no} · ${I.date || ds[0] || ''}` : ds[0] || '', I?.no ? '' : gFlights(home || 'my home airport', I?.hub?.code || I?.hub?.name || c0.name, iso[0]), !!I?.no);
+    const progs = [PREF.flight.loyalty, PREF.flight.ktn ? 'KTN ' + PREF.flight.ktn : ''].map(x => (x || '').trim()).filter(Boolean).join(' · ');
+    add('in', I?.mode === 'train' ? '🚆' : '✈️', `Getting to ${c0.name}`, (I?.no ? `${I.no} · ${I.date || ds[0] || ''}` : ds[0] || '') + (progs && I?.mode !== 'train' ? ' · ' + progs : ''), I?.no ? '' : gFlights(home || 'my home airport', I?.hub?.code || I?.hub?.name || c0.name, iso[0]), !!I?.no);
     cs.forEach((c, i) => { const L = i ? S.legs?.[c.id] : null; if (L && L.mode !== 'car') add('leg:' + c.id, MODES[L.mode]?.e || '🚆', `${cs[i - 1].name} → ${c.name}`, ds[dayIndexOfCity(c.id)] || '', ticketUrl({ ...L, from: cs[i - 1], to: c }), L.booked);
       const h = hotelOf(c.id); add('stay:' + c.id, '🏨', h ? h.name : `Hotel in ${c.name}`, `${nightsOf(c)} nights · ${ds[dayIndexOfCity(c.id)] || ''}`, h && !h.airbnb ? bookUrl({ ...h, city: c.id }) : '', h?.booked || h?.airbnb, h ? '' : c.id); });
     if (S.car && !S.car.booked) { const cc = carCfg(); add('car', '🚗', 'Rental car', `${cc.d1} → ${cc.d2}`, carLinks(cc)[0]?.[1] || '', false); } else if (S.car?.booked) add('car', '🚗', 'Rental car', S.car.company || '', '', true);
@@ -3685,7 +3756,7 @@ function bookBanner() { const L = cities().length ? bookItems() : [], left = L.f
 const MEM_KEY = 'amova.memory', MEM0 = () => ({ notes: [], sig: { pick: {}, skip: {}, hotels: [], pace: {}, style: {} }, off: [], updated: 0 });
 let MEM = (() => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || 'null'); if (j && Array.isArray(j.notes)) return { ...MEM0(), ...j, sig: { ...MEM0().sig, ...(j.sig || {}) } }; } catch (e) {} return MEM0(); })();
 let memT;
-let memRT; function memSave(push = true) { MEM.updated = Date.now(); try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} if ($('#stab-memory') && !$('#stab-memory').hidden && $('#setSheet')?.classList.contains('on') && document.activeElement?.id !== 'memPaste') { clearTimeout(memRT); memRT = setTimeout(() => { try { renderMemory(); } catch (e) {} }, 400); } if (push && cloudSess()) { clearTimeout(memT); memT = setTimeout(memPush, 4000); } }
+let memRT; function memSave(push = true) { MEM.updated = Date.now(); try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} if ($('#stab-memory') && !$('#stab-memory').hidden && $('#setSheet')?.classList.contains('on') && !['memPaste', 'memAdd'].includes(document.activeElement?.id) && !memBusyEdit()) { clearTimeout(memRT); memRT = setTimeout(() => { try { renderMemory(); } catch (e) {} }, 400); } if (push && cloudSess()) { clearTimeout(memT); memT = setTimeout(memPush, 4000); } }
 async function memPush() { if (!cloudSess()) return; try { await apiFetch('/me/memory', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memory: MEM, updated: MEM.updated }) }); } catch (e) {} }
 async function memPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/memory'); if (!r.ok) return; const j = await r.json(); const R = j?.memory;
   if (R && Array.isArray(R.notes) && (+j.updated || 0) > (MEM.updated || 0)) { MEM = { ...MEM0(), ...R, sig: { ...MEM0().sig, ...(R.sig || {}) } }; memSave(false); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); }
@@ -3743,32 +3814,64 @@ async function memProse(force) { if (!aiOn()) return; const txt = memText(true);
   try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 5000) }], 'You are Amova, a trip planner. Write 2 to 4 warm, plain sentences in the second person that sum up how this person travels, as a note you keep about them. No lists, no names of other people, no health details, no flattery. Reply with the sentences only.');
     const t = String(raw || '').trim().slice(0, 700); if (t) { MEM.prose = { h, t, at: Date.now() }; memSave(); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); } } catch (e) {} }
 const MEM_PROMPT = 'Please list everything you remember about how I like to travel: places and kinds of trips I enjoy, pace, budget, hotels, flights, food and diet, who I travel with (ages only, no names), things I avoid, and accessibility needs. One short line each, no names, no contact details.';
-const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From Claude or ChatGPT' };
-function renderMemory() { const el = $('#memBox'); if (!el) return; const L = memLearned(), st = memStory(), seen = MEM.seen || {}, fresh = t => Date.now() - (seen[t] || 0) < 3 * 864e5, ivDone = (() => { try { return /^\d/.test(localStorage.getItem(IV_KEY) || ''); } catch (e) { return false; } })();
+const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From another AI', iv: 'From an interview' };
+// standard form for anything typed into memory: short, no subject, present tense ("Avoids early flights", "Home airport: Vancouver (YVR)")
+const memCap = x => { x = String(x || '').trim(); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
+const mem3s = v => { const w = v.toLowerCase(), irr = { have: 'has', do: 'does', go: 'goes', be: 'is', are: 'is', am: 'is' }; return irr[w] || (/(s|x|z|ch|sh|o)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'); };
+function memRule(x) { let s = String(x || '').trim().replace(/^[-*•\d.)\s]+/, '').replace(/[.!]+$/, '').replace(/\s+/g, ' '); if (s.length < 3) return ''; let m;
+  if ((m = s.match(/^(?:my\s+|our\s+)?home airport(?:\s+is|:)?\s+(.+)$/i))) return 'Home airport: ' + memCap(m[1]);
+  if ((m = s.match(/^(?:my\s+|our\s+)?passport(?:\s+is|:)?\s+(?:from\s+)?(.+)$/i))) return 'Passport: ' + memCap(m[1]);
+  if ((m = s.match(/^(?:my\s+)?(home|budget|currency)(?:\s+is|:)\s+(.+)$/i))) return memCap(m[1]) + ': ' + m[2];
+  if ((m = s.match(/^(?:i|we)(?:'m|'re| am| are)\s+(?:a |an )?(.+)$/i))) return memCap(m[1]);
+  if ((m = s.match(/^(?:i|we)\s+(?:don't|dont|do not)\s+(.+)$/i))) return "Doesn't " + m[1];
+  if ((m = s.match(/^(?:i|we)\s+(never|always|usually|often|rarely|sometimes)\s+(\S+)(.*)$/i))) return memCap(m[1].toLowerCase()) + ' ' + mem3s(m[2]) + m[3];
+  if ((m = s.match(/^(?:i|we)\s+(\S+)(.*)$/i))) return memCap(mem3s(m[1])) + m[2];
+  return memCap(s.replace(/^(please\s+)?(remember\s+(that\s+)?)/i, '')); }
+async function memStd(t) { t = String(t || '').trim(); if (!t) return [];
+  if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: t.slice(0, 6000) }], 'Rewrite what a traveller told their trip planner as memory notes in a standard form: short, no subject, present tense, capitalised, no full stop. Examples: "Avoids early flights", "Home airport: Vancouver (YVR)", "Vegetarian", "Prefers boutique hotels". One fact per note. Leave out names of other people, contact details and health details. Reply ONLY with JSON {"notes":["..."]}, at most 25 notes.');
+    const n = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').notes; if (Array.isArray(n) && n.length) return n.map(memRule).filter(Boolean).slice(0, 25); } catch (e) {} }
+  return t.split(/\n+|;\s*|(?<=[.!?])\s+/).map(memRule).filter(x => x && x.length < 200).slice(0, 25); }
+// adds notes, replacing a note about the same thing ("Home airport: …") instead of keeping both
+function memUpsert(list, src) { let n = 0; for (const t of list) { const k = (t.match(/^([^:]{2,28}):\s/) || [])[1]; if (k) MEM.notes = MEM.notes.filter(x => !x.text.toLowerCase().startsWith(k.toLowerCase() + ':') || x.text.toLowerCase() === t.toLowerCase()); if (memNote(t, src)) n++; } return n; }
+function memForgetLearned(k) { MEM.off.push(k); if (k.startsWith('int:')) delete (MEM.sig.int || {})[k.slice(4)]; else if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); }
+let memEdit = null; const memBusyEdit = () => !!memEdit || !!($('#memAdd')?.value || $('#memPaste')?.value);   // { id } of a note, or { lk } of something learned, while it is being changed
+function renderMemory() { const el = $('#memBox'); if (!el) return; const st = memStory(), seen = MEM.seen || {}, fresh = t => Date.now() - (seen[t] || 0) < 3 * 864e5;
+  const noteBy = new Map(MEM.notes.map(n => [n.text, n])), learnBy = new Map(memLearned().map(x => [x.t, x]));
+  const edTxt = memEdit ? (memEdit.id ? MEM.notes.find(n => n.id === memEdit.id)?.text : memLearned().find(x => x.k === memEdit.lk)?.t) : ''; if (memEdit && !edTxt) memEdit = null;
   el.innerHTML = `<div class="fam">
     <div class="livemem"><div class="lmhd"><span class="lmdot" aria-hidden="true"></span><b>Amova's memory of you</b><small>${MEM.updated ? 'Updated ' + ago(MEM.updated) : 'Starts as you plan'}</small></div>
       ${MEM.prose?.t ? `<p class="lmprose">${esc(MEM.prose.t)}</p>` : ''}
-      ${st.length ? st.map(g => `<div class="lmsec"><h4>${esc(g.h)}</h4><ul>${g.L.map(t => `<li>${esc(t)}${fresh(t) ? ' <span class="lmnew">New</span>' : ''}</li>`).join('')}</ul></div>`).join('')
-        : '<p class="lead" style="margin:4px 0 0">Amova writes this page as it gets to know you: who you travel with, how you like your days, the places you choose and the trips you take. Tell it something below, or take the interview.</p>'}
+      ${st.length ? st.map(g => `<div class="lmsec"><h4>${esc(g.h)}</h4><ul>${g.L.map(t => { const n = noteBy.get(t), l = learnBy.get(t), ed = n ? `data-medit="${n.id}"` : l ? `data-medit="L:${esc(l.k)}"` : '';
+          return `<li${ed && edTxt === t ? ' class="ed"' : ''}>${ed ? `<button class="lmitem" ${ed} aria-label="Change: ${esc(t)}">${esc(t)}<span class="lmpen" aria-hidden="true">✏️</span></button>` : esc(t)}${fresh(t) ? ' <span class="lmnew">New</span>' : ''}</li>`; }).join('')}</ul></div>`).join('')
+        : '<p class="lead" style="margin:4px 0 0">Amova writes this page as it gets to know you: who you travel with, how you like your days, the places you choose and the trips you take. Tell it something below, or take an interview.</p>'}
+      <small class="lmhint">${st.length ? 'Tap a line to change or remove it. Travelers and trips change in their own tabs.' : ''}</small>
     </div>
-    <button class="prefbtn" data-ivgo style="width:100%;margin:12px 0"><span class="pi">✨</span><span class="pt"><b>${ivDone ? 'Redo the travel interview' : 'Take the 2-minute travel interview'}</b><small>Answer a few questions and every plan fits you better</small></span><span class="pa">›</span></button>
-    <div class="lbl">Tell Amova something</div>
-    <div class="budin" style="margin:6px 0 4px"><input class="input" id="memAdd" maxlength="200" placeholder="e.g. We avoid early flights" aria-label="Add something to remember"><button class="mini teal" id="memAddB">Add</button></div>
-    <details class="lmedit"${MEM.notes.length + L.length ? '' : ' hidden'}${renderMemory.open ? ' open' : ''}><summary>Edit what Amova remembers (${MEM.notes.length + L.length})</summary>
-      ${MEM.notes.map(n => `<div class="fmem mem"><div class="fmid"><b>${esc(n.text)}</b><small>${MEM_SRC[n.src] || MEM_SRC.you}</small></div><button class="x" data-mdel="${n.id}" aria-label="Forget this">×</button></div>`).join('')}
-      ${L.map(x => `<div class="fmem mem"><div class="fmid"><b>${esc(x.t)}</b><small>Learned from your choices</small></div><button class="x" data-moff="${esc(x.k)}" aria-label="Forget this">×</button></div>`).join('')}</details>
-    <div class="lbl">Bring your memory from Claude or ChatGPT</div>
-    <div class="budbox"><p class="lead" style="margin:0 0 8px">Claude and ChatGPT don't let other apps read their memory, so: copy this question, ask it there, and paste the answer here. You can also open a memory file you saved before.</p>
+    <div class="memtell">${memEdit ? `<div class="lmedchip"><span>Changing: <b>${esc(edTxt)}</b></span><button class="mini" data-medrm>Remove</button><button class="x" data-medx aria-label="Stop changing">×</button></div>` : '<div class="lbl" style="margin-top:14px">Tell Amova something</div>'}
+      <div class="budin" style="margin:6px 0 4px"><input class="input" id="memAdd" maxlength="400" placeholder="${memEdit ? 'Type the new version' : 'e.g. We never take red-eye flights'}" value="${memEdit ? esc(edTxt) : ''}" aria-label="${memEdit ? 'New version' : 'Something to remember'}"><button class="mini teal" id="memAddB">${memEdit ? 'Update' : 'Add'}</button></div>
+      <small class="lmhint">Write it any way you like: Amova saves it in its own short form.</small></div>
+    <div class="lbl">Interviews</div><p class="lead" style="margin:-2px 0 8px">Each one teaches Amova a different side of how you travel.</p>
+    <div class="ivcards">${Object.entries(IVSETS).map(([k, v]) => { const dn = ivSetDone(k); return `<button class="ivcard${dn ? ' done' : ''}" data-ivset="${k}"><span class="ivcimg"><img src="${ivArt(v.art)}" alt="" loading="lazy"></span><span class="ivclv">Level ${v.lvl}</span><b>${esc(v.n)}</b><small>${esc(v.sub)}</small><span class="ivcst">${dn ? '✓ Done · Redo' : v.time}</span></button>`; }).join('')}</div>
+    <div class="lbl">Bring your memory from another AI</div>
+    <div class="budbox"><p class="lead" style="margin:0 0 8px">ChatGPT, Claude, Gemini, Grok and other assistants don't let apps read their memory. Copy this question, ask it in the assistant you use, and paste the answer here. Amova merges it with what it already knows.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="memCopy">Copy the question</button><label class="mini" style="cursor:pointer">Open a file<input type="file" id="memFileIn" accept=".json,.txt,.md,application/json,text/plain,text/markdown" hidden></label></div>
-      <textarea class="input" id="memPaste" rows="4" style="width:100%;margin-top:8px;box-sizing:border-box" placeholder="Paste the answer" aria-label="Paste the answer from Claude or ChatGPT"></textarea>
-      <button class="mini teal" id="memImp" style="margin-top:6px">Import</button></div>
+      <textarea class="input" id="memPaste" rows="4" style="width:100%;margin-top:8px;box-sizing:border-box" placeholder="Paste the answer" aria-label="Paste the answer from another AI"></textarea>
+      <button class="mini teal" id="memImp" style="margin-top:6px">Merge into my memory</button></div>
     <div class="lbl">Take your memory with you</div>
-    <div class="budbox"><p class="lead" style="margin:0 0 8px">Copy it into Claude or ChatGPT so they know how you travel too, or save it as a file to keep or move to another app.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini teal" id="memExpCopy"${st.length ? '' : ' disabled'}>Copy for Claude or ChatGPT</button><button class="mini" id="memExpTxt"${st.length ? '' : ' disabled'}>Save as text</button><button class="mini" id="memExpJson"${st.length ? '' : ' disabled'}>Save a backup file</button></div></div>
-    <button class="linkbtn" id="memWipe" style="color:#b42318">Forget everything</button>
+    <div class="budbox"><p class="lead" style="margin:0 0 8px">Copy it into another AI so it knows how you travel too, or save it as a file to keep or move.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini teal" id="memExpCopy"${st.length ? '' : ' disabled'}>Copy for another AI</button><button class="mini" id="memExpTxt"${st.length ? '' : ' disabled'}>Save as text</button><button class="mini" id="memExpJson"${st.length ? '' : ' disabled'}>Save a backup file</button></div></div>
     <p class="lead" style="margin-top:10px">${cloudSess() ? 'Saved to your Amova account so it follows you to every device.' : 'Saved on this device. Sign in to keep it on every device.'} <a href="privacy.html#memory" target="_blank" rel="noopener">Privacy</a></p></div>`;
   memProse(); }
-$('#memBox').addEventListener('click', async e => { const t = e.target; if (t.closest('[data-ivgo]')) { $('#setSheet').classList.remove('on'); openInterview(true); return; }
+$('#memBox').addEventListener('click', async e => { const t = e.target;
+  const iv = t.closest('[data-ivset]'); if (iv) { $('#setSheet').classList.remove('on'); openInterview(true, iv.dataset.ivset); return; }
+  const me = t.closest('[data-medit]'); if (me) { const v = me.dataset.medit; memEdit = v.startsWith('L:') ? { lk: v.slice(2) } : { id: v }; renderMemory(); const i = $('#memAdd'); i?.focus(); i?.select(); return; }
+  if (t.closest('[data-medx]')) { memEdit = null; renderMemory(); return; }
+  if (t.closest('[data-medrm]')) { if (memEdit.id) MEM.notes = MEM.notes.filter(n => n.id !== memEdit.id); else memForgetLearned(memEdit.lk); memEdit = null; memSave(); renderMemory(); toast('Removed from memory'); return; }
+  if (t.closest('#memAddB')) { const b = t.closest('#memAddB'), raw = $('#memAdd').value.trim(); if (!raw) return; b.disabled = true;
+    const list = await memStd(raw); if (memEdit) { if (memEdit.id) MEM.notes = MEM.notes.filter(n => n.id !== memEdit.id); else memForgetLearned(memEdit.lk); }
+    const n = memUpsert(list, 'you'); track(memEdit ? 'memory:edit' : 'memory:add'); toast(memEdit ? 'Updated' : n ? (n > 1 ? n + ' things saved' : 'Saved: ' + list[0]) : 'Amova already knows that'); memEdit = null; memSave(); renderMemory(); return; }
+  if (t.closest('#memCopy')) { try { await navigator.clipboard.writeText(MEM_PROMPT); toast('Copied. Paste it into the assistant you use'); } catch (x) { toast(MEM_PROMPT); } return; }
+  if (t.closest('#memImp')) { const txt = $('#memPaste').value.trim(); if (!txt) return; const b = t.closest('#memImp'); b.disabled = true; b.textContent = 'Merging…';
+    const n = memUpsert(await memStd(txt), 'import'); track('memory:import'); toast(n ? `Merged: ${n} new thing${n > 1 ? 's' : ''} in your memory` : 'Nothing new: Amova already knew all of it'); renderMemory(); return; }
   const d = t.closest('[data-mdel]'); if (d) { MEM.notes = MEM.notes.filter(n => n.id !== d.dataset.mdel); memSave(); renderMemory(); return; }
   const o = t.closest('[data-moff]'); if (o) { const k = o.dataset.moff; MEM.off.push(k); if (k.startsWith('int:')) delete (MEM.sig.int || {})[k.slice(4)]; else if (k.includes(':')) { const c = k.split(':')[1]; delete MEM.sig.pick[c]; delete MEM.sig.skip[c]; } else if (k === 'stars' || k === 'night') MEM.sig.hotels = []; else MEM.sig[k] = {}; MEM.off = MEM.off.filter(x => x !== k); memSave(); renderMemory(); return; }
   if (t.closest('#memAddB')) { if (memNote($('#memAdd').value, 'you')) { track('memory:add'); renderMemory(); } return; }
@@ -3777,11 +3880,10 @@ $('#memBox').addEventListener('click', async e => { const t = e.target; if (t.cl
     if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 6000) }], 'Turn this description of a traveller into short memory notes for a trip planner. Reply ONLY with JSON {"notes":["one preference per note, max 15 words, no names, no contact details, no health details"]}, at most 25 notes.'); lines = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').notes || []); } catch (x) {} }
     if (!lines.length) lines = txt.split(/\n+|(?<=[.!?])\s+/).map(s => s.replace(/^[-*•\d.)\s]+/, '')).filter(s => s.length > 3 && s.length < 200);
     let n = 0; lines.slice(0, 30).forEach(l => { if (memNote(l, 'import')) n++; }); track('memory:import'); toast(n ? `${n} notes added to your memory` : 'Nothing new to add'); renderMemory(); return; }
-  if (t.closest('#memExpCopy')) { const x = memText(true); try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into Claude or ChatGPT and ask it to remember.'); } catch (er) { memDownload('Amova travel memory.txt', x, 'text/plain'); } track('memory:export'); return; }
+  if (t.closest('#memExpCopy')) { const x = memText(true); try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the assistant you use and ask it to remember.'); } catch (er) { memDownload('Amova travel memory.txt', x, 'text/plain'); } track('memory:export'); return; }
   if (t.closest('#memExpTxt')) { memDownload('Amova travel memory.md', memText(false), 'text/markdown'); track('memory:export'); return; }
-  if (t.closest('#memExpJson')) { memDownload('Amova travel memory.json', JSON.stringify({ amovaMemory: 1, exported: new Date().toISOString(), memory: { notes: MEM.notes, sig: MEM.sig, off: MEM.off }, travelers: (FAM?.members || []).map(m => ({ ...m, photo: undefined })) }, null, 1), 'application/json'); track('memory:export'); return; }
-  if (t.closest('#memWipe')) { if (!t.dataset.a) { t.dataset.a = 1; t.textContent = 'Tap again to forget everything'; return; } MEM = MEM0(); memSave(false); if (cloudSess()) apiFetch('/me/memory', { method: 'DELETE' }).catch(() => {}); renderMemory(); toast('Memory cleared'); } });
-$('#memBox').addEventListener('toggle', e => { if (e.target.classList?.contains('lmedit')) renderMemory.open = e.target.open; }, true);
+  if (t.closest('#memExpJson')) { memDownload('Amova travel memory.json', JSON.stringify({ amovaMemory: 1, exported: new Date().toISOString(), memory: { notes: MEM.notes, sig: MEM.sig, off: MEM.off }, travelers: (FAM?.members || []).map(m => ({ ...m, photo: undefined, doc: undefined })) }, null, 1), 'application/json'); track('memory:export'); return; }
+  });
 $('#memBox').addEventListener('change', async e => { if (e.target.id !== 'memFileIn') return; const f = e.target.files[0]; if (!f || f.size > 2e6) return toast('That file is too big');
   let txt = ''; try { txt = await f.text(); } catch (er) { return toast('That file could not be read'); } let j = null; try { j = JSON.parse(txt); } catch (er) {}
   if (j && j.amovaMemory && j.memory) { let n = 0; (j.memory.notes || []).forEach(x => { if (memNote(x.text, x.src === 'import' ? 'import' : 'you')) n++; });
@@ -3854,7 +3956,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-guid
 // Optional, about two minutes, once for each new traveller (and any time from Settings → Memory). Every answer goes where Amova uses it:
 // travelers, trip style and budget, pace, day rhythm, interests, food, crowds, evenings, home airport, passport and currency, plus memory notes.
 const IV_KEY = 'amova.interview';
-const IVQ = [
+const IVQ_BASE = [
   { k: 'who', q: 'Who do you usually travel with?', sub: 'Pick all that apply.', many: true, opts: [['solo', '🧳 Just me'], ['partner', '💑 My partner'], ['kids', '👨‍👩‍👧 Our kids'], ['friends', '🧑‍🤝‍🧑 Friends'], ['parents', '🧓 My parents'], ['pet', '🐾 Our pet']] },
   { k: 'kids', q: 'How old are the kids?', sub: 'Pick each age group you have.', many: true, show: a => (a.who || []).includes('kids'), opts: [['baby', '👶 Under 1'], ['toddler', '👶 1–3'], ['preschool', '🧒 4–5'], ['kid', '🧒 6–9'], ['tween', '🧒 10–12'], ['teen', '🧑 13–17']] },
   { k: 'pet', q: 'Tell us about your pet', many: false, show: a => (a.who || []).includes('pet'), opts: [['dogs', '🐕 Small dog (under 8 kg with carrier)'], ['dogl', '🐕 Bigger dog'], ['cat', '🐈 Cat'], ['otherpet', '🐾 Another pet']] },
@@ -3866,17 +3968,46 @@ const IVQ = [
   { k: 'crowds', q: 'How do you feel about crowds?', many: false, opts: [['avoid', '🤫 I avoid them'], ['fine', "😄 Don't mind them"]] },
   { k: 'night', q: 'And your evenings?', many: false, opts: [['out', '🍸 Out: bars, music, nightlife'], ['quiet', '🕯️ Quiet dinners'], ['either', '🙂 Depends on the day']] },
   { k: 'home', q: 'A few practical things', sub: 'They make flight searches and travel checklists right for you.', text: true }];
+// three levels of interviews in Settings → Memory: each adds a different side of how the person travels
+const IVQ_STYLE = [
+  { k: 'move', art: 'pace', q: 'How do you like to get around?', n: 'Gets around by', many: true, opts: [['walk', '🚶 Walking'], ['transit', '🚇 Metro and buses'], ['taxi', '🚕 Taxi and ride apps'], ['car', '🚗 A rental car'], ['bike', '🚲 Bikes and scooters'], ['train', '🚆 Trains between cities']] },
+  { k: 'stay', art: 'style', q: 'Where do you like to stay?', n: 'Likes to stay in', many: true, opts: [['central', '🏙️ Central hotels'], ['boutique', '🏨 Boutique hotels'], ['apartment', '🏠 Apartments'], ['resort', '🌴 Resorts'], ['hostel', '🎒 Hostels'], ['quiet', '🌿 Quiet areas']] },
+  { k: 'fly', art: 'home', q: 'When you fly, what matters most?', n: 'Flights: cares most about', many: false, opts: [['price', '💰 The price'], ['fast', '⏱️ The shortest trip'], ['comfort', '💺 Comfort and legroom'], ['times', '🕘 Good departure times']] },
+  { k: 'pack', art: 'style', q: 'How do you pack?', n: 'Packs', many: false, opts: [['carry', '🎒 Carry-on only'], ['one', '🧳 One checked bag'], ['more', '🧳 More than one bag']] },
+  { k: 'plan', art: 'pace', q: 'How planned should a trip be?', n: 'Planning', many: false, opts: [['tight', '🗓️ Every hour planned'], ['mixed', '⚖️ A plan with free time'], ['loose', '🍃 Keep it loose']] },
+  { k: 'tours', art: 'int', q: 'Guided tours?', n: 'Guided tours', many: false, opts: [['love', '👍 Love them'], ['some', '🙂 Now and then'], ['no', '🧭 Prefer exploring alone']] }];
+const IVQ_TASTE = [
+  { k: 'sights', art: 'int', q: 'Which places do you seek out?', n: 'Seeks out', many: true, opts: [['museum', '🏛️ Museums'], ['landmark', '📸 Famous landmarks'], ['hidden', '🗝️ Hidden gems'], ['hoods', '🏘️ Local neighbourhoods'], ['markets', '🧺 Markets'], ['views', '🌄 Viewpoints'], ['sacred', '⛪ Churches, temples and mosques']] },
+  { k: 'outdoor', art: 'pace', q: 'Time outdoors?', n: 'Outdoors', many: true, opts: [['hike', '🥾 Hiking'], ['beach', '🏖️ Beaches'], ['swim', '🏊 Swimming'], ['cycle', '🚴 Cycling'], ['ski', '⛷️ Skiing'], ['wild', '🦌 Wildlife']] },
+  { k: 'eat', art: 'food', q: 'How do you like to eat out?', n: 'Eating out', many: true, opts: [['street', '🌮 Street food'], ['local', '🍝 Where locals eat'], ['fine', '🍷 Fine dining'], ['cafe', '☕ Cafés'], ['foodtour', '🍴 Food tours'], ['cook', '👩‍🍳 Cooking classes']] },
+  { k: 'diet', art: 'food', q: 'Anything you don’t eat?', n: 'Does not eat', many: true, opts: [['meat', '🥦 Meat'], ['pork', '🐖 Pork'], ['seafood', '🦐 Seafood'], ['alcohol', '🚫 Alcohol'], ['dairy', '🥛 Dairy'], ['gluten', '🌾 Gluten']] },
+  { k: 'shop', art: 'crowds', q: 'Shopping on a trip?', n: 'Shopping', many: false, opts: [['love', '🛍️ Love it'], ['some', '🙂 A little'], ['skip', '🙅 Skip it']] }];
+const IVQ_DEEP = [
+  { k: 'when', art: 'chrono', q: 'When do you like to travel?', n: 'Likes to travel in', many: true, opts: [['spring', '🌸 Spring'], ['summer', '☀️ Summer'], ['autumn', '🍂 Autumn'], ['winter', '❄️ Winter'], ['school', '🎒 School holidays'], ['off', '🧘 Off-season']] },
+  { k: 'len', art: 'pace', q: 'How long is a usual trip?', n: 'Usual trip length', many: false, opts: [['weekend', '🗓️ A long weekend'], ['week', '📅 About a week'], ['two', '🗓️ Two weeks'], ['long', '🌍 Longer']] },
+  { k: 'climate', art: 'chrono', q: 'Weather you enjoy?', n: 'Enjoys weather that is', many: true, opts: [['hot', '🌞 Hot and sunny'], ['mild', '🌤️ Mild'], ['cool', '🧥 Cool'], ['snow', '🏔️ Snowy']] },
+  { k: 'access', art: 'who', q: 'Anything that makes a day easier?', n: 'Days are easier with', many: true, opts: [['stepfree', '♿ Step-free access'], ['stairs', '🪜 Few stairs'], ['rest', '🪑 Regular rest stops'], ['quiet', '🤫 Quiet places']] },
+  { k: 'dream', art: 'intro', q: 'Where would you love to go next?', n: 'Dreams of going to', free: 'e.g. Japan in cherry blossom season, Patagonia' },
+  { k: 'loved', art: 'done', q: 'A trip you loved, and why?', n: 'Loved', free: 'e.g. Lisbon: walkable, great food, not too busy' },
+  { k: 'never', art: 'crowds', q: 'Anything you never want on a trip?', n: 'Never wants', free: 'e.g. 5 am starts, long bus rides' }];
+const IVSETS = { basics: { n: 'The basics', lvl: 1, sub: 'Who comes, pace, style, food', art: 'who', time: 'About 2 min', q: IVQ_BASE },
+  style: { n: 'Travel style', lvl: 2, sub: 'Getting around, stays, flights, planning', art: 'home', time: 'About 1 min', q: IVQ_STYLE },
+  taste: { n: 'Places and food', lvl: 2, sub: 'Sights, outdoors, eating out', art: 'food', time: 'About 1 min', q: IVQ_TASTE },
+  deep: { n: 'Deep dive', lvl: 3, sub: 'Seasons, dream trips, what to avoid', art: 'intro', time: 'About 2 min', q: IVQ_DEEP } };
+let IVQ = IVQ_BASE, IVSET = 'basics';
+const ivSetDone = k => { try { return k === 'basics' ? /^\d/.test(localStorage.getItem(IV_KEY) || '') : !!localStorage.getItem('amova.iv.' + k); } catch (e) { return false; } };
 let IV = { i: 0, a: {} };
 const ivList = () => IVQ.filter(q => !q.show || q.show(IV.a));
 // new travellers (also those who signed in straight away, skipping the welcome steps) get the invitation once the screen is free;
 // "Maybe later" asks again after a week, twice at most
 // the interview is offered once per account (it builds the travel memory); after that it only opens from Settings → Memory
-function ivDue() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (v) return false;
+function ivDue() { return false; }   // interviews open only from Settings → Memory now
+function ivDueOld() { let v = ''; try { v = localStorage.getItem(IV_KEY) || ''; } catch (e) { return false; } if (v) return false;
   try { if ((MEM?.notes || []).length >= 3) { localStorage.setItem(IV_KEY, 'mem:' + Date.now()); return false; } } catch (e) {} return true; }
 new MutationObserver(() => { const sh = $('#ivSheet'); if (sh && !sh.classList.contains('on')) try { if (!localStorage.getItem(IV_KEY)) localStorage.setItem(IV_KEY, 'closed:' + Date.now()); } catch (e) {} }).observe(document.getElementById('ivSheet') || document.body, { attributes: true, attributeFilter: ['class'] });
 (function ivOffer(tries) { setTimeout(() => { if (TEST || window.AMOVA_EMBED || !ivDue() || !S.plans) return; if (document.querySelector('.sheet.on')) { if (tries < 24) ivOffer(tries + 1); return; } openInterview(true); }, tries ? 5000 : 4000); })(0);
-function openInterview(force) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
-  IV = { i: -1, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open'); }
+function openInterview(force, set) { if (!force) { try { if (localStorage.getItem(IV_KEY)) return; } catch (e) {} }
+  IVSET = IVSETS[set] ? set : 'basics'; IVQ = IVSETS[IVSET].q; IV = { i: IVSET === 'basics' ? -1 : 0, a: {} }; renderInterview(); $('#ivSheet').classList.add('on'); track('interview:open:' + IVSET); }
 
 // Interview scenes (Dec 2026): a small animated travel picture for each question, drawn in code so it works offline and stays light.
 // Calm motion only; with "reduce motion" on, the pictures stay still.
@@ -3969,7 +4100,7 @@ const ivOptLabel = (q, k) => { const o = (typeof q.opts === 'function' ? q.opts(
 function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); box.classList.add('ivx');
   const shell = (scene, body) => `${ivScene(scene)}<div class="ivbody">${body}</div>`;
   if (IV.done) { const L2 = ivList(), chips = []; L2.forEach(x => { const v = IV.a[x.k]; if (!v || x.text) return; (Array.isArray(v) ? v : [v]).slice(0, 3).forEach(k => { const t = ivOptLabel(x, k); if (t) chips.push(t); }); });
-    box.innerHTML = shell('done', `<h2>You're all set</h2><p class="lead">Amova will plan every trip around you. Change any answer in Settings, under Memory.</p>${chips.length ? `<div class="ivsum">${chips.slice(0, 12).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<button class="cta" data-iv="close">Start planning</button>`); return; }
+    box.innerHTML = shell('done', `<h2>You're all set</h2><p class="lead">${IVSET === 'basics' ? 'Amova will plan every trip around you.' : 'Added to your memory.'} See and change it any time in Settings → Memory.</p>${chips.length ? `<div class="ivsum">${chips.slice(0, 12).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<button class="cta" data-iv="close">${IVSET === 'basics' ? 'Start planning' : 'Done'}</button>`); return; }
   if (IV.inst) { const os = IV.os || (isIOS() ? 'ios' : 'android'), canPrompt = !!(INST && INST.ev);
     box.innerHTML = shell('home', `<div class="ivtop"><span>Last step</span><i class="ivbar"><i style="width:100%"></i></i></div><h2>Keep Amova on your phone</h2><p class="lead">Add it to your home screen. It opens full screen like an app and works offline. No app store needed.</p>
       <div class="ivseg" role="group" aria-label="Phone type"><button data-ivos="ios" aria-pressed="${os === 'ios'}">iPhone</button><button data-ivos="android" aria-pressed="${os === 'android'}">Android</button></div>
@@ -3981,8 +4112,8 @@ function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); 
     <p class="ivnote">About two minutes. Skip any question, and change your answers any time in Settings.</p>
     <button class="cta" data-iv="start">Let's do it</button><button class="linkbtn" data-iv="later">Maybe later</button>`); return; }
   const opts = typeof q.opts === 'function' ? q.opts() : q.opts || [], cur = IV.a[q.k];
-  box.innerHTML = shell(q.k, `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2><p class="lead">${esc(q.sub || IVLEAD[q.k] || '')}</p>
-    ${q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" data-combo="airport" autocomplete="off" placeholder="Type a city or code, then pick" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
+  box.innerHTML = shell(q.art || q.k, `<div class="ivtop"><span>${IV.i + 1} / ${L.length}</span><i class="ivbar"><i style="width:${(IV.i + 1) / L.length * 100}%"></i></i></div><h2>${esc(q.q)}</h2><p class="lead">${esc(q.sub || IVLEAD[q.k] || '')}</p>
+    ${q.free ? `<div class="frm"><label class="full"><textarea id="ivFree" class="input" rows="3" maxlength="300" placeholder="${esc(q.free)}" style="padding-left:14px">${esc(IV.a[q.k] || '')}</textarea></label></div>` : q.text ? `<div class="frm"><label class="full">Home airport<input id="ivHome" data-combo="airport" autocomplete="off" placeholder="Type a city or code, then pick" value="${esc(IV.a.home || PREF.flight.home || '')}"></label>
       <label class="full">Passport country<input id="ivPass" data-combo="country" autocomplete="off" placeholder="Type a country, then pick" value="${esc(IV.a.pass || localStorage.getItem('amova.passport') || '')}"></label>
       <label class="full">Currency<select id="ivCur">${Object.keys(FX).map(k => `<option ${k === (IV.a.cur || myCurrency()) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label class="full">Your birthday (optional, for trip ideas)<span style="display:flex;gap:8px"><select id="ivBm" aria-label="Birthday month"><option value="">Month</option>${MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${(IV.a.md || '').startsWith(String(i + 1).padStart(2, '0') + '-') ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="ivBd" aria-label="Birthday day"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map(d => `<option value="${d}" ${(IV.a.md || '').endsWith('-' + d) ? 'selected' : ''}>${+d}</option>`).join('')}</select></span></label></div>`
@@ -3990,6 +4121,12 @@ function renderInterview() { const L = ivList(), q = L[IV.i], box = $('#ivIn'); 
       return `<button class="ivc ${on ? 'on' : ''}" aria-pressed="${on}" data-ivo="${esc(k)}">${ic ? `<span class="ivi" aria-hidden="true">${ic}</span>` : ''}<span>${esc(tx)}</span></button>`; }).join('')}</div>`}
     <div class="ivnav">${IV.i > 0 ? '<button class="cta ghost" data-iv="back">Back</button>' : ''}<button class="cta" data-iv="next">${IV.i === L.length - 1 ? 'Finish' : 'Continue'}</button></div>
     <button class="linkbtn" data-iv="skip">Skip this question</button>`); }
+function ivFinishSet() { const notes = [];
+  for (const q of IVQ) { const v = IV.a[q.k]; if (!v || (Array.isArray(v) && !v.length)) continue;
+    const words = q.free ? [String(v)] : (Array.isArray(v) ? v : [v]).map(k => ivOptLabel(q, k).replace(/^[^\p{L}\p{N}]+\s*/u, '')).filter(Boolean);
+    if (words.length) notes.push(q.n + ': ' + words.join(', ').replace(/^./, c => q.free ? c : c.toLowerCase())); }
+  memUpsert(notes, 'iv'); if (IV.a.diet?.includes('meat')) memUpsert(['Vegetarian'], 'iv');
+  try { localStorage.setItem('amova.iv.' + IVSET, String(Date.now())); } catch (e) {} memSave(); track('interview:done:' + IVSET); IV.done = true; renderInterview(); }
 function ivFinish() { const a = IV.a, st = S.settings, me = famEnsureMe(), notes = [];
   const add = (role, age, extra) => { if (!FAM.members.some(m => m.role === role && m.age === age)) FAM.members.push({ id: uid(), name: '', role, age, int: [], foods: [], walk: '', needs: famNeeds0(age), ...extra }); };
   const who = a.who || []; if (who.includes('partner')) add('partner', 'adult'); if (who.includes('parents')) add('elder', 'senior');
@@ -4011,10 +4148,12 @@ $('#ivIn').addEventListener('click', e => { const L = ivList(), q = L[IV.i], o =
     try { track('interview:install-' + b.dataset.iv); } catch (x) {} IV.inst = false; return ivFinish(); }
   if (o && q) { const k = o.dataset.ivo; if (q.many) { const c = IV.a[q.k] || []; IV.a[q.k] = c.includes(k) ? c.filter(x => x !== k) : [...c, k]; } else IV.a[q.k] = IV.a[q.k] === k ? undefined : k; return renderInterview(); }
   if (!b) return; const v = b.dataset.iv;
+  if (q?.free) IV.a[q.k] = ($('#ivFree')?.value || '').trim().slice(0, 300) || undefined;
   if (q?.text) { IV.a.home = $('#ivHome').value.trim().slice(0, 40); IV.a.pass = $('#ivPass').value.trim().slice(0, 60); IV.a.cur = $('#ivCur').value; IV.a.md = $('#ivBm').value && $('#ivBd').value ? $('#ivBm').value + '-' + $('#ivBd').value : ''; }
   if (v === 'later') { try { const o = String(localStorage.getItem(IV_KEY) || '').split(':'); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':' + ((+o[2] || 0) + 1)); } catch (x) {} $('#ivSheet').classList.remove('on'); toast('You can do it any time in Settings → Memory'); return; }
   if (v === 'start') IV.i = 0; else if (v === 'back') IV.i = Math.max(0, IV.i - 1);
   else if (v === 'skip' && q && !q.text) { delete IV.a[q.k]; IV.i++; } else { IV.i++; }
+  if (IV.i >= ivList().length && IVSET !== 'basics') return ivFinishSet();
   if (IV.i >= ivList().length) { let inApp = true; try { inApp = standalone(); } catch (x) {} if (!inApp) { IV.inst = true; return renderInterview(); } return ivFinish(); } renderInterview(); });
 // ================= trips library =================
 // Settings → Trips: every trip kept with everything it had (cities, dates, places, hotels, travelers, budget, bookings), grouped as planned,
@@ -4056,19 +4195,19 @@ function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities(
   const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="tcov" data-tcov="${esc(x.id)}" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
     <div class="tact">${x.start && x.start <= today ? `<button class="mini memb" data-tmem="${esc(x.id)}" aria-label="Photos and memories of ${esc(x.name)}">📸 Photos</button>` : ''}${x.id === S.tripId ? '' : `<button class="mini teal" data-topen="${x.id}">Open</button>`}<button class="x" data-tdel="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div></div>`;
   const sec = (t, L) => L.length ? `<div class="lbl">${t}</div>${L.map(row).join('')}` : '';
-  el.innerHTML = `<div class="fam"><button class="cta" data-tnew style="margin-bottom:12px">+ Plan a new trip</button>
+  el.innerHTML = `<div class="fam">
     ${sec('Happening now', grp.now)}${sec('Planned', grp.next)}${sec('Not dated yet', grp.undated)}${sec('Past trips', grp.past)}
-    ${TLIB.length ? '' : '<p class="lead">Your trips will appear here. Start one, and it is saved as you plan.</p>'}
+    ${TLIB.length ? '' : '<p class="lead">Your trips will appear here. Start one from the trip name at the top of the planner, and it is saved as you plan.</p>'}
     <p class="lead" style="margin-top:12px">${cloudSess() ? 'Saved to your Amova account, on every device.' : 'Saved on this device. Sign in to keep your trips on every device.'}</p></div>`; fillCovers(); }
 // ---- trip covers and memories: a real photo of the destination on every trip; after a trip, the traveller's own photos,
 // a cloud album link, and a video, collage or album made from them to keep and share. Photos stay on this device (IndexedDB). ----
-const COV_KEY = 'amova.covers'; let COV = {}; try { COV = JSON.parse(localStorage.getItem(COV_KEY) || '{}'); } catch (e) {}
+const COV_KEY = 'amova.covers2'; let COV = {}; try { COV = JSON.parse(localStorage.getItem(COV_KEY) || '{}'); } catch (e) {}
 const MEMCOV = {};   // trip id -> object URL of the traveller's first photo
 const tripMain = x => { const C = (x.trip?.cities || []).slice(); C.sort((a, b) => (b.nights || 0) - (a.nights || 0)); return C[0]; };
-function coverImg(x) { const u = MEMCOV[x.id] || (tripMain(x) && COV[tripMain(x).name.toLowerCase()]); return u ? `<img src="${esc(u)}" alt="" loading="lazy">` : '<i>🧳</i>'; }
+function coverImg(x) { const u = MEMCOV[x.id] || (tripMain(x) && COV[tripMain(x).name.toLowerCase()]); return u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'🧳'}))">` : '<i>🧳</i>'; }
 async function coverFor(name) { const k = name.toLowerCase(); if (COV[k] !== undefined) return COV[k]; COV[k] = '';
   for (const l of [...new Set([LANG, 'en'])]) { try { const r = await fetchT(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name.replace(/ /g, '_'))}`, 8000); if (!r.ok) continue; const j = await r.json(); if (j.type === 'disambiguation') continue;
-    const u = j.thumbnail?.source || j.originalimage?.source; if (u) { COV[k] = u.replace(/\/\d+px-/, '/400px-'); break; } } catch (e) {} }
+    const u = j.thumbnail?.source || j.originalimage?.source; if (u) { COV[k] = u.replace(/\/\d+px-/, '/500px-'); break; } } catch (e) {} }
   try { localStorage.setItem(COV_KEY, JSON.stringify(COV)); } catch (e) {} return COV[k]; }
 async function fillCovers() { for (const x of TLIB) { const box = document.querySelector(`[data-tcov="${CSS.escape(x.id)}"]`); if (!box) continue;
     try { const ph = await memList(x.id); if (ph.length) { if (!MEMCOV[x.id]) MEMCOV[x.id] = URL.createObjectURL(ph[0].blob); box.innerHTML = coverImg(x); continue; } } catch (e) {}
@@ -4078,7 +4217,13 @@ let memDB = null; const MEMDB = () => memDB || (memDB = new Promise((res, rej) =
 async function memList(tid) { const db = await MEMDB(); return new Promise(r => { const out = [], c = db.transaction('ph').objectStore('ph').openCursor();
   c.onsuccess = () => { const k = c.result; if (!k) return r(out.sort((a, b) => a.t - b.t)); if (k.value.trip === tid) out.push(k.value); k.continue(); }; c.onerror = () => r(out); }); }
 async function memTx(fn) { const db = await MEMDB(); return new Promise(r => { const tx = db.transaction('ph', 'readwrite'); fn(tx.objectStore('ph')); tx.oncomplete = () => r(true); tx.onerror = () => r(false); }); }
-async function shrinkPhoto(f) { const bm = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+const isHeic = f => /image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name || '');
+async function heicToJpeg(f) { if (!window.heic2any) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  const out = await window.heic2any({ blob: f, toType: 'image/jpeg', quality: .9 }); return Array.isArray(out) ? out[0] : out; }
+async function decodePhoto(f) { try { return await createImageBitmap(f); } catch (e) {}
+  try { const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode(); const bm = await createImageBitmap(im); URL.revokeObjectURL(u); return bm; } catch (e) {}
+  if (isHeic(f)) return createImageBitmap(await heicToJpeg(f)); throw new Error('unreadable'); }
+async function shrinkPhoto(f) { const bm = await decodePhoto(f); const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
   cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .86)); return { blob, w: cv.width, h: cv.height }; }
 const MEM_MAX = 60; let memTrip = null, memPh = [], memFmt = 'story', memOut = null, memBusy = false;
 const MEM_FMT = { story: [1080, 1920, 'Story and Reel'], square: [1080, 1080, 'Square'], wide: [1920, 1080, 'Wide'] };
@@ -4091,7 +4236,7 @@ function renderMem() { const x = memRow(), el = $('#memIn'); if (!x || !el) retu
   el.innerHTML = `<div class="memhd"><div><h2>${esc(x.name)}</h2><small>${esc(memDays(x))}${x.nights ? ' · ' + x.nights + ' nights' : ''}</small></div><button class="x" data-memx aria-label="Close">×</button></div>
     <div class="lbl">Your photos</div>
     <div class="memgrid">${memPh.map(p => `<figure><img src="${p.url}" alt=""><button class="x" data-memdel="${p.id}" aria-label="Remove photo">×</button></figure>`).join('')}
-      ${n < MEM_MAX ? `<label class="memadd"><input type="file" id="memFile" accept="image/*" multiple hidden><b>+</b><span>${n ? 'Add more' : 'Add photos'}</span></label>` : ''}</div>
+      ${n < MEM_MAX ? `<label class="memadd"><input type="file" id="memFile" accept="image/*,.heic,.heif" multiple hidden><b>+</b><span>${n ? 'Add more' : 'Add photos'}</span></label>` : ''}</div>
     <p class="lead">${n ? `${n} photo${n > 1 ? 's' : ''} · ` : ''}Photos stay on this device. Amova does not upload them.</p>
     <div class="lbl">Cloud album</div>
     <div class="memlink"><input class="input" id="memLink" type="url" inputmode="url" placeholder="Google Photos, iCloud or Dropbox album link" value="${esc(x.album || '')}">
@@ -4112,10 +4257,10 @@ $('#memSheet').addEventListener('click', async e => { if (e.target.id === 'memSh
   const f = e.target.closest('[data-mfmt]'); if (f) { memFmt = f.dataset.mfmt; renderMem(); return; }
   const m = e.target.closest('[data-mmk]'); if (m && !memBusy) return memMake(m.dataset.mmk);
   if (e.target.closest('[data-mshare]')) return memShare(); });
-$('#memSheet').addEventListener('change', async e => { if (e.target.id !== 'memFile') return; const files = [...e.target.files].filter(f => /^image\//.test(f.type)).slice(0, MEM_MAX - memPh.length); if (!files.length) return;
+$('#memSheet').addEventListener('change', async e => { if (e.target.id !== 'memFile') return; const files = [...e.target.files].filter(f => /^image\//.test(f.type) || isHeic(f) || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)).slice(0, MEM_MAX - memPh.length); if (!files.length) return;
   toast('Adding ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…'); let bad = 0;
   for (const file of files) { try { const r = await shrinkPhoto(file), rec = { id: 'p' + uid(), trip: memTrip, t: file.lastModified || Date.now(), ...r }; await memTx(st => st.put(rec)); rec.url = URL.createObjectURL(rec.blob); memPh.push(rec); } catch (er) { bad++; } }
-  memPh.sort((a, b) => a.t - b.t); delete MEMCOV[memTrip]; renderMem(); track('mem:add'); if (bad) toast(bad + ' photo' + (bad > 1 ? 's' : '') + ' could not be read'); if (!$('#stab-trips')?.hidden) renderTrips(); });
+  memPh.sort((a, b) => a.t - b.t); delete MEMCOV[memTrip]; renderMem(); track('mem:add'); if (bad) toast(bad + ' photo' + (bad > 1 ? 's' : '') + " could not be opened. Try saving them as JPEG or PNG first."); if (!$('#stab-trips')?.hidden) renderTrips(); });
 // drawing helpers
 const memImgs = () => Promise.all(memPh.map(p => createImageBitmap(p.blob)));
 function cover(g, im, x, y, w, h, z = 1, px = .5, py = .5) { const k = Math.max(w / im.width, h / im.height) * z, iw = im.width * k, ih = im.height * k; g.drawImage(im, x + (w - iw) * px, y + (h - ih) * py, iw, ih); }
@@ -4172,6 +4317,32 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
+// ---- the trip bar on the main page: the trip's name, save it, and a menu to start a new trip, keep this one for later, or open another ----
+const tbSaved = () => !!S.tripId && TLIB.some(x => x.id === S.tripId);
+function renderTripBar() { const el = $('#tripBar'); if (!el) return; const has = cities().length, name = has ? (autoTripName(S) || 'My trip') : 'New trip', sv = has && tbSaved();
+  el.innerHTML = `<div class="tripbar"><button class="tbname" data-tbmenu aria-haspopup="dialog"><span class="tbic" aria-hidden="true">🧳</span><span class="tbt"><b>${esc(name)}</b><small>${has ? (sv ? 'Saved' : 'Not saved yet') : 'Start by picking who is coming'}</small></span><span class="tbcar" aria-hidden="true">▾</span></button>
+    ${has ? `<button class="mini${sv ? '' : ' teal'}" data-tbsave>${sv ? 'Saved ✓' : 'Save trip'}</button>` : ''}</div>`; }
+function openTripMenu() { const today = isoDay(new Date()), others = TLIB.filter(x => x.id !== S.tripId).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8), has = cities().length;
+  const d = v => v ? new Date(v + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  $('#tbIn').innerHTML = `<div class="memhd"><h2>Your trips</h2><button class="x" data-tbx aria-label="Close">×</button></div>
+    <div class="tbacts"><button class="cta" data-tbnew>+ Plan a new trip</button>
+      ${has ? `<button class="prefbtn" data-tbsave><span class="pi">💾</span><span class="pt"><b>${tbSaved() ? 'Saved to your trips' : 'Save this trip'}</b><small>${cloudSess() ? 'On every device you sign in to' : 'On this device. Sign in to keep it everywhere'}</small></span></button>
+      <button class="prefbtn" data-tblater><span class="pi">🔖</span><span class="pt"><b>Save for later</b><small>Keep this trip and start a fresh one</small></span></button>` : ''}</div>
+    <div class="lbl">Open a saved trip</div>
+    ${others.length ? others.map(x => `<div class="fmem trip"><span class="tcov" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? d(x.start) + ' – ' + d(x.end) + ' · ' : ''}${x.nights} nights${x.end && x.end < today ? ' · past' : ''}</small></div><div class="tact"><button class="mini teal" data-tbopen="${esc(x.id)}">Open</button></div></div>`).join('')
+      : '<p class="lead">No other saved trips yet.</p>'}
+    ${TLIB.length ? '<button class="linkbtn" data-tbmanage>Manage trips, photos and albums in Settings</button>' : ''}`;
+  $('#tbSheet').classList.add('on'); }
+function tbSave() { if (!cities().length) return; const was = tbSaved(); tlKeep(); if (!tbSaved()) return; tlSave(); if (cloudSess()) tlPush(); if (was) toast('Trip saved'); renderTripBar(); }
+document.addEventListener('click', e => { const t = e.target;
+  if (t.closest('[data-tbmenu]')) return openTripMenu();
+  if (!t.closest('#tripBar, #tbSheet')) return;
+  if (t.id === 'tbSheet' || t.closest('[data-tbx]')) return $('#tbSheet').classList.remove('on');
+  if (t.closest('[data-tbsave]')) { tbSave(); if ($('#tbSheet').classList.contains('on')) openTripMenu(); return; }
+  if (t.closest('[data-tbnew]')) { $('#tbSheet').classList.remove('on'); return tlNew(); }
+  if (t.closest('[data-tblater]')) { tbSave(); $('#tbSheet').classList.remove('on'); if (tbSaved()) { tlNew(); toast('Saved for later. Open it any time from the trip name.'); } return; }
+  const o = t.closest('[data-tbopen]'); if (o) { $('#tbSheet').classList.remove('on'); return tlOpen(o.dataset.tbopen); }
+  if (t.closest('[data-tbmanage]')) { $('#tbSheet').classList.remove('on'); $('#setSheet').classList.add('on'); setTab('trips'); } });
 $('#tripsBox').addEventListener('click', e => { const o = e.target.closest('[data-topen]'); if (o) return tlOpen(o.dataset.topen);
   const mm = e.target.closest('[data-tmem]'); if (mm) return openMem(mm.dataset.tmem);
   if (e.target.closest('[data-tnew]')) return tlNew();
@@ -6222,7 +6393,7 @@ function renderWho() { const el = $('#whoBox'); if (!el) return; const M = (FAM 
   if (wsAvailable() || biz) h += `<div class="segc whows" role="group" aria-label="Trip type">${[['me', 'Personal trip'], ['biz', 'Business trip']].map(([k, n]) => `<button type="button" class="pill sm ${WS === k ? 'on' : ''}" data-ws="${k}">${n}</button>`).join('')}</div>`;
   if (!M.length) h += `<div class="wcard on"><span class="fav" aria-hidden="true">${S.account?.picture ? `<img src="${esc(S.account.picture)}" alt="" referrerpolicy="no-referrer">` : '🙂'}</span><div class="fmid"><b>${esc(S.account?.name || 'You')}</b><small>Add the people you travel with once; then pick them for each trip</small></div></div>`;
   h += M.map(m => { const on = who.includes(m.id), nm = m.role === 'me' ? (m.name || S.account?.name || 'You') : (m.name || FROLES.find(r => r[0] === m.role)?.[1] || 'Traveler');
-    return `<button type="button" class="wcard ${on ? 'on' : ''}" data-wwho="${m.id}" aria-pressed="${on}"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><span class="fmid"><b>${esc(nm)}</b><small>${m.role === 'me' ? 'You · ' : m.role === 'colleague' ? 'Colleague · ' : ''}${famLine(m)}</small></span><span class="wchk" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('');
+    return `<button type="button" class="wcard ${on ? 'on' : ''}" data-wwho="${m.id}" aria-pressed="${on}"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><span class="fmid"><b>${esc(nm)}</b><small>${m.role === 'me' ? 'You · ' : m.role === 'colleague' ? 'Colleague · ' : ''}${famLine(m)}</small>${on && famPassWarn(m) ? `<small class="wwarn">⚠️ ${esc(famPassWarn(m))}</small>` : ''}</span><span class="wchk" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('');
   h += `<div class="whoadd"><button class="cta ghost" data-wadd="">+ Add a traveler</button>${biz ? '<button class="cta ghost" data-wadd="colleague">+ Add a colleague</button>' : ''}</div>`;
   if (biz) { const cols = M.filter(m => m.role === 'colleague' && who.includes(m.id));
     h += `<div class="lbl">Business details</div><div class="wcard static"><span class="fav" aria-hidden="true">💼</span><span class="fmid"><b>${esc(BIZ.company.trim() || 'Your company')}</b><small>${BIZ.company.trim() ? 'On your expense reports' : 'Add the company for expense reports'}</small></span><button class="mini" data-wbiz>Edit</button></div>

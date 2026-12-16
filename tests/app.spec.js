@@ -721,23 +721,36 @@ test('Memory: notes can be added, imported and forgotten; picks teach Amova and 
     const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText("Amova's memory of you");
   await page.fill('#memAdd', 'We avoid early flights'); await page.click('#memAddB');
-  await expect(page.locator('#memBox')).toContainText('We avoid early flights');
+  await expect(page.locator('#memBox')).toContainText('Avoids early flights');   // saved in Amova's short form
   await page.fill('#memPaste', '- Loves food markets\n- Prefers boutique hotels'); await page.click('#memImp');
-  await expect(page.locator('#memBox')).toContainText('Loves food markets'); await expect(page.locator('#memBox')).toContainText('From Claude or ChatGPT');
+  await expect(page.locator('#memBox')).toContainText('Loves food markets'); expect(await page.evaluate(() => MEM.notes.find(n => n.text === 'Loves food markets').src)).toBe('import');
   await page.evaluate(() => { for (let i = 0; i < 3; i++) memLearn('pick', 'museum'); });
   await page.click('#stb-prefs'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText('Often picks museums');
-  const ai = await page.evaluate(() => memForAI()); expect(ai).toContain('We avoid early flights'); expect(ai).toContain('Often picks museums');
+  const ai = await page.evaluate(() => memForAI()); expect(ai).toContain('Avoids early flights'); expect(ai).toContain('Often picks museums');
   expect(await page.evaluate(() => rankSugg([{ name: 'A park', cat: 'park', views: 1000 }, { name: 'A museum', cat: 'museum', views: 900 }])[0].name)).toBe('A museum');
   // the living page groups what Amova knows, and can be taken elsewhere
   await expect(page.locator('.livemem')).toContainText('How you like to travel'); await expect(page.locator('.livemem')).toContainText('Often picks museums');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#memExpTxt')]); expect(dl.suggestedFilename()).toBe('Amova travel memory.md');
-  const md = require('fs').readFileSync(await dl.path(), 'utf8'); expect(md).toContain('We avoid early flights'); expect(md).toContain('## How you like to travel');
+  const md = require('fs').readFileSync(await dl.path(), 'utf8'); expect(md).toContain('Avoids early flights'); expect(md).toContain('## How you like to travel');
   const [dj] = await Promise.all([page.waitForEvent('download'), page.click('#memExpJson')]); const backup = require('fs').readFileSync(await dj.path(), 'utf8'); expect(JSON.parse(backup).amovaMemory).toBe(1);
-  await page.click('.lmedit summary'); await page.locator('#memBox [data-mdel]').first().click(); await expect(page.locator('#memBox .fmem.mem')).toHaveCount(3);
-  await page.click('#memWipe'); await page.click('#memWipe'); await expect(page.locator('#memBox')).toContainText('Amova writes this page');
-  // a saved backup file brings it all back
+  // change a line: tap it, type the new version, Update
+  await page.click('.lmitem:has-text("Avoids early flights")'); await expect(page.locator('.lmedchip')).toContainText('Avoids early flights');
+  await page.fill('#memAdd', 'we never take red-eye flights'); await page.click('#memAddB');
+  await expect(page.locator('.livemem')).toContainText('Never takes red-eye flights'); await expect(page.locator('.livemem')).not.toContainText('Avoids early flights');
+  // remove one, and a home airport replaces the old one instead of adding a second
+  await page.click('.lmitem:has-text("Loves food markets")'); await page.click('[data-medrm]'); await expect(page.locator('.livemem')).not.toContainText('Loves food markets');
+  await page.fill('#memAdd', 'My home airport is Vancouver'); await page.click('#memAddB'); await page.fill('#memAdd', 'home airport: Seattle'); await page.click('#memAddB');
+  expect(await page.evaluate(() => MEM.notes.filter(n => n.text.startsWith('Home airport')).map(n => n.text))).toEqual(['Home airport: Seattle']);
+  await expect(page.locator('#memWipe')).toHaveCount(0);
+  // a saved backup file merges back in
   await page.setInputFiles('#memFileIn', { name: 'Amova travel memory.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
-  await expect(page.locator('.livemem')).toContainText('We avoid early flights');
+  await expect(page.locator('.livemem')).toContainText('Loves food markets');
+  // interviews: four cards, level 2 answers land in memory and the card shows done
+  await expect(page.locator('.ivcard')).toHaveCount(4);
+  await page.click('.ivcard[data-ivset="style"]'); await page.click('[data-ivo="train"]'); await page.evaluate(() => { IV.i = IVQ.length - 1; renderInterview(); }); await page.click('[data-iv="next"]');
+  await expect(page.locator('#ivIn')).toContainText("You're all set"); await page.click('[data-iv="close"]');
+  expect(await page.evaluate(() => MEM.notes.some(n => /Gets around by: trains between cities/.test(n.text)))).toBe(true);
+  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('.ivcard[data-ivset="style"]')).toHaveClass(/done/);
   expect(errors).toEqual([]);
 });
 
@@ -948,7 +961,7 @@ test('Saved cards: each card has Edit and Delete links; delete asks twice and re
   await expect(box.locator('[data-cedit]')).toHaveText('Edit'); await expect(box.locator('#cardManage')).toHaveCount(0);
   await box.locator('[data-cdel]').click(); await expect(box.locator('[data-cdel]')).toHaveText('Tap again to delete'); expect(deleted).toBeNull();
   await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box).toContainText('No card saved yet');
-  expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([true, false, false, false]);   // offered once per account, never re-offered automatically
+  expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([false, false, false, false]);   // never offered on its own now; offered once per account, never re-offered automatically
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
 
@@ -1058,5 +1071,37 @@ test('past trip: cover, photos, collage and video', async ({ page }) => {
   // the trip row now uses the traveller's own photo as its cover
   await page.click('[data-memx]'); await page.evaluate(() => renderTrips());
   await expect(page.locator('[data-tcov="tPast"] img')).toHaveAttribute('src', /^blob:/);
+  expect(errors).toEqual([]);
+});
+
+test('trip bar: save this trip, save for later and open it again', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await expect(page.locator('#tripBar')).toContainText('Roma');
+  await page.click('#tripBar [data-tbsave]'); await expect(page.locator('#tripBar [data-tbsave]')).toHaveText('Saved ✓');
+  await page.click('[data-tbmenu]'); await expect(page.locator('#tbSheet')).toHaveClass(/\bon\b/);
+  await page.click('#tbSheet [data-tblater]'); await expect(page.locator('#tripBar')).toContainText('New trip');
+  await page.click('[data-tbmenu]'); await page.click('#tbSheet [data-tbopen]');
+  await expect(page.locator('#tripBar')).toContainText('Roma');
+  expect(errors).toEqual([]);
+});
+
+test('airline fields suggest airlines, one after another', async ({ page }) => {
+  await offline(page); await open(page); await page.evaluate(() => openPrefs('flight'));
+  await page.fill('#pfAir', 'luft'); await expect(page.locator('.cbx.on')).toContainText('Lufthansa'); await page.keyboard.press('Enter');
+  await expect(page.locator('#pfAir')).toHaveValue('Lufthansa, ');
+  await page.keyboard.type('air can'); await expect(page.locator('.cbx.on')).toContainText('Air Canada'); await page.keyboard.press('Enter');
+  await expect(page.locator('#pfAir')).toHaveValue('Lufthansa, Air Canada, ');
+  expect(await page.evaluate(() => PREF.flight.airlines)).toBe('Lufthansa, Air Canada, ');
+  await page.fill('#pfFf', 'Aeroplan 123'); expect(await page.evaluate(() => PREF.flight.loyalty)).toBe('Aeroplan 123');
+});
+
+test('travel details: legal name, birthday, passport and address stay on the device and fill the birthday', async ({ page }) => {
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => openFamEd(famEnsureMe().id)); await page.click('.docbox summary');
+  await page.fill('[data-fd="first"]', 'Sam'); await page.fill('[data-fd="last"]', 'Sample'); await page.fill('[data-fd="dob"]', '1990-05-04'); await page.fill('[data-fd="passNo"]', 'X0000000');
+  await page.click('[data-fsave]');
+  const me = await page.evaluate(() => famMe()); expect(me.doc.passNo).toBe('X0000000'); expect(me.dates.find(d => d.t === 'birthday').md).toBe('05-04');
+  await page.evaluate(() => openFamEd('', 'friend')); await expect(page.locator('#famIn')).toContainText('Relationship to you'); await expect(page.locator('[data-fdsame]')).toHaveClass(/\bon\b/);
+  expect(await page.evaluate(() => JSON.stringify(memText(false)))).not.toContain('X0000000');
   expect(errors).toEqual([]);
 });

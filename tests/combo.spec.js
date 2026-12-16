@@ -36,3 +36,15 @@ test('company address suggests real addresses and fills the country', async ({ p
   await expect(page.locator('#bz_address')).toHaveValue('100 Sample Street, Vancouver, British Columbia V6B 1A1, Canada');
   await expect(page.locator('#bizSheet input[data-combo="country"]')).toHaveValue('Canada');
 });
+
+test('every dropdown opens the themed list, by mouse and by keyboard', async ({ page }) => {
+  await offline(page); await open(page); await page.click('#gear');
+  const before = await page.$eval('#curSel', s => s.value);
+  await page.click('#curSel'); await expect(page.locator('.slx.on')).toBeVisible();
+  await expect(page.locator('.slx.on button.sel')).toHaveCount(1);
+  const pick = page.locator('.slx.on button:not(.sel)').first(); const v = await pick.getAttribute('data-sli'); await pick.click();
+  await expect(page.locator('.slx.on')).toHaveCount(0);
+  expect(await page.$eval('#curSel', (s, i) => s.selectedIndex === +i && s.value, v)).not.toBe(before);
+  await page.focus('#curSel'); await page.keyboard.press('Enter'); await expect(page.locator('.slx.on')).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(page.locator('.slx.on')).toHaveCount(0);
+});
