@@ -33,7 +33,7 @@ window.AMOVA_V = '2026.12.09-0100';
   addEventListener('unhandledrejection', e => { const r = e.reason; if (r == null || r?.name === 'AbortError') return; send('Unhandled: ' + (r?.message || r), r?.stack); });
   window.amovaReport = send; })();
 </script>
-<link rel="stylesheet" href="assets/app.d8c87389b9.css">
+<link rel="stylesheet" href="assets/app.a632854fe8.css">
 </head>
 <body>
 <a class="skiplink" href="#panel" onclick="setTimeout(()=>document.querySelector('#panel button, #panel input')?.focus(),0)">Skip to trip planner</a>
@@ -50,6 +50,7 @@ window.AMOVA_V = '2026.12.09-0100';
     <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#18295c" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.5h10M18.5 8.5H20M4 15.5h1.5M10 15.5h10"/><circle cx="16.2" cy="8.5" r="2.2"/><circle cx="7.8" cy="15.5" r="2.2"/></svg></button>
   </div>
   <div class="steps">
+    <button class="step" data-step="who"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="9" r="2.4"/><path d="M1.8 20v-1.6a3.7 3.7 0 0 1 7.4 0V20"/><circle cx="18.5" cy="9" r="2.4"/><path d="M14.8 20v-1.6a3.7 3.7 0 0 1 7.4 0V20"/><circle cx="12" cy="5.2" r="1.8"/><path d="M9.6 13v-1a2.4 2.4 0 0 1 4.8 0v1"/></svg><span>Who</span></button>
     <button class="step" data-step="where"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>Where</span></button>
     <button class="step" data-step="explore"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span>Explore</span></button>
     <button class="step" data-step="stay"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V7M3 13h18v6M21 19v-4a3 3 0 0 0-3-3h-7v1"/><circle cx="7" cy="10.5" r="1.8"/></svg><span>Stay</span></button>
@@ -59,6 +60,7 @@ window.AMOVA_V = '2026.12.09-0100';
   <div class="body" id="body" tabindex="0" role="region" aria-label="Trip details">
     <!-- WHERE -->
     <div id="budBar"></div>
+    <section class="view" id="v-who"><div id="whoBox"></div></section>
     <section class="view" id="v-where">
       <div id="resume"></div>
       <div id="glance"></div>
@@ -181,7 +183,7 @@ window.AMOVA_V = '2026.12.09-0100';
 
 <script id="core" src="assets/app.5465fcd2ce.js"></script>
 
-<script src="assets/app.1815ae7196.js"></script>
+<script src="assets/app.d901864221.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');

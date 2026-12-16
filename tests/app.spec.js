@@ -653,7 +653,7 @@ test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partne
 test('Travelers: a family with a toddler gets gentler days, nap time, kid-friendly picks and the right hotel search, with no names or gender in the trip', async ({ page }) => {
     const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('#gear'); await page.click('#stb-family');
-  await expect(page.locator('#famBox')).toContainText('Add the people you travel with');
+  await expect(page.locator('#famBox')).toContainText('Everyone you travel with');
   await expect(page.locator('#famBox .fmem')).toHaveCount(1);   // the person using Amova is always the first traveler
   await page.click('[data-fedit="me"]'); await expect(page.locator('#famSheet')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn')).toContainText('About you');
   await expect(page.locator('#famIn [data-frole]')).toHaveCount(0); await expect(page.locator('#famIn [data-ffood]').first()).toBeVisible();
@@ -679,7 +679,7 @@ test('Travelers: a family with a toddler gets gentler days, nap time, kid-friend
   await expect(page.locator('.famnote')).toContainText('Planned around your travelers', { timeout: 20000 });
   await expect(page.locator('#panel')).toContainText('Rest and nap time');
   // leaving the toddler at home puts the normal pace back
-  await page.click('.famnote button'); await page.locator('#famBox input[data-fwho]').nth(1).uncheck();
+  await page.evaluate(() => { $$('.sheet.on').forEach(x => x.classList.remove('on')); go('who'); }); await page.locator('#whoBox [data-wwho]').nth(1).click();
   expect(await page.evaluate(() => [S.settings.famOn, S.settings.dayStart, S.settings.restDur, famBookingParty()])).toEqual([false, '09:00', 0, '&group_adults=1&group_children=0']);
   expect(errors).toEqual([]);
 });
@@ -941,7 +941,7 @@ test('Saved cards: each card has Edit and Delete links; delete asks twice and re
   await expect(box.locator('[data-cedit]')).toHaveText('Edit'); await expect(box.locator('#cardManage')).toHaveCount(0);
   await box.locator('[data-cdel]').click(); await expect(box.locator('[data-cdel]')).toHaveText('Tap again to delete'); expect(deleted).toBeNull();
   await box.locator('[data-cdel]').click(); await expect.poll(() => deleted).toBe('pm_test123456'); await expect(box).toContainText('No card saved yet');
-  expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([true, false, true, false]);
+  expect(await page.evaluate(() => { localStorage.removeItem(IV_KEY); const a = ivDue(); localStorage.setItem(IV_KEY, 'later:' + Date.now() + ':1'); const b = ivDue(); localStorage.setItem(IV_KEY, 'later:' + (Date.now() - 8 * 864e5) + ':1'); const c = ivDue(); localStorage.setItem(IV_KEY, String(Date.now())); return [a, b, c, ivDue()]; })).toEqual([true, false, false, false]);   // offered once per account, never re-offered automatically
   expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
 });
 
