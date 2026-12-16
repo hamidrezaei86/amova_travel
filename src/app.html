@@ -999,6 +999,15 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 .stabs{background:var(--n-bg)!important;border-bottom:0!important;padding:8px 14px!important;gap:4px!important}
 .stb{border:0!important;border-radius:999px!important;padding:9px 14px!important;color:var(--n-muted)!important;font-weight:500!important;background:transparent}
 .stb.on{background:var(--n-surface)!important;color:var(--n-text)!important;box-shadow:var(--n-s1)!important}
+/* segmented controls (Hamid, 15 Dec): one soft track, the chosen option is a white pill */
+.stabs{background:var(--n-surface2)!important;border-radius:999px!important;padding:4px!important;margin:0 0 14px!important;gap:2px!important;box-shadow:none!important}
+.stb{padding:8px 14px!important;white-space:nowrap}
+.segc,.ptabs{display:inline-flex!important;flex-wrap:nowrap!important;gap:2px!important;background:var(--n-surface2);border-radius:999px;padding:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.segc::-webkit-scrollbar,.ptabs::-webkit-scrollbar{display:none}
+.segc .pill,.ptabs .pill{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--n-muted)!important;border-radius:999px!important;padding:8px 14px!important;font-weight:500!important;white-space:nowrap}
+.segc .pill.on,.ptabs .pill.on{background:var(--n-surface)!important;color:var(--n-text)!important;box-shadow:var(--n-s1)!important;font-weight:600!important}
+.segc[hidden]{display:none!important}
+.wsseg{margin-right:8px;padding:3px}.wsseg .pill{padding:5px 11px!important;font-size:13px}
 .tgl{background:transparent!important;border:0!important;border-bottom:1px solid var(--n-line)!important;border-radius:0!important;box-shadow:none!important;padding:16px 2px!important;margin:0!important}
 .tgl b,.tgl strong{font-weight:500;font-size:16px}
 .tgl .sw{width:52px!important;height:32px!important;border-radius:999px!important;background:var(--n-line2)!important;box-shadow:none!important;position:relative;flex:none}
@@ -1006,7 +1015,8 @@ h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700
 .tgl[aria-checked="true"] .sw{background:var(--n-act)!important}
 /* tab bar: Nexara's frosted bar; active tab teal */
 @media (max-width:820px){.steps{background:var(--n-bg)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;box-shadow:0 -1px 0 var(--n-line)!important}}
-.step{color:#4a5268!important}.step.on{color:var(--n-act)!important}.step.on svg{color:var(--n-act)}
+.step{color:#4a5268!important;background:transparent!important;border-radius:18px!important;transition:background .15s,box-shadow .15s}
+.step.on{background:var(--n-surface)!important;color:var(--n-text)!important;box-shadow:0 1px 2px rgba(12,22,51,.05),0 8px 20px -10px rgba(12,22,51,.22)!important}.step.on svg{color:var(--n-gold-t)!important}   /* active main tab: white card, gold line icon (Hamid, 15 Dec) */
 .iconbtn,.maplibregl-ctrl-group{box-shadow:var(--n-s1)!important;border:1px solid var(--n-line)!important}
 /* small things */
 .hsel{background:var(--n-text)!important}.toast{background:var(--n-text)!important;border-radius:16px!important}
@@ -1066,7 +1076,7 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
   <div class="top">
     <div class="logo"><svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg_bg" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset="1" stop-color="#0c1633"/></linearGradient><linearGradient id="lg_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d58b"/><stop offset="1" stop-color="#d99a2b"/></linearGradient><linearGradient id="lg_tq" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b7d70"/><stop offset="1" stop-color="#5fe0cf"/></linearGradient><radialGradient id="lg_gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="lg_sh" cx="0.3" cy="0.12" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="lg_r"><rect width="512" height="512" rx="114"/></clipPath></defs><defs><clipPath id="lg_c"><rect width="512" height="512" rx="114"/></clipPath></defs><g clip-path="url(#lg_c)"><rect width="512" height="512" fill="url(#lg_bg)"/><circle cx="256" cy="256" r="172" fill="none" stroke="url(#lg_gd)" stroke-width="14"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(0 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(45 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(90 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(135 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(180 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(225 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(270 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(315 256 256)"/><g transform="rotate(35 256 256)"><path d="M256 104 L294 256 L218 256Z" fill="url(#lg_gd)"/><path d="M256 408 L294 256 L218 256Z" fill="url(#lg_tq)"/><path d="M256 104 L256 256 L218 256Z" fill="#fff" opacity=".18"/><path d="M256 408 L256 256 L294 256Z" fill="#000" opacity=".15"/></g><circle cx="256" cy="256" r="20" fill="#f4ead8"/><circle cx="256" cy="256" r="8" fill="#0c1633"/><rect width="512" height="512" fill="url(#lg_sh)"/></g></svg><span>Amova<small class="ltag">travel</small></span></div>
     <div style="flex:1"></div>
-    <button class="wsbtn" id="wsBtn" hidden aria-label="Switch between Personal and Business"></button>
+    <div class="segc wsseg" id="wsBtn" hidden role="group" aria-label="Personal or Business section"></div>
     <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#18295c" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.5h10M18.5 8.5H20M4 15.5h1.5M10 15.5h10"/><circle cx="16.2" cy="8.5" r="2.2"/><circle cx="7.8" cy="15.5" r="2.2"/></svg></button>
   </div>
   <div class="steps">
@@ -1095,7 +1105,7 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
       <div class="dates"><label class="date"><span>First day</span><input type="date" id="d1"></label><div class="date"><span>Last day</span><b id="d2" style="display:block;padding:2px 0">—</b></div></div>
       <div class="endcard" id="leaveBox"></div>
       <div class="lbl">Pace</div>
-      <div class="seg" id="pace"><button class="pill" data-v="relaxed">Relaxed</button><button class="pill" data-v="balanced">Balanced</button><button class="pill" data-v="packed">Packed</button></div>
+      <div class="seg segc" id="pace"><button class="pill" data-v="relaxed">Relaxed</button><button class="pill" data-v="balanced">Balanced</button><button class="pill" data-v="packed">Packed</button></div>
       <div class="lbl">Getting around</div>
       <div class="seg modes" id="mode"><button class="pill" data-v="walk">🚶 Walk</button><button class="pill" data-v="metro">🚇 Metro</button><button class="pill" data-v="bus">🚌 Bus</button><button class="pill" data-v="taxi">🚕 Taxi</button><button class="pill" data-v="uber">Uber</button><button class="pill" data-v="drive">🚗 Drive</button></div>
       <small class="hint" style="display:block;color:var(--soft);font-size:12px;margin-top:6px">Pick all you're happy to use — Amova chooses the best one for each hop.</small>
@@ -1145,10 +1155,10 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
   <div class="stab" id="stab-prefs" role="tabpanel" aria-labelledby="stb-prefs" hidden>
   <div class="prefrow" style="margin-bottom:10px"><button class="prefbtn" id="bizOpen"><span class="pi">💼</span><span class="pt"><b>Business trips</b><small id="bizSum">Off</small></span><span class="pa">›</span></button></div>
   <div class="lbl">Food you love</div><button class="prefbtn" id="foodToFam" style="width:100%"><span class="pi">🍽️</span><span class="pt"><b>Set for each traveler</b><small>You, and everyone you travel with</small></span><span class="pa">›</span></button>
-  <div class="lbl">Your stamina</div><div class="seg" id="stamPref"></div>
-  <div class="lbl">Your days</div><div class="seg" id="chronoPref"></div>
-  <div class="lbl">Crowds</div><div class="seg" id="crowdPref"></div>
-  <div class="lbl">Evenings</div><div class="seg" id="nightPref"></div>
+  <div class="lbl">Your stamina</div><div class="seg segc" id="stamPref"></div>
+  <div class="lbl">Your days</div><div class="seg segc" id="chronoPref"></div>
+  <div class="lbl">Crowds</div><div class="seg segc" id="crowdPref"></div>
+  <div class="lbl">Evenings</div><div class="seg segc" id="nightPref"></div>
   <div class="lbl">Travel preferences</div>
   <div class="prefrow"><button class="prefbtn" id="prefBudget" onclick="$('#setSheet').classList.remove('on');openCosts()"><span class="pi">💰</span><span class="pt"><b>Budget and style</b><small id="prefBudSum">Comfort</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefHotels"><span class="pi">🏨</span><span class="pt"><b>Hotels</b><small id="prefHotelSum">Any</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefFlights"><span class="pi">✈️</span><span class="pt"><b>Flights</b><small id="prefFlightSum">Any</small></span><span class="pa">›</span></button></div>
   <div id="aiNote" hidden></div>
@@ -1158,7 +1168,7 @@ select option:checked{background:#e7f3f1;color:#0b7d70}
   <div id="rhythm" class="rhy"></div>
   <div class="lbl">Hotel per day</div>
   <div id="dayBases"></div>
-  <div class="lbl">Leave-time reminders</div><div class="seg" id="remPref"></div><p class="remnote" id="remNote"></p>
+  <div class="lbl">Leave-time reminders</div><div class="seg segc" id="remPref"></div><p class="remnote" id="remNote"></p>
   </div>
   <div class="stab" id="stab-map" role="tabpanel" aria-labelledby="stb-map" hidden>
   <div class="lbl">Navigation</div>
@@ -5511,7 +5521,8 @@ function renderPrefs() {
   renderRem(); renderPro();
   const seg = (id, key, opts) => { $(id).innerHTML = opts.map(([k, n]) => `<button class="pill sm ${(S.settings[key] || opts[0][0]) === k ? 'on' : ''}" data-sv="${key}:${k}">${n}</button>`).join(''); };
   seg('#chronoPref', 'chrono', DAYPREF.chrono); seg('#crowdPref', 'crowds', DAYPREF.crowds); seg('#nightPref', 'nightlife', DAYPREF.nightlife);
-  $('#stamPref').innerHTML = Object.entries(STAMINA).map(([k, v]) => `<button class="pill sm ${S.settings.stamina === k ? 'on' : ''}" data-stam="${k}">${v.n} <span style="opacity:.7;font-weight:500">· ${v.note}</span></button>`).join('');
+  $('#stamPref').innerHTML = Object.entries(STAMINA).map(([k, v]) => `<button class="pill sm ${S.settings.stamina === k ? 'on' : ''}" data-stam="${k}" title="${esc(v.note)}">${v.n}</button>`).join('');
+  { let n = $('#stamNote'); if (!n) { n = document.createElement('small'); n.id = 'stamNote'; n.style.cssText = 'display:block;color:var(--soft);margin:6px 4px 0'; $('#stamPref').after(n); } n.textContent = STAMINA[S.settings.stamina]?.note || ''; }
 }
 // ---- Amova Pro: paid on the web through Stripe payment links; the server records it against the signed-in account ----
 // Until the payment links are filled in, every feature stays free (PAY.year empty = payments off).
@@ -5855,13 +5866,13 @@ renderInstall();
 // ---- Personal and Business sections: one account, two trips; the Business one is shared with the company ----
 function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { return WS === 'biz'; } }
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
-  b.classList.toggle('biz', WS === 'biz'); b.innerHTML = WS === 'biz' ? '💼 Business' : '🧳 Personal'; b.title = WS === 'biz' ? 'Business section: shared with your company. Tap for Personal.' : 'Personal section: private. Tap for Business.'; }
+  b.innerHTML = [['me', 'Personal', 'Private to you'], ['biz', 'Business', 'Shared with your company']].map(([k, n, t]) => `<button type="button" class="pill sm ${WS === k ? 'on' : ''}" data-ws="${k}" aria-pressed="${WS === k}" title="${t}">${n}</button>`).join(''); }
 async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
   try { localStorage.setItem(TKEY(), JSON.stringify(n && n.v === 2 ? { ...n, ...keep, settings: { ...DEF, ...n.settings, gkey: keep.settings?.gkey || '' } } : { ...blank(), ...keep })); } catch (e) {}
   location.reload(); }
-$('#wsBtn').onclick = () => switchWS(WS === 'biz' ? 'me' : 'biz');
+$('#wsBtn').onclick = e => { const b = e.target.closest('[data-ws]'); if (b) switchWS(b.dataset.ws); };
 // ---- leave-time reminders: "Leave in 10 min for the Colosseum" on trip days ----
 // In the iOS app they are scheduled with the phone (they arrive even when Amova is closed); on the web they arrive while Amova is open.
 const REM_OPT = [[0, 'Off'], [5, '5 min before'], [10, '10 min before'], [15, '15 min before']];

@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'where', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -2602,8 +2602,7 @@ function printCheck() { const L = checkItems(), D = S.checked || {}, groups = [.
   w.document.write(`<!DOCTYPE html><html lang="${LANG}" dir="${document.documentElement.dir || 'ltr'}"><head><meta charset="utf-8"><title>${e(tripName())}: ${e(t('Trip checklist'))}</title><style>body{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:#14204a;max-width:720px;margin:28px auto;padding:0 20px}h1{font-size:22px;margin:0 0 2px}p.s{color:#5a6485;margin:0 0 16px}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#0b7d70;margin:18px 0 6px;border-bottom:1px solid #e3e7f0;padding-bottom:3px}.i{display:flex;gap:10px;padding:5px 0;break-inside:avoid}.b{width:15px;height:15px;border:1.6px solid #14204a;border-radius:3px;flex:none;margin-top:2px;text-align:center;font-size:12px;line-height:14px}.done{color:#8a92ad}small{display:block;color:#5a6485;font-size:12px}a{color:#0b7d70;word-break:break-all}.f{margin-top:22px;color:#8a92ad;font-size:11.5px}@media print{body{margin:0 auto}}</style></head><body>
     <h1>✅ ${e(tripName())}</h1><p class="s">${e(t('Trip checklist'))} · ${L.filter(x => D[x.k]).length} / ${L.length}</p>
     ${groups.map(g => `<h2>${e(t(g))}</h2>${L.filter(x => x.g === g).map(x => `<div class="i ${D[x.k] ? 'done' : ''}"><span class="b">${D[x.k] ? '✓' : ''}</span><div>${e(x.t)}${x.sub ? `<small>${e(x.sub)}</small>` : ''}${x.link && x.link !== '#book' ? `<small><a href="${e(x.link)}">${e(x.link)}</a></small>` : ''}</div></div>`).join('')}`).join('')}
-    <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); w.document.close(); track('check:print'); }
+    <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); track('check:print'); }
 const CHECK_SYS = `You write Amova's trip checklist. Given a trip (countries, dates, travellers by age group, pets, passport country), reply ONLY with JSON {"items":[{"g":"Entry rules|Health|Documents|Pet|Money|Local rules","t":"one specific, checkable item, max 20 words","sub":"why or when, max 15 words","link":"official government URL or empty"}]} with at most 12 items: visas or electronic travel authorisations (ETIAS, eTA, ESTA), passport validity, rules for children and pets entering, required vaccinations, customs limits, local driving permits. Only well-established rules; when unsure, say "check the official site". Never invent URLs: only official government domains you are sure of, otherwise empty.`;
 $('#checkIn').addEventListener('change', e => { const k = e.target.dataset.ck; if (!k) return; S.checked = S.checked || {}; if (e.target.checked) S.checked[k] = Date.now(); else delete S.checked[k]; save(); renderCheck(); const L = checkItems(); if (e.target.checked && L.length && L.every(x => S.checked[x.k])) toast('🎉 Everything on the list is done. Have a wonderful trip!'); });
 $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
@@ -4084,7 +4083,8 @@ function renderPrefs() {
   renderRem(); renderPro();
   const seg = (id, key, opts) => { $(id).innerHTML = opts.map(([k, n]) => `<button class="pill sm ${(S.settings[key] || opts[0][0]) === k ? 'on' : ''}" data-sv="${key}:${k}">${n}</button>`).join(''); };
   seg('#chronoPref', 'chrono', DAYPREF.chrono); seg('#crowdPref', 'crowds', DAYPREF.crowds); seg('#nightPref', 'nightlife', DAYPREF.nightlife);
-  $('#stamPref').innerHTML = Object.entries(STAMINA).map(([k, v]) => `<button class="pill sm ${S.settings.stamina === k ? 'on' : ''}" data-stam="${k}">${v.n} <span style="opacity:.7;font-weight:500">· ${v.note}</span></button>`).join('');
+  $('#stamPref').innerHTML = Object.entries(STAMINA).map(([k, v]) => `<button class="pill sm ${S.settings.stamina === k ? 'on' : ''}" data-stam="${k}" title="${esc(v.note)}">${v.n}</button>`).join('');
+  { let n = $('#stamNote'); if (!n) { n = document.createElement('small'); n.id = 'stamNote'; n.style.cssText = 'display:block;color:var(--soft);margin:6px 4px 0'; $('#stamPref').after(n); } n.textContent = STAMINA[S.settings.stamina]?.note || ''; }
 }
 // ---- Amova Pro: paid on the web through Stripe payment links; the server records it against the signed-in account ----
 // Until the payment links are filled in, every feature stays free (PAY.year empty = payments off).
@@ -4428,13 +4428,13 @@ renderInstall();
 // ---- Personal and Business sections: one account, two trips; the Business one is shared with the company ----
 function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { return WS === 'biz'; } }
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
-  b.classList.toggle('biz', WS === 'biz'); b.innerHTML = WS === 'biz' ? '💼 Business' : '🧳 Personal'; b.title = WS === 'biz' ? 'Business section: shared with your company. Tap for Personal.' : 'Personal section: private. Tap for Business.'; }
+  b.innerHTML = [['me', 'Personal', 'Private to you'], ['biz', 'Business', 'Shared with your company']].map(([k, n, t]) => `<button type="button" class="pill sm ${WS === k ? 'on' : ''}" data-ws="${k}" aria-pressed="${WS === k}" title="${t}">${n}</button>`).join(''); }
 async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
   try { localStorage.setItem(TKEY(), JSON.stringify(n && n.v === 2 ? { ...n, ...keep, settings: { ...DEF, ...n.settings, gkey: keep.settings?.gkey || '' } } : { ...blank(), ...keep })); } catch (e) {}
   location.reload(); }
-$('#wsBtn').onclick = () => switchWS(WS === 'biz' ? 'me' : 'biz');
+$('#wsBtn').onclick = e => { const b = e.target.closest('[data-ws]'); if (b) switchWS(b.dataset.ws); };
 // ---- leave-time reminders: "Leave in 10 min for the Colosseum" on trip days ----
 // In the iOS app they are scheduled with the phone (they arrive even when Amova is closed); on the web they arrive while Amova is open.
 const REM_OPT = [[0, 'Off'], [5, '5 min before'], [10, '10 min before'], [15, '15 min before']];
@@ -4615,7 +4615,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

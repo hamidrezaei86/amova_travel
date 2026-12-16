@@ -33,7 +33,7 @@ window.AMOVA_V = '2026.12.09-0100-staging';
   addEventListener('unhandledrejection', e => { const r = e.reason; if (r == null || r?.name === 'AbortError') return; send('Unhandled: ' + (r?.message || r), r?.stack); });
   window.amovaReport = send; })();
 </script>
-<link rel="stylesheet" href="assets/staging.8cd01fca40.css">
+<link rel="stylesheet" href="assets/staging.c5809b1d5e.css">
 </head>
 <body>
 <a class="skiplink" href="#panel" onclick="setTimeout(()=>document.querySelector('#panel button, #panel input')?.focus(),0)">Skip to trip planner</a>
@@ -46,7 +46,7 @@ window.AMOVA_V = '2026.12.09-0100-staging';
   <div class="top">
     <div class="logo"><svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg_bg" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset="1" stop-color="#0c1633"/></linearGradient><linearGradient id="lg_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d58b"/><stop offset="1" stop-color="#d99a2b"/></linearGradient><linearGradient id="lg_tq" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b7d70"/><stop offset="1" stop-color="#5fe0cf"/></linearGradient><radialGradient id="lg_gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="lg_sh" cx="0.3" cy="0.12" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="lg_r"><rect width="512" height="512" rx="114"/></clipPath></defs><defs><clipPath id="lg_c"><rect width="512" height="512" rx="114"/></clipPath></defs><g clip-path="url(#lg_c)"><rect width="512" height="512" fill="url(#lg_bg)"/><circle cx="256" cy="256" r="172" fill="none" stroke="url(#lg_gd)" stroke-width="14"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(0 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(45 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(90 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(135 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(180 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(225 256 256)"/><rect x="252" y="92" width="8" height="26" rx="4" fill="#f4ead8" opacity="0.9" transform="rotate(270 256 256)"/><rect x="252" y="92" width="8" height="14" rx="4" fill="#f4ead8" opacity="0.5" transform="rotate(315 256 256)"/><g transform="rotate(35 256 256)"><path d="M256 104 L294 256 L218 256Z" fill="url(#lg_gd)"/><path d="M256 408 L294 256 L218 256Z" fill="url(#lg_tq)"/><path d="M256 104 L256 256 L218 256Z" fill="#fff" opacity=".18"/><path d="M256 408 L256 256 L294 256Z" fill="#000" opacity=".15"/></g><circle cx="256" cy="256" r="20" fill="#f4ead8"/><circle cx="256" cy="256" r="8" fill="#0c1633"/><rect width="512" height="512" fill="url(#lg_sh)"/></g></svg><span>Amova<small class="ltag">travel</small></span></div>
     <div style="flex:1"></div>
-    <button class="wsbtn" id="wsBtn" hidden aria-label="Switch between Personal and Business"></button>
+    <div class="segc wsseg" id="wsBtn" hidden role="group" aria-label="Personal or Business section"></div>
     <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#18295c" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.5h10M18.5 8.5H20M4 15.5h1.5M10 15.5h10"/><circle cx="16.2" cy="8.5" r="2.2"/><circle cx="7.8" cy="15.5" r="2.2"/></svg></button>
   </div>
   <div class="steps">
@@ -75,7 +75,7 @@ window.AMOVA_V = '2026.12.09-0100-staging';
       <div class="dates"><label class="date"><span>First day</span><input type="date" id="d1"></label><div class="date"><span>Last day</span><b id="d2" style="display:block;padding:2px 0">—</b></div></div>
       <div class="endcard" id="leaveBox"></div>
       <div class="lbl">Pace</div>
-      <div class="seg" id="pace"><button class="pill" data-v="relaxed">Relaxed</button><button class="pill" data-v="balanced">Balanced</button><button class="pill" data-v="packed">Packed</button></div>
+      <div class="seg segc" id="pace"><button class="pill" data-v="relaxed">Relaxed</button><button class="pill" data-v="balanced">Balanced</button><button class="pill" data-v="packed">Packed</button></div>
       <div class="lbl">Getting around</div>
       <div class="seg modes" id="mode"><button class="pill" data-v="walk">🚶 Walk</button><button class="pill" data-v="metro">🚇 Metro</button><button class="pill" data-v="bus">🚌 Bus</button><button class="pill" data-v="taxi">🚕 Taxi</button><button class="pill" data-v="uber">Uber</button><button class="pill" data-v="drive">🚗 Drive</button></div>
       <small class="hint" style="display:block;color:var(--soft);font-size:12px;margin-top:6px">Pick all you're happy to use — Amova chooses the best one for each hop.</small>
@@ -125,10 +125,10 @@ window.AMOVA_V = '2026.12.09-0100-staging';
   <div class="stab" id="stab-prefs" role="tabpanel" aria-labelledby="stb-prefs" hidden>
   <div class="prefrow" style="margin-bottom:10px"><button class="prefbtn" id="bizOpen"><span class="pi">💼</span><span class="pt"><b>Business trips</b><small id="bizSum">Off</small></span><span class="pa">›</span></button></div>
   <div class="lbl">Food you love</div><button class="prefbtn" id="foodToFam" style="width:100%"><span class="pi">🍽️</span><span class="pt"><b>Set for each traveler</b><small>You, and everyone you travel with</small></span><span class="pa">›</span></button>
-  <div class="lbl">Your stamina</div><div class="seg" id="stamPref"></div>
-  <div class="lbl">Your days</div><div class="seg" id="chronoPref"></div>
-  <div class="lbl">Crowds</div><div class="seg" id="crowdPref"></div>
-  <div class="lbl">Evenings</div><div class="seg" id="nightPref"></div>
+  <div class="lbl">Your stamina</div><div class="seg segc" id="stamPref"></div>
+  <div class="lbl">Your days</div><div class="seg segc" id="chronoPref"></div>
+  <div class="lbl">Crowds</div><div class="seg segc" id="crowdPref"></div>
+  <div class="lbl">Evenings</div><div class="seg segc" id="nightPref"></div>
   <div class="lbl">Travel preferences</div>
   <div class="prefrow"><button class="prefbtn" id="prefBudget" onclick="$('#setSheet').classList.remove('on');openCosts()"><span class="pi">💰</span><span class="pt"><b>Budget and style</b><small id="prefBudSum">Comfort</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefHotels"><span class="pi">🏨</span><span class="pt"><b>Hotels</b><small id="prefHotelSum">Any</small></span><span class="pa">›</span></button><button class="prefbtn" id="prefFlights"><span class="pi">✈️</span><span class="pt"><b>Flights</b><small id="prefFlightSum">Any</small></span><span class="pa">›</span></button></div>
   <div id="aiNote" hidden></div>
@@ -138,7 +138,7 @@ window.AMOVA_V = '2026.12.09-0100-staging';
   <div id="rhythm" class="rhy"></div>
   <div class="lbl">Hotel per day</div>
   <div id="dayBases"></div>
-  <div class="lbl">Leave-time reminders</div><div class="seg" id="remPref"></div><p class="remnote" id="remNote"></p>
+  <div class="lbl">Leave-time reminders</div><div class="seg segc" id="remPref"></div><p class="remnote" id="remNote"></p>
   </div>
   <div class="stab" id="stab-map" role="tabpanel" aria-labelledby="stb-map" hidden>
   <div class="lbl">Navigation</div>
@@ -181,7 +181,7 @@ window.AMOVA_V = '2026.12.09-0100-staging';
 
 <script id="core" src="assets/staging.5465fcd2ce.js"></script>
 
-<script src="assets/staging.fa36315d49.js"></script>
+<script src="assets/staging.5fdf0ebdcc.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');

@@ -525,8 +525,8 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await open(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; S.cities = [{ id: 'cP', name: 'Lisbon', lat: 38.7, lng: -9.1, nights: 2 }]; saveNow(); keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await expect(page.locator('#wsBtn')).toBeVisible(); await expect(page.locator('#wsBtn')).toContainText('Personal');
-  await page.$eval('#wsBtn', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
-  await expect(page.locator('#wsBtn')).toContainText('Business');
+  await page.$eval('#wsBtn [data-ws="biz"]', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
+  await expect(page.locator('#wsBtn [data-ws="biz"]')).toHaveClass(/\bon\b/);
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await page.evaluate(() => openTeam('book'));
@@ -543,7 +543,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#teamIn')).toContainText('✓ Receipt');
   await page.$eval('[data-rsend]', e => e.click());
   await expect.poll(() => sent).not.toBeNull(); expect(sent.items[0]).toMatchObject({ desc: 'Hertz compact', amount: '90', card: 'Paid by company', receipt: 'rc1234567890' }); expect(sent.items[0].rdata).toBeUndefined();
-  await page.$eval('#wsBtn', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
+  await page.$eval('#wsBtn [data-ws="me"]', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
   expect(await page.evaluate(() => [WS, cities().map(c => c.name)])).toEqual(['me', ['Lisbon']]);
   expect(errors).toEqual([]);
 });
