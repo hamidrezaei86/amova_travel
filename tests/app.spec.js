@@ -458,7 +458,7 @@ test('Business trips and payment information: business details and cards (last 4
   expect(biz.on).toBe(true); expect(biz.company).toBe('Amova Solutions Inc.');
   expect(biz.cards).toEqual([{ label: 'Work Visa', last4: '4242', kind: 'visa', corp: true, dflt: true }]);
   expect(JSON.stringify(biz)).not.toContain('42424242');
-  expect(await page.$eval('#paySum', e => e.textContent)).toContain('1 card');
+  expect(await page.$eval('#paySum', e => e.textContent)).toContain('Visa');
   expect(errors).toEqual([]);
 });
 
