@@ -10,6 +10,9 @@ apps copy index.html when they are synced (ios-app, npm run sync).
 import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
 src = (root / 'src/app.html').read_text(encoding='utf-8')
+sys.path.insert(0, str(root / 'tools'))
+import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
+src = darkmode.build(src)
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -33,7 +36,6 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    sys.path.insert(0, str(root / 'tools'))
     import turquoise   # colour preview on staging only, until Hamid confirms it
     s = turquoise.convert(s)
     def sub(old, new):

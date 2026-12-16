@@ -525,8 +525,9 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await open(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; S.cities = [{ id: 'cP', name: 'Lisbon', lat: 38.7, lng: -9.1, nights: 2 }]; saveNow(); keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await expect(page.locator('#wsBtn')).toBeVisible(); await expect(page.locator('#wsBtn')).toContainText('Personal');
-  await page.$eval('#wsBtn [data-ws="biz"]', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
-  await expect(page.locator('#wsBtn [data-ws="biz"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#wsBtn [data-ws]')).toHaveCount(0);   // the top only shows the trip type; it is picked on Who
+  await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(600); await page.$eval('#whoBox [data-ws="biz"]', e => e.click()); await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true); await page.waitForTimeout(1200); await page.waitForTimeout(800);
+  await expect(page.locator('#wsBtn')).toContainText('Business trip');
   await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Who
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
@@ -544,7 +545,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#teamIn')).toContainText('✓ Receipt');
   await page.$eval('[data-rsend]', e => e.click());
   await expect.poll(() => sent).not.toBeNull(); expect(sent.items[0]).toMatchObject({ desc: 'Hertz compact', amount: '90', card: 'Paid by company', receipt: 'rc1234567890' }); expect(sent.items[0].rdata).toBeUndefined();
-  await page.$eval('#wsBtn [data-ws="me"]', e => e.click()); await page.waitForLoadState('load'); await page.waitForTimeout(800);
+  await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(600); await page.$eval('#whoBox [data-ws="me"]', e => e.click()); await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'me' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true); await page.waitForTimeout(1200); await page.waitForTimeout(800);
   expect(await page.evaluate(() => [WS, cities().map(c => c.name)])).toEqual(['me', ['Lisbon']]);
   expect(errors).toEqual([]);
 });
@@ -1104,4 +1105,15 @@ test('travel details: legal name, birthday, passport and address stay on the dev
   await page.evaluate(() => openFamEd('', 'friend')); await expect(page.locator('#famIn')).toContainText('Relationship to you'); await expect(page.locator('[data-fdsame]')).toHaveClass(/\bon\b/);
   expect(await page.evaluate(() => JSON.stringify(memText(false)))).not.toContain('X0000000');
   expect(errors).toEqual([]);
+});
+
+test('appearance: dark and light switch, and the Amova AI orb', async ({ page }) => {
+  await offline(page); await open(page);
+  await expect(page.locator('#voiceOpen .aorb')).toHaveCount(1);
+  await page.evaluate(() => { localStorage.setItem('amova.theme', 'dark'); applyTheme(); });
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  const bg = await page.evaluate(() => getComputedStyle(document.querySelector('#voiceOpen')).backgroundColor);
+  const [r, g, b] = bg.match(/\d+/g).map(Number); expect(r + g + b).toBeLessThan(250);
+  await page.evaluate(() => { localStorage.setItem('amova.theme', 'light'); applyTheme(); });
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
 });
