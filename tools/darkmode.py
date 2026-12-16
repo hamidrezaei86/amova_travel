@@ -102,6 +102,7 @@ INK_VAR = re.compile(r'var\(--(ink|n-text|p-ink|s-ink|night|text)\b')
 def _decls(body):
     out = []
     inv = False
+    clip = 'background-clip' in body   # gradient text keeps its own background
     for d in re.split(r';(?![^(]*\))', body):
         if ':' not in d:
             continue
@@ -124,7 +125,11 @@ def _decls(body):
             else:
                 nv = _map_colors(v0, dark_bg)
         elif k in BG_PROPS:
+            if clip or 'url(' in v0:
+                continue   # images (select arrows, icons) and gradient text are left as they are
             nv = _map_colors(v0, dark_bg)
+            if k == 'background' and _parse(v0) is not None:
+                k = 'background-color'   # a plain colour: change only the colour, so another rule's image and repeat stay
         elif k in FG_PROPS:
             nv = _map_colors(v0, light_fg)
         elif k in LINE_PROPS:
@@ -191,6 +196,9 @@ def _walk(css):
 
 EXTRA = '''
 html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"] .logo span{background-image:linear-gradient(100deg,#eef2fa 0%,#eef2fa 38%,#e2b65a 50%,#eef2fa 62%,#eef2fa 100%)!important}
+html[data-theme="dark"] .maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(1) brightness(1.4)}
+html[data-theme="dark"] :is(button,a) svg[stroke="#18295c"],html[data-theme="dark"] :is(button,a) svg[stroke="#0c1633"],html[data-theme="dark"] :is(button,a) svg [stroke="#0c1633"]{stroke:currentColor!important}
 html[data-theme="dark"] #map canvas{filter:invert(.92) hue-rotate(180deg) brightness(.9) contrast(.92) saturate(.8)}
 html[data-theme="dark"] img{filter:none}
 html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#7d879b!important}
