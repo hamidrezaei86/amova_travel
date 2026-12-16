@@ -1081,3 +1081,14 @@ test('airline fields suggest airlines, one after another', async ({ page }) => {
   expect(await page.evaluate(() => PREF.flight.airlines)).toBe('Lufthansa, Air Canada, ');
   await page.fill('#pfFf', 'Aeroplan 123'); expect(await page.evaluate(() => PREF.flight.loyalty)).toBe('Aeroplan 123');
 });
+
+test('travel details: legal name, birthday, passport and address stay on the device and fill the birthday', async ({ page }) => {
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => openFamEd(famEnsureMe().id)); await page.click('.docbox summary');
+  await page.fill('[data-fd="first"]', 'Sam'); await page.fill('[data-fd="last"]', 'Sample'); await page.fill('[data-fd="dob"]', '1990-05-04'); await page.fill('[data-fd="passNo"]', 'X0000000');
+  await page.click('[data-fsave]');
+  const me = await page.evaluate(() => famMe()); expect(me.doc.passNo).toBe('X0000000'); expect(me.dates.find(d => d.t === 'birthday').md).toBe('05-04');
+  await page.evaluate(() => openFamEd('', 'friend')); await expect(page.locator('#famIn')).toContainText('Relationship to you'); await expect(page.locator('[data-fdsame]')).toHaveClass(/\bon\b/);
+  expect(await page.evaluate(() => JSON.stringify(memText(false)))).not.toContain('X0000000');
+  expect(errors).toEqual([]);
+});
