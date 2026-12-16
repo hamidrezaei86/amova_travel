@@ -18,8 +18,8 @@ N = {
 }
 CSS = """<style>.notify{padding:40px 20px}.notify .nbox{max-width:640px;margin:0 auto;text-align:center;background:#fff;border:1px solid rgba(12,22,51,.08);border-radius:28px;padding:0 28px 32px;overflow:hidden;box-shadow:0 30px 60px -40px rgba(12,22,51,.35)}
 .notify .nart{display:block;width:calc(100% + 56px);margin:0 -28px 22px;height:auto;aspect-ratio:16/8;object-fit:cover;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}.notify .nrow{display:flex;gap:10px;margin:18px 0 12px}.notify input[type=email]{flex:1;min-width:0;font:inherit;padding:14px 18px;border-radius:999px;border:1px solid #cfd4de;background:#fbfaf7;direction:ltr}
-.notify .nrow button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:14px 22px;background:#0b7d70;color:#fff;cursor:pointer}.notify .nrow button:disabled{opacity:.6}
-.notify .ncon{display:flex;gap:10px;align-items:flex-start;text-align:start;font-size:14px;color:#4a5268;line-height:1.6;cursor:pointer}.notify .ncon input{margin-top:4px;width:18px;height:18px;accent-color:#0b7d70;flex:none}
+.notify .nrow button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:14px 22px;background:#30D5C8;color:#0c1633;cursor:pointer}.notify .nrow button:disabled{opacity:.6}
+.notify .ncon{display:flex;gap:10px;align-items:flex-start;text-align:start;font-size:14px;color:#4a5268;line-height:1.6;cursor:pointer}.notify .ncon input{margin-top:4px;width:18px;height:18px;accent-color:#30D5C8;flex:none}
 .notify .nmsg{min-height:1.4em;margin:12px 0 0;font-weight:600;color:#075a50}.notify .nmsg.err{color:#b42318}.notify .nfine{font-size:12.5px;color:#5d6478;margin:14px 0 0}
 .notify .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}@media (max-width:560px){.notify .nrow{flex-direction:column}.notify .nbox{padding:0 18px 26px}.notify .nart{width:calc(100% + 36px);margin:0 -18px 18px}}</style>"""
 def block(l):
