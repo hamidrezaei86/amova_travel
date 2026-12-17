@@ -2034,6 +2034,7 @@ const AFF_DEFAULT = {
   dcars:    { aid: '' },                            // Discover Cars: 70% of its rental profit, 365-day cookie
   viator:   { pid: '', mcid: '42383' },             // Viator: 8% on tours and tickets, 30 days
   gyg:      { pid: '' },                            // GetYourGuide: ~8% on tours and tickets
+  kiwi:     { awinmid: '19859', awinaffid: '3174242' },   // Kiwi.com flights via Awin (Kiwi CA approved 17 Dec 2026; ~3% per booking, 30-day cookie)
   tp:       { marker: '815320', kiwi: '', trip: '', klook: '4110', tiqets: '2074' },   // Travelpayouts (marker 815320): Klook and Tiqets approved 13 Dec 2026; Kiwi.com gives ready-made links only; Trip.com declined
   uber:     { client_id: '' },                      // Uber affiliate: a bounty for each new rider's first trip (apply after launch)
 };
@@ -2052,6 +2053,7 @@ function aff(brand, url) { try {
   if (brand === 'dcars' && AFF.dcars.aid) u.searchParams.set('a_aid', AFF.dcars.aid);
   if (brand === 'viator' && AFF.viator.pid) { u.searchParams.set('pid', AFF.viator.pid); u.searchParams.set('mcid', AFF.viator.mcid); u.searchParams.set('medium', 'link'); }
   if (brand === 'gyg' && AFF.gyg.pid) { u.searchParams.set('partner_id', AFF.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
+  if (brand === 'kiwi' && AFF.kiwi.awinmid && AFF.kiwi.awinaffid) return `https://www.awin1.com/cread.php?awinmid=${AFF.kiwi.awinmid}&awinaffid=${AFF.kiwi.awinaffid}&clickref=amova&ued=${encodeURIComponent(u.toString())}`;
   if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) return `https://tp.media/r?marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&u=${encodeURIComponent(u.toString())}`;
   return u.toString(); } catch (e) { return url; } }
 const affOn = () => !!(AFF.booking.awinaffid || AFF.booking.aid || AFF.expedia.camref || AFF.expedia.params || AFF.hotels.camref || (AFF.trip.allianceid && AFF.trip.sid) || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
