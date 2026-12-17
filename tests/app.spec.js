@@ -474,7 +474,7 @@ test('Partner links carry Amova\'s partner codes once set, and Explore shows tou
   expect(tagged[1]).toContain('/affiliate?siteid=1&landingPage=');   // Expedia Group link-builder format
   expect(tagged[1]).toContain('&camref=CR1');
   expect(tagged[2]).toContain('a_aid=amova'); expect(tagged[3]).toContain('pid=P00123'); expect(tagged[4]).toContain('partner_id=GYG1');
-  expect(tagged[5]).toContain('tp.media/r?marker=999&p=647'); expect(tagged[6]).toBe('https://www.trip.com/x');
+  expect(tagged[5]).toContain('awin1.com/cread.php?awinmid=19859&awinaffid=3174242');   // Kiwi.com goes through Awin first expect(tagged[6]).toBe('https://www.trip.com/x');
   await page.evaluate(() => { S.cities = [{ id: 'c1', name: 'Rome', lat: 41.9, lng: 12.5, nights: 3 }]; S.cur = 'c1'; saveNow(); go('explore'); });
   await expect(page.locator('#exTours')).toContainText('Tours and tickets in Rome');
   await expect(page.locator('#exTours')).toContainText('Colosseum skip-the-line tour');
