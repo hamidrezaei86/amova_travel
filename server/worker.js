@@ -194,13 +194,14 @@ const tooMany = (req, kind) => { EV['limit:' + kind] = (EV['limit:' + kind] || 0
 const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2 && Array.isArray(t.cities) && Array.isArray(t.places) && !t.links && !t.ai && !t.account;
 // ---- hourly watch from Cloudflare (cron in wrangler.toml). GitHub's hourly check often runs only every 9-12 hours,
 // so this backstop emails support@amovatravel.com when the website or a core service is down: at once for a new outage, then at most every 6 hours.
-// Place search (Photon) drops out often and has a backup (Nominatim), so it is reported only after 2 hours down. ----
-const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search (Photon)', 'https://photon.komoot.io/api/?q=Rome&limit=1'], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
-const WATCH_WAIT = { 'Place search (Photon)': 2 * 36e5 - 5 * 6e4 };   // how long a service may be down before the first email (5 minutes' slack for the cron)
+// Place search counts as down only when Photon and its backup (Nominatim) both fail, since the app switches to the backup by itself;
+// it is reported after 2 hours down. ----
+const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search', ['https://photon.komoot.io/api/?q=Rome&limit=1', 'https://nominatim.openstreetmap.org/search?q=Rome&format=json&limit=1']], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
+const WATCH_WAIT = { 'Place search': 2 * 36e5 - 5 * 6e4 };   // how long a service may be down before the first email (5 minutes' slack for the cron)
 export async function watch(env, now = Date.now()) {
   const up = async u => { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { 'User-Agent': 'Amova-watch/1.0 (+https://amovatravel.com/)' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return true; } catch (e) {} await new Promise(r => setTimeout(r, 5000)); } return false; };
-  const down = (await Promise.all(WATCH.map(async ([n, u]) => (await up(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;
-  const was = await kv.get('watch:down'), st = was ? JSON.parse(was) : {}, told = st.mailed || st.down || [];   // st.down: the format before 15 Dec 2026
+  const upAny = async us => { for (const u of [].concat(us)) if (await up(u)) return true; return false; };   // a service with a backup is up when either answers
+  const down = (await Promise.all(WATCH.map(async ([n, u]) => (await upAny(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;  const was = await kv.get('watch:down'), st = was ? JSON.parse(was) : {}, told = st.mailed || st.down || [];   // st.down: the format before 15 Dec 2026
   const since = Object.fromEntries(down.map(n => [n, st.since?.[n] || (told.includes(n) && st.at) || now]));
   const due = down.filter(n => now - since[n] >= (WATCH_WAIT[n] || 0)), still = told.filter(n => down.includes(n));
   const alert = due.some(n => !still.includes(n)) || (still.length > 0 && now - (st.at || 0) >= 6 * 36e5), clear = !alert && told.length > 0 && !still.length;
