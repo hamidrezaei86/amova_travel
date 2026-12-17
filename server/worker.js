@@ -446,8 +446,12 @@ export default {
         const adults = Math.max(1, Math.min(8, +j.adults || 2)), cur = /^[A-Z]{3}$/.test(j.currency || '') ? j.currency : 'USD';
         const ck = new Request('https://cache.amova/hr/' + (await sha([(+j.lat).toFixed(3), (+j.lng).toFixed(3), j.checkin, j.checkout, adults, cur].join('|'))));
         const hit = await caches.default.match(ck); if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
+        // daily cap on live searches, so a free partner plan stays free; past it Stay shows hotels without live prices
+        const dk = 'hrday:' + new Date().toISOString().slice(0, 10), used = +(await raw.get(dk) || 0), cap = +env.HOTEL_RATES_DAILY || 500;
+        if (used >= cap) return json(req, { enabled: false, capped: true });
+        later(raw.put(dk, String(used + 1), { expirationTtl: 172800 }));
         const out = await searchHotelRates(env, { lat: +j.lat, lng: +j.lng, checkin: j.checkin, checkout: j.checkout, adults, currency: cur, country: j.country });
-        const res = json(req, out); res.headers.set('Cache-Control', 'public, max-age=1800'); later(caches.default.put(ck, res.clone())); return res;
+        const res = json(req, out); res.headers.set('Cache-Control', 'public, max-age=21600'); later(caches.default.put(ck, res.clone())); return res;   // same city and dates reuse one search for 6 hours
       }
       if (p === '/live' && req.method === 'POST') {          // start a live shared trip
         if (overCap(req, 'live-new')) return tooMany(req, 'live-new');
