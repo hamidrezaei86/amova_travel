@@ -2,7 +2,8 @@
 // recommended by the AI connector earn a commission too), plus the live tour and hotel searches behind /tours and /hotel-rates.
 // Partner codes are public (the owner saves them in the dashboard, KV cfg:partners); API keys are Cloudflare secrets.
 
-const TP_DEFAULT = { marker: '815320', klook: '4110', tiqets: '2074' };   // Travelpayouts programs approved 13 Dec 2026 (public codes)
+const TP_DEFAULT = { marker: '815320', trs: '610013', klook: '4110', tiqets: '2074' };   // Travelpayouts programs approved 13 Dec 2026 (public codes); trs = the amovatravel project
+const TP_CAMPAIGN = { klook: '137', tiqets: '89' };   // Travelpayouts brand ids, as in the links its own link builder makes (checked 22 Dec 2026)
 export async function partnerCodes(kv) { try { const P = JSON.parse(await kv.get('cfg:partners') || '{}') || {}; P.tp = { ...TP_DEFAULT, ...(P.tp || {}) }; return P; } catch (e) { return { tp: { ...TP_DEFAULT } }; } }
 
 // Same rules as aff() in src/app.html: no code = a plain link, no commission.
@@ -18,7 +19,7 @@ export function affLink(P, brand, url) { try {
   if (brand === 'dcars' && P.dcars?.aid) u.searchParams.set('a_aid', P.dcars.aid);
   if (brand === 'viator' && v.pid) { u.searchParams.set('pid', v.pid); u.searchParams.set('mcid', v.mcid || '42383'); u.searchParams.set('medium', 'link'); }
   if (brand === 'gyg' && P.gyg?.pid) { u.searchParams.set('partner_id', P.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
-  if (['trip', 'klook', 'tiqets'].includes(brand) && tp.marker && tp[brand]) return `https://tp.media/r?marker=${tp.marker}&p=${tp[brand]}&u=${encodeURIComponent(u.toString())}`;
+  if (['trip', 'klook', 'tiqets'].includes(brand) && tp.marker && tp[brand]) return `https://tp.media/r?${TP_CAMPAIGN[brand] ? 'campaign_id=' + TP_CAMPAIGN[brand] + '&' : ''}marker=${tp.marker}&p=${tp[brand]}${tp.trs ? '&trs=' + tp.trs : ''}&u=${encodeURIComponent(u.toString())}`;
   return u.toString(); } catch (e) { return url; } }
 
 const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
@@ -34,7 +35,8 @@ export function hotelLinks(P, place, checkin, checkout, adults = 2) {
     { partner: 'Trip.com', url: affLink(P, 'trip', `https://www.trip.com/hotels/list?keyword=${q}${ci ? '&checkin=' + ci : ''}${co ? '&checkout=' + co : ''}&adult=${ad}`) }];
 }
 export function tourLinks(P, q) { const t = encodeURIComponent(q);
-  return [{ partner: 'Viator', url: affLink(P, 'viator', `https://www.viator.com/searchResults/all?text=${t}`) }, { partner: 'GetYourGuide', url: affLink(P, 'gyg', `https://www.getyourguide.com/s/?q=${t}`) }]; }
+  return [{ partner: 'Viator', url: affLink(P, 'viator', `https://www.viator.com/searchResults/all?text=${t}`) }, { partner: 'GetYourGuide', url: affLink(P, 'gyg', `https://www.getyourguide.com/s/?q=${t}`) },
+    { partner: 'Tiqets', url: affLink(P, 'tiqets', `https://www.tiqets.com/en/search?q=${t}`) }, { partner: 'Klook', url: affLink(P, 'klook', `https://www.klook.com/search/result/?query=${t}`) }]; }
 export function carLinks(P, from, to, d1, d2, t1 = '10:00', t2 = '10:00') {
   const oneWay = to && to.toLowerCase() !== from.toLowerCase(), a = d1 && isoOk(d1) ? d1 : '', b = d2 && isoOk(d2) ? d2 : '';
   const at = t => { const h = +String(t).split(':')[0] || 10; return (h % 12 || 12) + '00' + (h < 12 ? 'AM' : 'PM'); };

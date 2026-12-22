@@ -50,5 +50,7 @@ assert.match(r.structuredContent.book[0].stays[0].url, /aid=1234567/); assert.ok
 
 // no keys and no codes: still useful search links, plain (no commission)
 r = await call({}, 'find_hotels', { city: 'Rome' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.search.length, 4); assert.doesNotMatch(r.structuredContent.search[0].url, /aid=/);
-r = await call({}, 'find_tours', { query: 'Rome' }); assert.equal(r.structuredContent.tours.length, 0); assert.equal(r.structuredContent.search.length, 2);
+r = await call({}, 'find_tours', { query: 'Rome' }); assert.equal(r.structuredContent.tours.length, 0); assert.equal(r.structuredContent.search.length, 4);
+assert.deepEqual(r.structuredContent.search.map(x => x.partner), ['Viator', 'GetYourGuide', 'Tiqets', 'Klook']);
+r = await call({ AMOVA: kv }, 'find_tours', { query: 'Rome' }); assert.match(r.structuredContent.search[2].url, /^https:\/\/tp\.media\/r\?campaign_id=89&marker=815320&p=2074&trs=610013&u=https%3A%2F%2Fwww\.tiqets\.com/); assert.match(r.structuredContent.search[3].url, /^https:\/\/tp\.media\/r\?campaign_id=137&marker=815320&p=4110&trs=610013&u=https%3A%2F%2Fwww\.klook\.com/);
 console.log('mcp booking tools: all checks passed');
