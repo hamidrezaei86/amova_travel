@@ -12,7 +12,8 @@ root = pathlib.Path(__file__).resolve().parent
 raw = (root / 'src/app.html').read_text(encoding='utf-8')
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
-src = darkmode.build(raw)
+import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: live since Dec 22, 2026 (owner's yes)
+src = bentopass.dark(darkmode.build(bentopass.convert(raw)))   # the dark theme is made from the design's own stylesheet
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -36,8 +37,7 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    import bentopass   # Bento Pass design preview (lagoon, coral, cream; Manrope) on staging only, until it is approved
-    s = bentopass.dark(darkmode.build(bentopass.convert(s)))   # the dark theme is made from the preview's own stylesheet
+    s = bentopass.dark(darkmode.build(bentopass.convert(s)))   # same design as live
     def sub(old, new):
         nonlocal s
         if old not in s:
