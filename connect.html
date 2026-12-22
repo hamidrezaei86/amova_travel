@@ -15,7 +15,7 @@ ul{margin:0 0 18px;padding-left:20px;color:var(--ink)}li{margin:4px 0}
 .small{font-size:13px;color:var(--soft);margin-top:16px}.rev summary{cursor:pointer}.rev input{display:block;width:100%;margin:0 0 10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:15px inherit;font-family:inherit}.err{color:#b42318}
 </style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body>
 <main class="card" id="c">
-  <div class="top"><img src="icon-192.png?v=compass" alt=""><b>Amova Travel</b></div>
+  <div class="top"><img src="brand/compass-o/amova-compass-icon-192.png" alt=""><b>Amova Travel</b></div>
   <p>Loading…</p>
 </main>
 <script>
@@ -25,7 +25,7 @@ const API = 'https://api.amovatravel.com', id = new URLSearchParams(location.sea
 const esc = t => String(t ?? '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
 const sess = () => { try { return localStorage.getItem('roam_v2_sess') || ''; } catch (e) { return ''; } };
 const me = () => { try { return JSON.parse(localStorage.getItem('roam_v2') || '{}').account || {}; } catch (e) { return {}; } };
-const head = '<div class="top"><img src="icon-192.png?v=compass" alt=""><b>Amova Travel</b></div>';
+const head = '<div class="top"><img src="brand/compass-o/amova-compass-icon-192.png" alt=""><b>Amova Travel</b></div>';
 const show = h => { c.innerHTML = head + h; };
 async function start() {
   if (!/^[A-Za-z0-9_-]{10,30}$/.test(id)) return show('<h1>This link is not complete</h1><p>Start again from the app you are connecting (for example, connect Amova again in Claude).</p>');
