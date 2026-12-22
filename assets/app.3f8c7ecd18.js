@@ -1740,7 +1740,7 @@ async function renderPlan(fitIt = true) {
     if (aiOn()) { openAsk(`Add to day ${di + 1}: ${v}`); askSend(); } else findAdds(di, null, v); });
   setData('track', trackFeatures(di)); drawExtras(di);
   drawPlanMap(fitIt);
-  const spotsT = setTimeout(() => { if (S.step === 'plan' && planDay === di && sim.ev.some(e => (e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd))) { sim.ev.forEach(e => { if ((e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd)) { const p = atPos(e, pd); spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = []; } }); renderPlan(false); } }, 10000);   // AT-11: never 'finding spots…' for more than 10 s
+  const spotsT = setTimeout(() => { if (S.step === 'plan' && planDay === di && sim.ev.some(e => (e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd))) { sim.ev.forEach(e => { if ((e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd)) { const p = atPos(e, pd); spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = []; } }); renderPlan(false); } }, 26000);   // AT-11: 'finding spots…' never hangs; just past loadSpots' 25 s wait, because a fresh lookup takes 10–15 s and 10 s showed "no spots found" before the answer came (22 Dec 2026)
   if (await loadSpots(sim.ev, pd)) { clearTimeout(spotsT); if (S.step === 'plan' && planDay === di) renderPlan(false); }
 }
 function travelBlock(T, col) {
