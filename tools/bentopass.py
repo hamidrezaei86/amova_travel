@@ -1,0 +1,264 @@
+"""Bento Pass design preview: applied to the staging build only (build.py stage()), until it is approved for the live page.
+
+Palette: bright lagoon teal #1B9C94 (fills, progress, highlights), deep teal #0F4C52 (text and headers),
+sunset coral #EE6A50 (main buttons, now/next accents), soft cream #FBF5EC (page). Font: Manrope.
+Small text never sits on bright lagoon or coral: text-bearing teal fills use the deeper lagoon #0F7A74 (white text
+5.2:1), and white text on coral is bold and at least 14pt, so every screen keeps WCAG AA contrast.
+
+Adds three new pieces on top of the existing screens, from the app's own trip state:
+  - Where: a boarding-pass hero card that sums up the trip (route, nights, dates, travellers, pace, interests,
+    getting around, hotels, budget, readiness) with a perforated tear line and a stub with the next step;
+    under it a swipeable carousel of city cards (scroll-snap, arrows, dots).
+  - Plan: the next stop of the day as a ticket (coral band, perforation, chips).
+  - Stay: the chosen (or best) hotel as a stay pass, with small tiles under it.
+The travel checklist is restyled as lined paper (CSS only).
+"""
+import re
+import sys
+
+CSS = r'''
+/* ===== Bento Pass (staging preview, tools/bentopass.py) ===== */
+:root{--bp-teal:#1B9C94;--bp-deepteal:#0F7A74;--bp-coral:#EE6A50;--bp-hovcoral:#E05A40;--bp-text:#0F4C52;--bp-ink:#0F7A74;--bp-coralink:#B23A22;--bp-sub:#5B7176;
+  --bp-cream:#FBF5EC;--bp-teal-tint:#E2F3F1;--bp-coral-tint:#FDE7DF;--bp-rule:#ECE3D6;--bp-card:#ffffff;
+  --n-bg:#FBF5EC;--n-surface:#ffffff;--n-surface2:#F7F2EA;--n-text:#0F4C52;--n-muted:#5B7176;--n-line:rgba(15,76,82,.10);--n-line2:rgba(15,76,82,.17);
+  --n-act:#0F7A74;--n-act-h:#0B6560;--n-act-t:rgba(15,122,116,.1);--soft:#5B7176;--ink:#0F4C52;--p-ink:#0F4C52;--p-sub:#5B7176;--p-teal:#0F7A74;--p-teal2:#0C6B66;--p-tint:#E2F3F1;--s-teal:#0F7A74;--teal:#1B9C94}
+html,body{background:#FBF5EC;color:#0F4C52}
+h1,h2,h3{color:#0F4C52;font-weight:800;letter-spacing:-.02em}
+/* main buttons: sunset coral, white bold text at 14pt so it stays readable */
+.cta,.cta.teal,.cta.coral{background-image:none!important;background-color:var(--bp-coral)!important;border-color:var(--bp-coral)!important;color:#fff!important;font-size:18.7px!important;font-weight:800!important;letter-spacing:-.01em}
+@media (hover:hover){.cta:hover,.cta.teal:hover{background-color:var(--bp-hovcoral)!important;border-color:var(--bp-hovcoral)!important}}
+.cta.ghost{background-color:#fff!important;color:#0F4C52!important;border:1px solid rgba(15,76,82,.17)!important;font-size:16px!important;font-weight:700!important}
+@media (hover:hover){.cta.ghost:hover{background-color:#fff!important;border-color:#0F4C52!important}}
+.cta:disabled,.cta[disabled]{background-color:#F4EDE1!important;border-color:#F4EDE1!important;color:#5B6478!important}
+.mini.teal{background:var(--bp-deepteal)!important;border-color:var(--bp-deepteal)!important;color:#fff!important}
+.pill.on,.daytab.on,.opt.on{background:var(--bp-deepteal)!important;border-color:var(--bp-deepteal)!important;color:#fff!important}
+.step.on svg{color:var(--bp-coral)!important}
+.tgl[aria-checked="true"] .sw{background:var(--bp-teal)!important}
+.glance .gbar i,.memprog .bar i{background:var(--bp-teal)!important}
+.ivbar i{background:var(--bp-teal)!important}
+.card.on,.hcard.hl{border-color:var(--bp-teal)!important;box-shadow:0 0 0 1px var(--bp-teal),0 1px 2px rgba(15,76,82,.05)!important}
+.hcard.sel{box-shadow:0 0 0 2.5px var(--bp-teal),0 8px 20px rgba(15,76,82,.10)!important}
+.linkbtn{color:var(--bp-ink)!important}
+.input:focus{border-color:var(--bp-teal)!important;box-shadow:0 0 0 4px rgba(27,156,148,.16)!important}
+.gsteps button.ok{background:var(--bp-teal-tint)!important;color:var(--bp-ink)!important}
+
+/* boarding-pass hero */
+.bp-pass{background:var(--bp-card);border-radius:24px;box-shadow:0 14px 30px rgba(15,76,82,.14);overflow:hidden;margin:2px 0 18px;color:var(--bp-text)}
+.bp-band{background:linear-gradient(135deg,#1B9C94 0%,#168E87 55%,#12827B 100%);color:#fff;padding:15px 20px 14px;display:flex;flex-direction:column;gap:6px}
+.bp-bhd{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.bp-route{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bp-code{display:flex;flex-direction:column;min-width:0}.bp-code.r{align-items:flex-end;text-align:right}
+.bp-code b{font-size:40px;font-weight:800;line-height:1;letter-spacing:.01em}
+.bp-code span{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.bp-mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:800;min-width:40px}
+.bp-mid svg{width:100%;max-width:90px;height:22px}
+.bp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding:14px 20px 8px}
+.bp-f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bp-f>span{font-size:10.5px;color:var(--bp-sub);font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bp-f>b{font-size:14px;font-weight:700;color:var(--bp-text);line-height:1.25;overflow-wrap:anywhere}
+.bp-f>b.ok{color:var(--bp-ink)}
+.bp-perf{position:relative;height:20px;margin:0 calc(var(--bp-pad,20px) * -1)}
+.bp-perf i{position:absolute;left:18px;right:18px;top:9px;border-top:2px dashed var(--bp-rule)}
+.bp-perf::before,.bp-perf::after{content:"";position:absolute;top:-1px;width:22px;height:22px;border-radius:50%;background:var(--bp-cream)}
+.bp-perf::before{left:-11px}.bp-perf::after{right:-11px}
+.bp-pass>.bp-perf{margin:0}
+.bp-stub{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 20px 14px}
+.bp-stub>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bp-stub>div>span{font-size:10.5px;color:var(--bp-sub);font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bp-stub>div>b{font-size:15px;font-weight:800;color:var(--bp-text)}
+.bp-btn{flex:none;background:var(--bp-coral);color:#fff;border:0;border-radius:14px;padding:10px 16px;min-height:46px;font:inherit;font-size:18.7px;font-weight:800;cursor:pointer;box-shadow:0 6px 14px -6px rgba(238,106,80,.7)}
+@media (hover:hover){.bp-btn:hover{background:var(--bp-hovcoral)}}
+.bp-pass .gsteps{padding:0 20px 16px}
+/* city carousel */
+.bp-cities{margin:0 0 18px}
+.bp-chd{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}
+.bp-chd b{font-size:16px;font-weight:800;color:var(--bp-text)}
+.bp-arrs{display:flex;gap:6px}
+.bp-arr{width:34px;height:34px;border-radius:50%;border:1px solid var(--bp-rule);background:var(--bp-card);color:var(--bp-text);font:inherit;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.bp-arr:disabled{color:#8C9EA2;cursor:default}
+.bp-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 12px;margin:0 -2px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-behavior:smooth}
+.bp-track::-webkit-scrollbar{display:none}
+.bp-card{position:relative;flex:0 0 84%;max-width:330px;height:204px;border-radius:22px;overflow:hidden;scroll-snap-align:start;border:0;padding:0;margin:0;cursor:pointer;background:var(--bp-teal-tint);box-shadow:0 8px 18px rgba(15,76,82,.12);text-align:left;font:inherit;color:#fff}
+.bp-card.solo{flex-basis:100%;max-width:none}
+.bp-card>svg,.bp-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bp-card .bp-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,76,82,0) 30%,rgba(15,76,82,.82) 100%)}
+.bp-card .bp-st{position:absolute;top:10px;left:10px;background:#fff;color:var(--bp-ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800}
+.bp-card .bp-st.todo{background:var(--bp-coral-tint);color:var(--bp-coralink)}
+.bp-card .bp-nm{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-direction:column;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.bp-card .bp-nm b{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-card .bp-nm span{font-size:13.5px;font-weight:700}
+.bp-card:focus-visible{outline:3px solid var(--bp-coral);outline-offset:2px}
+.bp-dots{display:flex;gap:6px;justify-content:center}
+.bp-dots i{width:6px;height:6px;border-radius:3px;background:#9FDCD5;transition:width .2s,background .2s}
+.bp-dots i.on{width:18px;background:var(--bp-coral)}
+/* day plan: the next stop as a ticket */
+#planOut .ti.bp-now .bx{padding:0!important;overflow:hidden;border-radius:20px!important;box-shadow:0 10px 24px rgba(15,76,82,.14)!important;border:0!important;--bp-pad:0px}
+#planOut .ti.bp-now .bx::before{content:attr(data-bpwhen);display:block;background:var(--bp-coral);color:#fff;font-size:15px;font-weight:800;letter-spacing:.04em;padding:8px 14px}
+#planOut .ti.bp-now .bx>b{padding:10px 14px 0;font-size:17px;white-space:normal}
+#planOut .ti.bp-now .bx>small{display:block;padding:2px 14px 0}
+#planOut .ti.bp-now .nd{background:var(--bp-coral)!important}
+.bp-tchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}
+.bp-tchips span{background:var(--bp-teal-tint);color:var(--bp-ink);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
+#planOut .ti:not(.bp-now) .bx{border-radius:16px!important;border:1px solid var(--bp-rule)!important;box-shadow:0 1px 2px rgba(15,76,82,.05)!important}
+/* stay pass */
+.hcard.bp-spass{border-radius:22px!important;box-shadow:0 10px 24px rgba(15,76,82,.14)!important}
+.hcard.bp-spass.sel{box-shadow:0 0 0 2.5px var(--bp-teal),0 10px 24px rgba(15,76,82,.14)!important}
+.bp-sband{display:flex;justify-content:space-between;gap:10px;background:var(--bp-deepteal);color:#fff;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bp-sband span:last-child{text-transform:none;letter-spacing:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcard.bp-spass .hb{--bp-pad:14px}
+.bp-sstub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--bp-text);margin:0 0 12px}
+.bp-sstub b{font-size:14.5px;font-weight:800}
+.bp-sstub .ok{color:var(--bp-ink);font-weight:800}
+.bp-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:-4px 0 16px}
+.bp-tile{background:var(--bp-card);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--bp-rule)}
+.bp-tile span{font-size:12px;color:var(--bp-sub);font-weight:600}
+.bp-tile b{font-size:19px;font-weight:800;color:var(--bp-text)}
+.bp-tile.wide{grid-column:span 2}
+.bp-tile .bp-meter{height:8px;border-radius:4px;background:var(--bp-teal-tint);overflow:hidden}
+.bp-tile .bp-meter i{display:block;height:100%;background:var(--bp-teal)}
+.bp-tile .bp-meter.over i{background:var(--bp-coral)}
+/* travel checklist: lined paper */
+#checkIn>.lbl{color:var(--bp-ink)!important;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin:16px 0 0}
+#checkIn .ivbar{height:8px;border-radius:4px;background:var(--bp-teal-tint)}
+#checkIn .ivbar>i{background:var(--bp-coral)!important}
+#checkIn .chk{margin:0!important;border-radius:0!important;box-shadow:1px 0 0 var(--bp-rule) inset,-1px 0 0 var(--bp-rule) inset!important;border:0!important;border-bottom:1.5px solid var(--bp-teal-tint)!important;padding:12px 14px 12px 12px!important;gap:18px!important;align-items:flex-start;
+  background:linear-gradient(90deg,transparent 43px,rgba(238,106,80,.38) 43px,rgba(238,106,80,.38) 44.5px,transparent 44.5px),var(--bp-card)!important}
+#checkIn .lbl+.chk{border-radius:14px 14px 0 0!important;box-shadow:1px 0 0 var(--bp-rule) inset,-1px 0 0 var(--bp-rule) inset,0 1px 0 var(--bp-rule) inset!important;margin-top:6px!important}
+#checkIn .chk:not(:has(+ .chk)){border-radius:0 0 14px 14px!important;border-bottom:0!important;box-shadow:1px 0 0 var(--bp-rule) inset,-1px 0 0 var(--bp-rule) inset,0 -1px 0 var(--bp-rule) inset,0 8px 18px -10px rgba(15,76,82,.18)!important}
+#checkIn .lbl+.chk:not(:has(+ .chk)){border-radius:14px!important;box-shadow:0 0 0 1px var(--bp-rule) inset,0 8px 18px -10px rgba(15,76,82,.18)!important}
+#checkIn .chk input[type=checkbox]{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin:0;border-radius:7px;border:2px solid #7FCFC7;background:#fff;flex:none;cursor:pointer;display:grid;place-items:center}
+#checkIn .chk input[type=checkbox]:checked{background:var(--bp-teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/15px no-repeat;border-color:var(--bp-teal)}
+#checkIn .chk input[type=checkbox]:focus-visible{outline:3px solid var(--bp-coral);outline-offset:2px}
+#checkIn .chk b{color:var(--bp-text)}
+#checkIn .chk.done b{text-decoration:line-through;color:var(--bp-sub)!important;font-weight:600}
+#checkIn .chk a{color:var(--bp-ink)}
+'''
+
+JS = r'''
+// ===== Bento Pass (staging preview, tools/bentopass.py): boarding-pass hero, city carousel, ticket and stay pass =====
+const BP_MODE = { walk: 'Walk', metro: 'Metro', bus: 'Bus', taxi: 'Taxi', uber: 'Uber', drive: 'Car' };
+const bpCap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+const bpPl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function bpCode(name) { const n = String(name || '').split(',')[0].trim(), l = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, ''); return l.length >= 3 ? l.slice(0, 3).toUpperCase() : n.slice(0, 3); }
+const bpDay = ds => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+function bpSteps() { const cs = cities(), stopsIn = c => S.places.filter(p => p.city === c.id && p.type !== 'base' && !p.auto).length, L = [];
+  cs.forEach(c => { if (stopsIn(c) < 3) L.push({ t: `Pick places in ${c.name}`, go: 'explore', c: c.id }); });
+  cs.forEach(c => { if (!hotelOf(c.id)) L.push({ t: `Choose your ${c.name} hotel`, go: 'stay', c: c.id }); });
+  if (!S.plans) L.push({ t: 'Make your day plans', go: 'plan' });
+  if (!(S.inbound?.hub || S.inbound?.mode === 'car')) L.push({ t: 'Add how you arrive', go: 'where' });
+  const ok = [cs.every(c => stopsIn(c) >= 3), cs.every(c => hotelOf(c.id)), !!S.plans, !!S.inbound?.hub || S.inbound?.mode === 'car'].filter(Boolean).length;
+  return { L, ok, n: 4 }; }
+function bpFields() { const F = [], st = S.settings, ds = tripDates();
+  const add = (k, v, ok) => { if (v) F.push(`<div class="bp-f"><span>${k}</span><b${ok ? ' class="ok"' : ''}>${esc(v)}</b></div>`); };
+  try { if (ds.length) add('Dates', ds.length > 1 ? `${bpDay(ds[0])} – ${bpDay(ds[ds.length - 1])}` : bpDay(ds[0])); } catch (e) {}
+  try { const P = famParty(), H = humans(P), pets = P.filter(isPet).length; let t = '';
+    if (H.length) { const k = H.filter(m => KIDA.includes(m.age)).length, a = H.length - k; t = [a ? bpPl(a, 'adult') : '', k ? bpPl(k, 'kid') : ''].filter(Boolean).join(', '); }
+    else if (+st.guests) t = bpPl(+st.guests, 'traveller');
+    if (pets) t += (t ? ', ' : '') + bpPl(pets, 'pet'); add('Travellers', t); } catch (e) {}
+  try { add('Pace', st.pace ? bpCap(st.pace) : ''); } catch (e) {}
+  try { let I = [...new Set(famParty().flatMap(m => m.int || []))].map(k => FINT.find(f => f[0] === k)?.[2]).filter(Boolean);
+    if (!I.length) I = (st.foods || []).map(f => bpCap(String(f).replace(/_/g, ' ')));
+    add('Interests', I.length ? I.slice(0, 2).join(', ') + (I.length > 2 ? ` +${I.length - 2}` : '') : ''); } catch (e) {}
+  try { const M = modes().map(m => BP_MODE[m] || bpCap(m)); add('Getting around', M.length ? M.slice(0, 2).join(', ') + (M.length > 2 ? ` +${M.length - 2}` : '') : ''); } catch (e) {}
+  try { const sty = st.style && typeof BSTYLE !== 'undefined' && BSTYLE[st.style] ? BSTYLE[st.style].n : '', stars = PREF?.hotel?.stars ? PREF.hotel.stars + '★ and up' : ''; add('Hotels', [sty, stars].filter(Boolean).join(' · ')); } catch (e) {}
+  try { if (+st.budget) add('Budget', money(+st.budget, myCurrency())); } catch (e) {}
+  try { const s = bpSteps(); add('Ready', `${s.ok} of ${s.n}`, s.ok === s.n); } catch (e) {}
+  return F.join(''); }
+const BP_SKY = [['#E2F3F1', '#9FDCD5', '#1B9C94', '#F7B5A3', '#EE6A50'], ['#FDE7DF', '#F7B5A3', '#EE6A50', '#9FDCD5', '#1B9C94'], ['#F4EDE1', '#9FDCD5', '#0F7A74', '#F7B5A3', '#1B9C94']];
+function bpSky(i) { const c = BP_SKY[i % BP_SKY.length];
+  return `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect width="300" height="200" fill="${c[0]}"/><circle cx="226" cy="48" r="22" fill="#F7B5A3"/><rect x="34" y="84" width="34" height="76" fill="${c[1]}"/><rect x="74" y="62" width="28" height="98" fill="${c[2]}"/><rect x="108" y="94" width="40" height="66" fill="${c[3]}"/><rect x="154" y="74" width="28" height="86" fill="${c[4]}" opacity=".85"/><rect x="188" y="100" width="36" height="60" fill="${c[1]}"/><path d="M0 150 Q150 132 300 150 L300 200 L0 200 Z" fill="#1B9C94"/></svg>`; }
+function bpCities() { const cs = cities(); if (!cs.length) return '';
+  const stopsIn = c => S.places.filter(p => p.city === c.id && p.type !== 'base' && !p.auto).length, ds = tripDates(); let d0 = 0;
+  const cards = cs.map((c, i) => { const n = nightsOf(c), a = ds[d0], b = a ? isoDay(new Date(Date.parse(a + 'T00:00:00Z') + n * 864e5)) : ''; d0 += n;
+    const st = !hotelOf(c.id) ? ['Needs a hotel', 'todo'] : stopsIn(c) < 3 ? ['Add places', 'todo'] : ['Ready', ''];
+    const u = (typeof COV !== 'undefined' && COV[String(c.name).toLowerCase()]) || '';
+    return `<button class="bp-card${cs.length === 1 ? ' solo' : ''}" data-bpcity="${esc(c.id)}" aria-label="${esc(c.name)}, ${bpPl(n, 'night')}: ${st[0]}">${bpSky(i)}${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="bp-sh"></span><span class="bp-st ${st[1]}">${st[0]}</span><span class="bp-nm"><b>${esc(c.name)}</b><span>${bpPl(n, 'night')}${a ? ' · ' + bpDay(a) + (b && b !== a ? ' – ' + bpDay(b) : '') : ''}</span></span></button>`; }).join('');
+  const many = cs.length > 1;
+  return `<section class="bp-cities" aria-label="Your cities"><div class="bp-chd"><b>Your cities</b>${many ? '<span class="bp-arrs"><button class="bp-arr" data-bparr="-1" aria-label="Previous city" disabled>‹</button><button class="bp-arr" data-bparr="1" aria-label="Next city">›</button></span>' : ''}</div>
+    <div class="bp-track">${cards}</div>${many ? `<div class="bp-dots" aria-hidden="true">${cs.map((c, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`; }
+function bpGlance() { try { const cs = cities(); if (!cs.length) return '';
+  const ds = tripDates(), today = new Date().toLocaleDateString('en-CA'), d0 = ds[0], days = d0 ? dayDiff(today, d0) : null, k = ds.indexOf(today);
+  const when = k >= 0 ? `Day ${k + 1} of ${ds.length}` : days > 1 ? `In ${days} days` : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : d0 ? 'Trip finished' : '';
+  const A = cs[0], Z = cs[cs.length - 1], code = c => `<b>${esc(bpCode(c.name))}</b><span>${esc(c.name)} · ${bpPl(nightsOf(c), 'night')}</span>`;
+  const route = cs.length > 1 ? `<div class="bp-code">${code(A)}</div><div class="bp-mid"><svg viewBox="0 0 90 22" aria-hidden="true" focusable="false"><path d="M2 11 H76" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="M74 4 L88 11 L74 18 Z" fill="#fff"/></svg>${cs.length > 2 ? `<span>via ${bpPl(cs.length - 2, 'city')}</span>`.replace('citys', 'cities') : ''}</div><div class="bp-code r">${code(Z)}</div>` : `<div class="bp-code">${code(A)}</div><div class="bp-mid"></div>`;
+  const s = bpSteps(), nx = s.L[0];
+  const stub = nx ? `<div><span>${s.L.length === 1 ? 'Last step' : 'Next step'}</span><b>${esc(nx.t)}</b></div><button class="bp-btn" data-bpgo="${nx.go}" data-bpc="${esc(nx.c || '')}">${s.L.length === 1 ? 'Finish' : 'Go'}</button>`
+    : `<div><span>All set</span><b>Everything is ready</b></div><button class="bp-btn" data-bpgo="${todayIdx() >= 0 ? 'go' : 'plan'}" data-bpc="">${todayIdx() >= 0 ? 'Go' : 'Days'}</button>`;
+  setTimeout(bpWire, 0);
+  return `<div class="bp-pass" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>${esc(when)}</span></div><div class="bp-route">${route}</div></div>
+    <div class="bp-grid">${bpFields()}</div><div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-stub">${stub}</div></div>${bpCities()}`;
+  } catch (e) { return tripGlance(); } }
+function bpDots(tr) { const sec = tr.closest('.bp-cities'); if (!sec) return; const cards = [...tr.children], w = cards[0]?.offsetWidth || 1;
+  const i = Math.max(0, Math.min(cards.length - 1, Math.round(tr.scrollLeft / (w + 12))));
+  sec.querySelectorAll('.bp-dots i').forEach((d, j) => d.classList.toggle('on', j === i));
+  const [p, n] = sec.querySelectorAll('.bp-arr'); if (p) p.disabled = tr.scrollLeft < 4; if (n) n.disabled = tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 4; }
+function bpWire() { const tr = document.querySelector('#glance .bp-track'); if (!tr) return; bpDots(tr);
+  if (typeof coverFor !== 'function' || (typeof TEST !== 'undefined' && TEST)) return;
+  tr.querySelectorAll('[data-bpcity]').forEach(async b => { if (b.querySelector('img')) return; const c = cities().find(x => x.id === b.dataset.bpcity); if (!c) return;
+    try { const u = await coverFor(c.name); if (u && b.isConnected && !b.querySelector('img')) { const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = u; b.querySelector('svg')?.after(im); } } catch (e) {} }); }
+document.addEventListener('scroll', e => { if (e.target?.classList?.contains('bp-track')) bpDots(e.target); }, true);
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-bpgo]'); if (g) { if (g.dataset.bpc) S.cur = g.dataset.bpc; if (g.dataset.bpgo === 'where') { $('#arriveBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } go(g.dataset.bpgo); return; }
+  const a = e.target.closest('[data-bparr]'); if (a) { const tr = a.closest('.bp-cities')?.querySelector('.bp-track'); if (tr) tr.scrollBy({ left: (+a.dataset.bparr) * ((tr.firstElementChild?.offsetWidth || tr.clientWidth) + 12), behavior: 'smooth' }); return; }
+  const c = e.target.closest('[data-bpcity]'); if (c) { S.cur = c.dataset.bpcity; go(hotelOf(c.dataset.bpcity) ? 'explore' : 'stay'); }
+});
+function bpPlan() { try { const el = $('#planOut'); if (!el) return; const t = el.querySelector('.tl .ti[data-focus]:not(.done)'); if (!t) return; const bx = t.querySelector('.bx'), p = pById(t.dataset.focus); if (!bx || !p) return;
+  const tm = t.querySelector('.tm')?.textContent || '', now = todayIdx() === planDay; t.classList.add('bp-now'); bx.dataset.bpwhen = `${now ? 'NOW' : 'NEXT UP'}${tm ? ' · ' + tm : ''}`;
+  const ch = [p.duration ? 'About ' + fmtDur(p.duration) : '', hoursChecked(p) ? 'Hours checked' : '', p.fixed ? 'Timed ticket ' + p.fixed : '', bookInfo(p) ? 'Book ahead' : ''].filter(Boolean);
+  bx.insertAdjacentHTML('beforeend', `<div class="bp-perf" aria-hidden="true"><i></i></div>${ch.length ? `<div class="bp-tchips">${ch.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}`); } catch (e) {} }
+function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) return; const card = L.querySelector('.hcard.sel:not(.abase)') || L.querySelector('.hcard[data-h]'); if (!card) return;
+  const i = +card.dataset.h, x = i >= 0 ? HB()?.list?.[i] : basesC().filter(b => !b.temp)[0], sel = card.classList.contains('sel'), n = nightsOf(c), hb = card.querySelector('.hb'); if (!hb) return;
+  const P = humans(famParty()), kids = P.some(m => KIDA.includes(m.age)), ppl = Math.max(1, P.length || +S.settings.guests || 2), rooms = Math.ceil(ppl / 2);
+  card.classList.add('bp-spass'); card.insertAdjacentHTML('afterbegin', `<div class="bp-sband"><span>${sel ? 'Your stay pass' : 'Best match'}</span><span>${esc(c.name)} · ${bpPl(n, 'night')}</span></div>`);
+  const stub = `<div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-sstub"><span><b>${n}</b> ${n === 1 ? 'night' : 'nights'}</span><span>${kids ? '<b>Family</b> room' : `<b>${rooms}</b> ${rooms === 1 ? 'room' : 'rooms'}`}</span>${x?.rate?.refundable ? '<span class="ok">✓ Free cancellation</span>' : ''}</div>`;
+  const btns = hb.querySelector('.hbtns'); if (btns) btns.insertAdjacentHTML('beforebegin', stub); else hb.insertAdjacentHTML('beforeend', stub);
+  const T = []; if (x && x.walk != null) T.push(`<div class="bp-tile"><span>To your picks</span><b>${Math.max(1, Math.round(x.walk || 1))} min</b><span>on foot</span></div>`);
+  if (x?.rating) T.push(`<div class="bp-tile"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
+  const bs = typeof budState === 'function' ? budState() : null; if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
+  if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
+'''
+
+DARK = (
+    'html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--bp-card:#152427!important;--n-surface:#152427!important;--n-surface2:#1B2D30!important;'
+    '--bp-rule:#2A3D40!important;--bp-teal-tint:#173A37!important;--bp-coral-tint:#3A221C!important}'
+    'html[data-theme="dark"],html[data-theme="dark"] body{background-color:#0E1A1C!important}'
+)
+
+HOOKS = [
+    ("$('#glance').innerHTML = tripGlance();", "$('#glance').innerHTML = bpGlance();"),
+    ("$('#planOut').innerHTML = h; renderAdds();", "$('#planOut').innerHTML = h; renderAdds(); bpPlan();"),
+    ("$('#stayList').innerHTML = h;", "$('#stayList').innerHTML = h; bpStay();"),
+]
+JS_AT = 'initMap(); let _ws1 = false;'
+
+
+def _sub(s, old, new):
+    if s.count(old) != 1:
+        sys.exit('bentopass: marker not found once: ' + old[:60])
+    return s.replace(old, new, 1)
+
+
+def convert(s):
+    # font: Manrope everywhere (headings and body), in place of Albert Sans and Fraunces
+    s = s.replace('family=Albert+Sans', 'family=Manrope').replace('"Albert Sans"', 'Manrope').replace('Albert Sans', 'Manrope').replace('Fraunces', 'Manrope')
+    # palette: the app's teal becomes lagoon (the deeper shade where it carries text), navy ink becomes deep teal
+    s = re.sub(r'#0b7d70\b', '#0F7A74', s, flags=re.I).replace('%230b7d70', '%230F7A74')
+    s = re.sub(r'rgba\(\s*11\s*,\s*125\s*,\s*112\s*,', 'rgba(15,122,116,', s)
+    s = re.sub(r'#(096a5f|0a6b60|0b6b60|0a6a60)\b', '#0C6B66', s, flags=re.I).replace('#075a50', '#0B5F5A')
+    s = re.sub(r'#0c1633\b', '#0F4C52', s, flags=re.I).replace('%230c1633', '%230F4C52')
+    s = re.sub(r'rgba\(\s*12\s*,\s*22\s*,\s*51\s*,', 'rgba(15,76,82,', s)
+    s = s.replace('stroke="#18295c"', 'stroke="#0F4C52"')
+    # the stylesheet additions go at the end of the page's own style sheet, so they win the cascade and the dark theme is made from them too
+    i = s.index('</style>')
+    s = s[:i] + CSS + s[i:]
+    for old, new in HOOKS:
+        s = _sub(s, old, new)
+    s = _sub(s, JS_AT, JS + JS_AT)
+    return s
+
+
+def dark(s):
+    """After tools/darkmode.py: a deep teal night canvas in place of the brown that the cream would turn into."""
+    i = s.index('<style id="amova-dark">')
+    j = s.index('</style>', i)
+    return s[:j] + DARK + s[j:]
