@@ -300,6 +300,29 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .card img,.hcard img{border-radius:16px}
 /* Go: the numbers as bento tiles */
 #v-go [class*="stat"]>div,#v-go .statc{background:#fff;border:1px solid var(--bp-rule);border-radius:20px}
+/* round 3 (after the quality check): phone logo, coral main buttons, wider plan rows, stay tiles, checklist header */
+@media (max-width:820px){
+  .top{display:flex!important;position:relative!important;top:auto!important;right:auto!important;padding:8px 16px 0!important}
+  .top .logo{display:flex!important}
+  #budBar{position:static!important}
+}
+.mini.teal,#ckAddB,.tbsave,.hbtns .mini:not(.ghost){background:#C2503A!important;border-color:#C2503A!important;color:#fff!important;font-weight:800!important}
+.steps .step span,.steps .step.on span{color:inherit!important}
+.body a:not(.cta):not(.mini):not(.bp-btn){color:var(--bp-ink)!important}
+.hero .hstats span,.hero .hstats .mini{background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important}
+.sug{background:var(--bp-teal-tint)!important;color:var(--bp-ink)!important;border-color:transparent!important}
+.hrsq{color:var(--bp-coralink)!important}
+.probadge{background:var(--bp-coral-tint)!important;color:var(--bp-coralink)!important;border-color:transparent!important}
+.tl .ti{grid-template-columns:42px 16px minmax(0,1fr)!important;row-gap:4px}
+.tl .ti>.acts{grid-column:3;justify-self:end}
+.tl .ti .bx b,.tl .ti .bx .pis{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.tl .ti .bx div,.tl .ti .bx small{flex-wrap:wrap!important;white-space:normal!important}
+.bp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.bp-tile.wide{grid-column:1/-1}
+.bp-chead{background:var(--bp-deepteal);color:#fff;border-radius:20px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}
+.bp-chead b{font-size:22px;font-weight:800;letter-spacing:.02em}.bp-chead span{font-size:12px;font-weight:800;opacity:.95;text-transform:uppercase;letter-spacing:.05em}
+#checkIn>h2{margin-bottom:6px}
+#checkIn .chk{background-image:linear-gradient(180deg,transparent calc(100% - 1.5px),#E2F3F1 calc(100% - 1.5px))!important}
 '''
 
 JS2 = r'''
@@ -310,6 +333,9 @@ function bpEditTiles() { const cs = cities(), n = cs.reduce((a, c) => a + nights
   return `<div class="bp-edit"><button class="bp-etile" data-bpedit="1"><span>Trip details</span><b>Edit cities and dates</b></button><button class="bp-etile" data-bpgo="who" data-bpc=""><span>Who's coming</span><b>Travellers</b></button>
     <button class="bp-etile wide" data-bpedit="1"><span>${bpPl(cs.length, 'city')} · ${bpPl(n, 'night')}</span><b>Pace, getting around, arrival</b></button></div>`.replace(/citys/g, 'cities'); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-bpedit]'); if (!t) return; const v = document.getElementById('v-where'); v.classList.toggle('bp-open'); if (v.classList.contains('bp-open')) setTimeout(() => v.querySelector('h1')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); });
+// round 3: a teal header strip on the checklist; three tiles under the stay pass
+if (typeof renderCheck === 'function') { const _rc = renderCheck; renderCheck = function () { _rc.apply(this, arguments); try { const el = $('#checkIn'); if (!el || el.querySelector('.bp-chead')) return; const cs = cities(), L = checkItems(), D = S.checked || {}, done = L.filter(x => D[x.k]).length;
+  el.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="bp-chead"><b>${cs.length ? esc(bpCode(cs[0].name)) + (cs.length > 1 ? ' → ' + esc(bpCode(cs[cs.length - 1].name)) : '') : ''}</b><span>${done} of ${L.length} done</span></div>`); } catch (e) {} }; }
 '''
 HOOK2 = ("function go(step) { if (step !== 'plan')", "function go(step) { document.documentElement.dataset.bpstep = step; if (step !== 'plan')")
 
@@ -361,7 +387,35 @@ def logo(s):
     return s[:i] + LOGO_CSS + s[i:]
 
 
+PREVIEW_JS = [
+    # dates on the pass run to the day you leave, as in the trip picker
+    ("if (ds.length) add('Dates', ds.length > 1 ? `${bpDay(ds[0])} – ${bpDay(ds[ds.length - 1])}` : bpDay(ds[0]));",
+     "if (ds.length) { const nn = cities().reduce((a, c) => a + nightsOf(c), 0), last = nn ? isoDay(new Date(Date.parse(ds[0] + 'T00:00:00Z') + nn * 864e5)) : ds[ds.length - 1]; add('Dates', last !== ds[0] ? `${bpDay(ds[0])} – ${bpDay(last)}` : bpDay(ds[0])); }"),
+    # stay pass: a 'best of N' tile first and a budget tile even before a budget is set
+    ("const T = []; if (x && x.walk != null)", "const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class=\"bp-tile\"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && x.walk != null)"),
+    ("if (bs && bs.b) {", "if (bs && !bs.b) T.push(`<div class=\"bp-tile\"><span>Trip budget</span><b>Not set</b><span>Set one above</span></div>`); if (bs && bs.b) {"),
+    # travellers: say so even when no family is set up
+    ("else if (+st.guests) t = bpPl(+st.guests, 'traveller');", "else t = bpPl(+st.guests || 1, 'traveller');"),
+]
+
+
+RECOLOR = [(r'rgba\(\s*47\s*,\s*107\s*,\s*255\s*,', 'rgba(27,156,148,'), (r'rgba\(\s*123\s*,\s*97\s*,\s*255\s*,', 'rgba(27,156,148,'),
+    (r'rgba\(\s*217\s*,\s*164\s*,\s*65\s*,', 'rgba(238,106,80,'), (r'rgba\(\s*246\s*,\s*220\s*,\s*152\s*,', 'rgba(247,181,163,'),
+    (r'#7b61ff\b', '#1B9C94'), (r'#6e56cf\b', '#0F7A74'), (r'#2563eb\b', '#0F7A74'), (r'#2f6bff\b', '#0F7A74'), (r'#0284c7\b', '#0F7A74'), (r'#0891b2\b', '#1B9C94'),
+    (r'#d9a441\b', '#EE6A50'), (r'#c98a12\b', '#EE6A50'), (r'#b8862f\b', '#C2503A'), (r'#8a6420\b', '#C2503A'), (r'#8a6100\b', '#C2503A'), (r'#f6dc98\b', '#F7B5A3'), (r'#fbf3dd\b', '#FDE7DF'),
+    (r'#0a1128\b', '#0F4C52'), (r'#17244d\b', '#0F7A74'), (r'#475569\b', '#5B7176'), (r'#d9534f\b', '#EE6A50'), (r'#0f9d7a\b', '#1B9C94'), (r'#059669\b', '#0F7A74'),
+    (r'#7c3aed\b', '#0F4C52'), (r'#b45309\b', '#C2503A'), (r'#4d7c0f\b', '#0F7A74'), (r'#9f1239\b', '#C2503A'), (r'#1d5f70\b', '#0F4C52')]
+
+
+def recolor(s):
+    for a, b in RECOLOR:
+        s = re.sub(a, b, s, flags=re.I)
+    return s
+
+
 def convert(s, preview=False):
+    if preview:
+        s = recolor(s)
     # font: Manrope everywhere (headings and body), in place of Albert Sans and Fraunces
     s = s.replace('family=Albert+Sans', 'family=Manrope').replace('"Albert Sans"', 'Manrope').replace('Albert Sans', 'Manrope').replace('Fraunces', 'Manrope')
     # palette: the app's teal becomes lagoon (the deeper shade where it carries text), navy ink becomes deep teal
@@ -378,7 +432,13 @@ def convert(s, preview=False):
         s = _sub(s, old, new)
     if preview:
         s = _sub(s, *HOOK2)
-    s = _sub(s, JS_AT, JS + (JS2 if preview else '') + JS_AT)
+    js = JS
+    if preview:
+        for a, b in PREVIEW_JS:
+            if js.count(a) != 1:
+                sys.exit('bentopass: preview marker not found once: ' + a[:60])
+            js = js.replace(a, b)
+    s = _sub(s, JS_AT, js + (JS2 if preview else '') + JS_AT)
     return logo(s)
 
 
