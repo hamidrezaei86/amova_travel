@@ -4917,7 +4917,7 @@ function renderWho() { const el = $('#whoBox'); if (!el) return; const M = (FAM 
       <div class="pf"><label for="wPurpose">Purpose of this trip</label><input class="input" id="wPurpose" maxlength="120" placeholder="${esc(BIZ.purpose || 'e.g. Client meetings')}" value="${esc(S.purpose || '')}"></div>`;
     if (cols.length) h += `<div class="lbl">Colleagues on this trip</div>` + cols.map(m => `<div class="wcard static"><span class="fav" aria-hidden="true">${famAvatar(m)}</span><span class="fmid"><b>${esc(m.name || 'Colleague')}</b><small>${m.invited ? 'Invited to Amova ✓' : m.email ? esc(m.email) : 'Add their email to invite them'}</small></span><button class="mini ${m.invited ? '' : 'teal'}" data-winv="${m.id}">${m.invited ? 'Invite again' : 'Invite'}</button></div>`).join('')
       + `<p class="note" style="margin-top:6px">Colleagues who aren't on Amova get an email to join and add their own preferences, so the plan fits them too.</p>`; }
-  el.innerHTML = h; }
+  el.innerHTML = bpWelcome() + h; }
 $('#whoBox').addEventListener('click', async e => { const q = s => e.target.closest(s);
   let b = q('[data-wwho]'); if (b) { const id = b.dataset.wwho, now = famWho().map(m => m.id); S.settings.who = now.includes(id) ? now.filter(x => x !== id) : [...now, id]; famApply(); save(); renderWho(); return; }
   b = q('[data-ws]'); if (b) { switchWS(b.dataset.ws); return; }
@@ -5257,4 +5257,19 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
   if (x?.rating) T.push(`<div class="bp-tile"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
   const bs = typeof budState === 'function' ? budState() : null; if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
   if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
+// welcome pass on the first screen when there is no trip yet, with a sample trip to see the full design
+function bpWelcome() { try { if (cities().length) return '';
+  return `<div class="bp-pass bp-welcome" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>New trip</span></div>
+    <div class="bp-route"><div class="bp-code"><b>YOU</b><span>Leaving from home</span></div><div class="bp-mid"><svg viewBox="0 0 90 22" aria-hidden="true" focusable="false"><path d="M2 11 H76" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="M74 4 L88 11 L74 18 Z" fill="#fff"/></svg></div><div class="bp-code r"><b class="bp-q">???</b><span>Where to?</span></div></div></div>
+    <div class="bp-wtiles"><div class="bp-wt"><span>Step 1</span><b>Who's coming</b></div><div class="bp-wt"><span>Step 2</span><b>Your cities</b></div><div class="bp-wt"><span>Step 3</span><b>Places and hotels</b></div><div class="bp-wt"><span>Step 4</span><b>Day by day plan</b></div></div>
+    <div class="bp-perf" aria-hidden="true"><i></i></div>
+    <div class="bp-wbtns"><button class="bp-ghost" data-bpsample="1">See a sample trip</button><button class="bp-btn" data-bpgo="where" data-bpc="">Start planning</button></div></div>`; } catch (e) { return ''; } }
+function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step = 'where';
+  S.cities = [{ id: 'cLis', name: 'Lisbon', sub: 'Lisbon, Portugal', lat: 38.7223, lng: -9.1393, extent: [-9.23, 38.79, -9.09, 38.69], nights: 3 },
+    { id: 'cPor', name: 'Porto', sub: 'Porto, Portugal', lat: 41.1579, lng: -8.6291, extent: [-8.69, 41.18, -8.55, 41.13], nights: 2 }]; S.cur = 'cLis';
+  [['cLis', 'Hotel Lisboa Plaza', 38.7206, -9.1446, 'base', 0, '', '🏠'], ['cLis', 'Belém Tower', 38.6916, -9.2160, 'stop', 60, 'must', '🏰', '10:00', '18:30'], ['cLis', 'Jerónimos Monastery', 38.6979, -9.2068, 'stop', 90, 'must', '⛪', '09:30', '18:00'], ['cLis', 'São Jorge Castle', 38.7139, -9.1335, 'stop', 90, 'must', '🏰', '09:00', '21:00'],
+   ['cPor', 'Livraria Lello', 41.1469, -8.6149, 'stop', 45, 'must', '📚', '09:30', '19:00'], ['cPor', 'Clérigos Tower', 41.1457, -8.6141, 'stop', 60, 'must', '🗼', '09:00', '19:00'], ['cPor', 'Ribeira', 41.1408, -8.6133, 'stop', 90, 'must', '🌉']]
+    .forEach(a => addPlace({ city: a[0], name: a[1], lat: a[2], lng: a[3], type: a[4], duration: a[5] || 60, priority: a[6] || 'must', emoji: a[7], open: a[8], close: a[9] }));
+  saveNow(); location.reload(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-bpsample]')) bpSample(); });
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
