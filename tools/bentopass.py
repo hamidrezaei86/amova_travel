@@ -272,7 +272,7 @@ CSS2 = r'''
 /* bento tiles: one card style everywhere */
 #tripBar .tripbar,#budBar>*,.endcard,.citycard,.legcard,.card,.hcard,.askbar,.wcard,.bookban,.glance,.dcard,.ti .bx,.field,.input,.gocard,.statc,.stat{border-radius:20px!important}
 #tripBar .tripbar,#budBar>*,.endcard,.citycard,.card,.hcard,.askbar,.bookban,.wcard{background:#fff!important;border:1px solid var(--bp-rule)!important;box-shadow:0 6px 16px rgba(15,76,82,.07)!important}
-html:not([data-bpstep="where"]):not([data-bpstep="stay"]) #budBar{display:none!important}
+html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bpstep="go"] #budBar{display:none!important}
 #tripBar{margin-bottom:12px}
 .body h1,.body h2{font-size:26px!important;line-height:1.15;font-weight:800!important;letter-spacing:-.02em!important;color:var(--bp-text)!important}
 .pill{border-radius:999px!important}
