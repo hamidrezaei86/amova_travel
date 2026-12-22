@@ -1332,6 +1332,7 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 #checkIn .chk{background-image:linear-gradient(180deg,transparent calc(100% - 1.5px),#E2F3F1 calc(100% - 1.5px))!important}
 /* round 4: one coral button per hotel card, labels that fit, a steady active tab, filled selected pace */
 .hbtns{flex-wrap:wrap!important;gap:6px!important}
+.hbtns>*{flex:1 1 auto!important;padding:9px 10px!important}
 .hbtns .mini:not(.teal){background:#fff!important;border:1px solid var(--bp-rule)!important;color:var(--bp-text)!important;font-weight:700!important;white-space:nowrap}
 .steps .step{position:relative}
 .steps .step.on::after{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);margin:0!important}
