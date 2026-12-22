@@ -377,7 +377,7 @@ LOGO_O = ('<svg class="omark" viewBox="0 0 512 512" aria-hidden="true"><circle c
           '<g transform="rotate(35 256 256)"><path d="M256 120 L300 256 L212 256Z" fill="#ee6a50"/><path d="M256 392 L300 256 L212 256Z" fill="#1b9c94"/></g></svg>')
 LOGO_CSS = ('.logo .wm{display:inline-flex;align-items:center;font-family:Manrope,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;color:var(--ink)}'
             '.logo .omark{width:.66em;height:.66em;margin:.14em .02em 0;flex:none;border-radius:0}'
-            '.logo .wm small.ltag{margin-left:.3em;font-weight:500;letter-spacing:0;color:#1b9c94}\n')
+            '.logo .wm small.ltag{margin-left:.3em;font-weight:500;letter-spacing:0;color:#0F7A74;-webkit-text-fill-color:#0F7A74}\n')
 
 
 def logo(s):
