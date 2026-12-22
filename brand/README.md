@@ -13,3 +13,7 @@ python3 brand/make_logo.py && node brand/render.js
 ```
 
 The app header in `index.html` / `staging/index.html` carries an inline copy of `amova-icon.svg` (30px); paste the new one there too.
+
+## Compass-in-the-o logo (Dec 22, 2026)
+
+The chosen logo is the compass in the o: deep teal ring, coral and lagoon needle, on cream. Source files are in `compass-o/`. Run `python3 tools/render_compass.py` from the repo root to redraw every web, iPhone, Android, splash and link-preview image from it (no browser needed). `render.js` and `make_logo.py` draw the previous navy and gold logo and are kept for reference only.
