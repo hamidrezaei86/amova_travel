@@ -4,7 +4,7 @@
 
 export const SITE = 'https://amovatravel.com';
 export const PORTAL = 'https://billing.stripe.com/p/login/9B6aEXc7Ig1Ca1B3sc97G00';   // Stripe billing page: cancel, restart, update card, invoices
-const C = { navy: '#0c1633', ink: '#14204a', soft: '#55607f', paper: '#f7f3ea', line: '#e3dccb', teal: '#0b7d70', gold: '#d9a441', goldInk: '#b8862f', mute: '#8a8fa3' };
+const C = { navy: '#0F4C52', ink: '#0F4C52', soft: '#5B7176', paper: '#FBF5EC', line: '#ECE3D6', teal: '#0F7A74', gold: '#EE6A50', goldInk: '#C2503A', mute: '#7B8C90' };   // Bento Pass palette (deep teal, coral, cream), Dec 22 2026
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const b = t => `<b style="color:${C.ink}">${esc(t)}</b>`;
@@ -32,8 +32,8 @@ ${rows.map(([k, v], i) => `<tr><td style="padding:11px 16px;${i ? `border-top:1p
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${C.line};border-radius:18px;overflow:hidden">
 <tr><td style="background:${C.navy};padding:20px 28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:middle;white-space:nowrap"><a href="${SITE}" style="text-decoration:none;white-space:nowrap"><img src="${SITE}/amova-icon-180.png" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:9px"><span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:23px;font-weight:800;color:#ffffff;letter-spacing:-.3px">Amova</span><span style="display:inline-block;vertical-align:middle;margin-left:5px;font-size:11px;font-weight:600;letter-spacing:2px;color:${C.gold};text-transform:lowercase">travel</span></a></td>
-${badge ? `<td align="right" style="vertical-align:middle;padding-left:10px"><span style="display:inline-block;white-space:nowrap;padding:5px 10px;border:1px solid rgba(217,164,65,.55);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:${C.gold}">${esc(badge)}</span></td>` : ''}
+<td style="vertical-align:middle;white-space:nowrap"><a href="${SITE}" style="text-decoration:none;white-space:nowrap"><img src="${SITE}/amova-icon-180.png?v=compass-o" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:9px"><span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:23px;font-weight:800;color:#ffffff;letter-spacing:-.3px">Amova</span><span style="display:inline-block;vertical-align:middle;margin-left:5px;font-size:11px;font-weight:600;letter-spacing:2px;color:${C.gold};text-transform:lowercase">travel</span></a></td>
+${badge ? `<td align="right" style="vertical-align:middle;padding-left:10px"><span style="display:inline-block;white-space:nowrap;padding:5px 10px;border:1px solid rgba(238,106,80,.55);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:${C.gold}">${esc(badge)}</span></td>` : ''}
 </tr></table></td></tr>
 <tr><td style="height:3px;line-height:3px;font-size:0;background:${C.gold}">&nbsp;</td></tr>
 <tr><td style="padding:30px 28px 10px">
