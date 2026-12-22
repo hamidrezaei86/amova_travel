@@ -63,7 +63,7 @@ def head(title, desc, url, ld):
 <style>{CSS}</style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body><div class="wrap">
 <header><a class="brand" href="../about.html"><img src="../icon-192.png" alt="">Amova<small>travel</small></a><nav><a href="./">Guides</a><a href="../help.html">Help</a><a href="../">Open Amova</a></nav></header>"""
 
-FOOT = """<footer><a href="./">All guides</a><a href="../about.html">About Amova</a><a href="../help.html">Help</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><br>Amova Travel is made by Amova Solutions Inc., North Vancouver, British Columbia.</footer></div></body></html>"""
+FOOT = """<footer><a href="./">All guides</a><a href="../about.html">About Amova</a><a href="../help.html">Help</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="https://www.instagram.com/amova_travel/" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@amova.travel" rel="noopener">TikTok</a><a href="https://www.facebook.com/profile.php?id=61597282834994" rel="noopener">Facebook</a><br>Amova Travel is made by Amova Solutions Inc., North Vancouver, British Columbia.</footer></div></body></html>"""
 
 # painted city scenes (assets/city/<slug>.webp, same style as the app): a wide picture under the title, and a thumbnail on the index
 def art(slug, city):
