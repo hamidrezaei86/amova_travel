@@ -42,6 +42,21 @@ h1,h2,h3{color:#0F4C52;font-weight:800;letter-spacing:-.02em}
 .input:focus{border-color:var(--bp-teal)!important;box-shadow:0 0 0 4px rgba(27,156,148,.16)!important}
 .gsteps button.ok{background:var(--bp-teal-tint)!important;color:var(--bp-ink)!important}
 
+/* welcome pass on the first screen (no trip yet) */
+.bp-welcome{margin:0 0 16px}
+.bp-welcome .bp-code b{font-size:34px}
+.bp-welcome .bp-q{opacity:.75}
+.bp-wtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 20px 6px}
+.bp-wt{background:var(--bp-cream);border:1px solid var(--bp-rule);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.bp-wt span{font-size:10.5px;color:var(--bp-sub);font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bp-wt b{font-size:14px;font-weight:700;color:var(--bp-text)}
+.bp-wbtns{display:flex;gap:8px;padding:2px 20px 16px;flex-wrap:wrap}
+.bp-wbtns .bp-btn{flex:1 1 150px}
+.bp-ghost{flex:1 1 150px;background:#fff;color:var(--bp-text);border:1px solid rgba(15,76,82,.17);border-radius:14px;min-height:46px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+/* Who screen as bento tiles */
+#whoBox .wcard{border-radius:18px!important;border:1px solid var(--bp-rule)!important;box-shadow:0 1px 2px rgba(15,76,82,.05)}
+#whoBox .wcard.on{border-color:var(--bp-teal)!important;background:var(--bp-teal-tint)!important}
+
 /* boarding-pass hero */
 .bp-pass{background:var(--bp-card);border-radius:24px;box-shadow:0 14px 30px rgba(15,76,82,.14);overflow:hidden;margin:2px 0 18px;color:var(--bp-text)}
 .bp-band{background:linear-gradient(135deg,#1B9C94 0%,#168E87 55%,#12827B 100%);color:#fff;padding:15px 20px 14px;display:flex;flex-direction:column;gap:6px}
@@ -216,6 +231,21 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
   if (x?.rating) T.push(`<div class="bp-tile"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
   const bs = typeof budState === 'function' ? budState() : null; if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
   if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
+// welcome pass on the first screen when there is no trip yet, with a sample trip to see the full design
+function bpWelcome() { try { if (cities().length) return '';
+  return `<div class="bp-pass bp-welcome" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>New trip</span></div>
+    <div class="bp-route"><div class="bp-code"><b>YOU</b><span>Leaving from home</span></div><div class="bp-mid"><svg viewBox="0 0 90 22" aria-hidden="true" focusable="false"><path d="M2 11 H76" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="M74 4 L88 11 L74 18 Z" fill="#fff"/></svg></div><div class="bp-code r"><b class="bp-q">???</b><span>Where to?</span></div></div></div>
+    <div class="bp-wtiles"><div class="bp-wt"><span>Step 1</span><b>Who's coming</b></div><div class="bp-wt"><span>Step 2</span><b>Your cities</b></div><div class="bp-wt"><span>Step 3</span><b>Places and hotels</b></div><div class="bp-wt"><span>Step 4</span><b>Day by day plan</b></div></div>
+    <div class="bp-perf" aria-hidden="true"><i></i></div>
+    <div class="bp-wbtns"><button class="bp-ghost" data-bpsample="1">See a sample trip</button><button class="bp-btn" data-bpgo="where" data-bpc="">Start planning</button></div></div>`; } catch (e) { return ''; } }
+function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step = 'where';
+  S.cities = [{ id: 'cLis', name: 'Lisbon', sub: 'Lisbon, Portugal', lat: 38.7223, lng: -9.1393, extent: [-9.23, 38.79, -9.09, 38.69], nights: 3 },
+    { id: 'cPor', name: 'Porto', sub: 'Porto, Portugal', lat: 41.1579, lng: -8.6291, extent: [-8.69, 41.18, -8.55, 41.13], nights: 2 }]; S.cur = 'cLis';
+  [['cLis', 'Hotel Lisboa Plaza', 38.7206, -9.1446, 'base', 0, '', '🏠'], ['cLis', 'Belém Tower', 38.6916, -9.2160, 'stop', 60, 'must', '🏰', '10:00', '18:30'], ['cLis', 'Jerónimos Monastery', 38.6979, -9.2068, 'stop', 90, 'must', '⛪', '09:30', '18:00'], ['cLis', 'São Jorge Castle', 38.7139, -9.1335, 'stop', 90, 'must', '🏰', '09:00', '21:00'],
+   ['cPor', 'Livraria Lello', 41.1469, -8.6149, 'stop', 45, 'must', '📚', '09:30', '19:00'], ['cPor', 'Clérigos Tower', 41.1457, -8.6141, 'stop', 60, 'must', '🗼', '09:00', '19:00'], ['cPor', 'Ribeira', 41.1408, -8.6133, 'stop', 90, 'must', '🌉']]
+    .forEach(a => addPlace({ city: a[0], name: a[1], lat: a[2], lng: a[3], type: a[4], duration: a[5] || 60, priority: a[6] || 'must', emoji: a[7], open: a[8], close: a[9] }));
+  saveNow(); location.reload(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-bpsample]')) bpSample(); });
 '''
 
 DARK = (
@@ -225,6 +255,7 @@ DARK = (
 )
 
 HOOKS = [
+    ("  el.innerHTML = h; }\n$('#whoBox').addEventListener", "  el.innerHTML = bpWelcome() + h; }\n$('#whoBox').addEventListener"),
     ("$('#glance').innerHTML = tripGlance();", "$('#glance').innerHTML = bpGlance();"),
     ("$('#planOut').innerHTML = h; renderAdds();", "$('#planOut').innerHTML = h; renderAdds(); bpPlan();"),
     ("$('#stayList').innerHTML = h;", "$('#stayList').innerHTML = h; bpStay();"),
