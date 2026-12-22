@@ -1,4 +1,4 @@
-"""Bento Pass design preview: applied to the staging build only (build.py stage()), until it is approved for the live page.
+"""Bento Pass design: applied to both the live and staging builds (build.py). Approved for live by the owner on Dec 22, 2026.
 
 Palette: bright lagoon teal #1B9C94 (fills, progress, highlights), deep teal #0F4C52 (text and headers),
 sunset coral #EE6A50 (main buttons, now/next accents), soft cream #FBF5EC (page). Font: Manrope.
