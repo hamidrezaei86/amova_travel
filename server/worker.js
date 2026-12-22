@@ -148,7 +148,7 @@ const day = () => new Date().toISOString().slice(0, 10);
 // Monthly free allowances of paid-per-use services (running costs, checklist #65): Transit API 1,500 calls, Resend 3,000 emails
 const MONTH_FREE = { transit: 1500, mail: 3000 };
 async function monthUse(kv) { const m = new Date().toISOString().slice(0, 7); const [t, e] = await Promise.all([kv.get('transit:' + m), kv.get('mail:' + m)]); return { month: m, transit: +t || 0, mail: +e || 0 }; }
-let USE = { requests: 0, kvReads: 0, kvWrites: 0 }, USE_AT = Date.now(), ERRS = {}, ERR_AT = 0, EV = {}, FB_N = {};
+let USE = { requests: 0, kvReads: 0, kvWrites: 0 }, USE_AT = 0, ERRS = {}, ERR_AT = 0, EV = {}, FB_N = {};
 const ADMIN_HASH = 'PAx4Lz0E8hWLpB6ZVe3VP-pfkAXWJ7f_mGfobHdYvaY';   // SHA-256 of the admin key (the key itself is not stored here)
 // Partner programs: public tracking codes (not secrets) that the owner pastes in the dashboard; the app adds them to its links so bookings earn a commission.
 // Values: letters, digits and - _ . : = & % only (a partner code never has anything else).
@@ -158,7 +158,8 @@ function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
 function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; const w = 'w:' + String(a[0]).split(/[:.]/)[0].slice(0, 12); EV[w] = (EV[w] || 0) + 1; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
 async function flushUse(env, force) {
-  if (!force && USE.requests < 300 && !USE.feedback && Date.now() - USE_AT < 600000) return; const add = USE, ev = EV; USE = { requests: 0, kvReads: 0, kvWrites: 0 }; EV = {}; USE_AT = Date.now();
+  // a fresh server copy has USE_AT 0 (Cloudflare's clock reads 0 while a copy starts), so without the second test every new copy spent a write on its first request
+  if (!force && USE.requests < 300 && !USE.feedback && (Date.now() - USE_AT < 600000 || !(USE.kvWrites || Object.keys(EV).length))) return; const add = USE, ev = EV; USE = { requests: 0, kvReads: 0, kvWrites: 0 }; EV = {}; USE_AT = Date.now();
   const k = 'use:' + day(), cur = JSON.parse(await env.AMOVA.get(k) || '{}'); add.kvReads++; add.kvWrites++;
   for (const x in add) cur[x] = (cur[x] || 0) + add[x];
   cur.ev = cur.ev || {}; for (const e in ev) if (cur.ev[e] != null || Object.keys(cur.ev).length < 120) cur.ev[e] = (cur.ev[e] || 0) + ev[e];
@@ -389,7 +390,7 @@ export default {
         e.n++; e.last = now; later(flushErrs({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/status') {
-        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw }, true), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
+        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw }, USE_AT > 0), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
         const d = url.searchParams.get('day') || day(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: 'bad day' }, 400);
         const use = JSON.parse(await raw.get('use:' + d) || '{}'), errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
         const pct = Object.fromEntries(Object.keys(LIMITS).map(k => [k, Math.round((use[k] || 0) / LIMITS[k] * 100)]));
