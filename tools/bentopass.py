@@ -238,6 +238,33 @@ def _sub(s, old, new):
     return s.replace(old, new, 1)
 
 
+# Logo: compass in the o (the owner's pick, Dec 22). Icons point at brand/compass-o/ (staging only).
+ICON = 'brand/compass-o/amova-compass-icon'
+LOGO_TILE = ('<svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><rect x="6" y="6" width="500" height="500" rx="110" fill="#fbf5ec" stroke="#ece3d6" stroke-width="12"/>'
+             '<circle cx="256" cy="256" r="150" fill="none" stroke="#0f4c52" stroke-width="48"/><g transform="rotate(35 256 256)">'
+             '<path d="M256 150 L286 256 L226 256Z" fill="#ee6a50"/><path d="M256 362 L286 256 L226 256Z" fill="#1b9c94"/></g></svg>')
+LOGO_O = ('<svg class="omark" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="256" r="200" fill="none" stroke="currentColor" stroke-width="90"/>'
+          '<g transform="rotate(35 256 256)"><path d="M256 120 L300 256 L212 256Z" fill="#ee6a50"/><path d="M256 392 L300 256 L212 256Z" fill="#1b9c94"/></g></svg>')
+LOGO_CSS = ('.logo .wm{display:inline-flex;align-items:center;font-family:Manrope,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;color:var(--ink)}'
+            '.logo .omark{width:.66em;height:.66em;margin:.14em .02em 0;flex:none;border-radius:0}'
+            '.logo .wm small.ltag{margin-left:.3em;font-weight:500;letter-spacing:0;color:#1b9c94}\n')
+
+
+def logo(s):
+    a = s.index('<link rel="apple-touch-icon"')
+    end_tag = 'amova-icon.ico?v=compass3">'
+    b = s.index(end_tag, a) + len(end_tag)
+    links = (f'<link rel="apple-touch-icon" href="{ICON}-180.png"><link rel="icon" type="image/svg+xml" href="{ICON}.svg">'
+             f'<link rel="icon" type="image/png" sizes="32x32" href="{ICON}-32.png"><link rel="icon" type="image/png" sizes="64x64" href="{ICON}-64.png">')
+    s = s[:a] + links + s[b:]
+    s, n = re.subn(r'<div class="logo"><svg.*?</svg><span>Amova<small class="ltag">travel</small></span></div>',
+                   lambda m: f'<div class="logo">{LOGO_TILE}<span class="wm">am{LOGO_O}va<small class="ltag">travel</small></span></div>', s, count=1, flags=re.S)
+    if n != 1:
+        sys.exit('bentopass: logo marker not found')
+    i = s.index('</style>')
+    return s[:i] + LOGO_CSS + s[i:]
+
+
 def convert(s):
     # font: Manrope everywhere (headings and body), in place of Albert Sans and Fraunces
     s = s.replace('family=Albert+Sans', 'family=Manrope').replace('"Albert Sans"', 'Manrope').replace('Albert Sans', 'Manrope').replace('Fraunces', 'Manrope')
@@ -254,7 +281,7 @@ def convert(s):
     for old, new in HOOKS:
         s = _sub(s, old, new)
     s = _sub(s, JS_AT, JS + JS_AT)
-    return s
+    return logo(s)
 
 
 def dark(s):
