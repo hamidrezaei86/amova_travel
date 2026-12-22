@@ -9,10 +9,10 @@ apps copy index.html when they are synced (ios-app, npm run sync).
 """
 import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
-src = (root / 'src/app.html').read_text(encoding='utf-8')
+raw = (root / 'src/app.html').read_text(encoding='utf-8')
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
-src = darkmode.build(src)
+src = darkmode.build(raw)
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -36,8 +36,8 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    import turquoise   # colour preview on staging only, until Hamid confirms it
-    s = turquoise.convert(s)
+    import bentopass   # Bento Pass design preview (lagoon, coral, cream; Manrope) on staging only, until it is approved
+    s = bentopass.dark(darkmode.build(bentopass.convert(s)))   # the dark theme is made from the preview's own stylesheet
     def sub(old, new):
         nonlocal s
         if old not in s:
@@ -51,7 +51,7 @@ def stage(s):
     s, n = re.subn(r'(</body>)', '<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>\n\\1', s, count=1)
     return s
 
-st, used_st = split(stage(src), 'staging')
+st, used_st = split(stage(raw), 'staging')
 (root / 'staging/index.html').write_text(st, encoding='utf-8')
 print('built staging/index.html')
 live_only = len(sys.argv) < 2 or sys.argv[1] != 'staging'
