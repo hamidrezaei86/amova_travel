@@ -9,7 +9,7 @@ Key facts:
 - Families and pets: Settings → Travelers holds each traveller's age group (baby to senior), interests and needs (stroller, naps, step-free, early bedtime) and pets; days, suggestions and hotel searches adapt to them.
 - Budget: a trip budget with an over/under meter and a one-tap Fit my budget; Confirm and book lists everything to book with pre-filled partner links.
 - Travel memory and audio guides: Amova remembers each traveller's preferences, and every planned stop has an audio guide.
-- Booking import: reads flight, train, hotel and Airbnb confirmations from Gmail or Outlook on the user's device; emails are not stored on Amova's server.
+- Booking import: finds flights and hotel stays on the user's connected Google or Microsoft calendar, and reads confirmation files (.eml, .ics) or pasted text the user drops in, on the user's device. Amova never reads the user's mailbox and stores no email on its server.
 - Hotels, tours and rental cars link to partners (Expedia, Hotels.com, GetYourGuide, Viator, Discover Cars). Some are affiliate links.
 - AI assistants: Amova has a remote MCP connector at https://api.amovatravel.com/mcp (no sign-in) with tools plan_trip, find_hotels, find_tours, find_car_rentals, find_sights, search and fetch. It is listed in the Claude connector directory.
 

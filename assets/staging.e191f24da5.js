@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -1603,7 +1603,7 @@ async function loadSpots(evs, pd) {
   const need = evs.filter(e => (e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd)); if (!need.length) return false;
   const q = '[out:json][timeout:25];(' + need.map(e => { const p = atPos(e, pd); return isMeal(e.type)
     ? `nwr["amenity"~"^(restaurant|cafe)$"]["name"](around:1000,${p.lat},${p.lng});` : `nwr["amenity"~"^(cafe|ice_cream|bakery)$"]["name"](around:1000,${p.lat},${p.lng});nwr["shop"~"^(bakery|pastry)$"]["name"](around:600,${p.lat},${p.lng});`; }).join('') + ');out center tags 900;';
-  let el = []; try { el = await overpassFast(q, 6000); } catch (err) { el = []; }
+  let el = []; try { el = await overpassFast(q, 25000); } catch (err) { el = []; }   // a fresh day's café and lunch lookup takes 10–15 s on Overpass (measured 22 Dec 2026); 6 s gave "no spots found" on new trips
   const lux = S.settings.style === 'luxury';   // AT-11: no Michelin-star or fine-dining picks unless the traveller chose Luxury
   const items = el.filter(x => lux || !FINE_DINE(x.tags)).map(x => ({ name: x.tags.name, lat: x.lat ?? x.center?.lat, lng: x.lon ?? x.center?.lon, kind: x.tags.amenity || (x.tags.shop ? 'cafe' : ''), cuisine: (x.tags.cuisine || '').replace(/_/g, ' ').split(';')[0], hours: x.tags.opening_hours || '', web: x.tags.website || x.tags['contact:website'] || '', phone: x.tags.phone || x.tags['contact:phone'] || '', outdoor: x.tags.outdoor_seating === 'yes', veg: /yes|only/.test(x.tags['diet:vegetarian'] || '') , vegan: /yes|only/.test(x.tags['diet:vegan'] || ''), wifi: /wlan|yes/.test(x.tags.internet_access || ''), takeaway: x.tags.takeaway === 'yes', good: !!(x.tags.website || x.tags.wikidata || x.tags.cuisine), like: foodScore(x.tags) })).filter(x => x.lat);
   for (const e of need) { const p = atPos(e, pd), want = isMeal(e.type) ? ['restaurant'] : ['cafe', 'ice_cream'];
@@ -2824,7 +2824,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4928,7 +4929,7 @@ $('#whoBox').addEventListener('click', async e => { const q = s => e.target.clos
       if (r.ok) { m.invited = Date.now(); famCommit(m); track('who:invite'); toast('✉️ Invite sent to ' + m.email); renderWho(); return; } toast(j.error || 'Could not send the invite'); } catch (x) { toast('Could not send the invite'); } b.disabled = false; } });
 $('#whoBox').addEventListener('input', e => { if (e.target.id === 'wPurpose') { S.purpose = e.target.value.slice(0, 120); save(); } });
 const ORDER = ['who', 'where', 'explore', 'stay', 'plan', 'go'];
-function go(step) { if (step !== 'plan') { spotView = null; clearMk('alt'); }
+function go(step) { document.documentElement.dataset.bpstep = step; if (step !== 'plan') { spotView = null; clearMk('alt'); }
   if (step === 'go' && !S.locAsked && !TEST && !window.AMOVA_EMBED) setTimeout(askLocation, 400);   // AT-09: location is asked only when the trip starts
   if (step !== 'where' && step !== 'who' && !cities().length) { toast('Add a destination first'); step = 'where'; }
   S.step = step; save(); track('step:' + step);
@@ -4984,7 +4985,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5271,4 +5272,12 @@ function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step =
     .forEach(a => addPlace({ city: a[0], name: a[1], lat: a[2], lng: a[3], type: a[4], duration: a[5] || 60, priority: a[6] || 'must', emoji: a[7], open: a[8], close: a[9] }));
   saveNow(); location.reload(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-bpsample]')) bpSample(); });
+
+window.BP_R2 = true;
+// round 2: the step a screen shows, for the stylesheet; the folded trip details on Where
+document.documentElement.dataset.bpstep = (typeof S !== 'undefined' && S.step) || 'who';
+function bpEditTiles() { const cs = cities(), n = cs.reduce((a, c) => a + nightsOf(c), 0);
+  return `<div class="bp-edit"><button class="bp-etile" data-bpedit="1"><span>Trip details</span><b>Edit cities and dates</b></button><button class="bp-etile" data-bpgo="who" data-bpc=""><span>Who's coming</span><b>Travellers</b></button>
+    <button class="bp-etile wide" data-bpedit="1"><span>${bpPl(cs.length, 'city')} · ${bpPl(n, 'night')}</span><b>Pace, getting around, arrival</b></button></div>`.replace(/citys/g, 'cities'); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-bpedit]'); if (!t) return; const v = document.getElementById('v-where'); v.classList.toggle('bp-open'); if (v.classList.contains('bp-open')) setTimeout(() => v.querySelector('h1')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); });
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);

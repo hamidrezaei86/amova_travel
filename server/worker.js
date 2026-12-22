@@ -970,8 +970,10 @@ export default {
         const key = 'op:' + await sha(q), hit = await env.AMOVA.get(key);
         if (hit) return new Response(hit, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'hit', ...cors(req) } });
         const body = 'data=' + encodeURIComponent(q);
-        const r = await Promise.any(OVERPASS.map(u => fetch(u, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)', Accept: 'application/json' } }).then(async r => { const t = await r.text(); return r.ok && t.trimStart().startsWith('{') ? t : Promise.reject(r.status); })));
-        if (r.length < 1000000) await env.AMOVA.put(key, r, { expirationTtl: 60 * 60 * 24 * 14 });
+        // Look up and store in the background too, so a slow Overpass answer is still cached when the app has stopped waiting: its "Try again" is then instant
+        const job = Promise.any(OVERPASS.map(u => fetch(u, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)', Accept: 'application/json' } }).then(async r => { const t = await r.text(); return r.ok && t.trimStart().startsWith('{') ? t : Promise.reject(r.status); })))
+          .then(async r => { if (r.length < 1000000) await env.AMOVA.put(key, r, { expirationTtl: 60 * 60 * 24 * 14 }).catch(() => {}); return r; });
+        later(job); const r = await job;
         return new Response(r, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'miss', ...cors(req) } });
       }
       return json(req, { error: 'not found' }, 404);
