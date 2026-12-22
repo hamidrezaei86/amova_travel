@@ -153,7 +153,7 @@ const ADMIN_HASH = 'PAx4Lz0E8hWLpB6ZVe3VP-pfkAXWJ7f_mGfobHdYvaY';   // SHA-256 o
 // Partner programs: public tracking codes (not secrets) that the owner pastes in the dashboard; the app adds them to its links so bookings earn a commission.
 // Values: letters, digits and - _ . : = & % only (a partner code never has anything else).
 const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['camref', 'creativeref', 'params'], hotels: ['camref', 'creativeref'], trip: ['allianceid', 'sid'], viator: ['pid', 'mcid'], gyg: ['pid'], dcars: ['aid'],
-  tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
+  kiwi: ['awinmid', 'awinaffid'], tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
 function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries(PARTNER_FIELDS)) { out[k] = {}; for (const f of fs) { const v = String(j?.[k]?.[f] ?? '').trim().slice(0, 200); if (v && !/^[\w.:=&%-]+$/.test(v)) throw new Error(`${k}.${f} has characters a partner code never has`); if (v) out[k][f] = v; } } return out; }
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
 function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; const w = 'w:' + String(a[0]).split(/[:.]/)[0].slice(0, 12); EV[w] = (EV[w] || 0) + 1; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
@@ -195,13 +195,14 @@ const tooMany = (req, kind) => { EV['limit:' + kind] = (EV['limit:' + kind] || 0
 const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2 && Array.isArray(t.cities) && Array.isArray(t.places) && !t.links && !t.ai && !t.account;
 // ---- hourly watch from Cloudflare (cron in wrangler.toml). GitHub's hourly check often runs only every 9-12 hours,
 // so this backstop emails support@amovatravel.com when the website or a core service is down: at once for a new outage, then at most every 6 hours.
-// Place search (Photon) drops out often and has a backup (Nominatim), so it is reported only after 2 hours down. ----
-const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search (Photon)', 'https://photon.komoot.io/api/?q=Rome&limit=1'], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
-const WATCH_WAIT = { 'Place search (Photon)': 2 * 36e5 - 5 * 6e4 };   // how long a service may be down before the first email (5 minutes' slack for the cron)
+// Place search counts as down only when Photon and its backup (Nominatim) both fail, since the app switches to the backup by itself;
+// it is reported after 2 hours down. ----
+const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search', ['https://photon.komoot.io/api/?q=Rome&limit=1', 'https://nominatim.openstreetmap.org/search?q=Rome&format=json&limit=1']], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
+const WATCH_WAIT = { 'Place search': 2 * 36e5 - 5 * 6e4 };   // how long a service may be down before the first email (5 minutes' slack for the cron)
 export async function watch(env, now = Date.now()) {
   const up = async u => { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { 'User-Agent': 'Amova-watch/1.0 (+https://amovatravel.com/)' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return true; } catch (e) {} await new Promise(r => setTimeout(r, 5000)); } return false; };
-  const down = (await Promise.all(WATCH.map(async ([n, u]) => (await up(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;
-  const was = await kv.get('watch:down'), st = was ? JSON.parse(was) : {}, told = st.mailed || st.down || [];   // st.down: the format before 15 Dec 2026
+  const upAny = async us => { for (const u of [].concat(us)) if (await up(u)) return true; return false; };   // a service with a backup is up when either answers
+  const down = (await Promise.all(WATCH.map(async ([n, u]) => (await upAny(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;  const was = await kv.get('watch:down'), st = was ? JSON.parse(was) : {}, told = st.mailed || st.down || [];   // st.down: the format before 15 Dec 2026
   const since = Object.fromEntries(down.map(n => [n, st.since?.[n] || (told.includes(n) && st.at) || now]));
   const due = down.filter(n => now - since[n] >= (WATCH_WAIT[n] || 0)), still = told.filter(n => down.includes(n));
   const alert = due.some(n => !still.includes(n)) || (still.length > 0 && now - (st.at || 0) >= 6 * 36e5), clear = !alert && told.length > 0 && !still.length;
@@ -447,8 +448,12 @@ export default {
         const adults = Math.max(1, Math.min(8, +j.adults || 2)), cur = /^[A-Z]{3}$/.test(j.currency || '') ? j.currency : 'USD';
         const ck = new Request('https://cache.amova/hr/' + (await sha([(+j.lat).toFixed(3), (+j.lng).toFixed(3), j.checkin, j.checkout, adults, cur].join('|'))));
         const hit = await caches.default.match(ck); if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
+        // daily cap on live searches, so a free partner plan stays free; past it Stay shows hotels without live prices
+        const dk = 'hrday:' + new Date().toISOString().slice(0, 10), used = +(await raw.get(dk) || 0), cap = +env.HOTEL_RATES_DAILY || 500;
+        if (used >= cap) return json(req, { enabled: false, capped: true });
+        later(raw.put(dk, String(used + 1), { expirationTtl: 172800 }));
         const out = await searchHotelRates(env, { lat: +j.lat, lng: +j.lng, checkin: j.checkin, checkout: j.checkout, adults, currency: cur, country: j.country });
-        const res = json(req, out); res.headers.set('Cache-Control', 'public, max-age=1800'); later(caches.default.put(ck, res.clone())); return res;
+        const res = json(req, out); res.headers.set('Cache-Control', 'public, max-age=21600'); later(caches.default.put(ck, res.clone())); return res;   // same city and dates reuse one search for 6 hours
       }
       if (p === '/live' && req.method === 'POST') {          // start a live shared trip
         if (overCap(req, 'live-new')) return tooMany(req, 'live-new');
