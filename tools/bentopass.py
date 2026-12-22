@@ -191,7 +191,7 @@ function bpCities() { const cs = cities(); if (!cs.length) return '';
   const many = cs.length > 1;
   return `<section class="bp-cities" aria-label="Your cities"><div class="bp-chd"><b>Your cities</b>${many ? '<span class="bp-arrs"><button class="bp-arr" data-bparr="-1" aria-label="Previous city" disabled>‹</button><button class="bp-arr" data-bparr="1" aria-label="Next city">›</button></span>' : ''}</div>
     <div class="bp-track">${cards}</div>${many ? `<div class="bp-dots" aria-hidden="true">${cs.map((c, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`; }
-function bpGlance() { try { const cs = cities(); if (!cs.length) return '';
+function bpGlance() { try { const cs = cities(); if (!cs.length) { document.getElementById('v-where')?.classList.remove('bp-fold'); return ''; }
   const ds = tripDates(), today = new Date().toLocaleDateString('en-CA'), d0 = ds[0], days = d0 ? dayDiff(today, d0) : null, k = ds.indexOf(today);
   const when = k >= 0 ? `Day ${k + 1} of ${ds.length}` : days > 1 ? `In ${days} days` : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : d0 ? 'Trip finished' : '';
   const A = cs[0], Z = cs[cs.length - 1], code = c => `<b>${esc(bpCode(c.name))}</b><span>${esc(c.name)} · ${bpPl(nightsOf(c), 'night')}</span>`;
@@ -199,9 +199,9 @@ function bpGlance() { try { const cs = cities(); if (!cs.length) return '';
   const s = bpSteps(), nx = s.L[0];
   const stub = nx ? `<div><span>${s.L.length === 1 ? 'Last step' : 'Next step'}</span><b>${esc(nx.t)}</b></div><button class="bp-btn" data-bpgo="${nx.go}" data-bpc="${esc(nx.c || '')}">${s.L.length === 1 ? 'Finish' : 'Go'}</button>`
     : `<div><span>All set</span><b>Everything is ready</b></div><button class="bp-btn" data-bpgo="${todayIdx() >= 0 ? 'go' : 'plan'}" data-bpc="">${todayIdx() >= 0 ? 'Go' : 'Days'}</button>`;
-  setTimeout(bpWire, 0);
+  setTimeout(bpWire, 0); if (window.BP_R2) document.getElementById('v-where')?.classList.add('bp-fold');
   return `<div class="bp-pass" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>${esc(when)}</span></div><div class="bp-route">${route}</div></div>
-    <div class="bp-grid">${bpFields()}</div><div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-stub">${stub}</div></div>${bpCities()}`;
+    <div class="bp-grid">${bpFields()}</div><div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-stub">${stub}</div></div>${bpCities()}${window.BP_R2 ? bpEditTiles() : ''}`;
   } catch (e) { return tripGlance(); } }
 function bpDots(tr) { const sec = tr.closest('.bp-cities'); if (!sec) return; const cards = [...tr.children], w = cards[0]?.offsetWidth || 1;
   const i = Math.max(0, Math.min(cards.length - 1, Math.round(tr.scrollLeft / (w + 12))));
@@ -213,7 +213,7 @@ function bpWire() { const tr = document.querySelector('#glance .bp-track'); if (
     try { const u = await coverFor(c.name); if (u && b.isConnected && !b.querySelector('img')) { const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = u; b.querySelector('svg')?.after(im); } } catch (e) {} }); }
 document.addEventListener('scroll', e => { if (e.target?.classList?.contains('bp-track')) bpDots(e.target); }, true);
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-bpgo]'); if (g) { if (g.dataset.bpc) S.cur = g.dataset.bpc; if (g.dataset.bpgo === 'where') { $('#arriveBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } go(g.dataset.bpgo); return; }
+  const g = e.target.closest('[data-bpgo]'); if (g) { if (g.dataset.bpc) S.cur = g.dataset.bpc; if (g.dataset.bpgo === 'where') { document.getElementById('v-where')?.classList.add('bp-open'); $('#arriveBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } go(g.dataset.bpgo); return; }
   const a = e.target.closest('[data-bparr]'); if (a) { const tr = a.closest('.bp-cities')?.querySelector('.bp-track'); if (tr) tr.scrollBy({ left: (+a.dataset.bparr) * ((tr.firstElementChild?.offsetWidth || tr.clientWidth) + 12), behavior: 'smooth' }); return; }
   const c = e.target.closest('[data-bpcity]'); if (c) { S.cur = c.dataset.bpcity; go(hotelOf(c.dataset.bpcity) ? 'explore' : 'stay'); }
 });
@@ -247,6 +247,71 @@ function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step =
   saveNow(); location.reload(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-bpsample]')) bpSample(); });
 '''
+
+CSS2 = r'''
+/* ===== Bento Pass screens (Dec 22, round 2): layout to match the design boards ===== */
+/* header: logo left, round settings button right; the trip-type pill lives on the Who screen */
+.top{padding:16px 18px 6px!important}
+.top #wsBtn{display:none!important}
+#gear{width:38px;height:38px;border-radius:50%;background:var(--bp-teal-tint)!important;color:var(--bp-ink)!important;border:0!important;box-shadow:none!important}
+.logo{font-size:24px!important}
+/* main navigation: a white tab bar under the main button, as in the design */
+@media (min-width:821px){
+  #panel>.steps{order:5;margin:0!important;padding:8px 10px 12px!important;background:#fff!important;border-radius:0 0 28px 28px!important;border-top:1px solid var(--bp-rule)!important;gap:2px!important}
+  #panel>#foot{order:4;padding:10px 18px 10px!important}
+}
+.steps .step{background:none!important;box-shadow:none!important;color:var(--bp-sub)!important;font-weight:600!important;font-size:11.5px!important}
+.steps .step svg{color:var(--bp-sub)}
+.steps .step.on{color:var(--bp-text)!important;font-weight:800!important}
+.steps .step.on svg{color:var(--bp-coral)!important}
+.steps .step.on::after{content:"";display:block;width:18px;height:4px;border-radius:2px;background:var(--bp-coral);margin:2px auto 0}
+.steps .step.done:not(.on) svg{color:var(--bp-ink)}
+@media (max-width:820px){
+  .steps{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid var(--bp-rule)!important;box-shadow:0 10px 26px rgba(15,76,82,.16)!important}
+}
+/* bento tiles: one card style everywhere */
+#tripBar .tripbar,#budBar>*,.endcard,.citycard,.legcard,.card,.hcard,.askbar,.wcard,.bookban,.glance,.dcard,.ti .bx,.field,.input,.gocard,.statc,.stat{border-radius:20px!important}
+#tripBar .tripbar,#budBar>*,.endcard,.citycard,.card,.hcard,.askbar,.bookban,.wcard{background:#fff!important;border:1px solid var(--bp-rule)!important;box-shadow:0 6px 16px rgba(15,76,82,.07)!important}
+html:not([data-bpstep="where"]):not([data-bpstep="stay"]) #budBar{display:none!important}
+#tripBar{margin-bottom:12px}
+.body h1,.body h2{font-size:26px!important;line-height:1.15;font-weight:800!important;letter-spacing:-.02em!important;color:var(--bp-text)!important}
+.pill{border-radius:999px!important}
+.pill:not(.on){background:#fff!important;border:1px solid var(--bp-rule)!important;color:var(--bp-text)!important}
+/* Where: the trip pass and the city cards first; the editing form folds behind one tile */
+#v-where.bp-fold:not(.bp-open)>:not(#resume):not(#glance){display:none!important}
+.bp-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.bp-etile{background:#fff;border:1px solid var(--bp-rule);border-radius:20px;padding:12px 14px;text-align:left;font:inherit;color:var(--bp-text);cursor:pointer;display:flex;flex-direction:column;gap:2px;box-shadow:0 6px 16px rgba(15,76,82,.07)}
+.bp-etile span{font-size:10.5px;color:var(--bp-sub);font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bp-etile b{font-size:15px;font-weight:800}
+.bp-etile.wide{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+#v-where.bp-open .bp-etile[data-bpedit] b::after{content:" ▲"}
+/* Plan: day tiles, a day header card, the timeline as white rows */
+.plantabs{gap:6px!important}
+.dcards{gap:10px!important;padding-bottom:6px}
+.dcard{background:#fff!important;border:1px solid var(--bp-rule)!important;border-top:4px solid var(--c,var(--bp-teal))!important;box-shadow:0 6px 16px rgba(15,76,82,.07)!important;color:var(--bp-text)!important}
+.dcard.on{background:var(--bp-teal-tint)!important;border-color:var(--bp-teal)!important;border-top-color:var(--bp-coral)!important;color:var(--bp-text)!important}
+.dcard.on *{color:var(--bp-text)!important}
+.hero{border-radius:24px!important;box-shadow:0 14px 30px rgba(15,76,82,.16)!important}
+.ti .bx{background:#fff!important;border:1px solid var(--bp-rule);box-shadow:0 4px 12px rgba(15,76,82,.06)!important}
+.brk .bx,.free .bx,.trv .bx{background:var(--bp-cream)!important}
+.ti .tm{font-weight:800;color:var(--bp-text)}
+.bookban{display:flex;align-items:center;gap:10px}
+/* Explore and Stay: photo cards as bento tiles */
+.card img,.hcard img{border-radius:16px}
+/* Go: the numbers as bento tiles */
+#v-go [class*="stat"]>div,#v-go .statc{background:#fff;border:1px solid var(--bp-rule);border-radius:20px}
+'''
+
+JS2 = r'''
+window.BP_R2 = true;
+// round 2: the step a screen shows, for the stylesheet; the folded trip details on Where
+document.documentElement.dataset.bpstep = (typeof S !== 'undefined' && S.step) || 'who';
+function bpEditTiles() { const cs = cities(), n = cs.reduce((a, c) => a + nightsOf(c), 0);
+  return `<div class="bp-edit"><button class="bp-etile" data-bpedit="1"><span>Trip details</span><b>Edit cities and dates</b></button><button class="bp-etile" data-bpgo="who" data-bpc=""><span>Who's coming</span><b>Travellers</b></button>
+    <button class="bp-etile wide" data-bpedit="1"><span>${bpPl(cs.length, 'city')} · ${bpPl(n, 'night')}</span><b>Pace, getting around, arrival</b></button></div>`.replace(/citys/g, 'cities'); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-bpedit]'); if (!t) return; const v = document.getElementById('v-where'); v.classList.toggle('bp-open'); if (v.classList.contains('bp-open')) setTimeout(() => v.querySelector('h1')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); });
+'''
+HOOK2 = ("function go(step) { if (step !== 'plan')", "function go(step) { document.documentElement.dataset.bpstep = step; if (step !== 'plan')")
 
 DARK = (
     'html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--bp-card:#152427!important;--n-surface:#152427!important;--n-surface2:#1B2D30!important;'
@@ -296,7 +361,7 @@ def logo(s):
     return s[:i] + LOGO_CSS + s[i:]
 
 
-def convert(s):
+def convert(s, preview=False):
     # font: Manrope everywhere (headings and body), in place of Albert Sans and Fraunces
     s = s.replace('family=Albert+Sans', 'family=Manrope').replace('"Albert Sans"', 'Manrope').replace('Albert Sans', 'Manrope').replace('Fraunces', 'Manrope')
     # palette: the app's teal becomes lagoon (the deeper shade where it carries text), navy ink becomes deep teal
@@ -308,10 +373,12 @@ def convert(s):
     s = s.replace('stroke="#18295c"', 'stroke="#0F4C52"')
     # the stylesheet additions go at the end of the page's own style sheet, so they win the cascade and the dark theme is made from them too
     i = s.index('</style>')
-    s = s[:i] + CSS + s[i:]
+    s = s[:i] + CSS + (CSS2 if preview else '') + s[i:]
     for old, new in HOOKS:
         s = _sub(s, old, new)
-    s = _sub(s, JS_AT, JS + JS_AT)
+    if preview:
+        s = _sub(s, *HOOK2)
+    s = _sub(s, JS_AT, JS + (JS2 if preview else '') + JS_AT)
     return logo(s)
 
 
