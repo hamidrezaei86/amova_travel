@@ -2057,7 +2057,8 @@ function aff(brand, url) { try {
   if (brand === 'viator' && AFF.viator.pid) { u.searchParams.set('pid', AFF.viator.pid); u.searchParams.set('mcid', AFF.viator.mcid); u.searchParams.set('medium', 'link'); }
   if (brand === 'gyg' && AFF.gyg.pid) { u.searchParams.set('partner_id', AFF.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
   if (brand === 'kiwi' && AFF.kiwi.awinmid && AFF.kiwi.awinaffid) return `https://www.awin1.com/cread.php?awinmid=${AFF.kiwi.awinmid}&awinaffid=${AFF.kiwi.awinaffid}&clickref=amova&ued=${encodeURIComponent(u.toString())}`;
-  if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) return `https://tp.media/r?marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&u=${encodeURIComponent(u.toString())}`;
+  if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) { const cid = { klook: '137', tiqets: '89' }[brand];   // Travelpayouts brand ids and the amovatravel project (trs), as its own link builder makes them (same as server/partners.js)
+    return `https://tp.media/r?${cid ? 'campaign_id=' + cid + '&' : ''}marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&trs=610013&u=${encodeURIComponent(u.toString())}`; }
   return u.toString(); } catch (e) { return url; } }
 const affOn = () => !!(AFF.booking.awinaffid || AFF.booking.aid || AFF.expedia.camref || AFF.expedia.params || AFF.hotels.camref || (AFF.trip.allianceid && AFF.trip.sid) || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
 const AFF_NOTE = '<p class="affnote">Some links are partner links: Amova may earn a small commission at no cost to you.</p>';

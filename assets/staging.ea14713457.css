@@ -1330,6 +1330,8 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .bp-chead b{font-size:22px;font-weight:800;letter-spacing:.02em}.bp-chead span{font-size:12px;font-weight:800;opacity:.95;text-transform:uppercase;letter-spacing:.05em}
 #checkIn>h2{margin-bottom:6px}
 #checkIn .chk{background-image:linear-gradient(180deg,transparent calc(100% - 1.5px),#E2F3F1 calc(100% - 1.5px))!important}
+/* the budget bar scrolls with the page so it never covers the plan (launch-test note) */
+#budBar{position:static!important;top:auto!important}
 /* round 4: one coral button per hotel card, labels that fit, a steady active tab, filled selected pace */
 .hbtns{flex-wrap:wrap!important;gap:6px!important}
 .hbtns>*{flex:1 1 auto!important;padding:9px 10px!important}

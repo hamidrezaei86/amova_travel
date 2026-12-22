@@ -43,7 +43,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAYCOL = ['#0F4C52', '#1B9C94', '#0F7A74', '#EE6A50', '#EE6A50', '#1B9C94', '#5B7176', '#0F7A74', '#0F7A74', '#0F4C52', '#C2503A', '#0F7A74', '#0F7A74', '#C2503A'];
+const DAYCOL = ['#1d5f70', '#0f9d7a', '#6e56cf', '#d9534f', '#c98a12', '#0891b2', '#475569', '#2563eb', '#059669', '#7c3aed', '#b45309', '#0284c7', '#4d7c0f', '#9f1239'];
 const isoDay = d => d.toISOString().slice(0, 10);
 const T0 = new Date(); const plus = n => isoDay(new Date(Date.UTC(T0.getFullYear(), T0.getMonth(), T0.getDate() + n)));
 const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, breakDur: 25, lunchDur: 75 },
@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -508,7 +508,8 @@ function aff(brand, url) { try {
   if (brand === 'viator' && AFF.viator.pid) { u.searchParams.set('pid', AFF.viator.pid); u.searchParams.set('mcid', AFF.viator.mcid); u.searchParams.set('medium', 'link'); }
   if (brand === 'gyg' && AFF.gyg.pid) { u.searchParams.set('partner_id', AFF.gyg.pid); u.searchParams.set('utm_medium', 'online_publisher'); }
   if (brand === 'kiwi' && AFF.kiwi.awinmid && AFF.kiwi.awinaffid) return `https://www.awin1.com/cread.php?awinmid=${AFF.kiwi.awinmid}&awinaffid=${AFF.kiwi.awinaffid}&clickref=amova&ued=${encodeURIComponent(u.toString())}`;
-  if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) return `https://tp.media/r?marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&u=${encodeURIComponent(u.toString())}`;
+  if (['kiwi', 'trip', 'klook', 'tiqets'].includes(brand) && AFF.tp.marker && AFF.tp[brand]) { const cid = { klook: '137', tiqets: '89' }[brand];   // Travelpayouts brand ids and the amovatravel project (trs), as its own link builder makes them (same as server/partners.js)
+    return `https://tp.media/r?${cid ? 'campaign_id=' + cid + '&' : ''}marker=${AFF.tp.marker}&p=${AFF.tp[brand]}&trs=610013&u=${encodeURIComponent(u.toString())}`; }
   return u.toString(); } catch (e) { return url; } }
 const affOn = () => !!(AFF.booking.awinaffid || AFF.booking.aid || AFF.expedia.camref || AFF.expedia.params || AFF.hotels.camref || (AFF.trip.allianceid && AFF.trip.sid) || AFF.dcars.aid || AFF.viator.pid || AFF.gyg.pid || AFF.tp.marker);
 const AFF_NOTE = '<p class="affnote">Some links are partner links: Amova may earn a small commission at no cost to you.</p>';
@@ -549,7 +550,7 @@ function drawWhere(fitIt) {
     const L = legFor(c); if (!L) return;
     const ha = L.mode === 'car' ? L.from : hubOf(L.from, L.mode, 'fromHub', S.legs[c.id]) || L.from, hb = L.mode === 'car' ? c : hubOf(c, L.mode, 'toHub', S.legs[c.id]) || c;
     if (L.mode !== 'car') { [ha, hb].forEach(h => h !== L.from && h !== c && addMk('hub', h.lat, h.lng, L.M.e, 'cafe', 'background:#fff', () => pop(h.lat, h.lng, `<b>${esc(h.name)}</b><br>${esc(h.addr || '')}`), h.name)); }
-    feats.push({ type: 'Feature', properties: { color: '#1B9C94', dim: false }, geometry: { type: 'LineString', coordinates: arc(ha, hb) } }); });
+    feats.push({ type: 'Feature', properties: { color: '#b9a7ff', dim: false }, geometry: { type: 'LineString', coordinates: arc(ha, hb) } }); });
   setData('route', fc(feats)); setDash(true);
   if (fitIt && cities().length) { if (cities().length === 1 && cities()[0].extent) { const x = cities()[0].extent; map.fitBounds([[x[0], x[3]], [x[2], x[1]]], { padding: pad(), duration: 900 }); } else fit(cities().map(c => [c.lat, c.lng]), 11); }
 }
@@ -1718,8 +1719,8 @@ async function renderPlan(fitIt = true) {
   }
   const OUT = days[di].out;
   if (OUT?.impossible) {}
-  else if (OUT) h += `<div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Leave ${esc(OUT.B?.name || 'the hotel')}</b><small>${modes().includes('uber') ? '🚘 Uber' : '🚕 Taxi'} ${OUT.car} min to ${esc(OUT.O.hub.name)}</small>${OUT.B && modes().includes('uber') ? `<div class="opts"><a class="opt" target="_blank" rel="noopener" href="${uberUrl(OUT.B, { ...OUT.O.hub })}">Book Uber ↗</a></div>` : ''}</div><span></span></div>
-    <div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.O.dep)}</span><span class="nd" style="background:#9b8cff">${OUT.M.e}</span><div class="bx"><b>${OUT.O.no ? esc(OUT.O.no) + ' · ' : ''}Home${OUT.O.toName ? ' to ' + esc(OUT.O.toName) : ''}</b><small>${esc(OUT.O.hub.name)} · be there by ${Core.fmt(OUT.O.dep - OUT.M.before)}</small></div><span></span></div>`;
+  else if (OUT) h += `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Leave ${esc(OUT.B?.name || 'the hotel')}</b><small>${modes().includes('uber') ? '🚘 Uber' : '🚕 Taxi'} ${OUT.car} min to ${esc(OUT.O.hub.name)}</small>${OUT.B && modes().includes('uber') ? `<div class="opts"><a class="opt" target="_blank" rel="noopener" href="${uberUrl(OUT.B, { ...OUT.O.hub })}">Book Uber ↗</a></div>` : ''}</div><span></span></div>
+    <div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.O.dep)}</span><span class="nd" style="background:#9b8cff">${OUT.M.e}</span><div class="bx"><b>${OUT.O.no ? esc(OUT.O.no) + ' · ' : ''}Home${OUT.O.toName ? ' to ' + esc(OUT.O.toName) : ''}</b><small>${esc(OUT.O.hub.name)} · be there by ${Core.fmt(OUT.O.dep - OUT.M.before)}</small></div><span></span></div>`;
   h += '</div>';
   if (!nV && !pd.replan && !days[di].travel) h = h.replace('<div class="tl">', '<div class="tl" style="display:none">');
   if (LG.x.length) h += `<div class="lbl">📍 Also on your way</div>` + LG.x.map(x => `<div class="row"><div class="em">📍</div><div class="mid"><b>${esc(x.name)}</b><small>${Core.fmt(x.a)}${x.d ? ' · ' + Math.round(x.d - x.a) + ' min' : ''} · unplanned</small></div></div>`).join('');
@@ -1744,16 +1745,16 @@ async function renderPlan(fitIt = true) {
   if (await loadSpots(sim.ev, pd)) { clearTimeout(spotsT); if (S.step === 'plan' && planDay === di) renderPlan(false); }
 }
 function travelBlock(T, col) {
-  const M = T.L.M, mapL = h => `https://maps.apple.com/?daddr=${h.lat},${h.lng}`, ln = `<div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span></span></div>`;
+  const M = T.L.M, mapL = h => `https://maps.apple.com/?daddr=${h.lat},${h.lng}`, ln = `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div>`;
   if (T.inbound) return `<div class="ti trv"><span class="tm">${Core.fmt(T.arr)}</span><span class="nd" style="background:var(--lav)">${M.e}</span><div class="bx"><b>Land in ${esc(T.to.name)}${T.L.no ? ' · ' + esc(T.L.no) : ''}</b><small>${esc(T.hb?.name || '')}${T.L.dur > 0 ? ' · from ' + esc(T.from.name) : ''}</small></div><span></span></div>` + `<div class="leg"><span></span><span class="ln" style="background:var(--lav)"></span><span>🚕 ${T.tB} min to your hotel</span></div>`;
   let h = `<div class="ti trv"><span class="tm">${Core.fmt(T.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Check out · ${esc(T.A?.name || T.from.name)}</b><small>${T.L.mode === 'car' ? 'Hit the road' : `🚕 ${T.tA} min to ${esc(T.ha?.name || 'the ' + (T.L.mode === 'flight' ? 'airport' : 'station'))}`}</small></div><span></span></div>` + ln;
   h += `<div class="ti trv"><span class="tm">${Core.fmt(T.dep)}</span><span class="nd" style="background:#9b8cff">${M.e}</span><div class="bx"><b>${T.L.no ? esc(T.L.no) + ' · ' : M.n + ' to '}${T.L.no ? esc(T.to.name) : esc(T.to.name)} · ${Core.fmt(T.dep)}–${Core.fmt(T.arr)}${S.legs[T.to.id]?.booked ? ' <span class="okc">· booked</span>' : T.L.no ? '' : ' <span style="font-weight:500;opacity:.75">· times estimated</span>'}</b>
     ${T.ha ? `<small>📍 ${esc(T.ha.name)}${T.ha.addr ? ' · ' + esc(T.ha.addr) : ''}</small><br><small>🏁 ${esc(T.hb?.name || T.to.name)}${T.hb?.addr ? ' · ' + esc(T.hb.addr) : ''}</small>` : `<small>${fmtDur(T.L.dur)} ${T.L.mode === 'car' ? 'drive' : 'ride'}</small>`}
     <div class="opts"><a class="opt" target="_blank" rel="noopener" href="${ticketUrl(T.L)}">${T.L.mode === 'car' ? '🧭 Route' : '🎟️ Find tickets'} ↗</a>${T.L.mode === 'flight' ? flightLinks(T.L.from, T.L.to, tripDates()[dayIndexOfCity(T.L.to.id)]).map(([n, u]) => `<a class="opt" target="_blank" rel="noopener sponsored" href="${u}">✈️ ${n} ↗</a>`).join('') : ''}${T.ha ? `<a class="opt" target="_blank" rel="noopener" href="${mapL(T.ha)}">🧭 To ${T.L.mode === 'flight' ? 'airport' : 'station'} ↗</a>` : ''}</div></div><span></span></div>` + ln;
-  if (T.L.mode !== 'car') h += `<div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span>🚕 ${T.tB} min to your hotel</span></div>`;
+  if (T.L.mode !== 'car') h += `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span>🚕 ${T.tB} min to your hotel</span></div>`;
   return h;
 }
-function freeRow(t, len, col, after) { return `<div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div><div class="ti free"><span class="tm">${Core.fmt(t)}</span><span class="nd" style="background:#9FDCD5">${after ? '🌿' : '🌇'}</span><div class="bx"><b><span>${after ? 'Free afternoon' : 'Free time'}</span> · <span>${fmtDur(len)}</span></b><small>${after ? 'Rest up, or add ' : 'Wander, or '}<a href="#" data-fill="drinks">a drink</a> · <a href="#" data-fill="views">a view</a> · <a href="#" data-fill="shows">a show</a></small></div><span></span></div><div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div>`; }
+function freeRow(t, len, col, after) { return `<div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div><div class="ti free"><span class="tm">${Core.fmt(t)}</span><span class="nd" style="background:#c4b5ff">${after ? '🌿' : '🌇'}</span><div class="bx"><b><span>${after ? 'Free afternoon' : 'Free time'}</span> · <span>${fmtDur(len)}</span></b><small>${after ? 'Rest up, or add ' : 'Wander, or '}<a href="#" data-fill="drinks">a drink</a> · <a href="#" data-fill="views">a view</a> · <a href="#" data-fill="shows">a show</a></small></div><span></span></div><div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div>`; }
 function navUrl(a, b, tr) { const lm = typeof tr === 'string' ? tr : tr ? 'metro' : S.settings.mode === 'foot' ? 'walk' : 'drive';
   if (lm === 'uber') return uberUrl(a, b);
   const g = { walk: 'walking', metro: 'transit', bus: 'transit', taxi: 'driving', drive: 'driving' }[lm] || 'walking', ap = { walk: 'w', metro: 'r', bus: 'r', taxi: 'd', drive: 'd' }[lm] || 'w';
@@ -1807,7 +1808,7 @@ async function drawPlanMap(fitIt = true) {
       if (m && matchMedia('(hover:hover)').matches) { m.getElement().addEventListener('mouseenter', () => pop(s.lat, s.lng, `<b>${esc(s.name)}</b>${s.rating ? '<br>★ ' + s.rating.toFixed(1) + (s.price ? ' · ' + s.price : '') : ''}<br><small>Click to see other options</small>`)); m.getElement().addEventListener('mouseleave', () => popup?.remove()); } });
     PL().days[di].replan?.done.forEach(id => { const p = pById(id); if (p) addMk('plan', p.lat, p.lng, '✓', 'num', `background:${col}`); });
     const T = days[di].travel;
-    if (T) { const a = T.ha || T.A, b = T.hb || T.B; if (a && b) feats.push({ type: 'Feature', properties: { color: '#1B9C94', dim: false }, geometry: { type: 'LineString', coordinates: arc(a, b) } });
+    if (T) { const a = T.ha || T.A, b = T.hb || T.B; if (a && b) feats.push({ type: 'Feature', properties: { color: '#b9a7ff', dim: false }, geometry: { type: 'LineString', coordinates: arc(a, b) } });
       if (T.hb) pts.push([T.hb.lat, T.hb.lng]); }
   }
   feats.sort((a, b) => (b.properties.dim ? 1 : 0) - (a.properties.dim ? 1 : 0));
@@ -1958,7 +1959,7 @@ function renderGo() {
    <div class="stats"><div class="stat"><b id="gVis">—</b><span>visited</span></div><div class="stat"><b id="gDist">—</b><span>covered</span></div><div class="stat"><b id="gX">—</b><span>extra stops</span></div></div>
    <div class="btn2"><button class="cta teal" id="gps">${watchId != null ? 'Stop tracking' : 'Live tracking'}</button><button class="cta ghost" id="simB">${sim ? 'Stop demo' : 'Demo walk'}</button></div>
    <div class="seg" style="justify-content:center;margin:4px 0 8px"><button class="pill sm ${S.settings.autoAdjust !== false ? 'on' : ''}" id="auto">Auto-adjust: ${S.settings.autoAdjust !== false ? 'On' : 'Off'}</button><button class="pill sm" id="replan">Re-plan now</button></div>
-   <div class="legend"><span><i style="background:repeating-linear-gradient(90deg,#c9bcd0 0 5px,transparent 5px 9px)"></i>plan</span><span><i style="background:#1B9C94"></i>your path</span><span><i style="background:#EE6A50"></i>detour</span></div>
+   <div class="legend"><span><i style="background:repeating-linear-gradient(90deg,#c9bcd0 0 5px,transparent 5px 9px)"></i>plan</span><span><i style="background:#0f9d7a"></i>your path</span><span><i style="background:#c98a12"></i>detour</span></div>
    <div class="seg" style="justify-content:center"><button class="pill sm" id="gpx">Export path</button><button class="pill sm" id="clr">Clear day</button></div>`;
   updateStatus();
 }
@@ -1978,7 +1979,7 @@ $('#goOut').addEventListener('click', async e => {
 });
 function trackFeatures(di) { di = di ?? S.track.day; const pts = S.track.points.filter(p => p.d === di), F = []; let cur = null;
   for (const p of pts) { if (!cur || cur.on !== p.on) { const last = cur ? cur.c[cur.c.length - 1] : null; cur = { on: p.on, c: last ? [last] : [] }; F.push(cur); } cur.c.push([p.lng, p.lat]); }
-  return fc(F.filter(f => f.c.length > 1).map(f => ({ type: 'Feature', properties: { color: f.on ? '#1B9C94' : '#EE6A50' }, geometry: { type: 'LineString', coordinates: f.c } }))); }
+  return fc(F.filter(f => f.c.length > 1).map(f => ({ type: 'Feature', properties: { color: f.on ? '#0f9d7a' : '#c98a12' }, geometry: { type: 'LineString', coordinates: f.c } }))); }
 let meMk = null;
 function redrawTrack() { setData('track', trackFeatures()); const pts = S.track.points.filter(p => p.d === S.track.day), last = pts[pts.length - 1];
   if (!map) return; if (!last) { meMk?.remove(); meMk = null; return; }
@@ -2535,14 +2536,14 @@ const IVSCENE = {
     <g transform="translate(195 168)" filter="url(#ivDrop)"><circle r="78" fill="url(#ivSea)"/><path d="M-60 -28 Q-40 -50 -12 -40 Q0 -20 -24 -8 Q-40 4 -58 -6Z M8 -62 Q34 -58 44 -36 Q30 -24 14 -32 Q2 -44 8 -62Z M18 4 Q46 -2 62 18 Q54 44 30 40 Q14 26 18 4Z M-44 26 Q-24 18 -12 34 Q-20 54 -40 50Z" fill="#cfe7c2"/><ellipse rx="78" ry="26" fill="none" stroke="rgba(255,255,255,.25)"/><path d="M0 -78 V78" stroke="rgba(255,255,255,.2)"/><circle r="78" fill="url(#ivLit)"/></g>
     <ellipse cx="195" cy="150" rx="150" ry="52" fill="none" stroke="#0F4C52" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="4 7"/>
     <g>${ivA('<animateMotion dur="9s" repeatCount="indefinite" rotate="auto" path="M45 150 A150 52 0 1 0 345 150 A150 52 0 1 0 45 150"/>')}<g transform="${IVMOTION ? '' : 'translate(330 128) rotate(-20)'}">${ivPlane()}</g></g>
-    ${[[60, 120], [320, 96], [140, 70], [262, 66]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="#EE6A50">${ivA(`<animate attributeName="opacity" values="1;.3;1" dur="${2.4 + i * .5}s" repeatCount="indefinite"/>`)}</path></g>`).join('')}`,
+    ${[[60, 120], [320, 96], [140, 70], [262, 66]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="#d9a441">${ivA(`<animate attributeName="opacity" values="1;.3;1" dur="${2.4 + i * .5}s" repeatCount="indefinite"/>`)}</path></g>`).join('')}`,
   who: () => `${ivSky('sk1', '#f9dcb8', '#f7efe2')}<circle cx="300" cy="70" r="46" fill="#ffd27a" opacity=".45" filter="url(#ivGlow)"/><circle cx="300" cy="70" r="30" fill="#ffd27a"/>${ivCloud(90, 56, .9, 24)}
     <path d="M0 196 Q120 176 200 190 T390 184 V230 H0Z" fill="#e8d3ad"/><path d="M0 206 H390" stroke="#cfb88f" stroke-dasharray="10 10" stroke-width="2">${ivA('<animate attributeName="stroke-dashoffset" values="0;-40" dur="2s" repeatCount="indefinite"/>')}</path>
-    ${ivPerson(120, 204, '#0F7A74', 1.25, 1.1)}${ivBag(150, 204, '#EE6A50', 30)}${ivPerson(200, 204, '#c95d63', 1.25, 1.3)}${ivPerson(250, 206, '#5876c0', .95, .9)}${ivBag(282, 206, '#0F7A74', 24)}
+    ${ivPerson(120, 204, '#0F7A74', 1.25, 1.1)}${ivBag(150, 204, '#d9a441', 30)}${ivPerson(200, 204, '#c95d63', 1.25, 1.3)}${ivPerson(250, 206, '#5876c0', .95, .9)}${ivBag(282, 206, '#0F7A74', 24)}
     <path d="M196 120 c-6 -10 -20 -6 -18 6 c2 9 18 16 18 16 s16 -7 18 -16 c2 -12 -12 -16 -18 -6z" fill="#e2627a">${ivA('<animateTransform attributeName="transform" type="translate" values="0 6;0 -10;0 6" dur="3.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;1;.4" dur="3.6s" repeatCount="indefinite"/>')}</path>`,
   kids: () => `${ivSky('sk2', '#cde9f6', '#f6f3ea')}${ivCloud(300, 46, .9, -20)}<path d="M0 200 Q100 182 200 196 T390 190 V230 H0Z" fill="#bfe0b0"/>
-    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;6 -8;0 0" dur="4s" repeatCount="indefinite"/>')}<path d="M110 60 L140 40 L162 74 L130 96Z" fill="#e2627a"/><path d="M110 60 L162 74 M140 40 L130 96" stroke="#fff" stroke-width="1.5"/><path d="M130 96 Q150 140 160 190" fill="none" stroke="#0F4C52" stroke-width="1.4"/><path d="M134 104 l8 2 M138 116 l8 2 M142 128 l8 2" stroke="#EE6A50" stroke-width="3" stroke-linecap="round"/></g>
-    ${ivPerson(168, 202, '#EE6A50', .8, .7)}${ivPerson(212, 202, '#0F7A74', 1.2, 1.2)}
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;6 -8;0 0" dur="4s" repeatCount="indefinite"/>')}<path d="M110 60 L140 40 L162 74 L130 96Z" fill="#e2627a"/><path d="M110 60 L162 74 M140 40 L130 96" stroke="#fff" stroke-width="1.5"/><path d="M130 96 Q150 140 160 190" fill="none" stroke="#0F4C52" stroke-width="1.4"/><path d="M134 104 l8 2 M138 116 l8 2 M142 128 l8 2" stroke="#d9a441" stroke-width="3" stroke-linecap="round"/></g>
+    ${ivPerson(168, 202, '#d9a441', .8, .7)}${ivPerson(212, 202, '#0F7A74', 1.2, 1.2)}
     <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="3s" repeatCount="indefinite"/>')}<ellipse cx="290" cy="96" rx="18" ry="22" fill="#5876c0"/><path d="M290 118 q-4 30 -30 72" fill="none" stroke="#0F4C52" stroke-width="1.2"/><ellipse cx="284" cy="88" rx="5" ry="7" fill="rgba(255,255,255,.4)"/></g>`,
   pet: () => `${ivSky('sk3', '#d6ecdf', '#f7f2e6')}${ivCloud(80, 50, .8, 18)}<path d="M0 196 Q150 184 390 196 V230 H0Z" fill="#c9e3b8"/>
     ${[0, 1, 2, 3].map(i => `<g transform="translate(${60 + i * 46} ${214 - (i % 2) * 6})" fill="#0F4C52" opacity="0">${ivA(`<animate attributeName="opacity" values="0;.35;0" dur="4s" begin="${i * .5}s" repeatCount="indefinite"/>`)}<circle r="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g>`).join('')}
@@ -2553,13 +2554,13 @@ const IVSCENE = {
   style: () => `${ivSky('sk4', '#f3e3c7', '#f8f3ea')}<path d="M0 200 H390 V230 H0Z" fill="#e4d2b0"/>
     <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" repeatCount="indefinite"/>')}${ivBag(110, 198, '#5876c0', 46)}</g>
     <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" begin=".4s" repeatCount="indefinite"/>')}${ivBag(195, 198, '#0F7A74', 62)}</g>
-    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" begin=".8s" repeatCount="indefinite"/>')}${ivBag(280, 198, '#EE6A50', 76)}</g>
+    <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="2.6s" begin=".8s" repeatCount="indefinite"/>')}${ivBag(280, 198, '#d9a441', 76)}</g>
     ${[[280, 100], [262, 112], [298, 112]].map(([x, y], i) => `<path transform="translate(${x} ${y})" d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8Z" fill="#fff">${ivA(`<animate attributeName="opacity" values="1;.2;1" dur="${1.6 + i * .4}s" repeatCount="indefinite"/>`)}</path>`).join('')}`,
   pace: () => `${ivSky('sk5', '#d4ebf3', '#f6f1e5')}<circle cx="80" cy="70" r="24" fill="#ffd27a">${ivA('<animateTransform attributeName="transform" type="translate" values="0 10;220 -10;0 10" dur="16s" repeatCount="indefinite"/>')}</circle>
     <path d="M0 170 Q70 120 140 160 T290 150 T390 140 V230 H0Z" fill="#bfe0b0"/><path d="M0 196 Q100 170 200 190 T390 182 V230 H0Z" fill="#a6d39a"/>
     <path d="M30 210 C90 170 150 210 210 180 S320 160 370 150" fill="none" stroke="#0F4C52" stroke-width="2.4" stroke-dasharray="6 8" stroke-linecap="round"/>
     <path d="M30 210 C90 170 150 210 210 180 S320 160 370 150" fill="none" stroke="#0F7A74" stroke-width="3" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="${IVMOTION ? 420 : 0}">${ivA('<animate attributeName="stroke-dashoffset" values="420;0;0" dur="5s" repeatCount="indefinite"/>')}</path>
-    ${[[30, 210], [210, 180], [370, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#EE6A50" stroke="#fff" stroke-width="2.5"/>`).join('')}`,
+    ${[[30, 210], [210, 180], [370, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#d9a441" stroke="#fff" stroke-width="2.5"/>`).join('')}`,
   chrono: () => `<defs><linearGradient id="sk6" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd8a8"/><stop offset=".5" stop-color="#f3b8b0"/><stop offset=".5" stop-color="#2b3d7a"/><stop offset="1" stop-color="#13224a"/></linearGradient></defs><rect width="390" height="230" fill="url(#sk6)"/>
     <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 18;0 0;0 18" dur="6s" repeatCount="indefinite"/>')}<circle cx="98" cy="130" r="34" fill="#ffd27a"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M98 130 m0 -46 v-10" stroke="#ffb84d" stroke-width="3" stroke-linecap="round" transform="rotate(${a} 98 130)"/>`).join('')}</g>
     <g>${ivA('<animateTransform attributeName="transform" type="translate" values="0 0;0 14;0 0" dur="6s" repeatCount="indefinite"/>')}<circle cx="292" cy="108" r="30" fill="#f6efd8"/><circle cx="306" cy="98" r="28" fill="#2b3d7a"/></g>
@@ -2567,8 +2568,8 @@ const IVSCENE = {
     <path d="M0 190 Q100 176 195 186 V230 H0Z" fill="#e9b97f"/><path d="M195 186 Q290 172 390 186 V230 H195Z" fill="#0f1a3a"/>`,
   int: () => `${ivSky('sk7', '#d9e9f5', '#f8f2e6')}
     <g transform="translate(195 128)"><circle r="56" fill="#fff" stroke="#0F4C52" stroke-opacity=".12" stroke-width="2"/><circle r="46" fill="none" stroke="#0F7A74" stroke-opacity=".25" stroke-dasharray="3 5"/>
-      <g>${ivA('<animateTransform attributeName="transform" type="rotate" values="-25;35;-10;20;-25" dur="7s" repeatCount="indefinite"/>')}<path d="M0 -40 L9 0 L0 40 L-9 0Z" fill="#EE6A50"/><path d="M0 0 L9 0 L0 40 L-9 0Z" fill="#0F7A74"/></g><circle r="5" fill="#0F4C52"/></g>
-    ${[['landmark', 70, 70, '#5876c0'], ['food', 320, 72, '#EE6A50'], ['tree', 64, 180, '#3f9a5b'], ['palette', 326, 182, '#c95d63']].map(([n, x, y, c], i) => `<g transform="translate(${x} ${y})">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -6;0 0" dur="${3 + i * .4}s" repeatCount="indefinite"/>`)}<circle r="24" fill="#fff"/><g transform="translate(-12 -12)" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IVICON[n]}</g></g>`).join('')}`,
+      <g>${ivA('<animateTransform attributeName="transform" type="rotate" values="-25;35;-10;20;-25" dur="7s" repeatCount="indefinite"/>')}<path d="M0 -40 L9 0 L0 40 L-9 0Z" fill="#d9a441"/><path d="M0 0 L9 0 L0 40 L-9 0Z" fill="#0F7A74"/></g><circle r="5" fill="#0F4C52"/></g>
+    ${[['landmark', 70, 70, '#5876c0'], ['food', 320, 72, '#d9a441'], ['tree', 64, 180, '#3f9a5b'], ['palette', 326, 182, '#c95d63']].map(([n, x, y, c], i) => `<g transform="translate(${x} ${y})">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -6;0 0" dur="${3 + i * .4}s" repeatCount="indefinite"/>`)}<circle r="24" fill="#fff"/><g transform="translate(-12 -12)" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IVICON[n]}</g></g>`).join('')}`,
   food: () => `${ivSky('sk8', '#fbe3c4', '#f8f1e4')}<rect x="0" y="176" width="390" height="54" fill="#e2c79c"/><path d="M0 176 H390" stroke="#cdb183" stroke-width="2"/>
     ${[0, 1, 2].map(i => `<path d="M${170 + i * 22} 112 c-8 -12 8 -18 0 -30 c-8 -12 8 -18 0 -30" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85">${ivA(`<animate attributeName="opacity" values="0;.9;0" dur="2.6s" begin="${i * .5}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -8" dur="2.6s" begin="${i * .5}s" repeatCount="indefinite"/>`)}</path>`).join('')}
     <path d="M130 130 H260 Q256 178 195 182 Q134 178 130 130Z" fill="#0F7A74"/><ellipse cx="195" cy="130" rx="65" ry="12" fill="#f3d38b"/><path d="M150 126 q20 -8 40 0 q20 8 40 0" fill="none" stroke="#e08a3c" stroke-width="3" stroke-linecap="round"/><circle cx="176" cy="128" r="4" fill="#3f9a5b"/><circle cx="214" cy="126" r="4" fill="#c95d63"/>
@@ -2576,16 +2577,16 @@ const IVSCENE = {
     <g transform="translate(60 150)"><path d="M0 0 h26 v26 q-13 8 -26 0Z" fill="#fff"/><path d="M26 6 q10 0 10 8 q0 8 -10 8" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="13" cy="2" rx="12" ry="3" fill="#7a4a2a"/></g>`,
   crowds: () => `${ivSky('sk9', '#d8e8f3', '#f7f2e8')}<path d="M40 176 V96 L70 76 L100 96 V176Z M290 176 V90 Q320 60 350 90 V176Z" fill="#e7d9c2"/><rect x="150" y="70" width="90" height="106" rx="4" fill="#efe3cf"/><path d="M150 70 L195 44 L240 70Z" fill="#d9c7a8"/>
     <rect x="0" y="176" width="390" height="54" fill="#ddd0b8"/>
-    ${Array.from({ length: 14 }, (_, i) => { const x = 30 + (i * 53) % 330, y = 186 + (i * 7) % 26, c = ['#0F7A74', '#EE6A50', '#5876c0', '#c95d63'][i % 4]; return `<g transform="translate(${x} ${y})">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;${i % 2 ? 26 : -26} 0;0 0" dur="${6 + (i % 5)}s" repeatCount="indefinite"/>`)}<circle cy="-14" r="4" fill="#f1c9a5"/><rect x="-4" y="-10" width="8" height="12" rx="3" fill="${c}"/></g>`; }).join('')}
+    ${Array.from({ length: 14 }, (_, i) => { const x = 30 + (i * 53) % 330, y = 186 + (i * 7) % 26, c = ['#0F7A74', '#d9a441', '#5876c0', '#c95d63'][i % 4]; return `<g transform="translate(${x} ${y})">${ivA(`<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;${i % 2 ? 26 : -26} 0;0 0" dur="${6 + (i % 5)}s" repeatCount="indefinite"/>`)}<circle cy="-14" r="4" fill="#f1c9a5"/><rect x="-4" y="-10" width="8" height="12" rx="3" fill="${c}"/></g>`; }).join('')}
     <g transform="translate(330 150)"><circle r="16" fill="#fff"/><path d="M-6 0 h12" stroke="#0F4C52" stroke-width="2.2" stroke-linecap="round"/></g>`,
   night: () => `${ivSky('sk10', '#13224a', '#3a4e8f')}${ivStar(40, 30, 1.4, 2.4)}${ivStar(120, 50, 1.2, 3.1)}${ivStar(220, 26, 1.6, 2.7)}${ivStar(350, 44, 1.3, 3.6)}<circle cx="310" cy="64" r="34" fill="#f6efd8" opacity=".35" filter="url(#ivGlow)"/><circle cx="310" cy="64" r="18" fill="#f6efd8"/>
     ${[[20, 120, 40], [64, 90, 36], [104, 130, 44], [152, 70, 40], [196, 110, 48], [248, 84, 38], [290, 124, 44], [338, 100, 46]].map(([x, y, w], i) => `<rect x="${x}" y="${y}" width="${w}" height="${230 - y}" fill="${i % 2 ? '#0f1a3a' : '#16244d'}"/>` + Array.from({ length: 6 }, (_, j) => `<rect x="${x + 6 + (j % 2) * (w / 2 - 2)}" y="${y + 10 + Math.floor(j / 2) * 22}" width="${w / 2 - 12}" height="9" rx="1.5" fill="#ffd27a" opacity=".15">${ivA(`<animate attributeName="opacity" values=".12;.95;.12" dur="${3 + ((i + j) % 4)}s" begin="${(i * 3 + j) % 5 * .4}s" repeatCount="indefinite"/>`)}</rect>`).join('')).join('')}`,
   home: () => `${ivSky('sk11', '#cfe6f1', '#f6f1e6')}${ivCloud(300, 60, 1, -22)}${ivCloud(80, 40, .7, 18)}
     <path d="M0 196 H390 V230 H0Z" fill="#9aa7b8"/><path d="M0 212 H390" stroke="#fff" stroke-width="3" stroke-dasharray="18 14">${ivA('<animate attributeName="stroke-dashoffset" values="0;-64" dur="1.2s" repeatCount="indefinite"/>')}</path>
     <g>${ivA('<animateMotion dur="6s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" path="M40 192 C140 190 200 170 380 60"/>')}<g transform="${IVMOTION ? 'scale(1.6)' : 'translate(250 120) rotate(-30) scale(1.6)'}">${ivPlane('#0F7A74')}</g></g>
-    <g transform="translate(70 150) rotate(-10)"><rect x="-22" y="-28" width="44" height="56" rx="5" fill="#0F4C52"/><circle cy="-6" r="10" fill="none" stroke="#EE6A50" stroke-width="2"/><path d="M-10 -6 h20 M0 -16 v20" stroke="#EE6A50" stroke-width="1.4"/><rect x="-12" y="12" width="24" height="3" rx="1.5" fill="#EE6A50"/></g>`,
+    <g transform="translate(70 150) rotate(-10)"><rect x="-22" y="-28" width="44" height="56" rx="5" fill="#0F4C52"/><circle cy="-6" r="10" fill="none" stroke="#d9a441" stroke-width="2"/><path d="M-10 -6 h20 M0 -16 v20" stroke="#d9a441" stroke-width="1.4"/><rect x="-12" y="12" width="24" height="3" rx="1.5" fill="#d9a441"/></g>`,
   done: () => `${ivSky('sk12', '#cfe6f1', '#fbf1df')}
-    ${Array.from({ length: 22 }, (_, i) => { const x = 20 + (i * 37) % 350, c = ['#0F7A74', '#EE6A50', '#c95d63', '#5876c0'][i % 4]; return `<rect x="${x}" y="-10" width="7" height="11" rx="2" fill="${c}" transform="rotate(${i * 23} ${x} 0)">${ivA(`<animate attributeName="y" values="-10;240" dur="${3 + (i % 5) * .6}s" begin="${(i % 7) * .35}s" repeatCount="indefinite"/>`)}</rect>`; }).join('')}
+    ${Array.from({ length: 22 }, (_, i) => { const x = 20 + (i * 37) % 350, c = ['#0F7A74', '#d9a441', '#c95d63', '#5876c0'][i % 4]; return `<rect x="${x}" y="-10" width="7" height="11" rx="2" fill="${c}" transform="rotate(${i * 23} ${x} 0)">${ivA(`<animate attributeName="y" values="-10;240" dur="${3 + (i % 5) * .6}s" begin="${(i % 7) * .35}s" repeatCount="indefinite"/>`)}</rect>`; }).join('')}
     <g transform="translate(195 122)"><circle r="54" fill="#0F7A74"/><path d="M-22 2 l14 14 l30 -32" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="80" stroke-dashoffset="${IVMOTION ? 80 : 0}">${ivA('<animate attributeName="stroke-dashoffset" values="80;0" dur=".9s" begin=".2s" fill="freeze"/>')}</path></g>`
 };
 const IVICON = { landmark: '<path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2.5 10 12 4l9.5 6z"/>', food: '<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2.2 1.6-2.4 6.4 0 8v10"/>', tree: '<path d="M12 21v-6"/><path d="M7 15h10a5 5 0 0 0-1-9.9A4.5 4.5 0 0 0 7.5 7 4 4 0 0 0 7 15z"/>', palette: '<path d="M12 3a9 9 0 0 0 0 18c1.3 0 2-1 1.5-2.2-.6-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>' };
@@ -2824,8 +2825,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4003,7 +4003,7 @@ function openVoice() {
   const m = vEngine(), P = aiOn() ? aiName() : '';
   $('#voiceIn').innerHTML = `<h2>Talk to Amova</h2>
     <p class="vhint">${cities().length ? 'Ask for changes out loud: “make Porto four nights”, “add a food tour”, “find hotels under 200”.' : 'Say where and when, who\'s coming, how you like to travel and what you love. Amova sets it all up, plans every day and answers you.'}</p>
-    ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(15,122,116,.07);color:var(--ink);border-color:rgba(15,122,116,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(27,156,148,.07);color:var(--ink);border-color:rgba(27,156,148,.15)">Amova AI is not available right now. Please try again in a little while.</div>`}
+    ${aiOn() ? '' : aiLocked() ? `<div class="warn" style="background:rgba(15,122,116,.07);color:var(--ink);border-color:rgba(15,122,116,.18)">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn" style="background:rgba(47,107,255,.07);color:var(--ink);border-color:rgba(47,107,255,.15)">Amova AI is not available right now. Please try again in a little while.</div>`}
     <div class="vmicwrap">${m ? `<button class="vmic orbmic" id="vMic" aria-pressed="false" aria-label="Start talking">${aOrb(120)}</button>` : ''}
     <small id="vState" role="status" aria-live="polite">${!aiOn() ? '' : m ? 'Tap and talk. Amova answers and keeps listening.' : 'Voice isn\'t available in this browser. Type below.'}</small></div>
     <div class="vlog" id="vLog" aria-live="polite"></div><div class="vlive" id="vLive"></div>
@@ -4929,7 +4929,7 @@ $('#whoBox').addEventListener('click', async e => { const q = s => e.target.clos
       if (r.ok) { m.invited = Date.now(); famCommit(m); track('who:invite'); toast('✉️ Invite sent to ' + m.email); renderWho(); return; } toast(j.error || 'Could not send the invite'); } catch (x) { toast('Could not send the invite'); } b.disabled = false; } });
 $('#whoBox').addEventListener('input', e => { if (e.target.id === 'wPurpose') { S.purpose = e.target.value.slice(0, 120); save(); } });
 const ORDER = ['who', 'where', 'explore', 'stay', 'plan', 'go'];
-function go(step) { document.documentElement.dataset.bpstep = step; if (step !== 'plan') { spotView = null; clearMk('alt'); }
+function go(step) { if (step !== 'plan') { spotView = null; clearMk('alt'); }
   if (step === 'go' && !S.locAsked && !TEST && !window.AMOVA_EMBED) setTimeout(askLocation, 400);   // AT-09: location is asked only when the trip starts
   if (step !== 'where' && step !== 'who' && !cities().length) { toast('Add a destination first'); step = 'where'; }
   S.step = step; save(); track('step:' + step);
@@ -4985,7 +4985,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5191,10 +5191,10 @@ function bpSteps() { const cs = cities(), stopsIn = c => S.places.filter(p => p.
   return { L, ok, n: 4 }; }
 function bpFields() { const F = [], st = S.settings, ds = tripDates();
   const add = (k, v, ok) => { if (v) F.push(`<div class="bp-f"><span>${k}</span><b${ok ? ' class="ok"' : ''}>${esc(v)}</b></div>`); };
-  try { if (ds.length) { const nn = cities().reduce((a, c) => a + nightsOf(c), 0), last = nn ? isoDay(new Date(Date.parse(ds[0] + 'T00:00:00Z') + nn * 864e5)) : ds[ds.length - 1]; add('Dates', last !== ds[0] ? `${bpDay(ds[0])} – ${bpDay(last)}` : bpDay(ds[0])); } } catch (e) {}
+  try { if (ds.length) add('Dates', ds.length > 1 ? `${bpDay(ds[0])} – ${bpDay(ds[ds.length - 1])}` : bpDay(ds[0])); } catch (e) {}
   try { const P = famParty(), H = humans(P), pets = P.filter(isPet).length; let t = '';
     if (H.length) { const k = H.filter(m => KIDA.includes(m.age)).length, a = H.length - k; t = [a ? bpPl(a, 'adult') : '', k ? bpPl(k, 'kid') : ''].filter(Boolean).join(', '); }
-    else t = bpPl(+st.guests || 1, 'traveller');
+    else if (+st.guests) t = bpPl(+st.guests, 'traveller');
     if (pets) t += (t ? ', ' : '') + bpPl(pets, 'pet'); add('Travellers', t); } catch (e) {}
   try { add('Pace', st.pace ? bpCap(st.pace) : ''); } catch (e) {}
   try { let I = [...new Set(famParty().flatMap(m => m.int || []))].map(k => FINT.find(f => f[0] === k)?.[2]).filter(Boolean);
@@ -5253,9 +5253,9 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
   card.classList.add('bp-spass'); card.insertAdjacentHTML('afterbegin', `<div class="bp-sband"><span>${sel ? 'Your stay pass' : 'Best match'}</span><span>${esc(c.name)} · ${bpPl(n, 'night')}</span></div>`);
   const stub = `<div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-sstub"><span><b>${n}</b> ${n === 1 ? 'night' : 'nights'}</span><span>${kids ? '<b>Family</b> room' : `<b>${rooms}</b> ${rooms === 1 ? 'room' : 'rooms'}`}</span>${x?.rate?.refundable ? '<span class="ok">✓ Free cancellation</span>' : ''}</div>`;
   const btns = hb.querySelector('.hbtns'); if (btns) btns.insertAdjacentHTML('beforebegin', stub); else hb.insertAdjacentHTML('beforeend', stub);
-  const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class="bp-tile"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && x.walk != null) T.push(`<div class="bp-tile"><span>To your picks</span><b>${Math.max(1, Math.round(x.walk || 1))} min</b><span>on foot</span></div>`);
+  const T = []; if (x && x.walk != null) T.push(`<div class="bp-tile"><span>To your picks</span><b>${Math.max(1, Math.round(x.walk || 1))} min</b><span>on foot</span></div>`);
   if (x?.rating) T.push(`<div class="bp-tile"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
-  const bs = typeof budState === 'function' ? budState() : null; if (bs && !bs.b) T.push(`<div class="bp-tile"><span>Trip budget</span><b>Not set</b><span>Set one above</span></div>`); if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
+  const bs = typeof budState === 'function' ? budState() : null; if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
   if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
 // welcome pass on the first screen when there is no trip yet, with a sample trip to see the full design
 function bpWelcome() { try { if (cities().length) return '';
@@ -5272,15 +5272,4 @@ function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step =
     .forEach(a => addPlace({ city: a[0], name: a[1], lat: a[2], lng: a[3], type: a[4], duration: a[5] || 60, priority: a[6] || 'must', emoji: a[7], open: a[8], close: a[9] }));
   saveNow(); location.reload(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-bpsample]')) bpSample(); });
-
-window.BP_R2 = true;
-// round 2: the step a screen shows, for the stylesheet; the folded trip details on Where
-document.documentElement.dataset.bpstep = (typeof S !== 'undefined' && S.step) || 'who';
-function bpEditTiles() { const cs = cities(), n = cs.reduce((a, c) => a + nightsOf(c), 0);
-  return `<div class="bp-edit"><button class="bp-etile" data-bpedit="1"><span>Trip details</span><b>Edit cities and dates</b></button><button class="bp-etile" data-bpgo="who" data-bpc=""><span>Who's coming</span><b>Travellers</b></button>
-    <button class="bp-etile wide" data-bpedit="1"><span>${bpPl(cs.length, 'city')} · ${bpPl(n, 'night')}</span><b>Pace, getting around, arrival</b></button></div>`.replace(/citys/g, 'cities'); }
-document.addEventListener('click', e => { const t = e.target.closest('[data-bpedit]'); if (!t) return; const v = document.getElementById('v-where'); v.classList.toggle('bp-open'); if (v.classList.contains('bp-open')) setTimeout(() => v.querySelector('h1')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); });
-// round 3: a teal header strip on the checklist; three tiles under the stay pass
-if (typeof renderCheck === 'function') { const _rc = renderCheck; renderCheck = function () { _rc.apply(this, arguments); try { const el = $('#checkIn'); if (!el || el.querySelector('.bp-chead')) return; const cs = cities(), L = checkItems(), D = S.checked || {}, done = L.filter(x => D[x.k]).length;
-  el.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="bp-chead"><b>${cs.length ? esc(bpCode(cs[0].name)) + (cs.length > 1 ? ' → ' + esc(bpCode(cs[cs.length - 1].name)) : '') : ''}</b><span>${done} of ${L.length} done</span></div>`); } catch (e) {} }; }
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
