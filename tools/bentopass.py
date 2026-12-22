@@ -323,6 +323,13 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .bp-chead b{font-size:22px;font-weight:800;letter-spacing:.02em}.bp-chead span{font-size:12px;font-weight:800;opacity:.95;text-transform:uppercase;letter-spacing:.05em}
 #checkIn>h2{margin-bottom:6px}
 #checkIn .chk{background-image:linear-gradient(180deg,transparent calc(100% - 1.5px),#E2F3F1 calc(100% - 1.5px))!important}
+/* round 4: one coral button per hotel card, labels that fit, a steady active tab, filled selected pace */
+.hbtns{flex-wrap:wrap!important;gap:6px!important}
+.hbtns .mini:not(.teal){background:#fff!important;border:1px solid var(--bp-rule)!important;color:var(--bp-text)!important;font-weight:700!important;white-space:nowrap}
+.steps .step{position:relative}
+.steps .step.on::after{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);margin:0!important}
+#pace .on,#pace [aria-pressed="true"],#pace [aria-checked="true"]{background:var(--bp-deepteal)!important;border-color:var(--bp-deepteal)!important;color:#fff!important}
+.probadge,.protag{background:var(--bp-coral-tint)!important;background-image:none!important;color:var(--bp-coralink)!important}
 '''
 
 JS2 = r'''
@@ -399,7 +406,10 @@ PREVIEW_JS = [
 ]
 
 
-RECOLOR = [(r'rgba\(\s*47\s*,\s*107\s*,\s*255\s*,', 'rgba(27,156,148,'), (r'rgba\(\s*123\s*,\s*97\s*,\s*255\s*,', 'rgba(27,156,148,'),
+RECOLOR = [
+    (r'#b9a7ff\b', '#1B9C94'), (r'#c4b5ff\b', '#9FDCD5'), (r'#ff9f0a\b', '#EE6A50'), (r'#e31c5f\b', '#0F7A74'), (r'rgba\(\s*14\s*,\s*21\s*,\s*37\s*,', 'rgba(15,76,82,'),
+    (r'#ff3d6e\b', '#EE6A50'), (r'rgba\(\s*255\s*,\s*61\s*,\s*110\s*,', 'rgba(238,106,80,'), (r'#ff7a93\b', '#F29A86'), (r'#ff3d8b\b', '#EE6A50'), (r'#ff6a5c\b', '#EE6A50'),
+(r'rgba\(\s*47\s*,\s*107\s*,\s*255\s*,', 'rgba(27,156,148,'), (r'rgba\(\s*123\s*,\s*97\s*,\s*255\s*,', 'rgba(27,156,148,'),
     (r'rgba\(\s*217\s*,\s*164\s*,\s*65\s*,', 'rgba(238,106,80,'), (r'rgba\(\s*246\s*,\s*220\s*,\s*152\s*,', 'rgba(247,181,163,'),
     (r'#7b61ff\b', '#1B9C94'), (r'#6e56cf\b', '#0F7A74'), (r'#2563eb\b', '#0F7A74'), (r'#2f6bff\b', '#0F7A74'), (r'#0284c7\b', '#0F7A74'), (r'#0891b2\b', '#1B9C94'),
     (r'#d9a441\b', '#EE6A50'), (r'#c98a12\b', '#EE6A50'), (r'#b8862f\b', '#C2503A'), (r'#8a6420\b', '#C2503A'), (r'#8a6100\b', '#C2503A'), (r'#f6dc98\b', '#F7B5A3'), (r'#fbf3dd\b', '#FDE7DF'),

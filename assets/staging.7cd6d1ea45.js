@@ -549,7 +549,7 @@ function drawWhere(fitIt) {
     const L = legFor(c); if (!L) return;
     const ha = L.mode === 'car' ? L.from : hubOf(L.from, L.mode, 'fromHub', S.legs[c.id]) || L.from, hb = L.mode === 'car' ? c : hubOf(c, L.mode, 'toHub', S.legs[c.id]) || c;
     if (L.mode !== 'car') { [ha, hb].forEach(h => h !== L.from && h !== c && addMk('hub', h.lat, h.lng, L.M.e, 'cafe', 'background:#fff', () => pop(h.lat, h.lng, `<b>${esc(h.name)}</b><br>${esc(h.addr || '')}`), h.name)); }
-    feats.push({ type: 'Feature', properties: { color: '#b9a7ff', dim: false }, geometry: { type: 'LineString', coordinates: arc(ha, hb) } }); });
+    feats.push({ type: 'Feature', properties: { color: '#1B9C94', dim: false }, geometry: { type: 'LineString', coordinates: arc(ha, hb) } }); });
   setData('route', fc(feats)); setDash(true);
   if (fitIt && cities().length) { if (cities().length === 1 && cities()[0].extent) { const x = cities()[0].extent; map.fitBounds([[x[0], x[3]], [x[2], x[1]]], { padding: pad(), duration: 900 }); } else fit(cities().map(c => [c.lat, c.lng]), 11); }
 }
@@ -1718,8 +1718,8 @@ async function renderPlan(fitIt = true) {
   }
   const OUT = days[di].out;
   if (OUT?.impossible) {}
-  else if (OUT) h += `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Leave ${esc(OUT.B?.name || 'the hotel')}</b><small>${modes().includes('uber') ? '🚘 Uber' : '🚕 Taxi'} ${OUT.car} min to ${esc(OUT.O.hub.name)}</small>${OUT.B && modes().includes('uber') ? `<div class="opts"><a class="opt" target="_blank" rel="noopener" href="${uberUrl(OUT.B, { ...OUT.O.hub })}">Book Uber ↗</a></div>` : ''}</div><span></span></div>
-    <div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.O.dep)}</span><span class="nd" style="background:#9b8cff">${OUT.M.e}</span><div class="bx"><b>${OUT.O.no ? esc(OUT.O.no) + ' · ' : ''}Home${OUT.O.toName ? ' to ' + esc(OUT.O.toName) : ''}</b><small>${esc(OUT.O.hub.name)} · be there by ${Core.fmt(OUT.O.dep - OUT.M.before)}</small></div><span></span></div>`;
+  else if (OUT) h += `<div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Leave ${esc(OUT.B?.name || 'the hotel')}</b><small>${modes().includes('uber') ? '🚘 Uber' : '🚕 Taxi'} ${OUT.car} min to ${esc(OUT.O.hub.name)}</small>${OUT.B && modes().includes('uber') ? `<div class="opts"><a class="opt" target="_blank" rel="noopener" href="${uberUrl(OUT.B, { ...OUT.O.hub })}">Book Uber ↗</a></div>` : ''}</div><span></span></div>
+    <div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span></span></div><div class="ti trv"><span class="tm">${Core.fmt(OUT.O.dep)}</span><span class="nd" style="background:#9b8cff">${OUT.M.e}</span><div class="bx"><b>${OUT.O.no ? esc(OUT.O.no) + ' · ' : ''}Home${OUT.O.toName ? ' to ' + esc(OUT.O.toName) : ''}</b><small>${esc(OUT.O.hub.name)} · be there by ${Core.fmt(OUT.O.dep - OUT.M.before)}</small></div><span></span></div>`;
   h += '</div>';
   if (!nV && !pd.replan && !days[di].travel) h = h.replace('<div class="tl">', '<div class="tl" style="display:none">');
   if (LG.x.length) h += `<div class="lbl">📍 Also on your way</div>` + LG.x.map(x => `<div class="row"><div class="em">📍</div><div class="mid"><b>${esc(x.name)}</b><small>${Core.fmt(x.a)}${x.d ? ' · ' + Math.round(x.d - x.a) + ' min' : ''} · unplanned</small></div></div>`).join('');
@@ -1744,16 +1744,16 @@ async function renderPlan(fitIt = true) {
   if (await loadSpots(sim.ev, pd)) { clearTimeout(spotsT); if (S.step === 'plan' && planDay === di) renderPlan(false); }
 }
 function travelBlock(T, col) {
-  const M = T.L.M, mapL = h => `https://maps.apple.com/?daddr=${h.lat},${h.lng}`, ln = `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div>`;
+  const M = T.L.M, mapL = h => `https://maps.apple.com/?daddr=${h.lat},${h.lng}`, ln = `<div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span></span></div>`;
   if (T.inbound) return `<div class="ti trv"><span class="tm">${Core.fmt(T.arr)}</span><span class="nd" style="background:var(--lav)">${M.e}</span><div class="bx"><b>Land in ${esc(T.to.name)}${T.L.no ? ' · ' + esc(T.L.no) : ''}</b><small>${esc(T.hb?.name || '')}${T.L.dur > 0 ? ' · from ' + esc(T.from.name) : ''}</small></div><span></span></div>` + `<div class="leg"><span></span><span class="ln" style="background:var(--lav)"></span><span>🚕 ${T.tB} min to your hotel</span></div>`;
   let h = `<div class="ti trv"><span class="tm">${Core.fmt(T.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Check out · ${esc(T.A?.name || T.from.name)}</b><small>${T.L.mode === 'car' ? 'Hit the road' : `🚕 ${T.tA} min to ${esc(T.ha?.name || 'the ' + (T.L.mode === 'flight' ? 'airport' : 'station'))}`}</small></div><span></span></div>` + ln;
   h += `<div class="ti trv"><span class="tm">${Core.fmt(T.dep)}</span><span class="nd" style="background:#9b8cff">${M.e}</span><div class="bx"><b>${T.L.no ? esc(T.L.no) + ' · ' : M.n + ' to '}${T.L.no ? esc(T.to.name) : esc(T.to.name)} · ${Core.fmt(T.dep)}–${Core.fmt(T.arr)}${S.legs[T.to.id]?.booked ? ' <span class="okc">· booked</span>' : T.L.no ? '' : ' <span style="font-weight:500;opacity:.75">· times estimated</span>'}</b>
     ${T.ha ? `<small>📍 ${esc(T.ha.name)}${T.ha.addr ? ' · ' + esc(T.ha.addr) : ''}</small><br><small>🏁 ${esc(T.hb?.name || T.to.name)}${T.hb?.addr ? ' · ' + esc(T.hb.addr) : ''}</small>` : `<small>${fmtDur(T.L.dur)} ${T.L.mode === 'car' ? 'drive' : 'ride'}</small>`}
     <div class="opts"><a class="opt" target="_blank" rel="noopener" href="${ticketUrl(T.L)}">${T.L.mode === 'car' ? '🧭 Route' : '🎟️ Find tickets'} ↗</a>${T.L.mode === 'flight' ? flightLinks(T.L.from, T.L.to, tripDates()[dayIndexOfCity(T.L.to.id)]).map(([n, u]) => `<a class="opt" target="_blank" rel="noopener sponsored" href="${u}">✈️ ${n} ↗</a>`).join('') : ''}${T.ha ? `<a class="opt" target="_blank" rel="noopener" href="${mapL(T.ha)}">🧭 To ${T.L.mode === 'flight' ? 'airport' : 'station'} ↗</a>` : ''}</div></div><span></span></div>` + ln;
-  if (T.L.mode !== 'car') h += `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span>🚕 ${T.tB} min to your hotel</span></div>`;
+  if (T.L.mode !== 'car') h += `<div class="leg"><span></span><span class="ln" style="background:#1B9C94"></span><span>🚕 ${T.tB} min to your hotel</span></div>`;
   return h;
 }
-function freeRow(t, len, col, after) { return `<div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div><div class="ti free"><span class="tm">${Core.fmt(t)}</span><span class="nd" style="background:#c4b5ff">${after ? '🌿' : '🌇'}</span><div class="bx"><b><span>${after ? 'Free afternoon' : 'Free time'}</span> · <span>${fmtDur(len)}</span></b><small>${after ? 'Rest up, or add ' : 'Wander, or '}<a href="#" data-fill="drinks">a drink</a> · <a href="#" data-fill="views">a view</a> · <a href="#" data-fill="shows">a show</a></small></div><span></span></div><div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div>`; }
+function freeRow(t, len, col, after) { return `<div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div><div class="ti free"><span class="tm">${Core.fmt(t)}</span><span class="nd" style="background:#9FDCD5">${after ? '🌿' : '🌇'}</span><div class="bx"><b><span>${after ? 'Free afternoon' : 'Free time'}</span> · <span>${fmtDur(len)}</span></b><small>${after ? 'Rest up, or add ' : 'Wander, or '}<a href="#" data-fill="drinks">a drink</a> · <a href="#" data-fill="views">a view</a> · <a href="#" data-fill="shows">a show</a></small></div><span></span></div><div class="leg"><span></span><span class="ln" style="background:${col}"></span><span></span></div>`; }
 function navUrl(a, b, tr) { const lm = typeof tr === 'string' ? tr : tr ? 'metro' : S.settings.mode === 'foot' ? 'walk' : 'drive';
   if (lm === 'uber') return uberUrl(a, b);
   const g = { walk: 'walking', metro: 'transit', bus: 'transit', taxi: 'driving', drive: 'driving' }[lm] || 'walking', ap = { walk: 'w', metro: 'r', bus: 'r', taxi: 'd', drive: 'd' }[lm] || 'w';
@@ -1807,7 +1807,7 @@ async function drawPlanMap(fitIt = true) {
       if (m && matchMedia('(hover:hover)').matches) { m.getElement().addEventListener('mouseenter', () => pop(s.lat, s.lng, `<b>${esc(s.name)}</b>${s.rating ? '<br>★ ' + s.rating.toFixed(1) + (s.price ? ' · ' + s.price : '') : ''}<br><small>Click to see other options</small>`)); m.getElement().addEventListener('mouseleave', () => popup?.remove()); } });
     PL().days[di].replan?.done.forEach(id => { const p = pById(id); if (p) addMk('plan', p.lat, p.lng, '✓', 'num', `background:${col}`); });
     const T = days[di].travel;
-    if (T) { const a = T.ha || T.A, b = T.hb || T.B; if (a && b) feats.push({ type: 'Feature', properties: { color: '#b9a7ff', dim: false }, geometry: { type: 'LineString', coordinates: arc(a, b) } });
+    if (T) { const a = T.ha || T.A, b = T.hb || T.B; if (a && b) feats.push({ type: 'Feature', properties: { color: '#1B9C94', dim: false }, geometry: { type: 'LineString', coordinates: arc(a, b) } });
       if (T.hb) pts.push([T.hb.lat, T.hb.lng]); }
   }
   feats.sort((a, b) => (b.properties.dim ? 1 : 0) - (a.properties.dim ? 1 : 0));
