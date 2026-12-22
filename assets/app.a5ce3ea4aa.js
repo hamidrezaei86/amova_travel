@@ -5216,7 +5216,7 @@ function bpCities() { const cs = cities(); if (!cs.length) return '';
   const many = cs.length > 1;
   return `<section class="bp-cities" aria-label="Your cities"><div class="bp-chd"><b>Your cities</b>${many ? '<span class="bp-arrs"><button class="bp-arr" data-bparr="-1" aria-label="Previous city" disabled>‹</button><button class="bp-arr" data-bparr="1" aria-label="Next city">›</button></span>' : ''}</div>
     <div class="bp-track">${cards}</div>${many ? `<div class="bp-dots" aria-hidden="true">${cs.map((c, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`; }
-function bpGlance() { try { const cs = cities(); if (!cs.length) return '';
+function bpGlance() { try { const cs = cities(); if (!cs.length) { document.getElementById('v-where')?.classList.remove('bp-fold'); return ''; }
   const ds = tripDates(), today = new Date().toLocaleDateString('en-CA'), d0 = ds[0], days = d0 ? dayDiff(today, d0) : null, k = ds.indexOf(today);
   const when = k >= 0 ? `Day ${k + 1} of ${ds.length}` : days > 1 ? `In ${days} days` : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : d0 ? 'Trip finished' : '';
   const A = cs[0], Z = cs[cs.length - 1], code = c => `<b>${esc(bpCode(c.name))}</b><span>${esc(c.name)} · ${bpPl(nightsOf(c), 'night')}</span>`;
@@ -5224,9 +5224,9 @@ function bpGlance() { try { const cs = cities(); if (!cs.length) return '';
   const s = bpSteps(), nx = s.L[0];
   const stub = nx ? `<div><span>${s.L.length === 1 ? 'Last step' : 'Next step'}</span><b>${esc(nx.t)}</b></div><button class="bp-btn" data-bpgo="${nx.go}" data-bpc="${esc(nx.c || '')}">${s.L.length === 1 ? 'Finish' : 'Go'}</button>`
     : `<div><span>All set</span><b>Everything is ready</b></div><button class="bp-btn" data-bpgo="${todayIdx() >= 0 ? 'go' : 'plan'}" data-bpc="">${todayIdx() >= 0 ? 'Go' : 'Days'}</button>`;
-  setTimeout(bpWire, 0);
+  setTimeout(bpWire, 0); if (window.BP_R2) document.getElementById('v-where')?.classList.add('bp-fold');
   return `<div class="bp-pass" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>${esc(when)}</span></div><div class="bp-route">${route}</div></div>
-    <div class="bp-grid">${bpFields()}</div><div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-stub">${stub}</div></div>${bpCities()}`;
+    <div class="bp-grid">${bpFields()}</div><div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-stub">${stub}</div></div>${bpCities()}${window.BP_R2 ? bpEditTiles() : ''}`;
   } catch (e) { return tripGlance(); } }
 function bpDots(tr) { const sec = tr.closest('.bp-cities'); if (!sec) return; const cards = [...tr.children], w = cards[0]?.offsetWidth || 1;
   const i = Math.max(0, Math.min(cards.length - 1, Math.round(tr.scrollLeft / (w + 12))));
@@ -5238,7 +5238,7 @@ function bpWire() { const tr = document.querySelector('#glance .bp-track'); if (
     try { const u = await coverFor(c.name); if (u && b.isConnected && !b.querySelector('img')) { const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = u; b.querySelector('svg')?.after(im); } } catch (e) {} }); }
 document.addEventListener('scroll', e => { if (e.target?.classList?.contains('bp-track')) bpDots(e.target); }, true);
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-bpgo]'); if (g) { if (g.dataset.bpc) S.cur = g.dataset.bpc; if (g.dataset.bpgo === 'where') { $('#arriveBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } go(g.dataset.bpgo); return; }
+  const g = e.target.closest('[data-bpgo]'); if (g) { if (g.dataset.bpc) S.cur = g.dataset.bpc; if (g.dataset.bpgo === 'where') { document.getElementById('v-where')?.classList.add('bp-open'); $('#arriveBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } go(g.dataset.bpgo); return; }
   const a = e.target.closest('[data-bparr]'); if (a) { const tr = a.closest('.bp-cities')?.querySelector('.bp-track'); if (tr) tr.scrollBy({ left: (+a.dataset.bparr) * ((tr.firstElementChild?.offsetWidth || tr.clientWidth) + 12), behavior: 'smooth' }); return; }
   const c = e.target.closest('[data-bpcity]'); if (c) { S.cur = c.dataset.bpcity; go(hotelOf(c.dataset.bpcity) ? 'explore' : 'stay'); }
 });

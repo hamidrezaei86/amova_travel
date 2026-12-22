@@ -101,6 +101,7 @@ test('rental car: compare links use trip dates, and a booked car shows in the pl
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="where"]');
   await expect(page.locator('[data-car="want"]')).toHaveCount(0);   // one-city trip: no car prompt until the traveller picks driving
+  if (await page.locator('#v-where.bp-fold').count()) await page.locator('[data-bpedit]').first().click();   // Bento Pass: trip details fold behind a tile
   await page.click('#mode .pill[data-v="drive"]');
   const kayak = page.locator('#carBox a', { hasText: 'KAYAK' });
   const d1 = await page.evaluate(() => tripDates()[0]);

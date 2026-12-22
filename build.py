@@ -37,7 +37,7 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    s = bentopass.dark(darkmode.build(bentopass.convert(s)))   # same design as live
+    s = bentopass.dark(darkmode.build(bentopass.convert(s, preview=True)))   # live design plus the next round under review (CSS2/JS2)
     def sub(old, new):
         nonlocal s
         if old not in s:
