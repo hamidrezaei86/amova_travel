@@ -1128,7 +1128,7 @@ textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!i
 /* ===== Bento Pass (staging preview, tools/bentopass.py) ===== */
 :root{--bp-teal:#1B9C94;--bp-deepteal:#0F7A74;--bp-coral:#EE6A50;--bp-hovcoral:#E05A40;--bp-text:#0F4C52;--bp-ink:#0F7A74;--bp-coralink:#B23A22;--bp-sub:#5B7176;
   --bp-cream:#FBF5EC;--bp-teal-tint:#E2F3F1;--bp-coral-tint:#FDE7DF;--bp-rule:#ECE3D6;--bp-card:#ffffff;
-  --n-bg:#FBF5EC;--n-surface:#ffffff;--n-surface2:#F4EDE1;--n-text:#0F4C52;--n-muted:#5B7176;--n-line:rgba(15,76,82,.10);--n-line2:rgba(15,76,82,.17);
+  --n-bg:#FBF5EC;--n-surface:#ffffff;--n-surface2:#F7F2EA;--n-text:#0F4C52;--n-muted:#5B7176;--n-line:rgba(15,76,82,.10);--n-line2:rgba(15,76,82,.17);
   --n-act:#0F7A74;--n-act-h:#0B6560;--n-act-t:rgba(15,122,116,.1);--soft:#5B7176;--ink:#0F4C52;--p-ink:#0F4C52;--p-sub:#5B7176;--p-teal:#0F7A74;--p-teal2:#0C6B66;--p-tint:#E2F3F1;--s-teal:#0F7A74;--teal:#1B9C94}
 html,body{background:#FBF5EC;color:#0F4C52}
 h1,h2,h3{color:#0F4C52;font-weight:800;letter-spacing:-.02em}
