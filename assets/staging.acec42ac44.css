@@ -1326,7 +1326,7 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .tl .ti .bx div,.tl .ti .bx small{flex-wrap:wrap!important;white-space:normal!important}
 .bp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .bp-tile.wide{grid-column:1/-1}
-.bp-chead{background:var(--bp-teal);color:#fff;border-radius:20px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}
+.bp-chead{background:var(--bp-deepteal);color:#fff;border-radius:20px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}
 .bp-chead b{font-size:22px;font-weight:800;letter-spacing:.02em}.bp-chead span{font-size:12px;font-weight:800;opacity:.95;text-transform:uppercase;letter-spacing:.05em}
 #checkIn>h2{margin-bottom:6px}
 #checkIn .chk{background-image:linear-gradient(180deg,transparent calc(100% - 1.5px),#E2F3F1 calc(100% - 1.5px))!important}
