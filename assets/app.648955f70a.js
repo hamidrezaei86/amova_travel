@@ -162,7 +162,7 @@ let popup = null;
 function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new maplibregl.Popup({ offset: 18, closeButton: false }).setLngLat([lng, lat]).setHTML(html).addTo(map); }
 // ---- pin previews: every pin shows a card with a photo, its name and a short description (hover on a computer, tap on a phone) ----
 function pinCard(o) {   // o: { name, img, lat, lng, emoji, sub, desc, note }
-  const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18) : '');
+  const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18).split(';').map(d => d + '!important').join(';') : '');   // !important: the dark theme's placeholder colour must not cover the picture
   return `<div class="pprev" data-pp="${esc(o.name || '')}"><div class="ppimg" style="${bg}">${o.img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}</div><div class="pptx"><b>${esc(o.name || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<p>${esc(o.desc)}</p>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</div></div>`; }
 let ppHide = 0;
 function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
@@ -180,7 +180,7 @@ async function placePhoto(p) { if (p.img) return p.img;
   try { if (p.wid) { const j = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${+p.wid}&prop=pageimages&piprop=thumbnail&pithumbsize=480`, 8000)).json(); const u = j.query?.pages?.[p.wid]?.thumbnail?.source; if (u) return (p.img = u); } } catch (e) {}
   const u = p.type === 'base' ? '' : await coverFor(p.name).catch(() => ''); return u ? (p.img = u) : ''; }
 function placeDesc(p) { for (const L of Object.values(S.suggBy || {})) { const s = (L || []).find(x => (p.wid && x.wid === p.wid) || sameName(x.name, p.name) && Core.hav(x, p) < 120); if (s?.desc) return s.desc; } return ''; }
-function baseHotel(b) { for (const H of Object.values(S.hotelBy || {})) { const h = (H?.list || []).find(x => sameName(x.name, b.name) || Core.hav(x, b) < 40); if (h) return h; } return null; }
+function baseHotel(b) { const Ls = [S.hotelBy?.[b.city], ...Object.values(S.hotelBy || {})]; for (const H of Ls) { const h = (H?.list || []).find(x => Core.hav(x, b) < 40 || (sameName(x.name, b.name) && Core.hav(x, b) < 300)); if (h) return h; } return null; }
 function hotelInfo(x, note) { const r = x.rate && !x.rate.none ? `${money(x.rate.night, x.rate.cur)} per night` : '';
   return { name: x.name, img: x.photos?.[0] || (x.img && !/arcgis/.test(x.img) ? x.img : ''), lat: x.lat, lng: x.lng, sub: [x.stars ? '★'.repeat(Math.round(x.stars)) : '', KIND[x.kind] || 'Hotel', x.area || ''].filter(Boolean).join(' · '),
     desc: [r, x.rating ? `Guests rate it ${(+x.rating).toFixed(1)}` : '', x.walk ? `about ${x.walk} min walk to your picks` : ''].filter(Boolean).join(' · '), note }; }
@@ -944,9 +944,10 @@ async function loadHotels(force) {
 }
 async function hotelPhotos(cid) {   // the hotel's own photos (LiteAPI hotel list, through Amova's server), then Wikimedia where it has one
   const L = S.hotelBy[cid]?.list || [], cc = cities().find(x => x.id === cid);
-  if (cc && navigator.onLine) { const pts = [cc]; try { const pc = picksCentre(); if (pc && Core.hav(pc, cc) > 1500) pts.push(pc); } catch (e) {}
-    for (const at of pts) try { const r = await fetchT(`${API}/hotel-photos?lat=${(+at.lat).toFixed(2)}&lng=${(+at.lng).toFixed(2)}`, 12000); const j = r.ok ? await r.json() : {};
-      (j.hotels || []).forEach(x => { const h = L.find(y => (!y.img || /arcgis/.test(y.img)) && (sameName(y.name, x.name) || Core.hav(y, x) < 35)); if (h) { h.img = x.img; delete h.noPhoto; } }); } catch (e) {}
+  if (cc && navigator.onLine) { const pts = [cc]; try { const pc = picksCentre(); if (pc) pts.push(pc); } catch (e) {} S.places.filter(p => p.type === 'base' && p.city === cid).forEach(b => pts.push(b));
+    const near = []; pts.forEach(p => { if (!near.some(q => Core.hav(q, p) < 900)) near.push(p); });
+    for (const at of near.slice(0, 4)) try { const r = await fetchT(`${API}/hotel-photos?lat=${(+at.lat).toFixed(2)}&lng=${(+at.lng).toFixed(2)}`, 12000); const j = r.ok ? await r.json() : {};
+      (j.hotels || []).forEach(x => { const h = L.find(y => (!y.img || /arcgis/.test(y.img)) && ((sameName(y.name, x.name) && Core.hav(y, x) < 250) || Core.hav(y, x) < 20)); if (h) { h.img = x.img; delete h.noPhoto; } }); } catch (e) {}
     if (cur()?.id === cid && S.step === 'stay') { renderStay(); drawStay(); } } L.forEach(h => { if (!h.img && h.commons) h.img = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(h.commons.replace(/^File:/, '')) + '?width=640'; });
   const ids = L.filter(h => !h.img && h.wd).map(h => h.wd).slice(0, 40);
   if (ids.length) { try { const j = await (await fetchT(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join('|')}&props=claims&format=json&origin=*`, 12000)).json();
@@ -1327,7 +1328,7 @@ async function hotelRates(cid, force) {
     H.list.forEach(h => delete h.rate);
     j.hotels.forEach(r => { const rate = r.available ? { total: r.total, cur: r.cur || j.currency, night: r.total / n, refundable: !!r.refundable, at } : { none: true, at };
       const h = H.list.find(y => sameName(y.name, r.name) || (r.lat && Core.hav(y, r) < 70));
-      if (h) { h.rate = rate; if (r.img && (!h.img || /arcgis/.test(h.img))) h.img = r.img; } else if (r.available && r.lat) H.list.push({ name: r.name, lat: r.lat, lng: r.lng, kind: 'hotel', stars: r.stars || 0, web: '', img: r.img || '', d: Core.hav(c, r), walk: Math.round(Core.hav(c, r) * 1.3 / 75), score: (r.stars || 0) * 2 - Core.hav(c, r) / 400, rate }); });
+      if (h) { h.rate = rate; if (r.img && (!h.img || /arcgis/.test(h.img)) && Core.hav(h, r) < 250) h.img = r.img; } else if (r.available && r.lat) H.list.push({ name: r.name, lat: r.lat, lng: r.lng, kind: 'hotel', stars: r.stars || 0, web: '', img: r.img || '', d: Core.hav(c, r), walk: Math.round(Core.hav(c, r) * 1.3 / 75), score: (r.stars || 0) * 2 - Core.hav(c, r) / 400, rate }); });
     save(); if (cur()?.id === cid && S.step === 'stay') { renderStay(); drawStay(); }
   } catch (e) {}
 }
@@ -1655,7 +1656,7 @@ async function loadSpots(evs, pd) {
     c = c.map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.like > -9);
     for (const R of [300, 600, 1000]) { const w = c.filter(x => x.d < R); if (w.length >= 2 || R === 1000) { c = w; break; } }   // widen 300 → 600 → 1000 m before giving up
     c = c.sort((a, b) => (a.d - (a.good ? 120 : 0) - a.like * 200) - (b.d - (b.good ? 120 : 0) - b.like * 200));
-    if (c.length < 2) { const more = await nearbyFast(p, isMeal(e.type) ? ['amenity:restaurant', 'amenity:cafe'] : ['amenity:cafe', 'amenity:ice_cream'], 0.008); c = c.concat(more.filter(x => lux || !FINE_DINE({ name: x.name })).map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.d < 1000).sort((a, b) => a.d - b.d)); }
+    if (c.length < 2) { const more = await nearbyFast(p, isMeal(e.type) ? ['amenity:restaurant', 'amenity:cafe'] : ['amenity:cafe', 'amenity:ice_cream'], 0.018);   // ~2 km: quiet areas (hilltops, parks) often have no café within 1 km c = c.concat(more.filter(x => lux || !FINE_DINE({ name: x.name })).map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.d < 1000).sort((a, b) => a.d - b.d)); }
     const seen = new Set(); c = c.filter(x => !seen.has(x.name) && seen.add(x.name)).slice(0, 4);
     spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = c; }
   return true;
@@ -1805,7 +1806,7 @@ function navUrl(a, b, tr) { const lm = typeof tr === 'string' ? tr : tr ? 'metro
   return S.settings.nav === 'google' ? `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${g}` : `https://maps.apple.com/?saddr=${a.lat},${a.lng}&daddr=${b.lat},${b.lng}&dirflg=${ap}`; }
 const uberUrl = (a, b) => `https://m.uber.com/ul/?action=setPickup${a ? `&pickup[latitude]=${a.lat}&pickup[longitude]=${a.lng}` : '&pickup=my_location'}&dropoff[latitude]=${b.lat}&dropoff[longitude]=${b.lng}&dropoff[nickname]=${encodeURIComponent(b.name || 'Destination')}`;
 $('#planOut').addEventListener('click', async e => {
-  const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; renderPlan(); $('#body').scrollTop = 0; return; }
+  const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; Promise.resolve(renderPlan()).then(() => $('#planOut .dcard.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })); $('#body').scrollTop = 0; return; }
   const po = e.target.closest('[data-pko]'); if (po) { openSpot(po.dataset.pko); return; }
   const k = e.target.closest('[data-pick]'); if (k) { S.picks[k.dataset.pick] = k.dataset.name; save(); renderPlan(false); return; }
   const a = e.target.closest('[data-adds]'); if (a) { findAdds(planDay, a.dataset.adds); $$('[data-adds]').forEach(b => b.classList.toggle('on', b === a)); return; }
