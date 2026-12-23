@@ -77,7 +77,7 @@ const nightsOf = c => Math.max(1, +c.nights || 1);
 function tripDates() { const a = S.settings.startDate, n = cities().reduce((x, c) => x + nightsOf(c), 0); if (!a || !n) return []; const o = []; let d = new Date(a + 'T00:00:00Z'); for (let i = 0; i < Math.min(n, 30); i++) { o.push(isoDay(d)); d = new Date(d.getTime() + 864e5); } if (S.outbound?.date && S.outbound.date === isoDay(d) && S.outbound.mode !== 'car') o.push(isoDay(d)); return o; }
 function dayCity(di) { let n = 0; for (const c of cities()) { n += nightsOf(c); if (di < n) return c; } return cities()[cities().length - 1]; }
 const cityIndex = id => cities().findIndex(c => c.id === id);
-const SG = () => { let L = (S.suggBy ||= {})[cur()?.id] || []; if (typeof EXCL !== 'undefined') L = L.filter(x => x.core || !(EXCL.test(x.desc || '') || EXCL.test(x.name || '')) || isPicked(x));   // lists saved before a filter change follow the current rules
+const SG = () => { let L = (S.suggBy ||= {})[cur()?.id] || []; if (typeof EXCL !== 'undefined') L = L.filter(x => x.core || !(EXCL.test(x.desc || '') || EXCL.test(x.name || '')) || S.places.some(p => !p.auto && p.wid && p.wid === x.wid));   // lists saved before a filter change follow the current rules
   return typeof rankSugg === 'function' ? rankSugg(L) : L; };
 const stopsC = () => stops().filter(p => p.city === cur()?.id);
 // a website from map data may come without https:// ("www.hotel.com"), which would open as a page on our own site
@@ -755,6 +755,10 @@ async function wdCoords(qids, fetchFn = fetch, ms = 8000, headers = {}) {
 // a saved sight list made before a city got its must-see list is fetched again once, so the must-sees show up
 const CORE_V = 1, coreKey = n => String(n || '').toLowerCase().replace(/\s*\(.*\)$/, '').replace(/,.*$/, '').trim();
 const coreStale = c => { const L = S.suggBy?.[c?.id]; if (!c || !L?.length || (S.coreV ||= {})[c.id] === CORE_V) return false; S.coreV[c.id] = CORE_V; const have = new Set(L.map(x => coreKey(x.name))); return coreOf(c.name).some(n => !have.has(coreKey(n))); };
+// suggested stops (never the traveller's own picks) that today's filters leave out, like an ancient town, come out of the plan
+function dropFiltered(t) { const ex = new Set(); for (const L of Object.values(t.suggBy || {})) for (const x of L || []) if (x && !x.core && x.wid && (EXCL.test(x.desc || '') || EXCL.test(x.name || ''))) ex.add(x.wid);
+  const n = (t.places || []).length; t.places = (t.places || []).filter(p => !(p.auto && p.wid && ex.has(p.wid))); if (t.places.length !== n) t.planHash = null; return n - t.places.length; }
+try { if (dropFiltered(S)) save(); } catch (e) {}
 let exCat = 'all', exLoading = false;
 // Visit lengths by kind and fame (AT-05): a column is a 10-minute look, a tower with a lift or a major museum is half a day's anchor.
 const DUR_FIX = [[/^(eiffel tower|tokyo skytree|empire state building|one world trade center|galata tower|cn tower)$/i, 120], [/^(louvre|vatican museums|british museum|metropolitan museum of art|rijksmuseum|uffizi|prado museum|museo del prado|hermitage museum)$/i, 180],
@@ -846,7 +850,7 @@ async function suggOverpass(c) {
     .filter(x => x.lat && !seen.has(x.name) && seen.add(x.name)).sort((a, b) => b.views - a.views).slice(0, 48);
 }
 // a sight counts as picked when it is the same article, the same spot, or the same name (or a part of it) close by: plan stops can carry slightly different map points
-function isPicked(s) { return S.places.some(p => (s.wid && p.wid === s.wid) || Core.hav(p, s) < 15 || (p.type !== 'base' && Core.hav(p, s) < 400 && (plName(p.name) === plName(s.name) || partOf(p.name, s.name)))); }
+function isPicked(s) { return S.places.some(p => (s.wid && p.wid === s.wid) || Core.hav(p, s) < 15 || (p.type !== 'base' && Core.hav(p, s) < 400 && (plName(p.name) === plName(s.name) || partOf(p.name, s.name) || (Core.hav(p, s) < 250 && plName(p.name).length > 3 && plName(s.name).length > 3 && (plName(s.name).startsWith(plName(p.name) + ' ') || plName(p.name).startsWith(plName(s.name) + ' ')))))); }
 function renderExplore() {
   fillPlaceImgs();
   cityTabs('#exCities', () => { exCat = 'all'; refresh(true); });
@@ -5348,10 +5352,11 @@ if (typeof LI === 'number' && LI >= 2) t = (o => v => { let r = o(v); if (typeof
 })();
 // Settings tabs: a soft fade shows there are more tabs to scroll to, and the picked tab scrolls into view
 (() => { const el = document.querySelector('.stabs'); if (!el) return;
-  const upd = () => { const max = el.scrollWidth - el.clientWidth; el.classList.toggle('more-l', el.scrollLeft > 4); el.classList.toggle('more-r', max > 4 && el.scrollLeft < max - 4); };
+  const upd = () => { const max = el.scrollWidth - el.clientWidth, sl = Math.abs(el.scrollLeft), rtl = getComputedStyle(el).direction === 'rtl', hidL = rtl ? max - sl : sl, hidR = rtl ? sl : max - sl;   // right-to-left rows scroll the other way
+    el.classList.toggle('more-l', max > 4 && hidL > 4); el.classList.toggle('more-r', max > 4 && hidR > 4); };
   el.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd);
   el.addEventListener('click', e => { const b = e.target.closest('.stb'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); setTimeout(upd, 350); });
-  document.getElementById('gear')?.addEventListener('click', () => setTimeout(upd, 60)); upd(); })();
+  document.getElementById('gear')?.addEventListener('click', () => setTimeout(() => { el.querySelector('.stb.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); upd(); }, 60)); upd(); })();
 // ================= accessibility =================
 // Sheets behave as dialogs (focus moves in, Escape closes, focus returns); anything clickable that isn't a button can be reached and used with the keyboard.
 (() => {
