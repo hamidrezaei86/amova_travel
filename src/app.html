@@ -2412,7 +2412,7 @@ function renderExplore() {
   if (!SG().length) { L.innerHTML = '<p style="color:var(--soft)">No suggestions yet — search above.</p>'; return; }
   const list = SG().filter(s => exCat === 'all' || s.cat === exCat);
   L.innerHTML = '<div class="grid">' + list.map((s, i) => { const on = isPicked(s); const rank = SG().indexOf(s);
-    return `<div class="card ${on ? 'on' : ''}" data-w="${s.wid}"><div class="img" style="${s.img ? `background-image:url('${esc(s.img)}')!important` : ''}">${s.img ? '' : s.emoji}</div>${rank < 5 ? '<span class="hot">Popular</span>' : ''}<button class="add" data-add="${s.wid}">${on ? '✓' : '+'}</button><div class="t"><b>${esc(s.name)}</b><small>${s.emoji} ${esc(s.desc || CATS.find(c => c.k === s.cat).n)}</small></div></div>`; }).join('') + '</div>';
+    return `<div class="card ${on ? 'on' : ''}" data-w="${s.wid}"><div class="img" style="${s.img ? `background-image:url('${esc(s.img)}')!important` : ''}">${s.img ? '' : s.emoji}</div>${rank < 5 ? '<span class="hot">Popular</span>' : ''}<button class="add" data-add="${s.wid}">${on ? '✓' : '+'}</button><div class="t"><b>${esc(s.name)}</b><small>${s.emoji} ${esc(goodDesc(s.desc) || CATS.find(c => c.k === s.cat).n)}</small></div></div>`; }).join('') + '</div>';
 }
 // Explore: tours and tickets for the city (live from Viator's API when Amova's server has the key; links otherwise)
 const TOURS = { city: '', items: null, busy: false };
