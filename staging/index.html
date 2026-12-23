@@ -207,7 +207,7 @@ html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--
 
 <script id="core" src="assets/staging.dd106b171f.js"></script>
 
-<script src="assets/staging.9f10ed1cef.js"></script>
+<script src="assets/staging.cc061a14f8.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -221,11 +221,11 @@ html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--
 (function () {
   const P = document.getElementById('panel'); if (!P) return;
   const W0 = +localStorage.getItem('amova.panelW') || 410, clampW = w => Math.max(340, Math.min(640, Math.round(w)));
-  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); };
+  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); const gp = document.getElementById('rvGrip'); if (gp) gp.setAttribute('aria-valuenow', String(clampW(w))); };
   setW(W0);
   const col = document.createElement('button'); col.id = 'rvCol'; col.type = 'button'; col.title = 'Hide the panel'; col.setAttribute('aria-label', 'Hide the panel'); col.setAttribute('aria-expanded', 'true');
   col.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-  const grip = document.createElement('div'); grip.id = 'rvGrip'; grip.title = 'Drag to resize'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.tabIndex = 0;
+  const grip = document.createElement('div'); grip.id = 'rvGrip'; grip.title = 'Drag to resize'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', 'Panel width'); grip.setAttribute('aria-valuemin', '340'); grip.setAttribute('aria-valuemax', '640'); grip.setAttribute('aria-valuenow', String(Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rvw')) || 410))); grip.tabIndex = 0;
   P.after(col, grip);
   const refit = () => { try { map && map.resize(); } catch (e) {} };
   const setCol = on => { document.body.classList.toggle('rvcol', on); col.title = on ? 'Show the panel' : 'Hide the panel'; col.setAttribute('aria-label', col.title); col.setAttribute('aria-expanded', String(!on)); localStorage.setItem('amova.panelCol', on ? '1' : ''); setTimeout(refit, 300); };
@@ -252,6 +252,31 @@ html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--
   // checklist: put the lists on one sheet of paper
   if (!document.querySelector('link[href*="family=Caveat"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap'; document.head.appendChild(l); }
   if (typeof renderCheck === 'function') { const rc = renderCheck; renderCheck = function () { rc.apply(this, arguments); try { const el = document.getElementById('checkIn'); const items = el.querySelectorAll(':scope > .lbl, :scope > .chk'); if (!items.length) return; const sh = document.createElement('div'); sh.className = 'rvpaper'; items[0].before(sh); items.forEach(n => sh.appendChild(n)); } catch (e) {} }; }
+})();
+</script>
+<script>
+// ===== Ask Amova button (staging) =====
+window.askTipsFor = function () {
+  const st = S.step || 'where', cs = typeof cities === 'function' ? cities() : [], c = typeof cur === 'function' ? cur() : null, cn = c ? c.name.split(',')[0] : '', last = cs.length ? cs[cs.length - 1].name.split(',')[0] : '';
+  const n = (S.plans && PL()?.days?.length) || 0;
+  const T = {
+    who: [['👨‍👩‍👧', 'Plan for two adults and a 6-year-old'], ['🐶', 'We are bringing our small dog'], ['🧓', 'Keep walking light for my parents']],
+    where: cs.length ? [['➕', `Add one more city after ${last}`], ['🌙', `How many nights should we spend in ${cn}?`], ['📅', 'Move the whole trip one week later']]
+      : [['🗺️', 'Plan 5 days in Lisbon and Porto in June'], ['☀️', 'Where is warm in February for a week?'], ['🇮🇹', 'Italy for 7 days, first time, by train']],
+    explore: [['⭐', `The must-sees in ${cn} I haven't picked`], ['🌧️', `Good picks in ${cn} for a rainy day`], ['🍽️', `Best local food spots in ${cn}`]],
+    stay: [['🛏️', `A hotel under $150 near my picks in ${cn}`], ['🤫', 'A quieter area, still walkable'], ['🏙️', `Which area of ${cn} suits us best?`]],
+    plan: [['🌿', 'Make day 1 more relaxed'], ['🌅', `Add a sunset spot to day ${Math.min(2, n || 1)}`], ['🍷', 'A dinner place near my last stop']],
+    go: [['☕', 'A coffee near me now'], ['😮‍💨', "I'm tired, shorten today"], ['➡️', "What's next and how do I get there?"]] };
+  const tips = (T[st] || T.where).slice();
+  const offers = cn ? [['🎟️', `Tours and tickets worth booking in ${cn}`, 1]] : [];
+  if (st !== 'stay' && cs.length) tips.push(['🛏️', `Change my hotel in ${cn}`]);
+  return { tips, offers, cap: { who: 'For your group', where: cs.length ? 'For your route' : 'Start with a sentence', explore: `For ${cn || 'this city'}`, stay: 'For where you stay', plan: 'For your days', go: 'For right now' }[st] || 'Suggestions' };
+};
+(function () {
+  const g = document.getElementById('gear'); if (!g || document.getElementById('askTop')) return;
+  const b = document.createElement('button'); b.id = 'askTop'; b.type = 'button'; b.title = 'Ask Amova'; b.setAttribute('aria-label', 'Ask Amova');
+  b.innerHTML = typeof aOrb === 'function' ? aOrb(26) : '✨'; b.onclick = () => openAsk();
+  g.before(b);
 })();
 </script>
 </body>

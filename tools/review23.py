@@ -62,11 +62,11 @@ JS = r'''
 (function () {
   const P = document.getElementById('panel'); if (!P) return;
   const W0 = +localStorage.getItem('amova.panelW') || 410, clampW = w => Math.max(340, Math.min(640, Math.round(w)));
-  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); };
+  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); const gp = document.getElementById('rvGrip'); if (gp) gp.setAttribute('aria-valuenow', String(clampW(w))); };
   setW(W0);
   const col = document.createElement('button'); col.id = 'rvCol'; col.type = 'button'; col.title = 'Hide the panel'; col.setAttribute('aria-label', 'Hide the panel'); col.setAttribute('aria-expanded', 'true');
   col.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-  const grip = document.createElement('div'); grip.id = 'rvGrip'; grip.title = 'Drag to resize'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.tabIndex = 0;
+  const grip = document.createElement('div'); grip.id = 'rvGrip'; grip.title = 'Drag to resize'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', 'Panel width'); grip.setAttribute('aria-valuemin', '340'); grip.setAttribute('aria-valuemax', '640'); grip.setAttribute('aria-valuenow', String(Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rvw')) || 410))); grip.tabIndex = 0;
   P.after(col, grip);
   const refit = () => { try { map && map.resize(); } catch (e) {} };
   const setCol = on => { document.body.classList.toggle('rvcol', on); col.title = on ? 'Show the panel' : 'Hide the panel'; col.setAttribute('aria-label', col.title); col.setAttribute('aria-expanded', String(!on)); localStorage.setItem('amova.panelCol', on ? '1' : ''); setTimeout(refit, 300); };
@@ -99,7 +99,7 @@ JS = r'''
 CARD = [   # the larger map card: one flowing piece and a faint "Source: ..." line (owner's pick, Dec 23 call)
     ("Text from <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener\">Wikipedia</a> (CC BY-SA)", "Source: <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener\">Wikipedia</a> · CC BY-SA"),
     ("'History from Amova’s checked audio guide'", "'Source: Amova audio guide'"),
-    ("Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.", "Source: Nuitée"),
+    ("body += `<p class=\"pbsrc\">Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.</p>`;", "body += '';"),   # Nuitée's terms ask for no credit line (checked Dec 23), so none
     ("${v.source ? ' · via ' + esc(v.source) : ''}", "${v.source ? ' · Source: ' + esc(v.source) : ''}"),
     (" · via Google</small></blockquote>", " · Source: Google</small></blockquote>"),
     ('<button class="pbx" data-ppclose aria-label="Close">×</button>', '<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'),
@@ -122,6 +122,15 @@ html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!importa
   .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
 .pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
 @media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
+
+/* map card buttons (Dec 23, Hamid): "In your plan" gets a thin sunset-coral outline so its state is clear (the one place an outline is kept); More has no border */
+.pprev .ppbtn.on,.ppbig .pbgo.on{box-shadow:inset 0 0 0 1.5px #EE6A50!important}
+.pprev .ppmore{border:0!important;background:#E3F4F2!important;color:#0F4C52}
+html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F2}
+.pprev .ppbtn,.pprev .ppmore{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s}
+@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.pprev .ppmore:hover{scale:1.05}}
+.pprev .ppbtn:not([disabled]):active,.pprev .ppmore:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.pprev .ppmore{transition:none}.pprev .ppbtn:hover,.pprev .ppmore:hover{scale:none}}
 '''
 
 PAD = ("{ top: 50, left: 450, right: 50, bottom: 50 }", "{ top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 }")

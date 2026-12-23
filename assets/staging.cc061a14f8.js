@@ -4051,10 +4051,10 @@ function openAsk(prefill) {
   const c = aiCfg(), started = aiHist.some(m => m.show);
   $('#askIn').innerHTML = `<div class="askhead"><span class="askic orbic" aria-hidden="true">${aOrb(42)}</span><div class="askht"><h2>Ask Amova</h2><small>${aiOn() ? 'Your trip assistant' + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : 'Not available right now'}${aiOn() && !userAI() && aiLeftTxt() ? ` · <span class="aileft">${aiLeftTxt()}</span>` : ''}</small></div><button class="askx" data-close aria-label="Close">×</button></div>
     ${aiOn() ? '' : aiLocked() ? `<div class="warn askwarn">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn askwarn">Amova AI is not available right now. Please try again in a little while.</div>`}
-    <div id="askLog" class="asklog${started ? '' : ' empty'}">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="askhello"><b>Where are we going?</b><span>Ask for changes, places, hotels or tours. Amova changes the plan for you.</span></div>`}</div>
+    <div id="askLog" class="asklog${started ? '' : ' empty'}">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="askhello"><b>${cities().length ? 'What should I change?' : 'Where are we going?'}</b><span>Ask for anything on any tab: places, hotels, days, tours. Amova does it for you.</span></div>`}</div>
     <div class="askbox${aiOn() ? '' : ' off'}"><textarea id="askQ" rows="1" placeholder="Ask anything about your trip…" autocomplete="off" aria-label="Your question" ${aiOn() ? '' : 'disabled'}></textarea>
       <div class="askacts">${SpeechRec && aiOn() ? '<button class="askmic" id="askMic" aria-pressed="false" aria-label="Speak your question"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>' : ''}<button class="asksend" id="askGo" aria-label="Send" ${aiOn() ? '' : 'disabled'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>
-    <div class="asktips${started ? ' row' : ''}" aria-label="Try asking">${ASK_TIPS.map(([e, t]) => `<button class="asktip" data-tip="${t}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>`;
+    <div class="asktips ctx${started ? ' row' : ''}" aria-label="Suggestions">${(() => { const A = askTipsFor(); return `<span class="askcap">${esc(A.cap)}</span>` + A.tips.map(([e, t]) => `<button class="asktip" data-tip="${esc(t)}"><span aria-hidden="true">${e}</span>${esc(t)}</button>`).join('') + (A.offers.length ? `<span class="askcap">Offers for your trip</span>` + A.offers.map(([e, t]) => `<button class="asktip offer" data-tip="${esc(t)}"><span aria-hidden="true">${e}</span>${esc(t)}</button>`).join('') : ''); })()}</div>${typeof openVoice === 'function' && SpeechRec ? '<button id="askTalk" type="button" onclick="document.getElementById(\'askSheet\').classList.remove(\'on\');openVoice()">🎙️ Talk instead</button>' : ''}`;
   $('#askSheet').classList.add('on'); const q = $('#askQ'); if (prefill) q.value = prefill; setTimeout(() => q?.focus(), 100);
   const grow = () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; $('#askGo')?.classList.toggle('ready', !!q.value.trim()); }; q.oninput = grow; grow();
   $('#askConn') && ($('#askConn').onclick = e => { e.preventDefault(); $('#askSheet').classList.remove('on'); openAIConnect('claude'); });
@@ -4753,6 +4753,35 @@ html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!importa
   .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
 .pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
 @media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
+
+/* map card buttons (Dec 23, Hamid): "In your plan" gets a thin sunset-coral outline so its state is clear (the one place an outline is kept); More has no border */
+.pprev .ppbtn.on,.ppbig .pbgo.on{box-shadow:inset 0 0 0 1.5px #EE6A50!important}
+.pprev .ppmore{border:0!important;background:#E3F4F2!important;color:#0F4C52}
+html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F2}
+.pprev .ppbtn,.pprev .ppmore{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s}
+@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.pprev .ppmore:hover{scale:1.05}}
+.pprev .ppbtn:not([disabled]):active,.pprev .ppmore:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.pprev .ppmore{transition:none}.pprev .ppbtn:hover,.pprev .ppmore:hover{scale:none}}
+
+/* ===== Ask Amova button (staging) ===== */
+#exAsk,.askbar,#voiceOpen{display:none!important}
+@property --ag{syntax:'<angle>';inherits:false;initial-value:0deg}
+#askTop{position:relative;width:40px;height:40px;flex:none;border:0;padding:0;border-radius:14px;background:#0F4C52;display:grid;place-items:center;cursor:pointer;isolation:isolate;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
+#askTop::before,#askTop::after{content:"";position:absolute;border-radius:16px;background:conic-gradient(from var(--ag),#5CC6BD,#F6DC98,#EE6A50,#1B9C94,#5CC6BD);animation:agspin 3.6s linear infinite;z-index:-1}
+#askTop::before{inset:-2.5px}
+#askTop::after{inset:-5px;filter:blur(9px);opacity:.55;z-index:-2}
+#askTop .aorb{pointer-events:none}
+@media (hover:hover){#askTop:hover{scale:1.08}}
+#askTop:active{scale:.95}
+#askTop:focus-visible{outline:3px solid #EE6A50;outline-offset:4px}
+@keyframes agspin{to{--ag:360deg}}
+@media (prefers-reduced-motion:reduce){#askTop::before,#askTop::after{animation:none}}
+.asktips.ctx{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.asktips.ctx .askcap{font:800 11px/1.2 Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--bp-sub,#5B7176);margin:6px 2px 2px}
+.asktips.ctx .asktip{justify-content:flex-start;text-align:left;border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important;border-radius:14px!important;padding:11px 13px!important;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
+@media (hover:hover){.asktips.ctx .asktip:hover{scale:1.02}}
+.asktips.ctx .asktip.offer{background:var(--bp-coral-tint,#FDE7DF)!important}
+#askTalk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--bp-ink,#0F7A74);font:700 13px Manrope,sans-serif;cursor:pointer;padding:6px 2px;margin-top:6px}
 </style></head><body>
 <div class="band"><div><div class="wm">amova<i>.</i></div><small>Travel cost report</small></div></div>
 <h1>${e(r.title)}</h1><p class="sub">${e(r.name || '')}${r.email ? ' · ' + e(r.email) : ''}</p>
@@ -5828,7 +5857,7 @@ function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?
       if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · Source: Google</small></blockquote>`).join('');
       if (!rv) rv = '<p class="none">No guest reviews are available for this hotel yet.</p>'; }
     body += `<div class="pbsec"><h3>What guests say</h3>${d ? rv : ppSk}</div>`;
-    if (d && (h.about || h.summary || h.reviews?.length)) body += `<p class="pbsrc">Source: Nuitée</p>`; }
+    if (d && (h.about || h.summary || h.reviews?.length)) body += ''; }
   const hx = o.ref?.x, rate = hx?.rate && !hx.rate.none ? `${money(hx.rate.night, hx.rate.cur)} per night` : '', hd = d?.h || {};
   const chips = o.pk === 'place' ? '' : [hd.rating ? `<span class="sc">${(+hd.rating).toFixed(1)} / 10</span>` : '', hd.reviewCount ? `<span>${(+hd.reviewCount).toLocaleString()} reviews</span>` : '', rate ? `<span>${esc(rate)}</span>` : '', hx?.walk ? `<span>🚶 ~${Math.max(1, hx.walk)} min to your picks</span>` : ''].filter(Boolean).join('');
   return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
