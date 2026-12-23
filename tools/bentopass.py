@@ -438,7 +438,9 @@ RECOLOR = [
     (r'#7c3aed\b', '#0F4C52'), (r'#b45309\b', '#C2503A'), (r'#4d7c0f\b', '#0F7A74'), (r'#9f1239\b', '#C2503A'), (r'#1d5f70\b', '#0F4C52'),
     (r'#c9bcd0\b', '#1B9C94'), (r'#0a1830\b', '#0F4C52'), (r'#f3c774\b', '#EE6A50'), (r'#24356a\b', '#0F4C52'),
     (r'rgba\(\s*36\s*,\s*53\s*,\s*106\s*,', 'rgba(15,76,82,'), (r'rgba\(\s*24\s*,\s*36\s*,\s*74\s*,', 'rgba(15,76,82,'),
-    (r'#16285c\b', '#0F4C52'), (r'#1f3a7d\b', '#0F7A74'), (r'#f5d27a\b', '#F29A86'), (r'rgba\(\s*233\s*,\s*176\s*,\s*74\s*,', 'rgba(238,106,80,')]
+    (r'#16285c\b', '#0F4C52'),
+    (r'#(18295c|14224d|13224a|16244d|121d42|0f1a3a|1b2a4a|1b2b5c|1d3270|1d3a7a|2a3f7a|2b3d7a|2c3d72|3a4e8f|231a5b|2f2767)\b', '#0F4C52'), (r'#22345e\b', '#13474C'),
+    (r'#(7c6cf0|9b8cff|0a84ff|486acf|6e95ff)\b', '#1B9C94'), (r'#d99a2b\b', '#EE6A50'), (r'#(5d6680|5a6485|6b7390|667085)\b', '#5B7176'), (r'#8a92ad\b', '#7B8C90'), (r'#1f3a7d\b', '#0F7A74'), (r'#f5d27a\b', '#F29A86'), (r'rgba\(\s*233\s*,\s*176\s*,\s*74\s*,', 'rgba(238,106,80,')]
 
 
 def recolor(s):
@@ -476,8 +478,15 @@ def convert(s, preview=False):
     return logo(s)
 
 
+DARKMAP = [(r'#0c1633\b', '#0B2E32'), (r'#372c13\b', '#3A2420'), (r'#(ffb62e|ffc36b|ffb84d|ffbc56|ffac2e|f5a524)\b', '#F29A86')]
+
+
 def dark(s):
-    """After tools/darkmode.py: a deep teal night canvas in place of the brown that the cream would turn into."""
+    """After tools/darkmode.py: a deep teal night canvas in place of the brown that the cream would turn into.
+    The dark sheet is made from the light one, so it gets the same colour map, plus its own night shades."""
     i = s.index('<style id="amova-dark">')
     j = s.index('</style>', i)
-    return s[:j] + DARK + s[j:]
+    block = s[i:j]
+    for a, b in RECOLOR + DARKMAP:
+        block = re.sub(a, b, block, flags=re.I)
+    return s[:i] + block + DARK + s[j:]
