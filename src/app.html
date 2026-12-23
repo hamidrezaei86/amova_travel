@@ -6818,6 +6818,8 @@ UNITS[2].push([/ · coffee shop$/g, ' · کافه'], [/ · ice cream$/g, ' · ب
 UNITS[3].push([/ · coffee shop$/g, ' · مقهى'], [/ · ice cream$/g, ' · مثلجات']);
 // Dec 23: travel day with no hotel picked yet
 I18P.unshift([/^🚕 (\d+) min to the centre$/, ["🚕 $1 min jusqu'au centre", "🚕 $1 min hasta el centro", "🚕 $1 دقیقه تا مرکز شهر", "🚕 $1 دقيقة إلى المركز"]]);
+// Dec 23: more cuisine words on Plan stops
+Object.assign(I18N, {"· pizza": ["· pizza", "· pizza", "· پیتزا", "· بيتزا"], "· tapas": ["· tapas", "· tapas", "· تاپاس", "· تاباس"], "· sushi": ["· sushi", "· sushi", "· سوشی", "· سوشي"], "· chinese": ["· chinois", "· china", "· چینی", "· صيني"], "· indian": ["· indien", "· india", "· هندی", "· هندي"], "· mexican": ["· mexicain", "· mexicana", "· مکزیکی", "· مكسيكي"], "· kebab": ["· kebab", "· kebab", "· کباب", "· كباب"], "· vegetarian": ["· végétarien", "· vegetariana", "· گیاهی", "· نباتي"], "· mediterranean": ["· méditerranéen", "· mediterránea", "· مدیترانه‌ای", "· متوسطي"], "· french": ["· français", "· francesa", "· فرانسوی", "· فرنسي"], "· spanish": ["· espagnol", "· española", "· اسپانیایی", "· إسباني"], "· bakery": ["· boulangerie", "· panadería", "· نانوایی", "· مخبز"]});
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
