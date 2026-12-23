@@ -54,6 +54,13 @@ test('settings tabs show a fade when more tabs are off to the side', async ({ pa
   await page.click('#stb-help'); await page.waitForTimeout(600);
   const end = await page.evaluate(() => { const el = document.querySelector('.stabs'), b = document.getElementById('stb-help').getBoundingClientRect(), e = el.getBoundingClientRect(); return b.right <= e.right + 2; });
   expect(end).toBe(true); expect(errors).toEqual([]);
+test('French: the new trip pass, steps and buttons are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  await expect(page.locator('body')).toContainText('Votre pass voyage');
+  await expect(page.locator('body')).toContainText('Étape 1');
+  await expect(page.locator('body')).toContainText('Voir un exemple de voyage');
+  await expect(page.locator('body')).not.toContainText('Start by picking who is coming');
+  expect(errors).toEqual([]);
 });
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
