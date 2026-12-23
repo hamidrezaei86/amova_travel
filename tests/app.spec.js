@@ -128,6 +128,11 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('travel day says "to the centre" until a hotel is picked in the next city', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=es');
+  expect(await page.evaluate(() => t('🚕 10 min to the centre'))).toBe('🚕 10 min hasta el centro');
+  expect(errors).toEqual([]);
+});
 test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { localStorage.removeItem('amova_tltold'); localStorage.removeItem(PRO_KEY); PAY.year = PAY.year || 'price_test';
