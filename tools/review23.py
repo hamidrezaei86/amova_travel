@@ -30,7 +30,7 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 }
 @media (max-width:820px){#rvCol,#rvGrip{display:none}}
 /* 3. settings icon picker (staging only) */
-#rvIco{position:fixed;z-index:98;right:16px;top:70px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
+#rvIco{position:fixed;z-index:20;right:16px;top:70px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
 #rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
 #rvIco button.on{background:#0F4C52;color:#fff}
 #rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
@@ -75,6 +75,7 @@ html[data-theme="dark"] body .add,html[data-theme="dark"] body .tbname{backgroun
 #rvIco button,html[data-theme="dark"] #rvIco button{background:#E3F4F2!important;color:#0F4C52!important}
 #rvIco button.on,html[data-theme="dark"] #rvIco button.on{background:#0F4C52!important;color:#fff!important}
 html[data-theme="dark"] #rvIco{background:#173A37;color:#EAF4F2}
+@media (max-width:820px){#rvIco{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}}
 '''
 
 JS = r'''
