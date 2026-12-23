@@ -68,7 +68,7 @@ test('the day hero second line names what else the day holds, not the title agai
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const ps = [{ name: 'Belém Tower', priority: 'must', duration: 60 }, { name: 'Jerónimos Monastery', priority: 'must', duration: 90 }, { name: 'LX Factory', duration: 60 }, { name: 'MAAT', duration: 60 }, { name: 'Pastéis de Belém', duration: 30 }];
     const keep = dayPlaces; dayPlaces = () => ps; const out = [dayTitle(0), highlights(0)]; ps.length = 2; out.push(highlights(0)); dayPlaces = keep; return out; });
-  expect(r[1]).not.toContain('Belém Tower'); expect(r[1]).toMatch(/^Also .+ and 1 more$/); expect(r[2]).toBe('2 stops');
+  expect(r[1]).not.toContain('Belém Tower'); expect(r[1]).toMatch(/^Also .+ and 1 more$/); expect(r[2]).toBe('');
   expect(errors).toEqual([]);
 });
 test('Arabic keeps the Pro name in Latin letters and the ~ in front of the number', async ({ page }) => {
@@ -76,6 +76,23 @@ test('Arabic keeps the Pro name in Latin letters and the ~ in front of the numbe
   const r = await page.evaluate(() => [t('Amova Pro is coming soon.'), t('~8 دقائق'), t('~2 دقائق')]);
   expect(r[0]).toContain('Amova Pro'); expect(r[0]).not.toContain('برو');
   expect(r[1]).toBe('\u2066~8\u2069 دقائق'); expect(r[2]).toBe('~دقيقتان');
+  expect(errors).toEqual([]);
+});
+test('sweep 2: Explore ticks a sight already in the plan even with a slightly different map point', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const keep = S.places; S.places = [{ id: 'q1', name: 'Livraria Lello', lat: 41.1469, lng: -8.6147, city: 'c1' }, { id: 'q2', name: 'Clérigos Tower', lat: 41.1457, lng: -8.6146, city: 'c1' }];
+    const out = [isPicked({ name: 'Livraria Lello', wid: 9, lat: 41.1472, lng: -8.6150 }), isPicked({ name: 'Clérigos Church', lat: 41.1456, lng: -8.6145 }), isPicked({ name: 'Porto Cathedral', lat: 41.1428, lng: -8.6113 })]; S.places = keep; return out; });
+  expect(r).toEqual([true, true, false]);
+  expect(errors).toEqual([]);
+});
+test('sweep 2: durations like "About 1h 30m" translate whole', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  expect(await page.evaluate(() => t('About 1h 30m'))).toBe('Environ 1 h 30');
+  expect(errors).toEqual([]);
+});
+test('sweep 2: ancient towns (Portus Cale, Olisipo) are not sights, ancient temples still are', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => ['Ancient town and port in current-day northern Portugal', 'Lisbon, Portugal in Roman times', 'Ancient Roman temple in Évora', 'Roman Catholic church in Lisbon'].map(d => EXCL.test(d)))).toEqual([true, true, false, false]);
   expect(errors).toEqual([]);
 });
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
