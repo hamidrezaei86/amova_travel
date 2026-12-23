@@ -1879,7 +1879,7 @@ async function lookupFlight(no) {
 }
 const END_MODES = { flight: '✈️ Flight', train: '🚆 Train', bus: '🚌 Bus', car: '🚗 Car' };
 function endCard(kind) {
-  const E = kind === 'in' ? S.inbound : S.outbound, mode = E?.mode || 'flight', ds = tripDates(), dflt = kind === 'in' ? ds[0] : ds[ds.length - 1];
+  const E = kind === 'in' ? S.inbound : S.outbound, mode = E?.mode || 'flight', ds = tripDates(), dflt = kind === 'in' ? ds[0] : ds.length ? isoDay(new Date(Date.parse(ds[ds.length - 1] + 'T00:00:00Z') + 864e5)) : '';   // you fly home the morning after the last night
   const head = kind === 'in' ? 'Arriving' : 'Going home', tLab = kind === 'in' ? (mode === 'flight' ? 'Lands' : 'Arrives') : (mode === 'flight' ? 'Takes off' : 'Departs');
   const t = kind === 'in' ? E?.arr : E?.dep, hub = E?.hub;
   let sum = '';
@@ -3344,7 +3344,7 @@ async function renderPlan(fitIt = true) {
   if (spare.length) h += `<div class="lbl">Saved for later</div>` + spare.map(p => { const shut = closedOn(p, di), open = tripDates().map((_, d) => d).filter(d => dayCity(d)?.id === p.city && !closedOn(p, d));
     return `<div class="row"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')!important` : ''}">${p.img ? '' : p.emoji || '📍'}</div><div class="mid"><b>${esc(p.name)}</b><small>${fmtDur(p.duration)}${shut ? ` · <span class="closedw"><span>Closed</span> ${wdN(di)}${open.length ? ' — <span>try day</span> ' + open.map(d => d + 1).join(' / ') : ''}</span>` : ''}</small></div>${shut ? (open.length ? `<button class="mini" data-spare="${p.id}" data-spared="${open[0]}">+ Day ${open[0] + 1}</button>` : '') : `<button class="mini" data-spare="${p.id}">+ Day ${di + 1}</button>`}</div>`; }).join('');
   h += `<div class="seg" style="margin-top:14px"><button class="pill sm on" id="shareB">Share trip</button><button class="pill sm" id="ics">Add to calendar</button><button class="pill sm" id="copy">Copy plan</button><button class="pill sm" id="costB">Trip costs</button><button class="pill sm" id="printB">Print day sheets</button><button class="pill sm" id="redo">Rebuild plan</button><button class="pill sm" id="sugB" title="Add suggested sights near your picks to fill free time">Fill free time: ${S.settings.autoFill === false ? "Off" : S.settings.autoFill ? "On" : "Auto"}</button><button class="pill sm" id="offl">${OFFL_LABEL || (S.offline?.at ? "Map saved offline ✓" : "Save map offline")}${!S.offline?.at && payOn() && !isPro() ? ' <span class="protag">Pro</span>' : ''}</button></div>`;
-  $('#planOut').innerHTML = h; renderAdds();
+  $('#planOut').innerHTML = h; renderAdds(); centerDay('#planOut');
   $('#shareB').onclick = openShare; $('#ics').onclick = addToCalendar; $('#offl').onclick = saveOffline; $('#copy').onclick = copyPlan; $('#printB').onclick = printDays; $('#costB').onclick = openCosts; if ($('#tightB')) $('#tightB').onclick = async () => { const pd = PL().days[planDay], ps = pd.seq.map(pById).filter(Boolean), mine = ps.filter(p => !p.auto), cen = (mine.length ? mine : ps).reduce((a, p, _, A) => ({ lat: a.lat + p.lat / A.length, lng: a.lng + p.lng / A.length }), { lat: 0, lng: 0 });
     const far = ps.filter(p => p.auto).sort((a, b) => Core.hav(cen, b) - Core.hav(cen, a)); let n = 0;
     for (const p of far) { const c2 = buildCtx(), sm = daySim(c2, buildDays(), planDay).sim; if (sm.travel <= 60) break; p.skip = true; p.dismissed = true; pd.seq = pd.seq.filter(x => x !== p.id); n++; await replanDay(planDay); }
@@ -3373,7 +3373,7 @@ function navUrl(a, b, tr) { const lm = typeof tr === 'string' ? tr : tr ? 'metro
   return S.settings.nav === 'google' ? `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${g}` : `https://maps.apple.com/?saddr=${a.lat},${a.lng}&daddr=${b.lat},${b.lng}&dirflg=${ap}`; }
 const uberUrl = (a, b) => `https://m.uber.com/ul/?action=setPickup${a ? `&pickup[latitude]=${a.lat}&pickup[longitude]=${a.lng}` : '&pickup=my_location'}&dropoff[latitude]=${b.lat}&dropoff[longitude]=${b.lng}&dropoff[nickname]=${encodeURIComponent(b.name || 'Destination')}`;
 $('#planOut').addEventListener('click', async e => {
-  const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; Promise.resolve(renderPlan()).then(() => $('#planOut .dcard.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })); $('#body').scrollTop = 0; return; }
+  const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; renderPlan(); $('#body').scrollTop = 0; return; }
   const po = e.target.closest('[data-pko]'); if (po) { openSpot(po.dataset.pko); return; }
   const k = e.target.closest('[data-pick]'); if (k) { S.picks[k.dataset.pick] = k.dataset.name; save(); renderPlan(false); return; }
   const a = e.target.closest('[data-adds]'); if (a) { findAdds(planDay, a.dataset.adds); $$('[data-adds]').forEach(b => b.classList.toggle('on', b === a)); return; }
@@ -3561,6 +3561,9 @@ let watchId = null, sim = null, simTimer = null;
 const nowClock = () => sim ? sim.clock : (new Date().getHours() * 60 + new Date().getMinutes() + new Date().getSeconds() / 60);
 function dayOrder(di) { if (!S.plans || S.planHash !== planHash()) return []; const ctx = buildCtx(), days = buildDays(); if (!days[di]) return [];
   return (daySim(ctx, days, di).sim.ev || []).filter(e => e.type === 'visit').map(e => ({ id: S.places[e.idx].id, arrive: e.arrive, start: e.start, end: e.end, idx: e.idx })); }
+// keep the picked day tile in the middle of its strip, without moving the page
+function centerDay(sel) { requestAnimationFrame(() => { const on = document.querySelector(sel + ' .dcard.on'), st = on?.parentElement; if (!on || !st || st.scrollWidth <= st.clientWidth) return;
+  const a = on.getBoundingClientRect(), b = st.getBoundingClientRect(); st.scrollLeft += (a.left - b.left) - (st.clientWidth - a.width) / 2; }); }
 function renderGo() {
   if (!S.plans || S.planHash !== planHash()) { $('#goOut').innerHTML = `<h2>Ready when you are</h2><p style="color:var(--soft)">Make a plan first.</p>`; return; }
   const days = buildDays(); let di = S.track.day;
@@ -3573,7 +3576,7 @@ function renderGo() {
    <div class="seg" style="justify-content:center;margin:4px 0 8px"><button class="pill sm ${S.settings.autoAdjust !== false ? 'on' : ''}" id="auto">Auto-adjust: ${S.settings.autoAdjust !== false ? 'On' : 'Off'}</button><button class="pill sm" id="replan">Re-plan now</button></div>
    <div class="legend"><span><i style="background:repeating-linear-gradient(90deg,#c9bcd0 0 5px,transparent 5px 9px)"></i>plan</span><span><i style="background:#0f9d7a"></i>your path</span><span><i style="background:#c98a12"></i>detour</span></div>
    <div class="seg" style="justify-content:center"><button class="pill sm" id="gpx">Export path</button><button class="pill sm" id="clr">Clear day</button></div>`;
-  updateStatus(); requestAnimationFrame(() => $('#goOut .dcard.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
+  updateStatus(); centerDay('#goOut');
 }
 $('#goOut').addEventListener('click', async e => {
   const d = e.target.closest('[data-gday]'); if (d) { S.track.day = +d.dataset.gday; save(); renderGo(); redrawTrack(); drawPlanMap(); drawExtras(S.track.day); return; }
