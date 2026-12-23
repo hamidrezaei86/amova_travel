@@ -115,6 +115,11 @@ test('tapping + on an Explore place never opens a sign-in window', async ({ page
     const b = document.createElement('button'); b.className = 'add'; b.dataset.add = '12345'; document.body.appendChild(b); b.click(); await new Promise(r => setTimeout(r, 500)); b.remove(); window.open = o; return opened; });
   expect(n).toBe(0); expect(errors).toEqual([]);
 });
+test('French tour rows say dès before the price', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  expect(await page.evaluate(() => t('★ 5.0 (27801) · from 49 US$ · 2.5h'))).toContain('dès 49');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
