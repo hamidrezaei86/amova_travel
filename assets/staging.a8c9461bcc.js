@@ -5220,6 +5220,12 @@ function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) retu
   new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') doText(m.target); else if (m.type === 'attributes') doAttr(m.target); else m.addedNodes.forEach(walk); } })
     .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
 })();
+// Settings tabs: a soft fade shows there are more tabs to scroll to, and the picked tab scrolls into view
+(() => { const el = document.querySelector('.stabs'); if (!el) return;
+  const upd = () => { const max = el.scrollWidth - el.clientWidth; el.classList.toggle('more-l', el.scrollLeft > 4); el.classList.toggle('more-r', max > 4 && el.scrollLeft < max - 4); };
+  el.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd);
+  el.addEventListener('click', e => { const b = e.target.closest('.stb'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); setTimeout(upd, 350); });
+  document.getElementById('gear')?.addEventListener('click', () => setTimeout(upd, 60)); upd(); })();
 // ================= accessibility =================
 // Sheets behave as dialogs (focus moves in, Escape closes, focus returns); anything clickable that isn't a button can be reached and used with the keyboard.
 (() => {
