@@ -128,6 +128,13 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const n = await page.evaluate(() => { const seen = []; const o = window.toast; window.toast = m => { seen.push(m); return o(m); }; localStorage.removeItem('amova_tltold');
+    TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep(); tlKeep.told = 0; tlKeep(); return seen.filter(m => /keeps 2 trips/.test(m)).length; });
+  expect(n).toBe(1);
+  expect(errors).toEqual([]);
+});
 test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in one run', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=es');
   const r = await page.evaluate(() => [t('Best match'), t('To your picks'), t('✓ Free cancellation'), t('Porto · 1 night'), t('Lisbon · 3 nights'), t('Café do Forte · coffee shop')]);
