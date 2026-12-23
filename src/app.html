@@ -3244,11 +3244,13 @@ const isMeal = t => t === 'lunch' || t === 'dinner';
 const brkTitle = e => e.type === 'lunch' ? 'Lunch' : e.type === 'dinner' ? 'Dinner' : e.rest ? 'Rest and nap time' : 'Coffee break';
 function spotsFor(e, pd) { const p = atPos(e, pd); return spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)]; }
 // fast fallback: places of a given OSM type around a point via Photon (≈1 s)
+// a club's or a school's own bar is not a coffee or meal stop for visitors
+const NOT_SPOT = /\b(clube|club|desportivo|deportivo|sportiv[oa]|futebol|f[úu]tbol|associa[çc][ãa]o|asociaci[óo]n|escola|escuela|school|cantina|refeit[óo]rio|staff)\b/i;
 async function nearbyFast(p, tags, r = 0.004, qs) { const kx = r / Math.cos(p.lat * Math.PI / 180), bb = [p.lng - kx, p.lat - r, p.lng + kx, p.lat + r].map(v => v.toFixed(5)).join(','), out = [], seen = new Set();
   const WORDS = { 'amenity:cafe': ['cafe', 'coffee', 'pastelaria', 'a'], 'amenity:ice_cream': ['gelato', 'ice cream', 'a'], 'amenity:restaurant': ['restaurant', 'restaurante', 'tasca', 'pizzeria', 'bistro', 'a'] };
   const jobs = []; for (const t of tags) for (const q of (qs || WORDS[t] || ['a', 'e', 'o'])) jobs.push(fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&osm_tag=${t}&bbox=${bb}&limit=15`, 7000).then(r => r.json()).catch(() => ({})));
   for (const j of await Promise.all(jobs)) { try {
-    (j.features || []).forEach(f => { const pr = f.properties; if (!pr.name || seen.has(pr.name) || (pr.osm_key && !/^(amenity|shop|tourism|leisure)$/.test(pr.osm_key))) return; seen.add(pr.name); out.push({ name: pr.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: pr.osm_value, cuisine: '', good: false, like: 0, sub: (pr.osm_value || '').replace(/_/g, ' ') }); }); } catch (e) {} if (out.length >= 12) return out; }
+    (j.features || []).forEach(f => { const pr = f.properties; if (!pr.name || seen.has(pr.name) || NOT_SPOT.test(pr.name) || (pr.osm_key && !/^(amenity|shop|tourism|leisure)$/.test(pr.osm_key))) return; seen.add(pr.name); out.push({ name: pr.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: pr.osm_value, cuisine: '', good: false, like: 0, sub: (pr.osm_value || '').replace(/_/g, ' ') }); }); } catch (e) {} if (out.length >= 12) return out; }
   return out; }
 const FINE_RE = /\b(alain ducasse|ducasse|l'arp[eè]ge|guy savoy|le meurice|[ée]picure|pierre gagnaire|le cinq|ledoyen|tour d'argent|le grand v[ée]four|robuchon|kei\b|plaza ath[ée]n[ée]e|le pr[ée] catelan|gordon ramsay|la pergola|enoteca pinchiorri|il pagliaccio|osteria francescana|noma|the fat duck|core by clare smyth|sketch)\b/i;
 const FINE_DINE = t => !!(t && (FINE_RE.test(t.name || '') || /fine_dining/.test(t.cuisine || '') || t['michelin'] || t['michelin:stars'] || t.stars || t['fine_dining'] === 'yes'));
