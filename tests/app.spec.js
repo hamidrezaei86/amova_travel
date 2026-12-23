@@ -128,6 +128,11 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('saved trips show the leaving day, matching the trip title', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => tlOut({ start: '2027-01-05', nights: 5, end: '2027-01-09' }))).toBe('2027-01-10');
+  expect(errors).toEqual([]);
+});
 test('costs and hotel searches count the same travellers as Who', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { S.settings.party = []; delete S.settings.guests; const a = [pplCount(), adultCount()];
