@@ -44,7 +44,7 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True), player=True)))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide (player=True: chapters, progress bar, natural voice under review)
+    s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True), player=True, moods=True)))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide (player=True: chapters, progress bar, natural voice under review)
     s = aiorb.lagoon(s)   # Lagoon Aurora orb under review
     s = pincards.convert(s)   # map pin cards (live too)
     s = review23.convert(s)   # Dec 23 review round (staging only)
