@@ -5415,4 +5415,99 @@ function agPlanCard() { const out = $('#planOut'); if (!out || out.querySelector
 { let qP = 0, qE = 0; const oP = new MutationObserver(() => { if (qP) return; qP = requestAnimationFrame(() => { qP = 0; try { agPlanCard(); } catch (e) {} }); }), oE = new MutationObserver(() => { if (qE) return; qE = requestAnimationFrame(() => { qE = 0; try { agDecorate(); } catch (e) {} }); });
   const pO = $('#planOut'), eL = $('#exList'); if (pO) oP.observe(pO, { childList: true }); if (eL) oE.observe(eL, { childList: true }); }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-agoff]'); if (!b) return; e.preventDefault(); b.disabled = true; b.textContent = 'Saving…'; const n = await saveGuidesOffline().catch(() => 0); b.textContent = 'Saved ✓'; toast(n ? `Saved ${n} guide${n === 1 ? '' : 's'} for offline` : 'Your guides are saved for offline'); });
+
+// ===== Map card actions and the larger card (tools/pincards.py): Add to plan / Stay here on the map card, a larger card with history or guest reviews =====
+let PP = null;   // the card shown on the map now
+const ppIs = o => o && (o.pk === 'place' || o.pk === 'hotel' || o.pk === 'base');
+const ppSrc = o => (o.ref && (o.ref.s || o.ref.p || o.ref.x || o.ref.b)) || o;
+function ppHave(o) { const x = ppSrc(o); return S.places.find(q => q.type !== 'base' && q.type !== 'end' && ((x.wid && q.wid === x.wid) || Core.hav(q, x) < 15)) || null; }
+function ppIsBase(o) { const x = ppSrc(o); return o.pk === 'base' || basesC().some(b => !b.temp && (Core.hav(b, x) < 60 || sameName(b.name, x.name))); }
+// tag each kind of card with what it is, so its buttons know what to do
+const _ppSugg = suggInfo; suggInfo = function (s) { const o = _ppSugg.apply(this, arguments); o.pk = 'place'; o.ref = { s }; o.note = ''; return o; };
+const _ppPlace = placeInfo; placeInfo = function (p) { const o = _ppPlace.apply(this, arguments); o.pk = 'place'; o.ref = { p }; return o; };
+const _ppHotel = hotelInfo; hotelInfo = function (x) { const o = _ppHotel.apply(this, arguments); o.pk = 'hotel'; o.ref = { x }; if (/^(Tap to see it in the list|Your base)$/.test(o.note || '')) o.note = ''; return o; };
+const _ppBase = baseInfo; baseInfo = function (b) { const o = _ppBase.apply(this, arguments); o.pk = 'base'; o.ref = { ...(o.ref || {}), b }; o.note = ''; return o; };
+function ppActs(o) {
+  if (o.pk === 'place') { const on = !!ppHave(o); return `<div class="ppact"><button class="ppbtn ${on ? 'on' : ''}" data-ppadd aria-label="${on ? 'In your plan. Tap to take it out' : 'Add to plan'}">${on ? '✓ In your plan' : '+ Add to plan'}</button><button class="ppmore" data-ppmore>More<span aria-hidden="true">›</span></button></div>`; }
+  const on = ppIsBase(o);
+  return `<div class="ppact">${on ? '<button class="ppbtn on" disabled>✓ Your base</button>' : '<button class="ppbtn" data-ppstay>Stay here</button>'}<button class="ppmore" data-ppmore>More<span aria-hidden="true">›</span></button></div>`; }
+const _ppCard = pinCard;
+pinCard = function (o) { const h = _ppCard.apply(this, arguments); if (!ppIs(o)) return h;
+  return h.replace('<div class="pprev"', `<div class="pprev ppx" role="button" tabindex="0" aria-label="${esc('More about ' + (o.name || ''))}"`).replace(/<\/div>$/, ppActs(o) + '</div>'); };
+const _ppShow = pinShow; pinShow = function (o) { PP = o || null; return _ppShow.apply(this, arguments); };
+function ppRedraw() { const st = S.step;
+  if (st === 'explore') { renderExplore(); drawExplore(false); } else if (st === 'stay') { renderStay(); drawStay(); } else if (st === 'plan' || st === 'go') refresh(false);
+  renderFoot(); }
+function ppUpdate(o) { if (popup && PP === o && popup.getElement()?.querySelector('.pprev')) popup.setHTML(pinCard(o)); if (PPB.o === o && $('#ppSheet')?.classList.contains('on')) ppFoot(o); }
+function ppToggle(o) { const have = ppHave(o), x = ppSrc(o);
+  if (have) { const k = S.places.indexOf(have); S.places.splice(k, 1); changed(); ppRedraw(); toast('Removed ' + have.name, () => { S.places.splice(k, 0, have); changed(); ppRedraw(); ppUpdate(o); }); }
+  else { const s = o.ref?.s, rank = s ? SG().indexOf(s) : -1;
+    addPlace({ name: x.name, lat: x.lat, lng: x.lng, duration: x.dur || x.duration, priority: rank >= 0 && rank < 8 ? 'must' : 'nice', emoji: x.emoji || o.emoji, img: x.img || o.img || '', wid: x.wid, cat: x.cat });
+    changed(); if (s) memLearn('pick', s.cat); toast('Added ' + x.name + ' to your plan ✓'); ppRedraw(); }
+  ppUpdate(o); }
+function ppStay(o) { const x = o.ref?.x; if (!x || ppIsBase(o)) return; setBase(x); ppUpdate(o); }
+// ---- the larger card ----
+const PPB = { o: null, d: null };
+function ppSheet() { let sh = $('#ppSheet'); if (sh) return sh; document.body.insertAdjacentHTML('beforeend', '<div class="sheet" id="ppSheet" role="dialog" aria-modal="true" aria-label="Place details"><div class="in" id="ppIn"></div></div>'); sh = $('#ppSheet');
+  sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-ppclose]')) { e.stopPropagation(); ppClose(); return; }
+    if (e.target.closest('[data-ppadd]')) { e.stopPropagation(); ppToggle(PPB.o); return; } if (e.target.closest('[data-ppstay]')) { e.stopPropagation(); ppStay(PPB.o); return; } });
+  return sh; }
+function ppClose() { $('#ppSheet')?.classList.remove('on'); PPB.o = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ppSheet')?.classList.contains('on')) ppClose(); });
+const ppSents = (t, n, max) => { t = String(t || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim(); if (!t) return ''; const ss = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t]; let out = '';
+  for (const s of ss.slice(0, n)) { if ((out + s).length > max && out) break; out += s; } return out.trim(); };
+const PPW = {};
+function ppWiki(x) { const k = (x.wid || '') + '|' + x.name; if (PPW[k]) return PPW[k];
+  return (PPW[k] = (async () => { const ls = [...new Set([['en', 'fr', 'es', 'fa', 'ar'].includes(LANG) ? LANG : 'en', 'en'])];
+    for (const l of ls) { const q = l === 'en' && /^\d+$/.test(String(x.wid || '')) ? 'pageids=' + (+x.wid) : 'titles=' + encodeURIComponent(x.name);
+      try { const j = await (await fetchT(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&${q}&prop=extracts%7Cinfo&inprop=url&explaintext=1&exsectionformat=wiki`, 10000)).json();
+        const pg = Object.values(j.query?.pages || {})[0]; if (!pg || 'missing' in pg || !pg.extract || /may refer to:?\s*$/m.test(pg.extract.slice(0, 400))) continue;
+        const intro = pg.extract.split(/\n==[^=]/)[0], m = pg.extract.match(/\n==\s*(History|Histoire|Historia|Storia|تاریخچه|تاریخ|تاريخ)[^=\n]*==\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
+        const hist = m ? m[2].replace(/\n===+[^=\n]+===+\s*\n/g, '\n') : '';
+        return { about: ppSents(intro, 3, 520), history: ppSents(hist, 3, 560), url: pg.fullurl || '', lang: l }; } catch (e) {} }
+    return null; })()); }
+async function ppGuideHistory(x) { try { if (LANG !== 'en' || typeof agFind !== 'function') return ''; const e = agFind({ ...x, city: x.city || cur()?.id }); if (!e) return ''; const g = await agLoad(e); if (!g?.script) return '';
+  const ps = g.script.split(/\n\s*\n/).slice(1), score = p => (p.match(/\b(century|centuries|built|founded|BC|AD|emperor|king|queen|pope|rebuilt|ruled|years? ago|medieval|ancient)\b/gi) || []).length;
+  const best = ps.sort((a, b) => score(b) - score(a))[0] || ''; return score(best) ? ppSents(best, 3, 560) : ''; } catch (e) { return ''; } }
+const PPH = {};
+function ppHotelData(x) { const k = x.lat.toFixed(4) + ',' + x.lng.toFixed(4) + '|' + x.name; if (PPH[k]) return PPH[k];
+  return (PPH[k] = fetchT(`${API}/hotel-info?lat=${(+x.lat).toFixed(5)}&lng=${(+x.lng).toFixed(5)}&name=${encodeURIComponent(x.name || '')}`, 15000).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { if (!j.found) delete PPH[k]; return j; })); }
+const ppSk = '<div class="pbsk"></div><div class="pbsk"></div><div class="pbsk s"></div>';
+function ppFoot(o) { const f = $('#ppIn .pbfoot'); if (!f) return; f.innerHTML = ppFootHtml(o); }
+function ppFootHtml(o) { const x = ppSrc(o);
+  if (o.pk === 'place') { const on = !!ppHave(o); return `<button class="pbgo ${on ? 'on' : ''}" data-ppadd>${on ? '✓ In your plan · Take out' : 'Visit here'}</button>`; }
+  const on = ppIsBase(o); return `<button class="pbgo ${on ? 'on' : ''}" ${on ? 'disabled' : 'data-ppstay'}>${on ? '✓ Your base' : 'Stay here'}</button>${o.ref?.x || o.ref?.b ? `<a class="pbsub2" target="_blank" rel="noopener" href="${bookUrl(o.ref?.x || x)}">Book ↗</a>` : ''}`; }
+function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?.[0] || '';
+  const bg = img && !/arcgis/.test(img) ? `background-image:url('${esc(img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18).split(';').map(s => s + '!important').join(';') : '');
+  let body = '';
+  if (o.pk === 'place') { const w = d?.w;
+    body += `<div class="pbsec"><h3>About</h3>${d ? (w?.about ? `<p>${esc(w.about)}</p>` : '<p class="none">We couldn’t find a description of this place yet.</p>') : ppSk}</div>`;
+    body += `<div class="pbsec"><h3>History</h3>${d ? (w?.history || d.gh ? `<p>${esc(w?.history || d.gh)}</p>` : '<p class="none">We couldn’t find a short history of this place yet.</p>') : ppSk}</div>`;
+    if (d && (w?.about || w?.history || d.gh)) body += `<p class="pbsrc">${w?.about || w?.history ? `Text from <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)` : ''}${!w?.history && d.gh ? (w?.about ? ' · ' : '') + 'History from Amova’s checked audio guide' : ''}</p>`; }
+  else { const h = d?.h || {}, gr = (o.ref?.x?.reviews || []).filter(v => v.text);
+    body += `<div class="pbsec"><h3>About this hotel</h3>${d ? (h.about ? `<p>${esc(h.about)}</p>` : '<p class="none">The hotel’s own description isn’t available yet.</p>') : ppSk}</div>`;
+    let rv = '';
+    if (d) { const sm = h.summary;
+      if (sm?.categories?.length) rv += sm.categories.map(c => `<div class="pbcat"><span>${esc(c.name)}</span><i><b style="width:${Math.max(4, Math.min(100, c.rating * 10))}%"></b></i><em>${c.rating.toFixed(1)}</em></div>`).join('');
+      if (sm?.pros?.length || sm?.cons?.length) rv += `<div class="pbpc">${sm.pros?.length ? `<div><b>Guests like</b><ul>${sm.pros.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}${sm.cons?.length ? `<div><b>Guests mention</b><ul class="con">${sm.cons.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}</div>`;
+      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}${v.source ? ' · via ' + esc(v.source) : ''}</small></blockquote>`).join('');
+      if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · via Google</small></blockquote>`).join('');
+      if (!rv) rv = '<p class="none">No guest reviews are available for this hotel yet.</p>'; }
+    body += `<div class="pbsec"><h3>What guests say</h3>${d ? rv : ppSk}</div>`;
+    if (d && (h.about || h.summary || h.reviews?.length)) body += `<p class="pbsrc">Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.</p>`; }
+  const hx = o.ref?.x, rate = hx?.rate && !hx.rate.none ? `${money(hx.rate.night, hx.rate.cur)} per night` : '', hd = d?.h || {};
+  const chips = o.pk === 'place' ? '' : [hd.rating ? `<span class="sc">${(+hd.rating).toFixed(1)} / 10</span>` : '', hd.reviewCount ? `<span>${(+hd.reviewCount).toLocaleString()} reviews</span>` : '', rate ? `<span>${esc(rate)}</span>` : '', hx?.walk ? `<span>🚶 ~${Math.max(1, hx.walk)} min to your picks</span>` : ''].filter(Boolean).join('');
+  return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close">×</button></div>
+    <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${body}</div>
+    <div class="pbfoot">${ppFootHtml(o)}</div></div>`; }
+async function ppOpen(o) { if (!ppIs(o)) return; popup?.remove(); const sh = ppSheet(); PPB.o = o; PPB.d = null;
+  $('#ppIn').innerHTML = ppBigHtml(o, null); sh.classList.add('on'); $('#ppIn').scrollTop = 0; setTimeout(() => $('#ppIn .pbx')?.focus({ preventScroll: true }), 50);
+  const x = ppSrc(o); let d;
+  if (o.pk === 'place') { const [w, gh] = await Promise.all([ppWiki(x).catch(() => null), ppGuideHistory(x)]); d = { w, gh: w?.history ? '' : gh }; }
+  else { const h = await ppHotelData(o.ref?.x || x); d = { h }; }
+  if (PPB.o !== o) return; PPB.d = d; const sc = $('#ppIn').scrollTop; $('#ppIn').innerHTML = ppBigHtml(o, d); $('#ppIn').scrollTop = sc; }
+// buttons on the map card (the card is inside the map, so these run before the map sees the click)
+document.addEventListener('click', e => { const c = e.target.closest('.pppop .pprev.ppx'); if (!c || !PP) return; e.stopPropagation();
+  if (e.target.closest('[data-ppadd]')) return ppToggle(PP); if (e.target.closest('[data-ppstay]')) return ppStay(PP); if (e.target.closest('button[disabled]')) return; ppOpen(PP); }, true);
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.pppop .pprev.ppx') && PP) { e.preventDefault(); ppOpen(PP); } });
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
