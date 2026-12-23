@@ -128,10 +128,20 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in one run', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=es');
+  const r = await page.evaluate(() => [t('Best match'), t('To your picks'), t('✓ Free cancellation'), t('Porto · 1 night'), t('Lisbon · 3 nights'), t('Café do Forte · coffee shop')]);
+  expect(r).toEqual(['Mejor opción', 'Hasta tus elecciones', '✓ Cancelación gratuita', 'Porto · 1 noche', 'Lisbon · 3 noches', 'Café do Forte · cafetería']);
+  await openWho(page, '&lang=fa');
+  const n = await page.evaluate(() => autoTripName({ cities: [{ name: 'Lisbon', nights: 3 }, { name: 'Porto', nights: 2 }], settings: { startDate: '2027-01-06' } }));
+  expect(n.startsWith('Lisbon + Porto · \u2067')).toBe(true);
+  expect(n.endsWith('\u2069')).toBe(true);
+  expect(errors).toEqual([]);
+});
 test('Spanish: travel-day block and hotel cards are translated', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=es');
   const r = await page.evaluate(() => [t('Check out · Hotel Lisboa Plaza'), t('🚕 10 min to your hotel'), t('Stay here'), t('🛏️ 55 rooms'), t('🚶 ~44 min to your picks'), t('Wander, or ')]);
-  expect(r).toEqual(['Salida del hotel · Hotel Lisboa Plaza', '🚕 10 min hasta tu hotel', 'Alojarme aquí', '🛏️ 55 habitaciones', '🚶 ~44 min de tus elecciones', 'Pasea, o ']);
+  expect(r).toEqual(['Salida del hotel · Hotel Lisboa Plaza', '🚕 10 min hasta tu hotel', 'Alojarme aquí', '🛏️ 55 habitaciones', '🚶 ~44 min hasta tus elecciones', 'Pasea, o ']);
   expect(errors).toEqual([]);
 });
 test('Spanish: Stay heading, wait time and rain chance are translated', async ({ page }) => {
