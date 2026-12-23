@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -96,7 +96,7 @@ const basesC = () => bases().filter(p => p.city === cur()?.id);
 
 // ================= map =================
 const isMobile = () => matchMedia('(max-width:820px)').matches;
-const pad = () => isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 };
+const pad = () => isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: 450, right: 50, bottom: 50 };
 let map = null, mapOK = false; const DATA = { route: fc([]), track: fc([]) };
 function fc(f) { return { type: 'FeatureCollection', features: f }; }
 const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] };
@@ -2930,8 +2930,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3526,10 +3525,10 @@ function welcome() {
   const a = S.account, ml = a && a.provider !== 'apple' && links().find(x => x.prov === a.provider && x.email === a.email);
   // Google sign-in asks for the calendar only (Gmail reading is paused, #86), so a Google link needs calendar access, not mail; Microsoft asks for both
   if (a && a.provider !== 'apple' && !(ml && ml.calw && (a.provider === 'google' || ml.mail))) { S.account = null; S.links = links().filter(x => x !== ml); saveNow(); renderAccount();
-    $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in again</h2><p>Amova now connects your email and calendar when you sign in, so it can find your bookings and add your plans to your calendar. Your trip is safe.</p>${signBtns()}<button class="linkbtn" id="welSkip">Not now</button></div>`;
+    $('#welIn').innerHTML = `<div class="wel"><img src="icons/amova-192.png" alt="" class="welic"><h2>Sign in again</h2><p>Amova now connects your email and calendar when you sign in, so it can find your bookings and add your plans to your calendar. Your trip is safe.</p>${signBtns()}<button class="linkbtn" id="welSkip">Not now</button></div>`;
     $('#welSheet').classList.add('on'); return; }
   if (S.welcomed && S.locAsked) return; if (S.welcomed) return askLocation();
-  $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2 class="welh">Welcome to Amova</h2><p>Your trip, planned day by day — and a guide that walks it with you.</p>${signBtns()}<button class="linkbtn" id="welSkip">Continue without an account</button><small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
+  $('#welIn').innerHTML = `<div class="wel"><img src="icons/amova-192.png" alt="" class="welic"><h2 class="welh">Welcome to Amova</h2><p>Your trip, planned day by day — and a guide that walks it with you.</p>${signBtns()}<button class="linkbtn" id="welSkip">Continue without an account</button><small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
   $('#welSheet').classList.add('on');
 }
 function afterSignIn() { S.welcomed = true; saveNow(); setTimeout(() => { if (localStorage.getItem(JOIN_KEY)) tryJoin(); else refreshOrg(); }, 800); const loc = !S.locAsked; if ($('#welSheet')?.classList.contains('on') || loc) askLocation(); if (links().length) S.scanAfterLoc = true; if (!loc) { S.scanAfterLoc = false; scanBookings(); } }
@@ -4051,10 +4050,10 @@ function openAsk(prefill) {
   const c = aiCfg(), started = aiHist.some(m => m.show);
   $('#askIn').innerHTML = `<div class="askhead"><span class="askic orbic" aria-hidden="true">${aOrb(42)}</span><div class="askht"><h2>Ask Amova</h2><small>${aiOn() ? 'Your trip assistant' + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : 'Not available right now'}${aiOn() && !userAI() && aiLeftTxt() ? ` · <span class="aileft">${aiLeftTxt()}</span>` : ''}</small></div><button class="askx" data-close aria-label="Close">×</button></div>
     ${aiOn() ? '' : aiLocked() ? `<div class="warn askwarn">✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a></div>` : `<div class="warn askwarn">Amova AI is not available right now. Please try again in a little while.</div>`}
-    <div id="askLog" class="asklog${started ? '' : ' empty'}">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="askhello"><b>${cities().length ? 'What should I change?' : 'Where are we going?'}</b><span>Ask for anything on any tab: places, hotels, days, tours. Amova does it for you.</span></div>`}</div>
+    <div id="askLog" class="asklog${started ? '' : ' empty'}">${aiHist.filter(m => m.show).map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('') || `<div class="askhello"><b>Where are we going?</b><span>Ask for changes, places, hotels or tours. Amova changes the plan for you.</span></div>`}</div>
     <div class="askbox${aiOn() ? '' : ' off'}"><textarea id="askQ" rows="1" placeholder="Ask anything about your trip…" autocomplete="off" aria-label="Your question" ${aiOn() ? '' : 'disabled'}></textarea>
       <div class="askacts">${SpeechRec && aiOn() ? '<button class="askmic" id="askMic" aria-pressed="false" aria-label="Speak your question"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>' : ''}<button class="asksend" id="askGo" aria-label="Send" ${aiOn() ? '' : 'disabled'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>
-    <div class="asktips ctx${started ? ' row' : ''}" aria-label="Suggestions">${(() => { const A = askTipsFor(); return `<span class="askcap">${esc(A.cap)}</span>` + A.tips.map(([e, t]) => `<button class="asktip" data-tip="${esc(t)}"><span aria-hidden="true">${e}</span>${esc(t)}</button>`).join('') + (A.offers.length ? `<span class="askcap">Offers for your trip</span>` + A.offers.map(([e, t]) => `<button class="asktip offer" data-tip="${esc(t)}"><span aria-hidden="true">${e}</span>${esc(t)}</button>`).join('') : ''); })()}</div>${typeof openVoice === 'function' && SpeechRec ? '<button id="askTalk" type="button" onclick="document.getElementById(\'askSheet\').classList.remove(\'on\');openVoice()">🎙️ Talk instead</button>' : ''}`;
+    <div class="asktips${started ? ' row' : ''}" aria-label="Try asking">${ASK_TIPS.map(([e, t]) => `<button class="asktip" data-tip="${t}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>`;
   $('#askSheet').classList.add('on'); const q = $('#askQ'); if (prefill) q.value = prefill; setTimeout(() => q?.focus(), 100);
   const grow = () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; $('#askGo')?.classList.toggle('ready', !!q.value.trim()); }; q.oninput = grow; grow();
   $('#askConn') && ($('#askConn').onclick = e => { e.preventDefault(); $('#askSheet').classList.remove('on'); openAIConnect('claude'); });
@@ -4106,7 +4105,7 @@ const V = { on: false, phase: 'idle', rec: null, mr: null, stream: null, ac: nul
 const vEngine = () => !aiOn() ? '' : aiCfg().prov === 'openai' && window.MediaRecorder && navigator.mediaDevices?.getUserMedia ? 'openai' : SpeechRec ? 'browser' : '';
 const vLang = () => ({ en: navigator.language?.startsWith('en') ? navigator.language : 'en-US', fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR', ar: 'ar-SA' })[LANG] || 'en-US';
 // ---- Amova AI orb: the living aurora logo used for Talk to Amova and Ask Amova ----
-function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#1B9C94" opacity=".28" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0F4C52"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#5CC6BD" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#1B9C94" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#EE6A50" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#FBF5EC" opacity=".3" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="6"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#7FD3CB" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
+function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#30d5c8" opacity=".35" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0F4C52"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#30d5c8" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#0F7A74" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#EE6A50" opacity=".9" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#fff" opacity=".22" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="5"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#8fd9cf" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
 { const h = document.getElementById('vorbHome'); if (h) h.innerHTML = aOrb(44); }
 const MIC_SVG = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
 function openVoice() {
@@ -4684,104 +4683,6 @@ h2{font-size:10.5pt;margin:14px 0 5px;color:#0F4C52;border-bottom:2px solid #0F7
 .tot td{border:0;font-weight:700;font-size:10.5pt}.tot td:first-child{text-align:right}.claim{margin-top:8px;padding:10px 14px;border:1.5px solid #0F7A74;border-radius:6px;display:flex;justify-content:space-between;font-weight:700}
 .appr{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}.sig{border-top:1px solid #1c2333;padding-top:4px;margin-top:22px;font-size:8.5pt;color:#5b6475}.status{display:inline-block;padding:2px 9px;border-radius:99px;font-weight:600;font-size:8.5pt;background:${r.status === 'approved' || r.status === 'paid' ? '#dcf3ec;color:#0b6b5f' : r.status === 'returned' ? '#fbe3e3;color:#9b2c2c' : '#fff1d6;color:#8a5a00'}}
 .sum{display:flex;flex-wrap:wrap;gap:6px}.sum div{border:1px solid #e1e5ec;border-radius:6px;padding:5px 10px;min-width:92px}.sum span{display:block;font-size:7.5pt;color:#5b6475}.sum .st{background:#0F4C52;color:#fff;border-color:#0F4C52}.sum .st span{color:#c9d3ea}.ap{page-break-inside:avoid;break-inside:avoid}.rc{page-break-before:always}.rc figure{margin:0 0 14px;page-break-inside:avoid}.rc img{max-width:100%;max-height:112mm;border:1px solid #e6e9ef;border-radius:4px}.rc figcaption{font-size:8.5pt;color:#5b6475;margin-bottom:4px}.ft{margin-top:14px;font-size:7.5pt;color:#8a93a3;display:flex;justify-content:space-between}.rn{display:inline-block;min-width:18px;text-align:center;background:#0F4C52;color:#fff;border-radius:3px;font-size:7.5pt;font-weight:700}
-
-/* ===== review Dec 23 (staging) ===== */
-/* 1. minimal: no outlines; tone and a soft shadow separate the surfaces */
-#tripBar .tripbar,#budBar>*,.endcard,.citycard,.card,.hcard,.bookban,.wcard,#whoBox .wcard,.bp-tile,.bp-etile,.bp-wt,.dcard,.ti .bx,#planOut .ti:not(.bp-now) .bx,#v-go [class*="stat"]>div,#v-go .statc,.scard,.steps{border-color:transparent!important;border-style:none!important}
-.dcard{border-top:4px solid var(--c,var(--bp-teal))!important}
-.card,.hcard,.citycard,.wcard,.dcard,.bp-tile,.bp-etile,.endcard,.ti .bx,.scard{box-shadow:0 1px 2px rgba(15,76,82,.04),0 6px 18px -6px rgba(15,76,82,.12)!important}
-.bp-tile,.bp-wt{background:var(--bp-cream)!important;box-shadow:none!important}
-.pill:not(.on),.chip:not(.on),.tag,.badge,.bp-arr,.hbtns .mini:not(.teal),.cta.ghost,.bp-ghost{border:0!important;background:var(--bp-teal-tint)!important;color:var(--bp-text)!important;box-shadow:none!important}
-.hero .hstats span,.hero .hstats .mini{border:0!important;background:rgba(255,255,255,.2)!important}
-#body{scrollbar-width:thin}
-/* 2. side panel: collapse and resize */
-#rvCol{position:absolute;z-index:6;top:50%;transform:translateY(-50%);left:calc(var(--rvw,410px) + 18px);width:22px;height:56px;border:0;border-radius:0 14px 14px 0;background:var(--bp-card,#fff);color:var(--bp-text,#0F4C52);box-shadow:4px 0 14px -4px rgba(15,76,82,.25);cursor:pointer;display:grid;place-items:center;padding:0;transition:left .28s ease}
-#rvCol svg{width:14px;height:14px;transition:transform .28s ease}
-#rvGrip{position:absolute;z-index:6;top:40px;bottom:40px;left:calc(var(--rvw,410px) + 14px);width:10px;cursor:ew-resize;touch-action:none}
-#rvGrip::after{content:"";position:absolute;left:4px;top:50%;height:36px;margin-top:-18px;width:2px;border-radius:2px;background:rgba(15,76,82,.0);transition:background .2s}
-#rvGrip:hover::after,body.rvdrag #rvGrip::after{background:rgba(15,76,82,.35)}
-body.rvdrag{cursor:ew-resize;user-select:none}
-@media (min-width:821px){
-  #panel{width:var(--rvw,410px)!important;transition:transform .28s ease,opacity .2s ease}
-  body.rvcol #panel{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
-  body.rvcol #rvCol{left:0;border-radius:0 14px 14px 0}
-  body.rvcol #rvCol svg{transform:rotate(180deg)}
-  body.rvcol #rvGrip{display:none}
-}
-@media (max-width:820px){#rvCol,#rvGrip{display:none}}
-/* 3. settings icon picker (staging only) */
-#rvIco{position:fixed;z-index:98;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
-#rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
-#rvIco button.on{background:#0F4C52;color:#fff}
-#rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
-#rvIco .x{background:none;width:24px;height:24px;color:#5B7176}
-#gear svg{stroke:currentColor}
-/* 4. trip checklist on paper */
-#checkIn .rvpaper{position:relative;margin:14px 2px 8px;padding:26px 18px 22px 58px;border-radius:4px 4px 10px 10px;color:#1f3b3e;
-  background:
-    linear-gradient(90deg,transparent 44px,rgba(238,106,80,.45) 44px,rgba(238,106,80,.45) 45.5px,transparent 45.5px),
-    repeating-linear-gradient(180deg,transparent 0 33px,rgba(27,156,148,.22) 33px 34px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .25  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    #FFFCF4;
-  background-position:0 0,0 18px,0 0,0 0;
-  box-shadow:0 1px 1px rgba(80,60,30,.08),0 12px 28px -8px rgba(80,60,30,.28),inset 0 0 40px rgba(180,150,100,.08)}
-#checkIn .rvpaper::before{content:"";position:absolute;left:16px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle,var(--bp-cream,#FBF5EC) 5px,rgba(80,60,30,.18) 5.5px,transparent 6.5px) 0 0/12px 120px repeat-y}
-#checkIn .rvpaper>.lbl{font:700 22px/1 "Caveat",cursive!important;color:#B23A22!important;text-transform:none!important;letter-spacing:0!important;margin:14px 0 4px!important}
-#checkIn .rvpaper>.lbl:first-child{margin-top:0!important}
-#checkIn .rvpaper .chk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:5px 0 6px!important;gap:12px!important;min-height:34px}
-#checkIn .rvpaper .chk b{font-weight:600!important;color:#1f3b3e!important}
-#checkIn .rvpaper .chk small{color:#5d6f70!important}
-#checkIn .rvpaper .chk input[type=checkbox]{width:20px!important;height:20px!important;border:1.8px solid #3c5b5e!important;border-radius:3px 5px 4px 6px!important;background:transparent!important;transform:rotate(-2deg);margin-top:1px!important}
-#checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
-#checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
-html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
-
-.ppbig .pbsec{background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin-top:18px!important}
-.ppbig .pbchips span{border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important}
-.ppbig .pbchips span.sc{background:#1B9C94!important}
-.ppbig blockquote{border-left:0!important;background:none!important;padding:0!important;margin:12px 0 0!important;font-style:italic}
-.ppbig blockquote small{font-style:normal}
-.ppbig .pbsrc{margin:22px 2px 4px!important;font:500 11px/1.4 Manrope,system-ui,sans-serif!important;opacity:.6}
-.ppbig .pbsrc a{font-weight:600!important;color:inherit!important}
-html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!important}
-/* close button: a clean X on a white circle with a soft shadow */
-.ppbig .pbx{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;padding:0!important;background:#fff!important;color:#0F4C52!important;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.12)!important;transition:scale .2s ease-out,box-shadow .2s ease-out}
-.ppbig .pbx:hover{scale:1.08}
-/* card buttons: smooth hover zoom with a slight lift; a press state on touch */
-.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s ease-out,background-color .2s ease-out}
-@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.ppbig .pbgo:not([disabled]):hover,.ppbig .pbsub2:hover{scale:1.05;box-shadow:0 8px 20px -6px rgba(238,106,80,.55)}
-  .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
-.pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
-@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
-
-/* map card buttons (Dec 23, Hamid): "In your plan" gets a thin sunset-coral outline so its state is clear (the one place an outline is kept); More has no border */
-.pprev .ppbtn.on,.ppbig .pbgo.on{box-shadow:inset 0 0 0 1.5px #EE6A50!important}
-.pprev .ppmore{border:0!important;background:#E3F4F2!important;color:#0F4C52}
-html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F2}
-.pprev .ppbtn,.pprev .ppmore{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s}
-@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.pprev .ppmore:hover{scale:1.05}}
-.pprev .ppbtn:not([disabled]):active,.pprev .ppmore:active{scale:.96}
-@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.pprev .ppmore{transition:none}.pprev .ppbtn:hover,.pprev .ppmore:hover{scale:none}}
-
-/* ===== Ask Amova button (staging) ===== */
-#exAsk,.askbar,#voiceOpen{display:none!important}
-@property --ag{syntax:'<angle>';inherits:false;initial-value:0deg}
-#askTop{position:relative;width:40px;height:40px;flex:none;border:0;padding:0;border-radius:14px;background:#0F4C52;display:grid;place-items:center;cursor:pointer;isolation:isolate;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
-#askTop::before,#askTop::after{content:"";position:absolute;border-radius:16px;background:conic-gradient(from var(--ag),#5CC6BD,#F6DC98,#EE6A50,#1B9C94,#5CC6BD);animation:agspin 3.6s linear infinite;z-index:-1}
-#askTop::before{inset:-2.5px}
-#askTop::after{inset:-5px;filter:blur(9px);opacity:.55;z-index:-2}
-#askTop .aorb{pointer-events:none}
-@media (hover:hover){#askTop:hover{scale:1.08}}
-#askTop:active{scale:.95}
-#askTop:focus-visible{outline:3px solid #EE6A50;outline-offset:4px}
-@keyframes agspin{to{--ag:360deg}}
-@media (prefers-reduced-motion:reduce){#askTop::before,#askTop::after{animation:none}}
-.asktips.ctx{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.asktips.ctx .askcap{font:800 11px/1.2 Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--bp-sub,#5B7176);margin:6px 2px 2px}
-.asktips.ctx .asktip{justify-content:flex-start;text-align:left;border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important;border-radius:14px!important;padding:11px 13px!important;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
-@media (hover:hover){.asktips.ctx .asktip:hover{scale:1.02}}
-.asktips.ctx .asktip.offer{background:var(--bp-coral-tint,#FDE7DF)!important}
-#askTalk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--bp-ink,#0F7A74);font:700 13px Manrope,sans-serif;cursor:pointer;padding:6px 2px;margin-top:6px}
 </style></head><body>
 <div class="band"><div><div class="wm">amova<i>.</i></div><small>Travel cost report</small></div></div>
 <h1>${e(r.title)}</h1><p class="sub">${e(r.name || '')}${r.email ? ' · ' + e(r.email) : ''}</p>
@@ -5017,7 +4918,7 @@ async function remSchedule() {
       if (L.length) await P.schedule({ notifications: L.map((r, i) => ({ id: 7000 + i, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, extra: { go: 1 } })) });
       S.remIds = L.map((_, i) => 7000 + i); save(); } catch (e) {} return; }
   remWeb.forEach(clearTimeout); remWeb = L.filter(r => r.at - Date.now() < 864e5).map(r => setTimeout(() => {
-    if (window.Notification?.permission === 'granted') { try { new Notification(r.title, { body: r.body, icon: 'amova-icon-180.png?v=compass3', tag: 'amova-leave' }); } catch (e) { toast('⏰ ' + r.title); } } else toast('⏰ ' + r.title); }, r.at - Date.now()));
+    if (window.Notification?.permission === 'granted') { try { new Notification(r.title, { body: r.body, icon: 'icons/amova-180.png', tag: 'amova-leave' }); } catch (e) { toast('⏰ ' + r.title); } } else toast('⏰ ' + r.title); }, r.at - Date.now()));
 }
 $('#remPref')?.addEventListener('click', async e => { const b = e.target.closest('[data-rem]'); if (!b) return; const v = +b.dataset.rem; S.settings.remind = v; save(); renderRem();
   if (v) { try { const P = LN(); if (P) { const r = await P.requestPermissions(); if (r.display !== 'granted') toast('Turn on notifications for Amova in Settings to get reminders'); }
@@ -5198,7 +5099,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5490,7 +5391,7 @@ function connectGo() { try { const c = JSON.parse(localStorage.getItem('amova.co
 function connectStart() { const id = new URLSearchParams(location.search).get('connect'); if (!/^[A-Za-z0-9_-]{10,30}$/.test(id || '')) return false;
   try { localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); history.replaceState(null, '', location.pathname); } catch (e) {}
   if (connectGo()) return true;
-  $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
+  $('#welIn').innerHTML = `<div class="wel"><img src="icons/amova-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
 const CONNECTING = !window.AMOVA_EMBED && connectStart();
 
 // ===== Bento Pass (staging preview, tools/bentopass.py): boarding-pass hero, city carousel, ticket and stay pass =====
@@ -5754,18 +5655,6 @@ renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || 
 window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
 window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
 
-// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
-// and the server picks the narrator. The words on screen and the phone voice keep the plain script.
-const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
-const _agText2 = guideText;
-guideText = async function (p) { const out = await _agText2(p); if (out && out.checked) { const e = agFind(p), g = e ? await agLoad(e) : null; if (g) { AG_TTS[out.text] = { tts: g.tts || '', mood: g.mood || '' }; if (GUIDE.id === p.id) GUIDE.agMood = g.mood || ''; } } else if (GUIDE.id === p?.id) GUIDE.agMood = ''; return out; };
-const _agApi = apiFetch;
-apiFetch = function (path, init, ms) { if (path === '/guide/audio' && init && typeof init.body === 'string') { try { const b = JSON.parse(init.body), x = AG_TTS[b.text]; if (x && x.mood) { if (x.tts) b.text = x.tts; b.mood = x.mood; init = { ...init, body: JSON.stringify(b) }; } } catch (e) {} } return _agApi(path, init, ms); };
-const _agRender4 = renderGuide;
-renderGuide = function () { _agRender4(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show) return;
-  if (GUIDE.voice === 'amova') el.querySelectorAll('.gmid small span').forEach(s => { if (s.textContent === 'Amova voice') s.textContent = 'Narrated by ' + (AG_NARR[GUIDE.agMood] || 'George'); else if (s.textContent === 'AI narration') s.textContent = 'AI voice'; });
-  const up = el.querySelector('.gup'); if (up) up.textContent = 'Hear it narrated with Trip Pass or Pro'; };
-
 // ===== Map card actions and the larger card (tools/pincards.py): Add to plan / Stay here on the map card, a larger card with history or guest reviews =====
 let PP = null;   // the card shown on the map now
 const ppIs = o => o && (o.pk === 'place' || o.pk === 'hotel' || o.pk === 'base');
@@ -5846,21 +5735,21 @@ function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?
   if (o.pk === 'place') { const w = d?.w;
     body += `<div class="pbsec"><h3>About</h3>${d ? (w?.about ? `<p>${esc(w.about)}</p>` : '<p class="none">We couldn’t find a description of this place yet.</p>') : ppSk}</div>`;
     body += `<div class="pbsec"><h3>History</h3>${d ? (w?.history || d.gh ? `<p>${esc(w?.history || d.gh)}</p>` : '<p class="none">We couldn’t find a short history of this place yet.</p>') : ppSk}</div>`;
-    if (d && (w?.about || w?.history || d.gh)) body += `<p class="pbsrc">${w?.about || w?.history ? `Source: <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a> · CC BY-SA` : ''}${!w?.history && d.gh ? (w?.about ? ' · ' : '') + 'Source: Amova audio guide' : ''}</p>`; }
+    if (d && (w?.about || w?.history || d.gh)) body += `<p class="pbsrc">${w?.about || w?.history ? `Text from <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)` : ''}${!w?.history && d.gh ? (w?.about ? ' · ' : '') + 'History from Amova’s checked audio guide' : ''}</p>`; }
   else { const h = d?.h || {}, gr = (o.ref?.x?.reviews || []).filter(v => v.text);
     body += `<div class="pbsec"><h3>About this hotel</h3>${d ? (h.about ? `<p>${esc(h.about)}</p>` : '<p class="none">The hotel’s own description isn’t available yet.</p>') : ppSk}</div>`;
     let rv = '';
     if (d) { const sm = h.summary;
       if (sm?.categories?.length) rv += sm.categories.map(c => `<div class="pbcat"><span>${esc(c.name)}</span><i><b style="width:${Math.max(4, Math.min(100, c.rating * 10))}%"></b></i><em>${c.rating.toFixed(1)}</em></div>`).join('');
       if (sm?.pros?.length || sm?.cons?.length) rv += `<div class="pbpc">${sm.pros?.length ? `<div><b>Guests like</b><ul>${sm.pros.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}${sm.cons?.length ? `<div><b>Guests mention</b><ul class="con">${sm.cons.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}</div>`;
-      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}</small></blockquote>`).join('');
-      if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · Source: Google</small></blockquote>`).join('');
+      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}${v.source ? ' · via ' + esc(v.source) : ''}</small></blockquote>`).join('');
+      if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · via Google</small></blockquote>`).join('');
       if (!rv) rv = '<p class="none">No guest reviews are available for this hotel yet.</p>'; }
     body += `<div class="pbsec"><h3>What guests say</h3>${d ? rv : ppSk}</div>`;
-    if (d && (h.about || h.summary || h.reviews?.length)) body += ''; }
+    if (d && (h.about || h.summary || h.reviews?.length)) body += `<p class="pbsrc">Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.</p>`; }
   const hx = o.ref?.x, rate = hx?.rate && !hx.rate.none ? `${money(hx.rate.night, hx.rate.cur)} per night` : '', hd = d?.h || {};
   const chips = o.pk === 'place' ? '' : [hd.rating ? `<span class="sc">${(+hd.rating).toFixed(1)} / 10</span>` : '', hd.reviewCount ? `<span>${(+hd.reviewCount).toLocaleString()} reviews</span>` : '', rate ? `<span>${esc(rate)}</span>` : '', hx?.walk ? `<span>🚶 ~${Math.max(1, hx.walk)} min to your picks</span>` : ''].filter(Boolean).join('');
-  return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close">×</button></div>
     <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${body}</div>
     <div class="pbfoot">${ppFootHtml(o)}</div></div>`; }
 async function ppOpen(o) { if (!ppIs(o)) return; const ae = document.activeElement; PPB.back = ae && !ae.closest?.('.pppop') && ae !== document.body ? ae : null; popup?.remove(); const sh = ppSheet(); PPB.o = o; PPB.d = null;
