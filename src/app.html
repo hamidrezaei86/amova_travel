@@ -5230,6 +5230,8 @@ async function replan(auto, why) {
   const pl = PL(), pd = pl.days[di], ctx = buildCtx(), days = buildDays();
   const ids = dayOrder(di).map(o => o.id), done = (pd.replan ? pd.replan.done : []).concat(ids.filter(id => S.track.visited[id])), remain = ids.filter(id => !S.track.visited[id]);
   if (!remain.length) return auto || toast('Nothing left today');
+  const here = { lat: last.lat, lng: last.lng }, near = remain.map(id => pById(id)).filter(p => p && p.lat != null).reduce((m, p) => Math.min(m, Core.hav(here, p)), Infinity);
+  if (near > 30000) return auto || toast("You're far from today's places, so the plan stays as it is");   // a phone at home must not re-plan (and empty) a day in another city
   const clock = nowClock(), pos = { lat: last.lat, lng: last.lng }, opts = { startLoc: -1, startTime: clock, curLeg: curLegFrom(pos), lunchDone: clock >= ctx.s.lunchStart + 30 };
   const r = Core.optimize(ctx, [days[di]], 'least', { runs: 6, seed: 5, dayOpts: [opts], keys: remain.map(id => kOf(ctx, id)) });
   pd.replan = { time: clock, pos, lunchDone: opts.lunchDone, seq: r.routes[0].map(k => ctx.stops[k].id), done };

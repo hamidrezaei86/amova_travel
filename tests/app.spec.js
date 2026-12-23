@@ -46,6 +46,21 @@ test('demo trip builds a day-by-day plan', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const r = await page.evaluate(async () => {
+    S.track.day = 0; const ids = dayOrder(0).map(o => o.id), first = pById(ids[0]), before = JSON.stringify(PL().days[0].seq);
+    S.track.points.push({ lat: first.lat + 10, lng: first.lng, t: Date.now(), on: true, d: 0, c: 600 });   // a phone in another country
+    await replan(false);
+    const far = { same: JSON.stringify(PL().days[0].seq) === before, replan: PL().days[0].replan };
+    S.track.points.push({ lat: first.lat + 0.001, lng: first.lng, t: Date.now(), on: true, d: 0, c: 600 });   // next to the day's first stop
+    await replan(false);
+    return { far, nearReplan: !!PL().days[0].replan };
+  });
+  expect(r.far.same).toBe(true); expect(r.far.replan).toBeFalsy(); expect(r.nearReplan).toBe(true);
+  expect(errors).toEqual([]);
+});
 test('trip survives a reload and stays in test storage', async ({ page }) => {
   await offline(page); await open(page); await demoTrip(page);
   await page.reload(); await expect(page.locator('#cityList')).toContainText('Roma');
