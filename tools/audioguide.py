@@ -166,6 +166,8 @@ CSS_PLAYER = r'''
 #guideBar .agchips button.on span{opacity:.85}
 #guideBar .gtext .agcht{display:block;margin:10px 0 2px;font:800 12px/1.2 Manrope,system-ui,sans-serif;color:#0F7A74;text-transform:uppercase;letter-spacing:.04em}
 #guideBar .gtext .agcht:first-child{margin-top:0}
+.agpack .agtier{display:inline-block;vertical-align:2px;margin-left:4px;padding:3px 7px;border-radius:999px;background:#FDEBE6;color:#C2492F;font:800 10.5px/1 Manrope,system-ui,sans-serif;letter-spacing:.02em}
+#guideBar .agleft{text-align:center;font:600 11.5px/1.3 Manrope,system-ui,sans-serif;color:#5d7477;margin:2px 0 4px}
 '''
 
 JS_PLAYER = r'''
@@ -237,6 +239,19 @@ window.addEventListener('click', e => { const G = GUIDE; if (!G.show) return;
   if (k === 'play' && G.paused) { e.preventDefault(); e.stopImmediatePropagation(); agSpeak(AGP.i, AGP.s); G.paused = false; G.on = true; renderGuide(); return; }
   if (k === 'play' && !G.on && G.text) { e.preventDefault(); e.stopImmediatePropagation(); agSpeak(0, 0); G.on = true; renderGuide(); } }, true);
 window.addEventListener('keydown', e => { const t = e.target.closest?.('#guideBar [data-agseek]'); if (!t || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const st = agState(), c = agChAt(st.at); agJump(AGP.ch[Math.max(0, Math.min(AGP.ch.length - 1, c + (e.key === 'ArrowRight' ? 1 : -1)))].o); });
+// paid feature (owner, Dec 23): the Audio Guide comes with Trip Pass and Pro; free travellers try a few guides a day, then see the plans
+const agPaid = () => { try { return !!proNow(); } catch (e) { return false; } };
+const agFreeLeft = () => { let g; try { g = JSON.parse(localStorage.getItem(GDAY_KEY) || '{}'); } catch (e) { g = {}; } const d = new Date().toISOString().slice(0, 10); return Math.max(0, GUIDE_FREE - (g.d === d ? (g.ids || []).length : 0)); };
+const _agDec = agDecorate;
+agDecorate = function () { _agDec.apply(this, arguments); if (agPaid()) return; const k = $('#exList .agpack'); if (!k || k.dataset.free) return; k.dataset.free = 1; const n = agFreeLeft();
+  const b = k.querySelector('.agm b'); if (b) b.insertAdjacentHTML('beforeend', ' <span class="agtier">Trip Pass · Pro</span>');
+  const sm = k.querySelector('.agm small'); if (sm) sm.textContent = sm.textContent.replace(/ Tap the headphones.*$/, '') + ` Try ${n ? n + ' free today' : 'them with Trip Pass or Pro'}.`;
+  const bt = k.querySelector('[data-agpack]'); if (bt) { bt.classList.remove('on'); bt.textContent = 'Get all guides'; } };
+const _agRender3 = renderGuide;
+renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show || agPaid()) return; const a = el.querySelector('.agadd'); if (a) { a.classList.remove('on'); a.textContent = 'Get every guide with Trip Pass or Pro'; a.dataset.agpay = 1; }
+  if (!GUIDE.busy) el.insertAdjacentHTML('beforeend', `<div class="agleft">${agFreeLeft()} of ${GUIDE_FREE} free guides left today</div>`); };
+window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
+window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
 '''
 
 

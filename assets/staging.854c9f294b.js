@@ -5484,4 +5484,17 @@ window.addEventListener('click', e => { const G = GUIDE; if (!G.show) return;
   if (k === 'play' && G.paused) { e.preventDefault(); e.stopImmediatePropagation(); agSpeak(AGP.i, AGP.s); G.paused = false; G.on = true; renderGuide(); return; }
   if (k === 'play' && !G.on && G.text) { e.preventDefault(); e.stopImmediatePropagation(); agSpeak(0, 0); G.on = true; renderGuide(); } }, true);
 window.addEventListener('keydown', e => { const t = e.target.closest?.('#guideBar [data-agseek]'); if (!t || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const st = agState(), c = agChAt(st.at); agJump(AGP.ch[Math.max(0, Math.min(AGP.ch.length - 1, c + (e.key === 'ArrowRight' ? 1 : -1)))].o); });
+// paid feature (owner, Dec 23): the Audio Guide comes with Trip Pass and Pro; free travellers try a few guides a day, then see the plans
+const agPaid = () => { try { return !!proNow(); } catch (e) { return false; } };
+const agFreeLeft = () => { let g; try { g = JSON.parse(localStorage.getItem(GDAY_KEY) || '{}'); } catch (e) { g = {}; } const d = new Date().toISOString().slice(0, 10); return Math.max(0, GUIDE_FREE - (g.d === d ? (g.ids || []).length : 0)); };
+const _agDec = agDecorate;
+agDecorate = function () { _agDec.apply(this, arguments); if (agPaid()) return; const k = $('#exList .agpack'); if (!k || k.dataset.free) return; k.dataset.free = 1; const n = agFreeLeft();
+  const b = k.querySelector('.agm b'); if (b) b.insertAdjacentHTML('beforeend', ' <span class="agtier">Trip Pass · Pro</span>');
+  const sm = k.querySelector('.agm small'); if (sm) sm.textContent = sm.textContent.replace(/ Tap the headphones.*$/, '') + ` Try ${n ? n + ' free today' : 'them with Trip Pass or Pro'}.`;
+  const bt = k.querySelector('[data-agpack]'); if (bt) { bt.classList.remove('on'); bt.textContent = 'Get all guides'; } };
+const _agRender3 = renderGuide;
+renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show || agPaid()) return; const a = el.querySelector('.agadd'); if (a) { a.classList.remove('on'); a.textContent = 'Get every guide with Trip Pass or Pro'; a.dataset.agpay = 1; }
+  if (!GUIDE.busy) el.insertAdjacentHTML('beforeend', `<div class="agleft">${agFreeLeft()} of ${GUIDE_FREE} free guides left today</div>`); };
+window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
+window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);

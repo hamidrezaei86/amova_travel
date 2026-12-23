@@ -1429,3 +1429,5 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 #guideBar .agchips button.on span{opacity:.85}
 #guideBar .gtext .agcht{display:block;margin:10px 0 2px;font:800 12px/1.2 Manrope,system-ui,sans-serif;color:#0F7A74;text-transform:uppercase;letter-spacing:.04em}
 #guideBar .gtext .agcht:first-child{margin-top:0}
+.agpack .agtier{display:inline-block;vertical-align:2px;margin-left:4px;padding:3px 7px;border-radius:999px;background:#FDEBE6;color:#C2492F;font:800 10.5px/1 Manrope,system-ui,sans-serif;letter-spacing:.02em}
+#guideBar .agleft{text-align:center;font:600 11.5px/1.3 Manrope,system-ui,sans-serif;color:#5d7477;margin:2px 0 4px}
