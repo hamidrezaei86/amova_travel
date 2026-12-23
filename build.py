@@ -12,8 +12,8 @@ root = pathlib.Path(__file__).resolve().parent
 raw = (root / 'src/app.html').read_text(encoding='utf-8')
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
-import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: live since Dec 22, 2026 (owner's yes)
-src = bentopass.dark(darkmode.build(bentopass.convert(raw)))   # the dark theme is made from the design's own stylesheet
+import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
+src = bentopass.dark(darkmode.build(bentopass.convert(raw, preview=True)))   # the dark theme is made from the design's own stylesheet
 assets = root / 'assets'
 
 def split(s, prefix):
