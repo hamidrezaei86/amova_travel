@@ -88,6 +88,17 @@ test('in Go the map card only reads: no Add to plan', async ({ page }) => {
 
 // Dec 23 (Hamid's call): pins trailed behind the map and "swam" on pan/zoom, like stickers on top of it. A pin's position is
 // MapLibre's inline transform, so no transition or animation may touch transform; every pin must sit on its spot mid-pan.
+test('a hovered map pin keeps its size, so overlapping saved pins do not flicker', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="explore"]');
+  await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 });
+  // a pin that grew under the pointer covered its neighbour and the card flipped between them, so no :hover rule may resize a pin
+  const grow = await page.evaluate(() => [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } })
+    .flatMap(r => r.cssRules ? [...r.cssRules] : [r]).filter(r => r.selectorText && /\.pin[^,]*:hover/.test(r.selectorText) && /(^|[;\s])(scale|transform|width|height)\s*:/.test(r.style.cssText)).map(r => r.cssText));
+  expect(grow).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('map pins stay glued to the map while it pans and zooms', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="explore"]');
