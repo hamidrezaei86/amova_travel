@@ -95,6 +95,15 @@ test('sweep 2: ancient towns (Portus Cale, Olisipo) are not sights, ancient temp
   expect(await page.evaluate(() => ['Ancient town and port in current-day northern Portugal', 'Lisbon, Portugal in Roman times', 'Ancient Roman temple in Évora', 'Roman Catholic church in Lisbon'].map(d => EXCL.test(d)))).toEqual([true, true, false, false]);
   expect(errors).toEqual([]);
 });
+test('sweep 2b: a suggested stop that is now filtered out leaves the plan; the traveller\'s own pick stays', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const t = { suggBy: { c1: [{ wid: 1, name: 'Portus Cale', desc: 'Ancient town and port in current-day northern Portugal' }, { wid: 2, name: 'Porto Cathedral', desc: 'Catholic cathedral in Porto, Portugal' }] },
+      places: [{ id: 'a', wid: 1, name: 'Portus Cale', auto: true }, { id: 'b', wid: 2, name: 'Porto Cathedral', auto: true }, { id: 'c', wid: 1, name: 'Portus Cale' }], planHash: 'x' };
+    const n = dropFiltered(t); return [n, t.places.map(p => p.id).join(','), t.planHash]; });
+  expect(r).toEqual([1, 'b,c', null]);
+  expect(await page.evaluate(() => { const keep = S.places; S.places = [{ id: 'r', name: 'Ribeira', lat: 41.1405, lng: -8.6132 }]; const v = isPicked({ name: 'Ribeira Square', lat: 41.1407, lng: -8.613 }); S.places = keep; return v; })).toBe(true);
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
