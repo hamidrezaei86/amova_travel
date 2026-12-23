@@ -132,6 +132,7 @@ test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in o
   const errors = await offline(page); await openWho(page, '&lang=es');
   const r = await page.evaluate(() => [t('Best match'), t('To your picks'), t('✓ Free cancellation'), t('Porto · 1 night'), t('Lisbon · 3 nights'), t('Café do Forte · coffee shop')]);
   expect(r).toEqual(['Mejor opción', 'Hasta tus elecciones', '✓ Cancelación gratuita', 'Porto · 1 noche', 'Lisbon · 3 noches', 'Café do Forte · cafetería']);
+  expect(await page.evaluate(() => [t(' · coffee shop'), t(' · ★ 4.5 · coffee shop')])).toEqual([' · cafetería', ' · ★ 4,5 · cafetería']);
   await openWho(page, '&lang=fa');
   const n = await page.evaluate(() => autoTripName({ cities: [{ name: 'Lisbon', nights: 3 }, { name: 'Porto', nights: 2 }], settings: { startDate: '2027-01-06' } }));
   expect(n.startsWith('Lisbon + Porto · \u2067')).toBe(true);

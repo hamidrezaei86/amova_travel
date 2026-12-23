@@ -6809,7 +6809,13 @@ I18P.push([/^(.*)Travel day from (.+)$/, ["$1Jour de trajet depuis $2", "$1Día 
 // Dec 23 (round 7): Stay pass band and tiles, cancellation chip, cafe type, singular nights
 Object.assign(I18N, {"Best match": ["Meilleur choix", "Mejor opción", "بهترین گزینه", "أفضل خيار"], "To your picks": ["Jusqu'à vos choix", "Hasta tus elecciones", "تا انتخاب‌ها", "إلى اختياراتك"], "on foot": ["à pied", "a pie", "پیاده", "سيرًا"], "✓ Free cancellation": ["✓ Annulation gratuite", "✓ Cancelación gratuita", "✓ لغو رایگان", "✓ إلغاء مجاني"], "↩️ Free cancellation": ["↩️ Annulation gratuite", "↩️ Cancelación gratuita", "↩️ لغو رایگان", "↩️ إلغاء مجاني"], "coffee shop": ["café", "cafetería", "کافه", "مقهى"], "cafe": ["café", "café", "کافه", "مقهى"], "Auto": ["Auto", "Automático", "خودکار", "تلقائي"]});
 I18P.unshift([/^(\d+) cit(?:y|ies) · 1 night$/, ["$1 ville(s) · 1 nuit", "$1 ciudad(es) · 1 noche", "$1 شهر · 1 شب", "$1 مدينة · ليلة واحدة"]], [/^(.+), 1 night: (Ready|Needs a hotel|Add places)$/, ["$1, 1 nuit : $2", "$1, 1 noche: $2", "$1، 1 شب: $2", "$1، ليلة واحدة: $2"]], [/^(.+) · 1 night$/, ["$1 · 1 nuit", "$1 · 1 noche", "$1 · 1 شب", "$1 · ليلة واحدة"]]);
-I18P.push([/^(.*) · coffee shop$/, ["$1 · café", "$1 · cafetería", "$1 · کافه", "$1 · مقهى"]]);
+I18P.unshift([/^([^\d]+) · coffee shop$/, ["$1 · café", "$1 · cafetería", "$1 · کافه", "$1 · مقهى"]], [/^([^\d]+) · ice cream$/, ["$1 · glacier", "$1 · heladería", "$1 · بستنی‌فروشی", "$1 · مثلجات"]]);
+// Dec 23: cafe/ice-cream type at the end of a Plan stop line
+Object.assign(I18N, {"· coffee shop": ["· café", "· cafetería", "· کافه", "· مقهى"], "· ice cream": ["· glacier", "· heladería", "· بستنی‌فروشی", "· مثلجات"], "· regional": ["· cuisine régionale", "· regional", "· محلی", "· محلي"], "· seafood": ["· fruits de mer", "· marisco", "· غذای دریایی", "· مأكولات بحرية"], "· burger": ["· burger", "· hamburguesa", "· برگر", "· برغر"], "· italian": ["· italien", "· italiana", "· ایتالیایی", "· إيطالي"], "· portuguese": ["· portugais", "· portuguesa", "· پرتغالی", "· برتغالي"]});
+UNITS[0].push([/ · coffee shop$/g, ' · café'], [/ · ice cream$/g, ' · glacier']);
+UNITS[1].push([/ · coffee shop$/g, ' · cafetería'], [/ · ice cream$/g, ' · heladería']);
+UNITS[2].push([/ · coffee shop$/g, ' · کافه'], [/ · ice cream$/g, ' · بستنی‌فروشی']);
+UNITS[3].push([/ · coffee shop$/g, ' · مقهى'], [/ · ice cream$/g, ' · مثلجات']);
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
