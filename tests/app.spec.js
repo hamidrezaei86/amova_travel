@@ -130,7 +130,7 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
 });
 test('Explore leaves out military units, research centres and race circuits', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
-  expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal'].map(d => EXCL.test(d)))).toEqual([true, true, true, false]);
+  expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal', 'Archival institution in Porto', 'Bridge under construction in Portugal'].map(d => EXCL.test(d)))).toEqual([true, true, true, false, true, true]);
   expect(errors).toEqual([]);
 });
 test('Explore drops place subtitles that are only a list name or a slogan', async ({ page }) => {
