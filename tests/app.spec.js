@@ -115,6 +115,16 @@ test('coffee and meal stops leave out sports clubs and school canteens', async (
   expect(await page.evaluate(() => ['Clube Desportivo do Torrão', 'Bar da Associação Recreativa', 'Cantina Escola', 'Café Majestic', 'A Brasileira', 'Club Café Lisboa'].map(n => NOT_SPOT.test(n)))).toEqual([true, true, true, false, false, true]);
   expect(errors).toEqual([]);
 });
+test('in Arabic the Settings day line runs the same way as its start and end times', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=ar');
+  expect(await page.evaluate(() => { renderRhythm(); return ['.ends', '.trk', '.ax'].map(q => getComputedStyle(document.querySelector('#rhythm ' + q)).direction); })).toEqual(['ltr', 'ltr', 'ltr']);
+  expect(errors).toEqual([]);
+});
+test('in Farsi the Settings day line also runs left to right', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fa');
+  expect(await page.evaluate(() => { renderRhythm(); return getComputedStyle(document.querySelector('#rhythm .trk')).direction; })).toBe('ltr');
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
