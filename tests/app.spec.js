@@ -110,6 +110,11 @@ test('Settings opens at its top even after it was scrolled down', async ({ page 
   expect(r).toBe(0);
   expect(errors).toEqual([]);
 });
+test('coffee and meal stops leave out sports clubs and school canteens', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => ['Clube Desportivo do Torrão', 'Bar da Associação Recreativa', 'Cantina Escola', 'Café Majestic', 'A Brasileira', 'Club Café Lisboa'].map(n => NOT_SPOT.test(n)))).toEqual([true, true, true, false, false, true]);
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
