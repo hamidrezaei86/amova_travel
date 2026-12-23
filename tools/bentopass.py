@@ -61,7 +61,7 @@ h1,h2,h3{color:#0F4C52;font-weight:800;letter-spacing:-.02em}
 .bp-pass{background:var(--bp-card);border-radius:24px;box-shadow:0 14px 30px rgba(15,76,82,.14);overflow:hidden;margin:2px 0 18px;color:var(--bp-text)}
 .bp-band{background:linear-gradient(135deg,#1B9C94 0%,#168E87 55%,#12827B 100%);color:#fff;padding:15px 20px 14px;display:flex;flex-direction:column;gap:6px}
 .bp-bhd{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.bp-route{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bp-route{display:flex;justify-content:space-between;align-items:center;gap:10px}[dir=rtl] .bp-mid svg{transform:scaleX(-1)}[dir=rtl] .logo{direction:ltr}
 .bp-code{display:flex;flex-direction:column;min-width:0}.bp-code.r{align-items:flex-end;text-align:right}
 .bp-code b{font-size:40px;font-weight:800;line-height:1;letter-spacing:.01em}
 .bp-code span{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}

@@ -1183,7 +1183,7 @@ h1,h2,h3{color:#0F4C52;font-weight:800;letter-spacing:-.02em}
 .bp-pass{background:var(--bp-card);border-radius:24px;box-shadow:0 14px 30px rgba(15,76,82,.14);overflow:hidden;margin:2px 0 18px;color:var(--bp-text)}
 .bp-band{background:linear-gradient(135deg,#1B9C94 0%,#168E87 55%,#12827B 100%);color:#fff;padding:15px 20px 14px;display:flex;flex-direction:column;gap:6px}
 .bp-bhd{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.bp-route{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bp-route{display:flex;justify-content:space-between;align-items:center;gap:10px}[dir=rtl] .bp-mid svg{transform:scaleX(-1)}[dir=rtl] .logo{direction:ltr}
 .bp-code{display:flex;flex-direction:column;min-width:0}.bp-code.r{align-items:flex-end;text-align:right}
 .bp-code b{font-size:40px;font-weight:800;line-height:1;letter-spacing:.01em}
 .bp-code span{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
@@ -1411,3 +1411,23 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .agplan button{border:0;border-radius:999px;padding:9px 12px;font:800 12.5px/1 Manrope,system-ui,sans-serif;background:#E3F4F2;color:#0F7A74;cursor:pointer;white-space:nowrap}
 #planOut button[data-guide].agon{background:#1B9C94!important;color:#fff!important;border-color:#1B9C94!important;border-radius:50%}
 #guideBar .gtext{white-space:pre-line}
+
+#guideBar .agprog{margin:4px 8px 2px}
+#guideBar .agtrack{position:relative;height:22px;cursor:pointer;touch-action:none}
+#guideBar .agtrack::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:4px;background:#E3EFEE}
+#guideBar .agtrack i{position:absolute;left:0;top:9px;height:4px;border-radius:4px;background:#1B9C94;width:0}
+#guideBar .agtrack b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#EE6A50;box-shadow:0 1px 4px rgba(15,76,82,.3);left:0}
+#guideBar .agtrack s{position:absolute;top:8px;width:2px;height:6px;margin-left:-1px;background:#fff;opacity:.9}
+#guideBar .agtime{display:flex;justify-content:space-between;gap:8px;font:600 11.5px/1.2 Manrope,system-ui,sans-serif;color:#5d7477;font-variant-numeric:tabular-nums}
+#guideBar .agtime em{font-style:normal;color:#0F4C52;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;flex:1}
+#guideBar .agchips{display:flex;gap:6px;overflow-x:auto;padding:6px 6px 4px;scrollbar-width:none}
+#guideBar .agchips::-webkit-scrollbar{display:none}
+#guideBar .agchips button{flex:0 0 auto;border:1px solid #D7EEEB;background:#F3FAF9;color:#0F7A74;border-radius:999px;padding:7px 11px;font:700 12px/1 Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#guideBar .agchips button span{opacity:.6;margin-right:5px}
+#guideBar .agchips button.done{color:#5d7477;background:#fff}
+#guideBar .agchips button.on{background:#1B9C94;border-color:#1B9C94;color:#fff}
+#guideBar .agchips button.on span{opacity:.85}
+#guideBar .gtext .agcht{display:block;margin:10px 0 2px;font:800 12px/1.2 Manrope,system-ui,sans-serif;color:#0F7A74;text-transform:uppercase;letter-spacing:.04em}
+#guideBar .gtext .agcht:first-child{margin-top:0}
+.agpack .agtier{display:inline-block;vertical-align:2px;margin-left:4px;padding:3px 7px;border-radius:999px;background:#FDEBE6;color:#C2492F;font:800 10.5px/1 Manrope,system-ui,sans-serif;letter-spacing:.02em}
+#guideBar .agleft{text-align:center;font:600 11.5px/1.3 Manrope,system-ui,sans-serif;color:#5d7477;margin:2px 0 4px}
