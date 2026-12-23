@@ -5555,9 +5555,13 @@ pinCard = function (o) { const h = _ppCard.apply(this, arguments); if (!ppIs(o))
   return h.replace('<div class="pprev"', '<div class="pprev ppx"').replace(/<\/div>$/, ppActs(o) + '</div>'); };
 const _ppShow = pinShow; pinShow = function (o) { PP = o || null; const r = _ppShow.apply(this, arguments); ppFit(); return r; };
 // on a phone the trip panel covers the lower part of the map: move the map so the whole card, buttons first, sits above it
-function ppFit() { if (!map || !popup || !isMobile()) return; const mine = popup; requestAnimationFrame(() => { const el = mine === popup && mine.getElement(); if (!el) return;
-  const r = el.getBoundingClientRect(), pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight, lo = Math.min(pt, innerHeight) - 10, hi = 56;
-  const dy = r.bottom > lo ? r.bottom - lo : r.top < hi ? r.top - hi : 0; if (Math.abs(dy) > 2) map.panBy([0, dy], { duration: 250 }); }); }
+function ppFit() { if (!map || !popup || !isMobile()) return; const mine = popup;
+  const place = () => { const el = mine === popup && mine.getElement(); if (!el) return;
+    const r = el.getBoundingClientRect(), pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight, lo = Math.min(pt, innerHeight) - 10, hi = 56;
+    const dy = r.bottom > lo ? r.bottom - lo : r.top < hi ? r.top - hi : 0; if (Math.abs(dy) > 2) map.panBy([0, dy], { duration: 250 }); };
+  requestAnimationFrame(() => { const el = mine === popup && mine.getElement(); if (!el) return; const pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight;
+    // the map card doesn't fit above the trip panel: lower the panel to its smallest height first (a tap on a pin means the person is looking at the map)
+    if (pt - 66 < el.offsetHeight && typeof SIZES !== 'undefined' && sz !== 0) { sz = 0; $('#panel').style.setProperty('--sheet', SIZES[0]); setTimeout(place, 340); } else place(); }); }
 function ppRedraw() { const st = S.step;
   if (st === 'explore') { renderExplore(); drawExplore(false); } else if (st === 'stay') { renderStay(); drawStay(); } else if (st === 'plan') { renderPlan(false); renderBud(); }
   renderFoot(); }
