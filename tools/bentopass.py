@@ -422,7 +422,7 @@ PREVIEW_JS = [
     ("if (ds.length) add('Dates', ds.length > 1 ? `${bpDay(ds[0])} – ${bpDay(ds[ds.length - 1])}` : bpDay(ds[0]));",
      "if (ds.length) { const nn = cities().reduce((a, c) => a + nightsOf(c), 0), last = nn ? isoDay(new Date(Date.parse(ds[0] + 'T00:00:00Z') + nn * 864e5)) : ds[ds.length - 1]; add('Dates', last !== ds[0] ? `${bpDay(ds[0])} – ${bpDay(last)}` : bpDay(ds[0])); }"),
     # stay pass: a 'best of N' tile first and a budget tile even before a budget is set
-    ("const T = []; if (x && x.walk != null)", "const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class=\"bp-tile\"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && x.walk != null)"),
+    ("const T = []; if (x && (x.walk != null || x.lat != null))", "const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class=\"bp-tile\"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && (x.walk != null || x.lat != null))"),
     ("if (bs && bs.b) {", "if (bs && !bs.b) T.push(`<div class=\"bp-tile\"><span>Trip budget</span><b>Not set</b><span>Set one above</span></div>`); if (bs && bs.b) {"),
     # travellers: say so even when no family is set up
     ("else if (+st.guests) t = bpPl(+st.guests, 'traveller');", "else t = bpPl(+st.guests || 1, 'traveller');"),
