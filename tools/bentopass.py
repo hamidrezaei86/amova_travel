@@ -242,7 +242,7 @@ function bpWelcome() { try { if (cities().length) return '';
     <div class="bp-wbtns"><button class="bp-ghost" data-bpsample="1">See a sample trip</button><button class="bp-btn" data-bpgo="where" data-bpc="">Start planning</button></div></div>`; } catch (e) { return ''; } }
 function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step = 'where';
   S.cities = [{ id: 'cLis', name: 'Lisbon', sub: 'Lisbon, Portugal', lat: 38.7223, lng: -9.1393, extent: [-9.23, 38.79, -9.09, 38.69], nights: 3 },
-    { id: 'cPor', name: 'Porto', sub: 'Porto, Portugal', lat: 41.1579, lng: -8.6291, extent: [-8.69, 41.18, -8.55, 41.13], nights: 2 }]; S.cur = 'cLis';
+    { id: 'cPor', name: 'Porto', sub: 'Porto, Portugal', lat: 41.1579, lng: -8.6291, extent: [-8.69, 41.18, -8.55, 41.13], nights: 2 }]; S.cur = 'cLis'; S.sample = 'cLis|cPor';
   [['cLis', 'Hotel Lisboa Plaza', 38.7206, -9.1446, 'base', 0, '', '🏠'], ['cLis', 'Belém Tower', 38.6916, -9.2160, 'stop', 60, 'must', '🏰', '10:00', '18:30'], ['cLis', 'Jerónimos Monastery', 38.6979, -9.2068, 'stop', 90, 'must', '⛪', '09:30', '18:00'], ['cLis', 'São Jorge Castle', 38.7139, -9.1335, 'stop', 90, 'must', '🏰', '09:00', '21:00'],
    ['cPor', 'Livraria Lello', 41.1469, -8.6149, 'stop', 45, 'must', '📚', '09:30', '19:00'], ['cPor', 'Clérigos Tower', 41.1457, -8.6141, 'stop', 60, 'must', '🗼', '09:00', '19:00'], ['cPor', 'Ribeira', 41.1408, -8.6133, 'stop', 90, 'must', '🌉']]
     .forEach(a => addPlace({ city: a[0], name: a[1], lat: a[2], lng: a[3], type: a[4], duration: a[5] || 60, priority: a[6] || 'must', emoji: a[7], open: a[8], close: a[9] }));

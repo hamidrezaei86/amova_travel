@@ -46,6 +46,16 @@ test('demo trip builds a day-by-day plan', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the sample trip is a preview: no free-plan warning and it takes no trip slot', async ({ page }) => {
+  const errors = await offline(page);
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('amova.trips', JSON.stringify([{ id: 'tA', name: 'Naples', updated: 1, trip: { cities: [{ name: 'Naples' }] } }, { id: 'tB', name: 'Paris', updated: 2, trip: { cities: [{ name: 'Paris' }] } }])); } });
+  await openWho(page); await page.waitForFunction(() => typeof tlKeep === 'function');
+  await Promise.all([page.waitForEvent('load'), page.evaluate(() => bpSample())]);
+  await page.waitForFunction(() => typeof tlKeep === 'function' && cities().length > 0);
+  const r = await page.evaluate(() => { const toasts = []; const o = window.toast; window.toast = m => { toasts.push(m); return o(m); }; tlKeep(); return { n: TLIB.length, toasts, sample: S.sample }; });
+  expect(r.sample).toBe('cLis|cPor'); expect(r.n).toBe(2); expect(r.toasts.join(' ')).not.toContain('free plan');
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);

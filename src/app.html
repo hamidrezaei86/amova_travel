@@ -4304,6 +4304,8 @@ function tlCreatedNote(name) { const T = window.AITRIPS; let extra = '';
   else if (!proNow()) extra = ` Free plan: trip ${Math.min(TLIB.length, TL_FREE)} of ${TL_FREE}.`;
   toast('🧳 New trip created: ' + name + '.' + extra); track('trip:created'); }
 function tlKeep() { if (!cities().length) return; let isNew = false;
+  // a sample trip is a preview: it isn't kept in the trip list (and never hits the free-plan limit) until its cities are changed
+  if (S.sample) { if (cities().map(c => c.id).join('|') === S.sample) return; delete S.sample; }
   if (!S.tripId || !TLIB.some(x => x.id === S.tripId)) { const same = tlSameAs(); if (same) { if (!S.tripId || S.tripId !== same.id) { S.tripId = same.id; toast('📂 Back to your trip: ' + same.name); } } else isNew = true; }
   if (!S.tripId) S.tripId = 't' + uid(); if (!S.created) S.created = Date.now(); if (!TLIB.some(x => x.id === S.tripId) && tlFull()) { if (!tlKeep.told) { tlKeep.told = 1; toast('The free plan keeps 2 trips. Delete one in Settings → Trips, or get Amova Pro to keep them all.'); } return; } const snap = tripSnap(), m = tripMeta(snap), i = TLIB.findIndex(x => x.id === S.tripId), row = { id: S.tripId, ...m, updated: Date.now(), trip: snap };
   if (i >= 0) TLIB[i] = row; else TLIB.unshift(row); TLIB = TLIB.slice(0, 40); tlSave(); if (isNew && i < 0) tlCreatedNote(m.name); }
