@@ -29,7 +29,8 @@
       "Dante in the chapel",
       "Beat the queue",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "basilica-of-san-lorenzo": {
     "name": "Basilica of San Lorenzo",
@@ -61,7 +62,8 @@
       "Michelangelo's lost facade",
       "Visit the Medici Chapels",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "boboli-gardens": {
     "name": "Boboli Gardens",
@@ -92,7 +94,8 @@
       "Nano Morgante",
       "Wear good shoes",
       "Before you go"
-    ]
+    ],
+    "mood": "nature"
   },
   "brancacci-chapel": {
     "name": "Brancacci Chapel",
@@ -122,7 +125,8 @@
       "Adam and Eve covered",
       "Michelangelo's broken nose",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "casa-buonarroti": {
     "name": "Casa Buonarroti",
@@ -153,7 +157,8 @@
       "The family archive",
       "On to Santa Croce",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "david": {
     "name": "David",
@@ -184,7 +189,8 @@
       "The stump and scars",
       "Where to stand",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "florence-cathedral": {
     "name": "Florence Cathedral",
@@ -218,7 +224,8 @@
       "The midsummer sunbeam",
       "Climb the dome",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "galleria-dellaccademia": {
     "name": "Galleria dell'Accademia",
@@ -252,7 +259,8 @@
       "Stradivari instruments",
       "Hero and Prisoners",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "giottos-campanile": {
     "name": "Giotto's Campanile",
@@ -284,7 +292,8 @@
       "Copies and Donatello's prophets",
       "Climb the tower",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "loggia-dei-lanzi": {
     "name": "Loggia dei Lanzi",
@@ -317,7 +326,8 @@
       "Virtues under the roof",
       "Next door, the Uffizi",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "medici-chapels": {
     "name": "Medici Chapels",
@@ -350,7 +360,8 @@
       "Michelangelo's hiding place",
       "Pair with San Lorenzo",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "museo-galileo": {
     "name": "Museo Galileo",
@@ -382,7 +393,8 @@
       "Galileo's finger",
       "On to Santa Croce",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "palazzo-medici-riccardi": {
     "name": "Palazzo Medici Riccardi",
@@ -413,7 +425,8 @@
       "The lost corner loggia",
       "Luca Giordano's gallery",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "palazzo-pitti": {
     "name": "Palazzo Pitti",
@@ -443,7 +456,8 @@
       "The rediscovered bathrooms",
       "Plan your visit",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "palazzo-vecchio": {
     "name": "Palazzo Vecchio",
@@ -476,7 +490,8 @@
       "Francesco's secret study",
       "The map room",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "piazza-della-signoria": {
     "name": "Piazza della Signoria",
@@ -506,7 +521,8 @@
       "Savonarola's plaque",
       "Coffee on the square",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "piazzale-michelangelo": {
     "name": "Piazzale Michelangelo",
@@ -537,7 +553,8 @@
       "The hidden inscription",
       "Up to San Miniato",
       "Before you go"
-    ]
+    ],
+    "mood": "nature"
   },
   "ponte-vecchio": {
     "name": "Ponte Vecchio",
@@ -568,7 +585,8 @@
       "The Buondelmonte stone",
       "The classic photograph",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "san-marco": {
     "name": "San Marco",
@@ -601,7 +619,8 @@
       "Savonarola's rooms",
       "Panels first, then cells",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "san-miniato-al-monte": {
     "name": "San Miniato al Monte",
@@ -632,7 +651,8 @@
       "The mattress-wrapped tower",
       "Monks' shop and cemetery",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "santa-croce": {
     "name": "Santa Croce",
@@ -663,7 +683,8 @@
       "The facade's architect",
       "Cimabue's flood crucifix",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "santa-maria-novella": {
     "name": "Santa Maria Novella",
@@ -693,7 +714,8 @@
       "A trick of perspective",
       "Obelisks on tortoises",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "santissima-annunziata": {
     "name": "Santissima Annunziata",
@@ -725,7 +747,8 @@
       "Artists buried here",
       "Brides' bouquets",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "spedale-degli-innocenti": {
     "name": "Spedale degli Innocenti",
@@ -757,7 +780,8 @@
       "Copies and additions",
       "The best view",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "uffizi": {
     "name": "Uffizi",
@@ -788,6 +812,7 @@
       "The Georgofili bombing",
       "Pace yourself",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   }
 }
