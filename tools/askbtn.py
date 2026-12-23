@@ -6,10 +6,10 @@ CSS = r'''
 /* ===== Ask Amova button (staging) ===== */
 #exAsk,.askbar,#voiceOpen{display:none!important}
 @property --ag{syntax:'<angle>';inherits:false;initial-value:0deg}
-#askTop{position:relative;width:40px;height:40px;flex:none;border:0;padding:0;border-radius:14px;background:#0F4C52;display:grid;place-items:center;cursor:pointer;isolation:isolate;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
+#askTop{position:relative;width:40px;height:40px;flex:none;border:0;padding:0;border-radius:14px;background:transparent;display:grid;place-items:center;cursor:pointer;isolation:isolate;box-shadow:0 0 16px rgba(92,198,189,.45);transition:scale .2s cubic-bezier(.2,.7,.3,1)}
 #askTop::before,#askTop::after{content:"";position:absolute;border-radius:16px;background:conic-gradient(from var(--ag),#5CC6BD,#F6DC98,#EE6A50,#1B9C94,#5CC6BD);animation:agspin 3.6s linear infinite;z-index:-1}
-#askTop::before{inset:-2.5px}
-#askTop::after{inset:-5px;filter:blur(9px);opacity:.55;z-index:-2}
+#askTop::before{inset:-2.5px;z-index:-2}
+#askTop::after{inset:0;border-radius:14px;background:#0F4C52!important;animation:none!important;z-index:-1}   /* the deep-teal face sits over the spinning ring; the ring shows only at the edge */
 #askTop .aorb{pointer-events:none}
 @media (hover:hover){#askTop:hover{scale:1.08}}
 #askTop:active{scale:.95}

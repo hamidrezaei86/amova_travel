@@ -37,7 +37,7 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 #rvIco .x{background:none;width:24px;height:24px;color:#5B7176}
 #gear svg{stroke:currentColor}
 /* 4. trip checklist on paper */
-#checkIn .rvpaper{position:relative;margin:14px 2px 8px;padding:26px 18px 22px 58px;border-radius:4px 4px 10px 10px;color:#1f3b3e;
+html body #checkSheet #checkIn .rvpaper{position:relative;margin:14px 2px 8px;padding:26px 18px 22px 58px;border-radius:4px 4px 10px 10px;color:#1f3b3e;
   background:
     linear-gradient(90deg,transparent 44px,rgba(238,106,80,.45) 44px,rgba(238,106,80,.45) 45.5px,transparent 45.5px),
     repeating-linear-gradient(180deg,transparent 0 33px,rgba(27,156,148,.22) 33px 34px),
@@ -45,18 +45,36 @@ body.rvdrag{cursor:ew-resize;user-select:none}
     #FFFCF4;
   background-position:0 0,0 18px,0 0,0 0;
   box-shadow:0 1px 1px rgba(80,60,30,.08),0 12px 28px -8px rgba(80,60,30,.28),inset 0 0 40px rgba(180,150,100,.08)}
-#checkIn .rvpaper::before{content:"";position:absolute;left:16px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle,var(--bp-cream,#FBF5EC) 5px,rgba(80,60,30,.18) 5.5px,transparent 6.5px) 0 0/12px 120px repeat-y}
-#checkIn .rvpaper>.lbl{font:700 22px/1 "Caveat",cursive!important;color:#B23A22!important;text-transform:none!important;letter-spacing:0!important;margin:14px 0 4px!important}
-#checkIn .rvpaper>.lbl:first-child{margin-top:0!important}
-#checkIn .rvpaper .chk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:5px 0 6px!important;gap:12px!important;min-height:34px}
-#checkIn .rvpaper .chk b{font-weight:600!important;color:#1f3b3e!important}
-#checkIn .rvpaper .chk small{color:#5d6f70!important}
-#checkIn .rvpaper .chk input[type=checkbox]{width:20px!important;height:20px!important;border:1.8px solid #3c5b5e!important;border-radius:3px 5px 4px 6px!important;background:transparent!important;transform:rotate(-2deg);margin-top:1px!important}
-#checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
-#checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
-html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
+html body #checkSheet #checkIn .rvpaper::before{content:"";position:absolute;left:16px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle,var(--bp-cream,#FBF5EC) 5px,rgba(80,60,30,.18) 5.5px,transparent 6.5px) 0 0/12px 120px repeat-y}
+html body #checkSheet #checkIn .rvpaper>.lbl{font:700 22px/1 "Caveat",cursive!important;color:#B23A22!important;text-transform:none!important;letter-spacing:0!important;margin:14px 0 4px!important}
+html body #checkSheet #checkIn .rvpaper>.lbl:first-child{margin-top:0!important}
+html body #checkSheet #checkIn .rvpaper .chk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:5px 0 6px!important;gap:12px!important;min-height:34px}
+html body #checkSheet #checkIn .rvpaper .chk b{font-weight:600!important;color:#1f3b3e!important}
+html body #checkSheet #checkIn .rvpaper .chk small{color:#5d6f70!important}
+html body #checkSheet #checkIn .rvpaper .chk input[type=checkbox]{width:20px!important;height:20px!important;border:1.8px solid #3c5b5e!important;border-radius:3px 5px 4px 6px!important;background:transparent!important;transform:rotate(-2deg);margin-top:1px!important}
+html body #checkSheet #checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
+html body #checkSheet #checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
+html[data-theme="dark"] body #checkSheet #checkIn .rvpaper{filter:brightness(.92)}
+html body #checkSheet #checkIn .rvpaper a{color:#0F7A74!important}
 html[data-theme="dark"] .pill:not(.on),html[data-theme="dark"] .chip:not(.on),html[data-theme="dark"] .tag,html[data-theme="dark"] .badge,html[data-theme="dark"] .cta.ghost,html[data-theme="dark"] .bp-ghost{background:rgba(220,240,240,.08)!important;color:#EAF4F2!important}
 html[data-theme="dark"] #rvCol{background:#173A37;color:#EAF4F2}
+
+/* 1b. no outlines, made to win over the theme rules (light and dark); found in QC on staging Dec 23 */
+html body .steps,html body .tripbar,html body .tbname,html body .mini,html body .pill,html body #q.input,html body #panel .card,html body #panel .card.on,html body .add,html body .tourbox,html body a.mini,html body .cta{border-color:transparent!important}
+html body .pill:not(.on),html body .mini:not(.teal):not(.coral),html body .tbname,html body .add{border:0!important;box-shadow:none!important}
+html body .pill:not(.on),html body .mini:not(.teal):not(.coral){background:#E3F4F2!important;color:#0F4C52!important}
+html body #q.input{border:0!important;box-shadow:none!important;background:#EEF6F4!important}
+html body #panel .card,html body .tourbox,html body .tripbar{border:0!important;box-shadow:0 1px 2px rgba(15,76,82,.05),0 8px 20px -8px rgba(15,76,82,.16)!important}
+html body #panel .card.on{border:0!important;box-shadow:0 8px 22px -8px rgba(15,122,116,.35)!important}
+html body .steps{border:0!important}
+html[data-theme="dark"] body .pill:not(.on),html[data-theme="dark"] body .mini:not(.teal):not(.coral){background:rgba(220,240,240,.08)!important;color:#EAF4F2!important}
+html[data-theme="dark"] body #q.input{background:rgba(220,240,240,.06)!important;color:#EAF4F2!important}
+html[data-theme="dark"] body #panel .card,html[data-theme="dark"] body .tourbox,html[data-theme="dark"] body .tripbar{background-color:rgba(220,240,240,.05)!important;box-shadow:0 8px 22px -10px rgba(0,0,0,.55)!important}
+html[data-theme="dark"] body #panel .card.on{background-color:rgba(92,198,189,.12)!important}
+html[data-theme="dark"] body .add,html[data-theme="dark"] body .tbname{background:rgba(220,240,240,.08)!important}
+#rvIco button,html[data-theme="dark"] #rvIco button{background:#E3F4F2!important;color:#0F4C52!important}
+#rvIco button.on,html[data-theme="dark"] #rvIco button.on{background:#0F4C52!important;color:#fff!important}
+html[data-theme="dark"] #rvIco{background:#173A37;color:#EAF4F2}
 '''
 
 JS = r'''
@@ -123,7 +141,8 @@ html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!importa
 @media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.ppbig .pbgo:not([disabled]):hover,.ppbig .pbsub2:hover{scale:1.05;box-shadow:0 8px 20px -6px rgba(238,106,80,.55)}
   .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
 .pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
-@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
+/* reduced motion (Dec 23): keep the small hover zoom and colour fades, short and calm; nothing slides, flies or spins. A 5% zoom under the pointer is not the kind of motion this setting is for, and the owner's own PC has it on. */
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.pprev .ppmore,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx,.pill,.mini,.cta,.card,.asktip,#askTop,#rvIco button{transition-property:scale,background-color,color,box-shadow,opacity!important;transition-duration:.15s!important;transition-timing-function:ease-out!important}}
 
 /* map card buttons (Dec 23, Hamid): "In your plan" gets a thin sunset-coral outline so its state is clear (the one place an outline is kept); More has no border */
 .pprev .ppbtn.on,.ppbig .pbgo.on{box-shadow:inset 0 0 0 1.5px #EE6A50!important}
@@ -132,7 +151,7 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 .pprev .ppbtn,.pprev .ppmore{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s}
 @media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.pprev .ppmore:hover{scale:1.05}}
 .pprev .ppbtn:not([disabled]):active,.pprev .ppmore:active{scale:.96}
-@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.pprev .ppmore{transition:none}.pprev .ppbtn:hover,.pprev .ppmore:hover{scale:none}}
+
 '''
 
 PAD = ("{ top: 50, left: 450, right: 50, bottom: 50 }", "{ top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 }")
