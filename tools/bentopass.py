@@ -293,7 +293,12 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .dcard.on *{color:var(--bp-text)!important}
 .hero{border-radius:24px!important;box-shadow:0 14px 30px rgba(15,76,82,.16)!important}
 .ti .bx{background:#fff!important;border:1px solid var(--bp-rule);box-shadow:0 4px 12px rgba(15,76,82,.06)!important}
-.brk .bx,.free .bx,.trv .bx{background:var(--bp-cream)!important}
+.brk .bx,.free .bx,.trv .bx{background:#fff!important;border-style:dashed!important}
+/* live re-check fixes (Dec 23): day names wrap instead of being cut off; the day photo gets a scrim so its words read */
+.dcard b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2}
+.hero{box-shadow:inset 0 -150px 90px -30px rgba(15,76,82,.72),0 14px 30px rgba(15,76,82,.16)!important}
+.hero small,.hero h3,.hero>span{color:#fff!important;text-shadow:0 1px 10px rgba(0,0,0,.45)}
+#q::placeholder{font-size:12px}
 .ti .tm{font-weight:800;color:var(--bp-text)}
 .bookban{display:flex;align-items:center;gap:10px}
 /* Explore and Stay: photo cards as bento tiles */
@@ -337,6 +342,10 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 
 JS2 = r'''
 window.BP_R2 = true;
+(function () { if (typeof setDash !== 'function') return; const o = setDash, keep = {};
+  setDash = function (d) { o(d); try { if (!(mapOK && map.getLayer('route-line'))) return; const go = d ?? S.step === 'go';
+    if (go) { if (!keep.c) keep.c = map.getPaintProperty('route-line', 'line-color'); map.setPaintProperty('route-line', 'line-color', '#1B9C94'); }
+    else if (keep.c) { map.setPaintProperty('route-line', 'line-color', keep.c); keep.c = null; } } catch (e) {} }; })();
 // round 2: the step a screen shows, for the stylesheet; the folded trip details on Where
 document.documentElement.dataset.bpstep = (typeof S !== 'undefined' && S.step) || 'who';
 function bpEditTiles() { const cs = cities(), n = cs.reduce((a, c) => a + nightsOf(c), 0);
@@ -417,7 +426,9 @@ RECOLOR = [
     (r'#7b61ff\b', '#1B9C94'), (r'#6e56cf\b', '#0F7A74'), (r'#2563eb\b', '#0F7A74'), (r'#2f6bff\b', '#0F7A74'), (r'#0284c7\b', '#0F7A74'), (r'#0891b2\b', '#1B9C94'),
     (r'#d9a441\b', '#EE6A50'), (r'#c98a12\b', '#EE6A50'), (r'#b8862f\b', '#C2503A'), (r'#8a6420\b', '#C2503A'), (r'#8a6100\b', '#C2503A'), (r'#f6dc98\b', '#F7B5A3'), (r'#fbf3dd\b', '#FDE7DF'),
     (r'#0a1128\b', '#0F4C52'), (r'#17244d\b', '#0F7A74'), (r'#475569\b', '#5B7176'), (r'#d9534f\b', '#EE6A50'), (r'#0f9d7a\b', '#1B9C94'), (r'#059669\b', '#0F7A74'),
-    (r'#7c3aed\b', '#0F4C52'), (r'#b45309\b', '#C2503A'), (r'#4d7c0f\b', '#0F7A74'), (r'#9f1239\b', '#C2503A'), (r'#1d5f70\b', '#0F4C52')]
+    (r'#7c3aed\b', '#0F4C52'), (r'#b45309\b', '#C2503A'), (r'#4d7c0f\b', '#0F7A74'), (r'#9f1239\b', '#C2503A'), (r'#1d5f70\b', '#0F4C52'),
+    (r'#c9bcd0\b', '#1B9C94'), (r'#0a1830\b', '#0F4C52'), (r'#f3c774\b', '#EE6A50'), (r'#24356a\b', '#0F4C52'),
+    (r'rgba\(\s*36\s*,\s*53\s*,\s*106\s*,', 'rgba(15,76,82,'), (r'rgba\(\s*24\s*,\s*36\s*,\s*74\s*,', 'rgba(15,76,82,')]
 
 
 def recolor(s):
