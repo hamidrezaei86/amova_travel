@@ -128,6 +128,14 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('the flight home is searched for the morning after the last night', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.settings.startDate = '2027-01-06'; S.cities = [{ id: 'cA', name: 'Lisbon', nights: 3, lat: 38.72, lng: -9.14 }, { id: 'cB', name: 'Porto', nights: 2, lat: 41.15, lng: -8.61 }]; S.outbound = null;
+    const o = bookItems().find(x => x.k === 'out'); return o ? (o.url || '') + ' | ' + o.sub : ''; });
+  expect(r).toContain('2027-01-11');
+  expect(await page.evaluate(() => [webUrl('www.ribeiradoportohotel.com'), webUrl('https://a.pt'), webUrl('javascript:x')])).toEqual(['https://www.ribeiradoportohotel.com', 'https://a.pt', '']);
+  expect(errors).toEqual([]);
+});
 test('saved trips show the leaving day, matching the trip title', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => tlOut({ start: '2027-01-05', nights: 5, end: '2027-01-09' }))).toBe('2027-01-10');
