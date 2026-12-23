@@ -4,6 +4,7 @@ const Core = (() => {
   const toMin = s => { if (s == null || s === '') return null; const m = /^(\d{1,2}):(\d{2})/.exec(String(s).trim()); return m ? (+m[1]) * 60 + (+m[2]) : null; };
   const fmt = m => { m = Math.round(m); const h = Math.floor(m / 60), mm = ((m % 60) + 60) % 60; return String(((h % 24) + 24) % 24).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
   function hav(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return 0;   // a place with no position yet (seen in the Claude app view) must not stop the whole plan
     const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
