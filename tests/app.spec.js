@@ -93,6 +93,13 @@ test('French: trip pass and city card phrases are translated', async ({ page }) 
   expect(r).toEqual(['Dans 14 jours', 'Choisissez votre hôtel à Porto', 'À pied, Métro +3', 'Porto, 2 nuit(s) : Hôtel à choisir', '1 sur 4']);
   expect(errors).toEqual([]);
 });
+test('Settings reopens on the remembered Trips tab with the trips drawn', async ({ page }) => {
+  const errors = await offline(page);
+  await page.addInitScript(() => { localStorage.setItem('amova_stab', 'trips'); localStorage.setItem('amova.trips', JSON.stringify([{ id: 'tA', name: 'Naples', updated: 1, trip: { cities: [{ name: 'Naples' }] } }])); });
+  await open(page); await page.click('#gear');
+  await expect(page.locator('#tripsBox')).toContainText('Naples');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
