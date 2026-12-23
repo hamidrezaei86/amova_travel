@@ -168,7 +168,7 @@ let ppHide = 0;
 function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
   popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
   const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
-  if (!o.img && o.find) { const mine = popup; o.find().then(u => { if (!u || popup !== mine) return; o.img = u; mine.setHTML(pinCard(o)); }).catch(() => {}); } }
+  if ((!o.img || !o.desc) && o.find) { const mine = popup; o.find().then(r => { if (!r || popup !== mine) return; let ch = 0; if (r.img && !o.img) { o.img = r.img; ch = 1; } if (r.desc && !o.desc) { o.desc = r.desc; ch = 1; } if (ch) mine.setHTML(pinCard(o)); }).catch(() => {}); } }
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
@@ -184,7 +184,11 @@ function baseHotel(b) { const Ls = [S.hotelBy?.[b.city], ...Object.values(S.hote
 function hotelInfo(x, note) { const r = x.rate && !x.rate.none ? `${money(x.rate.night, x.rate.cur)} per night` : '';
   return { name: x.name, img: x.photos?.[0] || (x.img && !/arcgis/.test(x.img) ? x.img : ''), lat: x.lat, lng: x.lng, sub: [x.stars ? '★'.repeat(Math.round(x.stars)) : '', KIND[x.kind] || 'Hotel', x.area || ''].filter(Boolean).join(' · '),
     desc: [r, x.rating ? `Guests rate it ${(+x.rating).toFixed(1)}` : '', x.walk ? `about ${x.walk} min walk to your picks` : ''].filter(Boolean).join(' · '), note }; }
-function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: () => placePhoto(p).then(u => { if (u) save(); return u; }) }; }
+function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: async () => { const had = p.img, img = await placePhoto(p).catch(() => ''); if (img && !had) save(); return { img, desc: placeDesc(p) || await wikiDesc(p) }; } }; }
+const WDESC = {};   // short Wikipedia descriptions, by page id or name, for pins whose city's suggestions aren't loaded
+async function wikiDesc(p) { const k = p.wid || p.name; if (WDESC[k] !== undefined) return WDESC[k]; WDESC[k] = '';
+  try { const j = await (await fetchT(p.wid ? `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${+p.wid}&prop=description` : `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&titles=${encodeURIComponent(p.name)}&prop=description`, 8000)).json();
+    const pg = Object.values(j.query?.pages || {})[0]; WDESC[k] = pg?.description || ''; } catch (e) {} return WDESC[k]; }
 const PHOTO_TRY = {};   // cities whose hotel photos were looked up in this visit
 let placeImgsAt = 0;
 async function fillPlaceImgs() {   // saved places that lost their picture get it back (from suggestions, then Wikipedia in one call)
@@ -859,7 +863,7 @@ $('#exList').addEventListener('click', e => {
   const card = e.target.closest('[data-w]'); if (card) { const s = SG().find(x => String(x.wid) === card.dataset.w); focusSugg(s); }
 });
 function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); }
-function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => u ? (s.img = u) : '') }; }
+function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => ({ img: u ? (s.img = u) : '' })) }; }
 function togglePick(s) {
   if (isPicked(s)) { S.places = S.places.filter(p => !(p.wid === s.wid || Core.hav(p, s) < 15)); toast('Removed ' + s.name); memLearn('skip', s.cat); }
   else { const rank = SG().indexOf(s); addPlace({ name: s.name, lat: s.lat, lng: s.lng, duration: s.dur, priority: rank >= 0 && rank < 8 ? 'must' : 'nice', emoji: s.emoji, img: s.img, wid: s.wid, cat: s.cat }); toast('Added ' + s.name + ' ✓'); memLearn('pick', s.cat); }
