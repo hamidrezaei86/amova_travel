@@ -104,6 +104,12 @@ test('sweep 2b: a suggested stop that is now filtered out leaves the plan; the t
   expect(await page.evaluate(() => { const keep = S.places; S.places = [{ id: 'r', name: 'Ribeira', lat: 41.1405, lng: -8.6132 }]; const v = isPicked({ name: 'Ribeira Square', lat: 41.1407, lng: -8.613 }); S.places = keep; return v; })).toBe(true);
   expect(errors).toEqual([]);
 });
+test('Settings opens at its top even after it was scrolled down', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(async () => { $('#gear').click(); const sc = $('#setSheet .in'); sc.scrollTop = 400; $('#setSheet').classList.remove('on'); $('#gear').click(); await new Promise(x => setTimeout(x, 50)); return sc.scrollTop; });
+  expect(r).toBe(0);
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
