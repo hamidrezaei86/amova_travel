@@ -1,6 +1,6 @@
 import { mcp } from './mcp.js';
 import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
-import { partnerCodes, searchTours, searchHotelRates, hotelRatesAllowed } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
+import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
@@ -184,7 +184,7 @@ async function githubBackupJob(req) {
   } catch (e) { return false; }
 }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -437,6 +437,16 @@ export default {
         const out = await searchTours(env, await partnerCodes(raw), q, cur);
         if (out.error) return json(req, out);   // don't cache a partial answer
         later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }))); return json(req, out);
+      }
+      if (p === '/hotel-photos' && req.method === 'GET') {    // hotel photos near a point (LiteAPI hotel list, no prices); one look-up per area, kept a week
+        if (overCap(req, 'hotel-photos')) return tooMany(req, 'hotel-photos');
+        const lat = +url.searchParams.get('lat'), lng = +url.searchParams.get('lng');
+        if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || (!lat && !lng)) return json(req, { error: 'bad request' }, 400);
+        if (!env.LITEAPI_KEY) return json(req, { enabled: false, hotels: [] });
+        const ck = new Request(`https://cache.amova/hp/${lat.toFixed(2)},${lng.toFixed(2)}`), hit = await caches.default.match(ck);
+        if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
+        const out = await searchHotelPhotos(env, { lat: +lat.toFixed(2), lng: +lng.toFixed(2) });
+        const res = json(req, out); if (!out.error) { res.headers.set('Cache-Control', 'public, max-age=604800'); later(caches.default.put(ck, res.clone())); } return res;
       }
       if (p === '/hotel-rates' && req.method === 'POST') {    // live hotel prices for a city (LiteAPI); off until the LITEAPI_KEY secret is set
         if (overCap(req, 'hotel-rates')) return tooMany(req, 'hotel-rates');
