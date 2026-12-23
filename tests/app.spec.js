@@ -130,6 +130,7 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
 });
 test('Arabic: number agreement and right-to-left order of names, numbers and degrees', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=ar');
+  expect(await page.evaluate(() => t('Change ›'))).not.toContain('‹');
   const r = await page.evaluate(() => [t('Porto · 2 nights'), t('Lisbon · 3 nights'), t('In 14 days'), t('18° / 12°')]);
   expect(r[0]).toBe('Porto · \u200Fليلتان'); expect(r[1]).toBe('Lisbon · \u200F3 ليالٍ'); expect(r[2]).toBe('بعد 14 يومًا');
   expect(r[3]).toContain('\u206618°\u2069');
