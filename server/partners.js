@@ -115,12 +115,13 @@ export async function searchHotelPhotos(env, { lat, lng }) {
 // A hotel's description and what its guests say (LiteAPI hotel content + reviews: free content endpoints, no prices, so never a price search).
 // Real reviews only: the summary (pros, cons, scores by category) is LiteAPI's own analysis of the hotel's latest guest reviews.
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n), k = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! ')); return (k > n * 0.5 ? c.slice(0, k + 1) : c.replace(/\s+\S*$/, '') + '…'); };
-const untag = s => String(s || '').replace(/<\/(p|li|h\d)>/gi, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const untag = s => String(s || '').replace(/<p>\s*<(strong|b)>[^<]{1,60}<\/\1>\s*/gi, '<p>').replace(/<\/(p|li|h\d)>/gi, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const GENERIC = new Set(['hotel', 'hotels', 'albergo', 'hostel', 'hostal', 'pension', 'pensione', 'residencial', 'residence', 'guest', 'house', 'guesthouse', 'apartments', 'apartment', 'apartamentos', 'suites', 'suite', 'boutique', 'resort', 'inn', 'rooms', 'the', 'and', 'del', 'della', 'dei', 'das', 'dos', 'de', 'la', 'le', 'il', 'el', 'by', 'bnb']);
 const words = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' ').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !GENERIC.has(w));
 // the same hotel: most of the distinctive words of the shorter name appear in the other, and it is close by. Never a neighbour picked by place alone.
 export function sameHotel(a, b) { const A = words(a), B = words(b); if (!A.length || !B.length) return false; const [s, l] = A.length <= B.length ? [A, B] : [B, A];
   const hit = s.filter(w => l.includes(w)).length; return hit >= Math.max(1, Math.ceil(s.length * 0.6)) && (s.length > 1 || (s[0].length > 3 && l.length <= 3)); }   // a one-word name ("Roma") matches only a short name
+const srcName = s => { s = clip(s || '', 30); return /^nuit/i.test(s) ? 'Nuitée' : s ? s[0].toUpperCase() + s.slice(1) : ''; };
 export function pickHotel(list, { lat, lng, name }) {
   const d = h => { const dy = (+h.latitude - lat) * 111320, dx = (+h.longitude - lng) * 111320 * Math.cos(lat * Math.PI / 180); return Math.hypot(dx, dy); };
   return (list || []).filter(h => h.id && h.name && d(h) < 350 && sameHotel(h.name, name)).sort((a, b) => d(a) - d(b))[0] || null;
@@ -138,11 +139,12 @@ export async function hotelInfo(env, { lat, lng, name }) {
     fetch(`${L}/data/hotel?hotelId=${encodeURIComponent(h.id)}&timeout=6`, { headers: H }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
     fetch(`${L}/data/reviews?hotelId=${encodeURIComponent(h.id)}&limit=40&getSentiment=true&timeout=8`, { headers: H }).then(r => r.ok ? r.json() : {}).catch(() => ({}))]);
   const d = dr.data || {}, sa = rr.sentimentAnalysis || rr.data?.sentimentAnalysis || d.sentiment_analysis || null;
-  const revs = (Array.isArray(rr.data) ? rr.data : []).filter(v => (v.pros || v.headline) && String(v.pros || v.headline).length > 15);
+  const revs = (Array.isArray(rr.data) ? rr.data : []).filter(v => (v.pros || v.headline) && String(v.pros || v.headline).length > 15)
+    .sort((a, b) => (String(b.language || '').toLowerCase().startsWith('en') ? 1 : 0) - (String(a.language || '').toLowerCase().startsWith('en') ? 1 : 0));   // English reviews first
   const list = s => (Array.isArray(s) ? s : []).map(x => clip(typeof x === 'string' ? x : x?.text || x?.name || '', 140)).filter(Boolean).slice(0, 4);
   return { enabled: true, found: true, name: d.name || h.name,
     about: clip(untag(d.hotelDescription || d.description || ''), 520),
     rating: +d.rating || +h.rating || 0, reviewCount: +d.reviewCount || +h.reviewCount || 0,
     summary: sa ? { pros: list(sa.pros), cons: list(sa.cons), categories: (sa.categories || []).filter(c => c?.name && +c.rating).slice(0, 6).map(c => ({ name: String(c.name).slice(0, 30), rating: Math.round(+c.rating * 10) / 10 })) } : null,
-    reviews: revs.slice(0, 2).map(v => ({ text: clip(v.pros || v.headline, 220), who: clip(v.name || 'A guest', 40), country: String(v.country || '').slice(0, 4).toUpperCase(), score: +v.averageScore || 0, date: String(v.date || '').slice(0, 10), source: clip(v.source || '', 30) })) };
+    reviews: revs.slice(0, 2).map(v => ({ text: clip(v.pros || v.headline, 220), who: clip(v.name || 'A guest', 40), country: String(v.country || '').slice(0, 4).toUpperCase(), score: +v.averageScore || 0, date: String(v.date || '').slice(0, 10), source: srcName(v.source) })) };
 }

@@ -22,10 +22,10 @@ globalThis.fetch = async u => { u = String(u); calls.push(u);
   return new Response('{}', { status: 404 }); };
 const r = await hotelInfo({ LITEAPI_KEY: 'k' }, { lat: 40.8421, lng: 14.2521, name: 'Hotel Nettuno' });
 assert.equal(r.found, true);
-assert.equal(r.about, 'Location. Steps from the port & old town. Rooms have balconies.');
+assert.equal(r.about, 'Steps from the port & old town. Rooms have balconies.');   // the bold heading at the start of a paragraph is left out
 assert.equal(r.rating, 8.4); assert.equal(r.reviewCount, 1203);
 assert.deepEqual(r.summary, { pros: ['Friendly staff', 'Central location'], cons: ['Small rooms'], categories: [{ name: 'Cleanliness', rating: 8.7 }] });
-assert.equal(r.reviews.length, 1); assert.equal(r.reviews[0].who, 'Anna'); assert.equal(r.reviews[0].country, 'IT'); assert.equal(r.reviews[0].source, 'Nuitee');
+assert.equal(r.reviews.length, 1); assert.equal(r.reviews[0].who, 'Anna'); assert.equal(r.reviews[0].country, 'IT'); assert.equal(r.reviews[0].source, 'Nuitée');
 assert.ok(calls.every(u => !u.includes('rates')));   // never a price search
 const none = await hotelInfo({ LITEAPI_KEY: 'k' }, { lat: 10, lng: 10, name: 'Nowhere' });
 assert.deepEqual(none, { enabled: true, found: false });
