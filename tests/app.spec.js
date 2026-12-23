@@ -128,6 +128,12 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('Spanish: travel-day block and hotel cards are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=es');
+  const r = await page.evaluate(() => [t('Check out · Hotel Lisboa Plaza'), t('🚕 10 min to your hotel'), t('Stay here'), t('🛏️ 55 rooms'), t('🚶 ~44 min to your picks'), t('Wander, or ')]);
+  expect(r).toEqual(['Salida del hotel · Hotel Lisboa Plaza', '🚕 10 min hasta tu hotel', 'Alojarme aquí', '🛏️ 55 habitaciones', '🚶 ~44 min de tus elecciones', 'Pasea, o ']);
+  expect(errors).toEqual([]);
+});
 test('Spanish: Stay heading, wait time and rain chance are translated', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=es');
   const r = await page.evaluate(() => [t('Where will you stay in Lisbon?'), t('09:30 · 60 min · ⏳ 4 min wait'), t('18° / 12° · 23% chance of rain'), t('NEXT UP')]);
