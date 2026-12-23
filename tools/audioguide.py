@@ -141,6 +141,9 @@ function agPlanCard() { const out = $('#planOut'); if (!out || out.querySelector
   const ps = S.places.filter(p => p.type !== 'base' && !p.skip), on = ps.filter(p => p.guide);
   out.querySelectorAll('.xs[data-guide]').forEach(b => b.classList.toggle('agon', !!pById(b.dataset.guide)?.guide));
   tl.insertAdjacentHTML('beforebegin', `<div class="agplan"><span class="agi">${AG_SVG}</span><span class="agm"><b>Audio Guide${on.length ? ` · ${on.length} of ${ps.length} stops` : ''}</b><small>${on.length ? 'Tap the headphones on a stop to listen. Save them to listen with no signal.' : 'Add guides in Explore, or tap the headphones on any stop to listen.'}</small></span>${on.length ? '<button data-agoff>Save offline</button>' : ''}</div>`); }
+// the plan and the Explore cards are redrawn from several places (weather, opening hours, spots): keep the Audio Guide parts on whatever is drawn
+{ let qP = 0, qE = 0; const oP = new MutationObserver(() => { if (qP) return; qP = requestAnimationFrame(() => { qP = 0; try { agPlanCard(); } catch (e) {} }); }), oE = new MutationObserver(() => { if (qE) return; qE = requestAnimationFrame(() => { qE = 0; try { agDecorate(); } catch (e) {} }); });
+  const pO = $('#planOut'), eL = $('#exList'); if (pO) oP.observe(pO, { childList: true }); if (eL) oE.observe(eL, { childList: true }); }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-agoff]'); if (!b) return; e.preventDefault(); b.disabled = true; b.textContent = 'Saving…'; const n = await saveGuidesOffline().catch(() => 0); b.textContent = 'Saved ✓'; toast(n ? `Saved ${n} guide${n === 1 ? '' : 's'} for offline` : 'Your guides are saved for offline'); });
 '''
 
