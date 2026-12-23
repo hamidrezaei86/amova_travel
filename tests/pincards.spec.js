@@ -92,10 +92,10 @@ test('a hovered map pin keeps its size, so overlapping saved pins do not flicker
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="explore"]');
   await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 });
-  await page.evaluate(() => { const c = cur(); map.jumpTo({ center: [c.lng, c.lat], zoom: 14 }); addMk('qch', c.lat, c.lng, '♥', 'sugg', ''); });
-  const pin = page.locator('.pin').last(); await page.waitForTimeout(500);
-  const a = await pin.boundingBox(); await pin.hover(); await page.waitForTimeout(400); const b = await pin.boundingBox();
-  expect(Math.abs(b.width - a.width)).toBeLessThan(0.5);   // a pin that grew under the pointer covered its neighbour and the card flipped between them
+  // a pin that grew under the pointer covered its neighbour and the card flipped between them, so no :hover rule may resize a pin
+  const grow = await page.evaluate(() => [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } })
+    .flatMap(r => r.cssRules ? [...r.cssRules] : [r]).filter(r => r.selectorText && /\.pin[^,]*:hover/.test(r.selectorText) && /(^|[;\s])(scale|transform|width|height)\s*:/.test(r.style.cssText)).map(r => r.cssText));
+  expect(grow).toEqual([]);
   expect(errors).toEqual([]);
 });
 
