@@ -2248,7 +2248,7 @@ $('#mode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) retu
   S.settings.modes = m; S.settings.mode = m.includes('walk') || !m.includes('drive') && !m.includes('taxi') && !m.includes('uber') ? 'foot' : 'car'; S.matrix = null; save(); renderWhere(); };
 $('#impWhere').onclick = () => links().some(l => l.prov !== 'apple') ? scanBookings() : ($('#gear').click(), toast('Sign in with Google or Microsoft to find your bookings'));
 $('#resume').onclick = e => { if (e.target.closest('[data-go]')) go('plan'); };
-function cityTabs(el, fn) { $(el).innerHTML = cities().length > 1 ? cities().map((c, i) => `<button class="pill sm ${c.id === cur()?.id ? 'on' : ''}" data-city="${c.id}">${i + 1} · ${esc(c.name)}</button>`).join('') : ''; $(el).onclick = e => { const b = e.target.closest('[data-city]'); if (!b) return; S.cur = b.dataset.city; save(); fn(); }; }
+function cityTabs(el, fn) { $(el).innerHTML = cities().length > 1 ? cities().map((c, i) => `<button class="pill sm ${c.id === cur()?.id ? 'on' : ''}" data-city="${c.id}">${i + 1} · ${esc(c.name)}</button>`).join('') : ''; $(el).onclick = e => { const b = e.target.closest('[data-city]'); if (!b) return; S.cur = b.dataset.city; save(); fn(); if (typeof renderFoot === 'function') renderFoot(); }; }   // the bottom button names the next city, so redraw it too
 
 // ================= EXPLORE =================
 const CATS = [
