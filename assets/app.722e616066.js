@@ -3286,7 +3286,8 @@ async function msToken(hint, refresh, rscope, iscope = M_SCOPES) {
   const T = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
   const form = o => new URLSearchParams(o).toString();
   if (refresh) { const r = await fetch(T, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form({ client_id: AUTH_CFG.microsoft, grant_type: 'refresh_token', refresh_token: refresh, scope: rscope || M_SCOPES }) }).then(r => r.json());
-    if (r.access_token) return { token: r.access_token, refresh: r.refresh_token || refresh, exp: Date.now() + (r.expires_in - 60) * 1000, ...(r.id_token ? { idt: r.id_token } : {}) }; }
+    if (r.access_token) return { token: r.access_token, refresh: r.refresh_token || refresh, exp: Date.now() + (r.expires_in - 60) * 1000, ...(r.id_token ? { idt: r.id_token } : {}) };
+    throw new Error('needs sign-in'); }   // a quiet refresh that fails never opens a sign-in window by itself
   if (isNative()) return nativeOAuth('microsoft', iscope, hint);
   const { v, c } = await pkce(), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
   const url = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?' + form({ client_id: AUTH_CFG.microsoft, response_type: 'code', redirect_uri: AUTH_CFG.redirect, response_mode: 'query', scope: iscope, code_challenge: c, code_challenge_method: 'S256', state, ...(hint ? { login_hint: hint } : { prompt: 'select_account' }) });
