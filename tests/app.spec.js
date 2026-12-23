@@ -155,6 +155,11 @@ test('the travel-day "To station" button opens the map app chosen in Settings', 
     S.settings.nav = 'google'; const g = navTo(h); S.settings.nav = 'apple'; const a = navTo(h); S.settings.nav = was; return [g.startsWith('https://www.google.com/maps/dir/'), g.includes('41.1456,-8.6103'), a.startsWith('https://maps.apple.com/')]; })).toEqual([true, true, true]);
   expect(errors).toEqual([]);
 });
+test('Settings and the car card use the same clock as the day plan', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => [hm12(540), hm12(870), hm12(1440), hm12(1170) === Core.fmt(1170)])).toEqual(['09:00', '14:30', '00:00', true]);
+  expect(errors).toEqual([]);
+});
 test('Explore leaves out military units, research centres and race circuits', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal', 'Archival institution in Porto', 'Bridge under construction in Portugal', 'Customshouse/Congress Centre in Porto, Portugal', 'River in Portugal and Spain'].map(d => EXCL.test(d)))).toEqual([true, true, true, false, true, true, true, true]);

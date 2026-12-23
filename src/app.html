@@ -6505,7 +6505,8 @@ $('#gSave').onclick = async () => { const v = $('#gKey').value.trim(); if (v.sta
 
 // ---- Day rhythm: a visual day you shape by dragging ----
 const RH0 = 6 * 60, RH1 = 24 * 60, toM = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); }, toT = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-const hm12 = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+// one clock across the app: Settings, the car card and the day plan all show 09:00
+const hm12 = m => Core.fmt(((m % 1440) + 1440) % 1440);
 function renderRhythm() {
   const el = $('#rhythm'); if (!el) return; const st = S.settings, pc = m => ((m - RH0) / (RH1 - RH0) * 100).toFixed(2) + '%';
   const ds = toM(st.dayStart || '09:00'), de = toM(st.dayEnd || '20:00'), ls = toM(st.lunchStart || '12:00'), le = toM(st.lunchEnd || '14:30'), ld = +st.lunchDur || 60, dn = toM(st.dinnerStart || '19:00'), dd = +st.dinnerDur || 75, be = +st.breakEvery || 0, bd = +st.breakDur || 0;
@@ -6519,7 +6520,7 @@ function renderRhythm() {
       <div class="blk l" data-rh="lunch" role="slider" tabindex="0" aria-label="Lunch time" aria-valuetext="${hm12(ls)}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="${ls}" style="left:${pc(ls)};width:calc(${pc(ls + ld)} - ${pc(ls)})" title="Lunch">🍝</div>
       ${dn < de ? `<div class="blk d" data-rh="dinner" role="slider" tabindex="0" aria-label="Dinner time" aria-valuetext="${hm12(dn)}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="${dn}" style="left:${pc(dn)};width:calc(${pc(Math.min(dn + dd, RH1))} - ${pc(dn)})" title="Dinner">🍷</div>` : ''}
       <div class="hd" data-rh="start" role="slider" tabindex="0" aria-label="Day starts" aria-valuetext="${hm12(ds)}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="${ds}" style="left:${pc(ds)}"></div><div class="hd" data-rh="end" role="slider" tabindex="0" aria-label="Day ends" aria-valuetext="${hm12(de)}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="${de}" style="left:${pc(de)}"></div></div>
-    <div class="ax">${[6, 9, 12, 15, 18, 21, 24].map(h => `<span style="left:${pc(h * 60)}">${hm12(h * 60 % 1440).replace(/^12am$/, '12am')}</span>`).join('')}</div>
+    <div class="ax">${[6, 9, 12, 15, 18, 21, 24].map(h => `<span style="left:${pc(h * 60)}">${hm12(h * 60 % 1440)}</span>`).join('')}</div>
     <div class="sum"><b>${Math.floor(free / 60)}h${free % 60 ? ' ' + (free % 60) + 'm' : ''}</b> to explore · lunch ${hm12(ls)}–${hm12(Math.max(le, ls + ld))} · dinner ${hm12(dn)}${brks.length ? ` · ${brks.length} short break${brks.length > 1 ? 's' : ''}` : ''}</div>
     <div class="ctl">
       <div class="st"><i>🍝</i><span>Lunch<b>${ld} min</b></span><button data-rs="lunchDur|-15" aria-label="Shorter lunch">−</button><button data-rs="lunchDur|15" aria-label="Longer lunch">+</button></div>
