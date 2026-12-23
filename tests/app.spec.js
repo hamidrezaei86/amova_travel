@@ -128,6 +128,15 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('dinner does not default to the restaurant picked for lunch', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const L = [{ name: 'Adega do Conde', lat: 41.14, lng: -8.61 }, { name: 'Tasca B', lat: 41.141, lng: -8.611 }];
+    const oldSF = window.spotsFor; S.places = [{ id: 'p', name: 'X', lat: 41.14, lng: -8.61, city: 'c', type: 'stop' }]; S.picks = {};
+    for (const k of ['lunch', 'dinner']) spotCache[k + '|41.1400,-8.6100'] = L;
+    const lu = pickFor(4, { type: 'lunch', at: 0, start: 750 }, {}), di = pickFor(4, { type: 'dinner', at: 0, start: 1140 }, {}); return [lu.name, di.name]; });
+  expect(r).toEqual(['Adega do Conde', 'Tasca B']);
+  expect(errors).toEqual([]);
+});
 test('the same sight saved twice becomes one stop', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const t = { places: [{ id: 'a', name: 'Jerónimos Monastery', lat: 38.6979, lng: -9.2068, city: 'cA', type: 'stop', duration: 90, open: '09:30' }, { id: 'b', name: 'Jeronimos Monastery', lat: 38.6975, lng: -9.2050, city: 'cA', type: 'stop', duration: 40 }, { id: 'c', name: 'Belém Tower', lat: 38.6916, lng: -9.2160, city: 'cA', type: 'stop' }] };

@@ -3221,8 +3221,10 @@ const isMeal = t => t === 'lunch' || t === 'dinner';
 const brkTitle = e => e.type === 'lunch' ? 'Lunch' : e.type === 'dinner' ? 'Dinner' : e.rest ? 'Rest and nap time' : 'Coffee break';
 function spotsFor(e, pd) { const p = atPos(e, pd); return spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)]; }
 // fast fallback: places of a given OSM type around a point via Photon (≈1 s)
-async function nearbyFast(p, tags, r = 0.004, qs = ['a', 'e', 'o']) { const kx = r / Math.cos(p.lat * Math.PI / 180), bb = [p.lng - kx, p.lat - r, p.lng + kx, p.lat + r].map(v => v.toFixed(5)).join(','), out = [], seen = new Set();
-  for (const t of tags) for (const q of qs) { try { const j = await (await fetchT(`https://photon.komoot.io/api/?lang=en&q=${q}&osm_tag=${t}&bbox=${bb}&limit=15`, 7000)).json();
+async function nearbyFast(p, tags, r = 0.004, qs) { const kx = r / Math.cos(p.lat * Math.PI / 180), bb = [p.lng - kx, p.lat - r, p.lng + kx, p.lat + r].map(v => v.toFixed(5)).join(','), out = [], seen = new Set();
+  const WORDS = { 'amenity:cafe': ['cafe', 'coffee', 'pastelaria', 'a'], 'amenity:ice_cream': ['gelato', 'ice cream', 'a'], 'amenity:restaurant': ['restaurant', 'restaurante', 'tasca', 'pizzeria', 'bistro', 'a'] };
+  const jobs = []; for (const t of tags) for (const q of (qs || WORDS[t] || ['a', 'e', 'o'])) jobs.push(fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&osm_tag=${t}&bbox=${bb}&limit=15`, 7000).then(r => r.json()).catch(() => ({})));
+  for (const j of await Promise.all(jobs)) { try {
     (j.features || []).forEach(f => { const pr = f.properties; if (!pr.name || seen.has(pr.name) || (pr.osm_key && !/^(amenity|shop|tourism|leisure)$/.test(pr.osm_key))) return; seen.add(pr.name); out.push({ name: pr.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: pr.osm_value, cuisine: '', good: false, like: 0, sub: (pr.osm_value || '').replace(/_/g, ' ') }); }); } catch (e) {} if (out.length >= 12) return out; }
   return out; }
 const FINE_RE = /\b(alain ducasse|ducasse|l'arp[eè]ge|guy savoy|le meurice|[ée]picure|pierre gagnaire|le cinq|ledoyen|tour d'argent|le grand v[ée]four|robuchon|kei\b|plaza ath[ée]n[ée]e|le pr[ée] catelan|gordon ramsay|la pergola|enoteca pinchiorri|il pagliaccio|osteria francescana|noma|the fat duck|core by clare smyth|sketch)\b/i;
@@ -3244,7 +3246,10 @@ async function loadSpots(evs, pd) {
     spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = c; }
   return true;
 }
-function pickFor(di, e, pd) { const list = spotsFor(e, pd) || []; const sel = S.picks[brkKey(di, e)]; if (sel === 'none') return null; return list.find(x => x.name === sel) || list[0] || null; }
+const lunchOf = {};   // the day's lunch pick, so dinner doesn't default to the same restaurant
+function pickFor(di, e, pd) { const list = spotsFor(e, pd) || []; const sel = S.picks[brkKey(di, e)]; if (sel === 'none') return null;
+  let pk = list.find(x => x.name === sel); if (!pk) pk = e.type === 'dinner' ? list.find(x => x.name !== lunchOf[di]) || list[0] : list[0];
+  if (e.type === 'lunch' && pk) lunchOf[di] = pk.name; return pk || null; }
 const FOODS = [['local', 'Local dishes', /regional|local|portuguese|italian|spanish|french|greek|traditional/], ['seafood', 'Seafood', /seafood|fish/], ['italian', 'Italian & pizza', /italian|pizza|pasta/], ['asian', 'Asian', /asian|japanese|sushi|chinese|thai|vietnamese|korean|indian|ramen/],
   ['veg', 'Vegetarian', null], ['vegan', 'Vegan', null], ['halal', 'Halal', null], ['street', 'Street food', /burger|kebab|taco|sandwich|street|falafel/], ['fine', 'Fine dining', /fine_dining|gourmet/], ['sweet', 'Desserts & coffee', /coffee|cake|dessert|ice_cream|pastry/]];
 function foodScore(t) { const f = S.settings.foods || [], cu = (t.cuisine || '').toLowerCase(); let sc = 0;
