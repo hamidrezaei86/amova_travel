@@ -220,7 +220,7 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-bpcity]'); if (c) { S.cur = c.dataset.bpcity; go(hotelOf(c.dataset.bpcity) ? 'explore' : 'stay'); }
 });
 function bpPlan() { try { const el = $('#planOut'); if (!el) return; const t = el.querySelector('.tl .ti[data-focus]:not(.done)'); if (!t) return; const bx = t.querySelector('.bx'), p = pById(t.dataset.focus); if (!bx || !p) return;
-  const tm = t.querySelector('.tm')?.textContent || '', now = todayIdx() === planDay; t.classList.add('bp-now'); bx.dataset.bpwhen = `${now ? 'NOW' : 'NEXT UP'}${tm ? ' · ' + tm : ''}`;
+  const tm = t.querySelector('.tm')?.textContent || '', now = todayIdx() === planDay; t.classList.add('bp-now'); bx.dataset.bpwhen = `${typeof window.t === 'function' ? window.t(now ? 'NOW' : 'NEXT UP') : now ? 'NOW' : 'NEXT UP'}${tm ? ' · ' + tm : ''}`;
   const ch = [p.duration ? 'About ' + fmtDur(p.duration) : '', hoursChecked(p) ? 'Hours checked' : '', p.fixed ? 'Timed ticket ' + p.fixed : '', bookInfo(p) ? 'Book ahead' : ''].filter(Boolean);
   bx.insertAdjacentHTML('beforeend', `<div class="bp-perf" aria-hidden="true"><i></i></div>${ch.length ? `<div class="bp-tchips">${ch.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}`); } catch (e) {} }
 function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) return; const card = L.querySelector('.hcard.sel:not(.abase)') || L.querySelector('.hcard[data-h]'); if (!card) return;

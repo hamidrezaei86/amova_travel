@@ -128,6 +128,12 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('Spanish: Stay heading, wait time and rain chance are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=es');
+  const r = await page.evaluate(() => [t('Where will you stay in Lisbon?'), t('09:30 · 60 min · ⏳ 4 min wait'), t('18° / 12° · 23% chance of rain'), t('NEXT UP')]);
+  expect(r).toEqual(['¿Dónde te alojarás en Lisbon?', '09:30 · 60 min · ⏳ 4 min de espera', '18° / 12° · 23 % de probabilidad de lluvia', 'A CONTINUACIÓN']);
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');

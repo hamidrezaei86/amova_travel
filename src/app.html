@@ -6795,6 +6795,13 @@ UNITS[2].push([/\bfrom (?=[\d$€£])/g, "از "]);
 UNITS[3].push([/\bfrom (?=[\d$€£])/g, "من "]);
 // Dec 23: decimal comma in French and Spanish for ratings, hours and km ("★ 4,8 · 2,5 h")
 for (const i of [0, 1]) UNITS[i].push([/(\d)\.(\d)(?= ?(?:h|km)\b)/g, '$1,$2'], [/★ (\d)\.(\d)/g, '★ $1,$2']);
+// Dec 23 (round 5): Stay heading, Plan wait time, weather line, durations
+Object.assign(I18N, {"NEXT UP": ["ENSUITE", "A CONTINUACIÓN", "بعدی", "التالي"], "NOW": ["MAINTENANT", "AHORA", "اکنون", "الآن"]});
+I18P.push([/^Where will you stay in (.+)\?$/, ["Où logerez-vous à $1 ?", "¿Dónde te alojarás en $1?", "در $1 کجا اقامت می‌کنید؟", "أين ستقيم في $1؟"]]);
+UNITS[0].unshift([/( · )?⏳ (\d+) min wait/g, "$1⏳ $2 min d'attente"], [/(\d+)% chance of rain/g, "$1 % de risque de pluie"], [/ · usually, going by last year/g, " · d'habitude, d'après l'an dernier"], [/ — museums and covered places are a good bet/g, " — musées et lieux couverts sont un bon choix"], [/\bAbout (\d+) ?h\b/g, "Environ $1 h"], [/\bAbout (\d+) min\b/g, "Environ $1 min"]);
+UNITS[1].unshift([/( · )?⏳ (\d+) min wait/g, "$1⏳ $2 min de espera"], [/(\d+)% chance of rain/g, "$1 % de probabilidad de lluvia"], [/ · usually, going by last year/g, " · lo habitual, según el año pasado"], [/ — museums and covered places are a good bet/g, " — museos y lugares cubiertos son buena opción"], [/\bAbout (\d+) ?h\b/g, "Unas $1 h"], [/\bAbout (\d+) min\b/g, "Unos $1 min"]);
+UNITS[2].unshift([/( · )?⏳ (\d+) min wait/g, "$1⏳ $2 دقیقه انتظار"], [/(\d+)% chance of rain/g, "$1٪ احتمال باران"], [/ · usually, going by last year/g, " · معمولاً، بر اساس سال گذشته"], [/ — museums and covered places are a good bet/g, " — موزه‌ها و جاهای سرپوشیده انتخاب خوبی‌اند"], [/\bAbout (\d+) ?h\b/g, "حدود $1 ساعت"], [/\bAbout (\d+) min\b/g, "حدود $1 دقیقه"]);
+UNITS[3].unshift([/( · )?⏳ (\d+) min wait/g, "$1⏳ انتظار $2 دقيقة"], [/(\d+)% chance of rain/g, "احتمال المطر $1٪"], [/ · usually, going by last year/g, " · عادةً، حسب العام الماضي"], [/ — museums and covered places are a good bet/g, " — المتاحف والأماكن المغطاة خيار جيد"], [/\bAbout (\d+) ?h\b/g, "نحو $1 ساعة"], [/\bAbout (\d+) min\b/g, "نحو $1 دقيقة"]);
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
