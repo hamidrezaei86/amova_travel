@@ -10,6 +10,9 @@ apps copy index.html when they are synced (ios-app, npm run sync).
 import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
 raw = (root / 'src/app.html').read_text(encoding='utf-8')
+# error reports carry the build they came from: a stamp made from the app source and the design files, so it changes only when the code does
+_v = hashlib.sha256((raw + ''.join((root / 'tools' / f).read_text(encoding='utf-8') for f in ('bentopass.py', 'darkmode.py'))).encode()).hexdigest()[:10]
+raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, count=1)
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
 import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says live)
