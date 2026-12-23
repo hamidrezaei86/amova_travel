@@ -120,6 +120,13 @@ test('French tour rows say dès before the price', async ({ page }) => {
   expect(await page.evaluate(() => t('★ 5.0 (27801) · from 49 US$ · 2.5h'))).toContain('dès 49');
   expect(errors).toEqual([]);
 });
+test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
+  const errors = await offline(page);
+  await page.addInitScript(() => localStorage.setItem('amova_stab', 'trips'));
+  await open(page); await page.click('#gear'); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
