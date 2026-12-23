@@ -77,7 +77,8 @@ CSS = r'''
 .agplan .agm b{display:block;font:800 14px/1.3 Manrope,system-ui,sans-serif;color:#0F4C52}
 .agplan .agm small{display:block;font:500 12px/1.35 Manrope,system-ui,sans-serif;color:#5d7477;margin-top:2px}
 .agplan button{border:0;border-radius:999px;padding:9px 12px;font:800 12.5px/1 Manrope,system-ui,sans-serif;background:#E3F4F2;color:#0F7A74;cursor:pointer;white-space:nowrap}
-#planOut .ti .xs[data-guide].agon{background:#1B9C94;color:#fff;border-color:#1B9C94}
+#planOut button[data-guide].agon{background:#1B9C94!important;color:#fff!important;border-color:#1B9C94!important;border-radius:50%}
+#guideBar .gtext{white-space:pre-line}
 '''
 
 JS = r'''
