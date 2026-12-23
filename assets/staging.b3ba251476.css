@@ -1591,6 +1591,7 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 @media (hover:hover){#askTop:hover{scale:1.08}}
 #askTop:active{scale:.95}
 #askTop:focus-visible{outline:3px solid #EE6A50;outline-offset:4px}
+#askTop.floatask{position:fixed;left:66px;top:calc(13px + env(safe-area-inset-top));z-index:30}
 @keyframes agspin{to{--ag:360deg}}
 @media (prefers-reduced-motion:reduce){#askTop::before,#askTop::after{animation:none}}
 .asktips.ctx{display:flex;flex-direction:column;gap:6px;margin-top:6px}

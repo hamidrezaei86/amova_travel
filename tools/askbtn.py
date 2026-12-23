@@ -14,6 +14,7 @@ CSS = r'''
 @media (hover:hover){#askTop:hover{scale:1.08}}
 #askTop:active{scale:.95}
 #askTop:focus-visible{outline:3px solid #EE6A50;outline-offset:4px}
+#askTop.floatask{position:fixed;left:66px;top:calc(13px + env(safe-area-inset-top));z-index:30}
 @keyframes agspin{to{--ag:360deg}}
 @media (prefers-reduced-motion:reduce){#askTop::before,#askTop::after{animation:none}}
 .asktips.ctx{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -47,6 +48,12 @@ window.askTipsFor = function () {
   const b = document.createElement('button'); b.id = 'askTop'; b.type = 'button'; b.title = 'Ask Amova'; b.setAttribute('aria-label', 'Ask Amova');
   b.innerHTML = typeof aOrb === 'function' ? aOrb(26) : '✨'; b.onclick = () => openAsk();
   g.before(b);
+  // on a phone the top bar is hidden and Settings floats top left: the Ask button floats beside it
+  const place = () => { const gg = document.getElementById('gear'); if (!gg) return;
+    if (gg.classList.contains('floatgear')) { if (b.parentElement !== document.body) document.body.appendChild(b); b.classList.add('floatask'); }
+    else if (b.classList.contains('floatask') || b.nextElementSibling !== gg) { gg.before(b); b.classList.remove('floatask'); } };
+  if (typeof placeTabs === 'function') { const pt = placeTabs; placeTabs = function () { pt.apply(this, arguments); place(); }; }
+  place(); addEventListener('resize', place);
 })();
 '''
 
