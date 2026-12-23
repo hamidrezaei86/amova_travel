@@ -20,7 +20,15 @@ STYLE = ('<style id="amova-brand">body{font-family:Manrope,-apple-system,BlinkMa
          'a{color:#0F7A74}'
          '.btn.p,.btn.n,.cta,.cta.teal,a.open,.open-app{background:#C2503A!important;color:#fff!important;'
          'box-shadow:0 10px 24px rgba(238,106,80,.26)!important;border-color:#C2503A!important}'
+         'footer a{display:inline-block}'
          '</style>')
+# the language pages (fr, es, fa, ar) share About's stylesheet, which no longer styles their button and phone pictures
+LANG = ('<style id="amova-lang">.hero .cta{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;'
+        'border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;margin-top:6px}'
+        '.hero .note{display:block;margin-top:10px;color:#5B7176;font-size:14px}'
+        '.phones{display:flex;gap:12px;justify-content:center;margin:28px auto 0;max-width:640px}'
+        '.phones img{display:block;width:31%;max-width:200px;height:auto;border-radius:20px;border:1px solid #ECE3D6;'
+        'box-shadow:0 16px 36px rgba(15,76,82,.16)}</style>')
 
 
 def brand(s):
@@ -29,6 +37,10 @@ def brand(s):
         s = re.sub(a, b, s, flags=re.I)
     if '</head>' in s and 'id="amova-brand"' not in s:
         s = s.replace('</head>', STYLE + '</head>', 1)
+    if '</head>' in s and 'class="phones"' in s and 'id="amova-lang"' not in s:
+        s = s.replace('</head>', LANG + '</head>', 1)
+    if 'id="amova-brand"' in s and 'footer a{display:inline-block}' not in s:
+        s = re.sub(r'(<style id="amova-brand">.*?)</style>', lambda m: m.group(1) + 'footer a{display:inline-block}</style>', s, count=1, flags=re.S)
     return s
 
 
