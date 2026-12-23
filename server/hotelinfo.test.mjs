@@ -1,13 +1,17 @@
 // A hotel's description and guest review summary (LiteAPI content): off without the key, matched to the right hotel, real reviews only.
 import assert from 'node:assert/strict';
-import { hotelInfo, pickHotel } from './partners.js';
+import { hotelInfo, pickHotel, sameHotel } from './partners.js';
 
 assert.deepEqual(await hotelInfo({}, { lat: 40.85, lng: 14.25, name: 'X' }), { enabled: false });
 const L = [{ id: 'a', name: 'Hotel Nettuno', latitude: 40.8420, longitude: 14.2520 }, { id: 'b', name: 'Grand Hotel Vesuvio', latitude: 40.8300, longitude: 14.2480 }, { id: 'c', name: 'Other', latitude: 40.84201, longitude: 14.25201 }];
 assert.equal(pickHotel(L, { lat: 40.8301, lng: 14.2481, name: 'Grand Hotel Vesuvio' }).id, 'b');
 assert.equal(pickHotel(L, { lat: 40.8421, lng: 14.2521, name: 'Albergo Nettuno' }).id, 'a');   // same name without "hotel"/"albergo"
 assert.equal(pickHotel(L, { lat: 41.9, lng: 12.5, name: 'Hotel Nettuno' }), null);   // same name in another city is not it
-assert.equal(pickHotel(L, { lat: 40.84201, lng: 14.25201, name: 'Unknown Inn' }).id, 'c');   // no name match: only a hotel at the very spot
+assert.equal(pickHotel(L, { lat: 40.84201, lng: 14.25201, name: 'Unknown Inn' }), null);   // no name match: never the hotel next door
+assert.equal(sameHotel('World Music Hostel', 'Porto River Infante'), false);
+assert.equal(sameHotel('Taipas Apartments', 'Historical Center - Taipas Apartments'), true);
+assert.equal(sameHotel('Grand Hotel Vesuvio', 'Hotel Vesuvio'), true);
+assert.equal(sameHotel('Hotel Roma', 'Roma Termini Luxury Palace'), false);
 
 const calls = [];
 globalThis.fetch = async u => { u = String(u); calls.push(u);
