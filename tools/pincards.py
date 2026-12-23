@@ -106,7 +106,7 @@ pinCard = function (o) { const h = _ppCard.apply(this, arguments); if (!ppIs(o))
 const _ppShow = pinShow; pinShow = function (o) { PP = o || null; const r = _ppShow.apply(this, arguments); ppFit(); return r; };
 // on a phone the trip panel covers the lower part of the map: move the map so the whole card, buttons first, sits above it
 function ppFit() { if (!map || !popup || !isMobile()) return; const mine = popup;
-  const place = () => { const el = mine === popup && mine.getElement(); if (!el) return;
+  const place = () => { if (map.isMoving()) return map.once('moveend', place); const el = mine === popup && mine.getElement(); if (!el) return;
     const r = el.getBoundingClientRect(), pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight, lo = Math.min(pt, innerHeight) - 10, hi = 56;
     const dy = r.bottom > lo ? r.bottom - lo : r.top < hi ? r.top - hi : 0; if (Math.abs(dy) > 2) map.panBy([0, dy], { duration: 250 }); };
   requestAnimationFrame(() => { const el = mine === popup && mine.getElement(); if (!el) return; const pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight;
