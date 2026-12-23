@@ -125,6 +125,17 @@ test('in Farsi the Settings day line also runs left to right', async ({ page }) 
   expect(await page.evaluate(() => { renderRhythm(); return getComputedStyle(document.querySelector('#rhythm .trk')).direction; })).toBe('ltr');
   expect(errors).toEqual([]);
 });
+test('Spanish and Farsi check: cuisine words, from-prices, digits and commas translate', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fa');
+  const fa = await page.evaluate(() => [t('★ 5.0 (27801) · from \u200e$ 3 · 2.5 h'), t('Add to day 1'), t('Also Episcopal Palace, Porto Cathedral and 4 more'), t('Often picks churches')]);
+  expect(fa[0]).toContain('از'); expect(fa[0]).not.toContain('from'); expect(fa[1]).not.toMatch(/[۰-۹]/); expect(fa[2]).toContain('\u060C'); expect(fa[3]).not.toContain('churches');
+  expect(errors).toEqual([]);
+});
+test('Spanish uses Aprox. for durations and translates cuisine words', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=es');
+  expect(await page.evaluate(() => [t('About 1 h'), t('About 1h 30m'), t('20 min · 1 min walk · breakfast').endsWith('desayuno')])).toEqual(['Aprox. 1 h', 'Aprox. 1 h 30 min', true]);
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
