@@ -10,7 +10,7 @@ SKIP = {'index.html', 'staging/index.html'}   # the app itself is styled by tool
 
 COLORS = [
     (r'#(14204a|18244a|0c1633|2b3558|1d2b5c)\b', '#0F4C52'), (r'#(6f7894|5d6788|55607f)\b', '#5B7176'),
-    (r'#(0b7d70|0b6f64|2f7f76|2f6bff)\b', '#0F7A74'), (r'#2a3a6b\b', '#0F7A74'), (r'#e3f3ef\b', '#E2F3F1'),
+    (r'#(0b7d70|0b6f64|2f7f76|2f6bff)\b', '#0F7A74'), (r'#2a3a6b\b', '#0F7A74'), (r'#24356a\b', '#0F4C52'), (r'rgba\(\s*36\s*,\s*53\s*,\s*106\s*,', 'rgba(15,76,82,'), (r'#e3f3ef\b', '#E2F3F1'),
     (r'#f7f3ea\b', '#FBF5EC'), (r'#e3dccb\b', '#ECE3D6'), (r'#e9b04a\b', '#EE6A50'), (r'#eef0f5\b', '#F6F0E6'),
     (r'rgba\(\s*24\s*,\s*36\s*,\s*74\s*,', 'rgba(15,76,82,'), (r'rgba\(\s*12\s*,\s*22\s*,\s*51\s*,', 'rgba(15,76,82,'),
     (r'rgba\(\s*20\s*,\s*32\s*,\s*74\s*,', 'rgba(15,76,82,'), (r'rgba\(\s*11\s*,\s*125\s*,\s*112\s*,', 'rgba(15,122,116,'),
@@ -28,7 +28,16 @@ LANG = ('<style id="amova-lang">.hero .cta{display:inline-flex;align-items:cente
         '.hero .note{display:block;margin-top:10px;color:#5B7176;font-size:14px}'
         '.phones{display:flex;gap:12px;justify-content:center;margin:28px auto 0;max-width:640px}'
         '.phones img{display:block;width:31%;max-width:200px;height:auto;border-radius:20px;border:1px solid #ECE3D6;'
-        'box-shadow:0 16px 36px rgba(15,76,82,.16)}</style>')
+        'box-shadow:0 16px 36px rgba(15,76,82,.16)}'
+        'body>.hero,body>section,body>footer{max-width:1120px;margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px;box-sizing:border-box}'
+        '.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));counter-reset:st}'
+        '.steps li{counter-increment:st;background:#fff;border:1px solid #ECE3D6;border-radius:18px;padding:16px 16px 14px;box-shadow:0 6px 16px rgba(15,76,82,.06)}'
+        '.steps li::before{content:counter(st);display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;'
+        'background:#E2F3F1;color:#0F7A74;font-weight:800;margin-bottom:8px}.steps li p{margin:6px 0 0;color:#5B7176}'
+        '.plan.hl{background:linear-gradient(160deg,#1B9C94,#0F4C52)!important}</style>')
+# Farsi and Arabic pages keep their own script font, after the Manrope rule
+RTLFONT = {'Vazirmatn': '<style id="amova-rtlfont">body,h1,h2,h3{font-family:Vazirmatn,Manrope,system-ui,sans-serif}</style>',
+           'Noto Sans Arabic': '<style id="amova-rtlfont">body,h1,h2,h3{font-family:"Noto Sans Arabic",Manrope,system-ui,sans-serif}</style>'}
 
 
 def brand(s):
@@ -37,8 +46,11 @@ def brand(s):
         s = re.sub(a, b, s, flags=re.I)
     if '</head>' in s and 'id="amova-brand"' not in s:
         s = s.replace('</head>', STYLE + '</head>', 1)
-    if '</head>' in s and 'class="phones"' in s and 'id="amova-lang"' not in s:
-        s = s.replace('</head>', LANG + '</head>', 1)
+    if '</head>' in s and 'class="phones"' in s:
+        s = re.sub(r'<style id="amova-lang">.*?</style>', '', s, flags=re.S).replace('</head>', LANG + '</head>', 1)
+    for f, tag in RTLFONT.items():
+        if 'family=' + f.replace(' ', '+') in s and 'id="amova-rtlfont"' not in s and '</head>' in s:
+            s = s.replace('</head>', tag + '</head>', 1)
     if 'id="amova-brand"' in s and 'footer a{display:inline-block}' not in s:
         s = re.sub(r'(<style id="amova-brand">.*?)</style>', lambda m: m.group(1) + 'footer a{display:inline-block}</style>', s, count=1, flags=re.S)
     return s
