@@ -106,7 +106,7 @@ export const hotelPic = h => { const u = h.main_photo || h.thumbnail || ''; retu
 // Photos of the hotels near a point (LiteAPI hotel list only: no prices, so it never counts toward the daily price-search stop).
 export async function searchHotelPhotos(env, { lat, lng }) {
   if (!env.LITEAPI_KEY) return { enabled: false, hotels: [] };
-  const r = await fetch(`https://api.liteapi.travel/v3.0/data/hotels?latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&radius=3000&limit=150`, { headers: { 'X-API-Key': env.LITEAPI_KEY, accept: 'application/json' } });
+  const r = await fetch(`https://api.liteapi.travel/v3.0/data/hotels?latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&radius=1500&limit=300`, { headers: { 'X-API-Key': env.LITEAPI_KEY, accept: 'application/json' } });
   if (!r.ok) return { enabled: true, hotels: [], error: 'hotel list ' + r.status };
   const j = await r.json();
   return { enabled: true, hotels: (j.data || []).filter(h => h.name && hotelPic(h)).map(h => ({ name: h.name, lat: +h.latitude, lng: +h.longitude, stars: +h.stars || 0, img: hotelPic(h) })) };
