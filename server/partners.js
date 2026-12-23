@@ -72,6 +72,17 @@ export async function searchTours(env, P, q, cur = 'USD') {
   return { enabled: true, tours, attribution: by.length ? 'Tours from ' + by.join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
 }
 
+// Daily stop on live hotel-price searches, shared by the app (/hotel-rates) and the AI connector (find_hotels).
+// Nuitée's free use assumes about 5,000 searches per booking, so 150 a day keeps a month under 5,000 even with one booking.
+export const HOTEL_RATES_DAILY_DEFAULT = 150;
+export async function hotelRatesAllowed(env, kv, later = p => p) {
+  if (!env.LITEAPI_KEY || !kv) return true;   // no key: no paid-plan search happens, nothing to count
+  const dk = 'hrday:' + new Date().toISOString().slice(0, 10), used = +(await kv.get(dk) || 0), cap = +env.HOTEL_RATES_DAILY || HOTEL_RATES_DAILY_DEFAULT;
+  if (used >= cap) return false;
+  await later(kv.put(dk, String(used + 1), { expirationTtl: 172800 }));
+  return true;
+}
+
 // Live hotel prices near a point (LiteAPI). { enabled, currency, hotels: [{ name, lat, lng, stars, available, total, cur, refundable, room }] }
 export async function searchHotelRates(env, { lat, lng, checkin, checkout, adults = 2, currency = 'USD', country = '' }) {
   if (!env.LITEAPI_KEY) return { enabled: false, hotels: [] };
