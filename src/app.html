@@ -2271,7 +2271,7 @@ const CATS = [
   { k: 'landmark', e: '🏰', n: 'Landmarks', re: /.*/, d: 60 } ];
 const CK = k => CATS.find(c => c.k === k), catOf = (t, d) => CATS.find(c => c.re.test(t + ' ' + (d || ''))) || CK('landmark');
 const EVT_T = /\b(ceiling|fire|medal)$|^(siege|battle|history|timeline|demographics|economy|culture|geography|politics|collapse|destruction|bombing|fire|attack|sack|construction|list) of\b|\b(marriott|hilton|hyatt|sheraton|ritz|four seasons|kempinski|intercontinental|radisson|novotel|westin|fairmont|mandarin oriental)\b|^(holy see|jesuits)$|\b(commune|empire|republic|revolution|kingdom|dynasty)$/i;
-const EXCL = /station|district|neighbou?rhood|quarter of|\brione\b|street in|road in|avenue|company|school|university|college|hospital|hotel|airport|municipality|frazione|comune|embassy|ministry|football|sports club|politician|footballer|\bbank\b|newspaper|metro|railway|bus |census|electoral|constituency|suburb|\bzone\b|diocese|parish|institute|library|cemetery|prison|barracks|court|office|headquarters|human settlement|village in|town in|city in|capital of|region of|province|county|bridge over|road |\bline\b|tram|highway|motorway|building in .* used|apartment|residential|shopping centre|theatre company|record label|band|film|album|song|novel|television|radio|military unit|research cent(?:er|re)|street circuit|racing circuit|archival institution|national archive|convention cent(?:er|re)|congress cent(?:er|re)|under construction|^river in |^river of /i;
+const EXCL = /station|district|neighbou?rhood|quarter of|\brione\b|street in|road in|avenue|company|school|university|college|hospital|hotel|airport|municipality|frazione|comune|embassy|ministry|football|sports club|politician|footballer|\bbank\b|newspaper|metro|railway|bus |census|electoral|constituency|suburb|\bzone\b|diocese|parish|institute|library|cemetery|prison|barracks|court|office|headquarters|human settlement|village in|town in|city in|capital of|region of|province|county|bridge over|road |\bline\b|tram|highway|motorway|building in .* used|apartment|residential|shopping centre|theatre company|record label|band|film|album|song|novel|television|radio|military unit|research cent(?:er|re)|street circuit|racing circuit|archival institution|national archive|convention cent(?:er|re)|congress cent(?:er|re)|under construction|^river in |^river of |in roman times|^ancient (?:town|city|settlement|port)\b/i;
 // Review 7 Dec (AT-01/02): places that no longer exist or aren't places, venues that aren't sights, and each big city's must-sees.
 const GONE_TITLE = /^(tuileries palace|bastille|centre pompidou|lutetia|palais de la cit[ée]|boulevard du temple|grand guignol|tour de nesle affair|old st\.? peter'?s basilica|ch[âa]teau des tuileries)$|\baffair$|\b(scandal|legend|photograph)\b/i;
 const VENUE = /\b(arena|stadium|concert hall|music venue|nightclub|night club|restaurant|brasserie|bistro|caf[ée]|coffeehouse|bar|cabaret|indoor sports|multi-purpose|sports venue|cinema|movie theat(er|re)|state theat(er|re)|theat(er|re) company|shopping mall|department store)\b/i;
@@ -2328,7 +2328,7 @@ const DUR_KIND = [[/\b(column|obelisk|statue|arch|gate|porta|plaque|monument to|
 function durOf(name, desc, d0) { const n = String(name || '').trim(), f = DUR_FIX.find(([re]) => re.test(n)); if (f) return f[1];
   const k = DUR_KIND.find(([re]) => re.test(n) || re.test(String(desc || '').split(/[,;]/)[0])); return k && !/museum|basilica|cathedral|palace|church/i.test(n + ' ' + desc) ? k[1] : d0; }
 // what is already inside a picked place (AT-05): the David is in the Accademia, the Sistine Chapel is part of the Vatican Museums visit
-const PART_OF = { 'david': "galleria dell'accademia", "michelangelo's david": "galleria dell'accademia", 'sistine chapel': 'vatican museums', 'raphael rooms': 'vatican museums', 'pietà': "st. peter's basilica", 'mona lisa': 'louvre', 'venus de milo': 'louvre', 'winged victory of samothrace': 'louvre', 'the birth of venus': 'uffizi', 'night watch': 'rijksmuseum' };
+const PART_OF = { 'david': "galleria dell'accademia", "michelangelo's david": "galleria dell'accademia", 'sistine chapel': 'vatican museums', 'raphael rooms': 'vatican museums', 'pietà': "st. peter's basilica", 'mona lisa': 'louvre', 'venus de milo': 'louvre', 'winged victory of samothrace': 'louvre', 'the birth of venus': 'uffizi', 'night watch': 'rijksmuseum', 'clérigos tower': 'clérigos church' };
 const partOf = (a, b) => { const x = String(a || '').toLowerCase().trim(), y = String(b || '').toLowerCase().trim(); return PART_OF[x] === y || PART_OF[y] === x || (PART_OF[x] && PART_OF[x] === PART_OF[y]); };
 const NO_FILL = /\b(stadium|stadio|arena|station|stazione|gare|bahnhof|airport|terminal|port of|column|obelisk|statue|arch of|plaque|sculpture|painting|fresco|artwork|basilica of saint paul outside|outside the walls)\b/i;
 // Fill thin days: add the city's best-rated sights (marked "Suggested") until each day can reach the pace target.
@@ -2409,7 +2409,8 @@ async function suggOverpass(c) {
       return { wid: 'o' + x.id, name, lat: x.lat ?? x.center?.lat, lng: x.lon ?? x.center?.lon, desc: kind.replace(/_/g, ' '), img: '', cat: cat.k, emoji: cat.e, dur: cat.d, views: (t.wikidata ? 5 : 0) + (t.wikipedia ? 5 : 0) + (t['name:en'] ? 1 : 0) + (kind === 'museum' ? 1 : 0) }; })
     .filter(x => x.lat && !seen.has(x.name) && seen.add(x.name)).sort((a, b) => b.views - a.views).slice(0, 48);
 }
-function isPicked(s) { return S.places.some(p => (s.wid && p.wid === s.wid) || Core.hav(p, s) < 15); }
+// a sight counts as picked when it is the same article, the same spot, or the same name (or a part of it) close by: plan stops can carry slightly different map points
+function isPicked(s) { return S.places.some(p => (s.wid && p.wid === s.wid) || Core.hav(p, s) < 15 || (p.type !== 'base' && Core.hav(p, s) < 400 && (plName(p.name) === plName(s.name) || partOf(p.name, s.name)))); }
 function renderExplore() {
   fillPlaceImgs();
   cityTabs('#exCities', () => { exCat = 'all'; refresh(true); });
@@ -3215,7 +3216,7 @@ function dayPlaces(di) { const pd = PL().days[di]; return (pd.replan ? pd.replan
 // the hero's second line: what else the day holds, so it doesn't repeat the title
 function highlights(di) { const ps = dayPlaces(di).filter(p => p.type !== 'base' && p.name), title = dayTitle(di).toLowerCase();
   const rest = ps.filter(p => !title.includes(shortName(p.name).toLowerCase())); if (!ps.length) return '';
-  if (!rest.length) return ps.length === 1 ? '1 stop' : ps.length + ' stops';
+  if (!rest.length) return '';   // the title already names every stop, and the day card shows the count
   const names = rest.slice(0, 2).map(p => shortName(p.name)), more = rest.length - names.length; return more > 0 ? `Also ${names.join(', ')} and ${more} more` : `Also ${names.join(' & ')}`; }
 const shortName = n => (n || '').split(/[,(–—]/)[0].replace(/^(The|Basilica of|Church of|Museum of)\s+/i, '').trim();
 function dayTitle(di) { const a = dayPlaces(di).filter(p => p.type !== 'base' && !p.auto)   // AT-12: one stable title everywhere — the day's two biggest picks, never a suggestion
@@ -3339,13 +3340,13 @@ async function renderPlan(fitIt = true) {
   let h = (aiOn() ? `<button class="askbar" onclick="openAsk()">${aOrb(26)}<span>Ask Amova</span><small>${aiOn() ? aiName() : 'connect Claude or ChatGPT'}</small></button>` : '') + '<div class="dcards">' + days.map((d, i) => `<button class="dcard ${i === di ? 'on' : ''}" data-day="${i}" style="--c:${DAYCOL[i % 14]}"><span>${days[i].travel ? days[i].travel.L.M.e + ' ' : ''}Day ${i + 1} · ${dayShort(i)}${wxTag(i)}</span><b>${esc(dayTitle(i))}</b></button>`).join('') + '</div>';
   const img = dayPlaces(di).find(p => p.img)?.img;
   const nV = sim.ev.filter(e => e.type === 'visit').length;
-  h += `<div class="hero" style="--c:${col};${img ? `background-image:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(40,25,40,.6)),url('${esc(img)}')` : ''}"><small>Day ${di + 1} · ${dayShort(di)}</small><h3>${esc(dayTitle(di))}</h3><span>${days[di].travel ? `${days[di].travel.L.M.e} ${days[di].travel.from?.name ? 'Travel day from ' + esc(days[di].travel.from.name) : 'Arrival day'}${highlights(di) ? ' · ' + esc(highlights(di)) : ''}` : esc(highlights(di) || 'A slow day — add something below')}</span>
+  h += `<div class="hero" style="--c:${col};${img ? `background-image:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(40,25,40,.6)),url('${esc(img)}')` : ''}"><small>Day ${di + 1} · ${dayShort(di)}</small><h3>${esc(dayTitle(di))}</h3><span>${days[di].travel ? `${days[di].travel.L.M.e} <bdi>${days[di].travel.from?.name ? 'Travel day from ' + esc(days[di].travel.from.name) : 'Arrival day'}</bdi>${highlights(di) ? ' · <bdi>' + esc(highlights(di)) + '</bdi>' : ''}` : esc(highlights(di) || (dayPlaces(di).some(p => p.type !== 'base') ? '' : 'A slow day — add something below'))}</span>
     <div class="hstats"><span>${nV} stop${nV === 1 ? '' : 's'}</span><span${sim.travel > 75 ? ' class="closedw" title="A lot of travel for one day"' : ''}>${fmtDur(sim.travel)} getting around</span>${sim.travel > 75 && dayPlaces(di).some(p => p.auto) ? `<button class="mini" id="tightB" style="margin-left:6px">Tighten this day</button>` : ''}<span>Back ${Core.fmt(sim.end)}</span></div></div>${wxLine(di)}${carLine(di)}`;
   { const OUT = days[di].out; if (OUT?.impossible) h += `<div class="warn tip">✈️ Your flight leaves ${esc(OUT.O.hub.name)} at ${Core.fmt(OUT.O.dep)} — from ${esc(dayCity(di)?.name || 'here')} you'd have to leave at ${Core.fmt(((OUT.leave % 1440) + 1440) % 1440)}.<button class="mini teal" data-lastnight="1">Spend the last night near the airport</button></div>`; }
   if (!wxBusy && !wxOf(di)) setTimeout(loadWx, 50);
   h += (di === 0 ? bookBanner() + famNote() : '') + rainNote(di) + bookNote(di);
   h = `<div class="plantabs" role="toolbar" aria-label="Trip tools"><button class="pill sm on" aria-pressed="true">📅 <span>Days</span></button><button class="pill sm" onclick="openCheck()">✅ <span>Checklist</span></button><button class="pill sm" onclick="openBook()">🧾 <span>Book</span></button><button class="pill sm" onclick="openCosts()">💰 <span>Costs</span></button></div>` + h;
-  { const c = dayCity(di), b = c && baseOf(c.id); if (b?.temp) h += `<div class="navnote" style="margin:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between">Days in ${esc(c.name)} start from the city centre until you choose a hotel.<button class="mini teal" onclick="S.cur='${c.id}';go('stay')">Choose a hotel</button></div>`; }
+  { const c = dayCity(di), b = c && baseOf(c.id); if (b?.temp) h += `<div class="navnote" style="margin:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between">Days in ${esc(c.name)} start from the city centre until you choose a hotel.<button class="mini teal" style="flex-shrink:0;white-space:nowrap" onclick="S.cur='${c.id}';go('stay')">Choose a hotel</button></div>`; }
   if (late) h += '<div class="warn">A bit too full — tap × on a stop to lighten it.</div>';
   h += '<div class="tl">';
   if (days[di].travel) h += travelBlock(days[di].travel, col);
@@ -6878,6 +6879,11 @@ I18P.push([/^Also (.+) and 2 more$/, ["Aussi $1 et 2 autres", "También $1 y 2 m
 I18P.push([/^Also (.+) and (\d+) more$/, ["Aussi $1 et $2 autres", "También $1 y $2 más", "همچنین $1 و $2 جای دیگر", "أيضًا $1 و$2 أماكن أخرى"]]);
 I18P.push([/^Also (.+)$/, ["Aussi $1", "También $1", "همچنین $1", "أيضًا $1"]]);
 Object.assign(I18N, { "1 stop": ["1 arrêt", "1 parada", "1 توقف", "محطة واحدة"] });
+// "About 1h 30m" (hours and minutes) and Settings' "2 h"
+UNITS[0].unshift([/\bAbout (\d+)h (\d+)m\b/g, "Environ $1 h $2"]);
+UNITS[1].unshift([/\bAbout (\d+)h (\d+)m\b/g, "Unos $1 h $2 min"]);
+UNITS[2].unshift([/\bAbout (\d+)h (\d+)m\b/g, "حدود $1 ساعت و $2 دقیقه"]); UNITS[2].push([/(\d+(?:\.\d)?) h\b/g, "$1 ساعت"]);
+UNITS[3].unshift([/\bAbout (\d+)h (\d+)m\b/g, "نحو $1 س $2 د"]); UNITS[3].push([/(\d+(?:\.\d)?) h\b/g, "$1 س"]);
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
