@@ -128,6 +128,13 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('walk to your picks uses the typical (middle) distance, so one far sight does not dominate', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const h = { lat: 38.7107, lng: -9.1365 }, near = [0, 1, 2, 3].map(i => ({ lat: 38.711 + i * 0.002, lng: -9.137 })), far = { lat: 38.6916, lng: -9.2160 };
+    return [walkToPicks(h, near.concat([far])), walkToPicks(h, near)]; });
+  expect(r[0]).toBeLessThan(10); expect(r[1]).toBeLessThan(10);
+  expect(errors).toEqual([]);
+});
 test('Explore: switching city updates the bottom button', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { S.cities = [{ id: 'cA', name: 'Lisbon', nights: 3, lat: 38.72, lng: -9.14 }, { id: 'cB', name: 'Porto', nights: 2, lat: 41.15, lng: -8.61 }];
