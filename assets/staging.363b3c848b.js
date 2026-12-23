@@ -184,7 +184,7 @@ function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remov
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
-  if (matchMedia('(hover:hover)').matches) { el.addEventListener('mouseenter', show); el.addEventListener('mouseleave', pinHideSoon); }
+  if (matchMedia('(hover:hover)').matches) { let t = 0; el.addEventListener('mouseenter', () => { clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
   el.addEventListener('click', ev => { ev.stopPropagation(); show(); }); }
 // a photo for a saved place that lost its picture (trips saved to the account keep no pictures): the suggestion it came from, else Wikipedia
 async function placePhoto(p) { if (p.img) return p.img;
@@ -5853,7 +5853,7 @@ function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?
     if (d) { const sm = h.summary;
       if (sm?.categories?.length) rv += sm.categories.map(c => `<div class="pbcat"><span>${esc(c.name)}</span><i><b style="width:${Math.max(4, Math.min(100, c.rating * 10))}%"></b></i><em>${c.rating.toFixed(1)}</em></div>`).join('');
       if (sm?.pros?.length || sm?.cons?.length) rv += `<div class="pbpc">${sm.pros?.length ? `<div><b>Guests like</b><ul>${sm.pros.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}${sm.cons?.length ? `<div><b>Guests mention</b><ul class="con">${sm.cons.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}</div>`;
-      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}${v.source ? ' · Source: ' + esc(v.source) : ''}</small></blockquote>`).join('');
+      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}</small></blockquote>`).join('');
       if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · Source: Google</small></blockquote>`).join('');
       if (!rv) rv = '<p class="none">No guest reviews are available for this hotel yet.</p>'; }
     body += `<div class="pbsec"><h3>What guests say</h3>${d ? rv : ppSk}</div>`;

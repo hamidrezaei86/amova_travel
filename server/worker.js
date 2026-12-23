@@ -120,6 +120,8 @@ const GUIDE_VOICES = {
   default: { voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George' },  // any other English guide
 };
 const GUIDE_CREDIT_RESERVE = 1000;
+// Hamid, 23 Dec 2026: no new guide recordings until the end of December, the voice credits go to social media first. Recorded guides still play; the rest use the phone voice.
+const GUIDE_RECORD_FROM = Date.parse('2027-01-01T08:00:00Z');
 async function voiceCreditsLeft(env) { try { const c = await env.AMOVA.get('el:credits'); if (c) return +c;
   const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': env.ELEVENLABS_KEY }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
   const j = await r.json(), left = (+j.character_limit || 0) - (+j.character_count || 0); await env.AMOVA.put('el:credits', String(left), { expirationTtl: 600 }); return left; } catch (e) { return null; } }
@@ -577,6 +579,7 @@ export default {
         const voice = v.voice, model = GUIDE_VOICES[b.mood] ? 'eleven_v4' : 'eleven_multilingual_v2', ak = 'gaud:' + await sha(voice + '|' + model + '|' + text);
         const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });
         const hit = await env.AMOVA.get(ak, 'arrayBuffer'); if (hit) return audioOut(hit);
+        if (Date.now() < GUIDE_RECORD_FROM) { EV['guide:voice-paused'] = (EV['guide:voice-paused'] || 0) + 1; return json(req, { error: 'narration paused', paused: true }, 503); }
         // never go past the ElevenLabs plan: below the reserve, guides fall back to the phone voice and the hourly check emails support@
         const left = await voiceCreditsLeft(env); if (left != null && left < text.length + GUIDE_CREDIT_RESERVE) { EV['guide:voice-low'] = (EV['guide:voice-low'] || 0) + 1; later(env.AMOVA.put('el:low', String(Date.now()), { expirationTtl: 60 * 60 * 24 * 40 })); return json(req, { error: 'narration paused', low: true }, 503); }
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text, model_id: model }) });

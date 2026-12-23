@@ -224,7 +224,7 @@ h2{font-family:Fraunces,serif;font-size:22px;margin:6px 0 10px}
 .toast.show{opacity:1;transform:translateX(-50%)}
 /* map pins */
 .pin{width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(120,80,70,.28);cursor:pointer;border:2.5px solid #fff;transition:scale .15s;animation:pinpop .35s ease}
-.pin:hover{scale:1.15}
+.pin:hover{scale:1.12;z-index:4}
 @keyframes pinpop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
 /* map pins: MapLibre moves each pin with an inline transform on every frame, so a pin must never transition or animate transform (that made pins trail behind the map and swim on pan/zoom); size effects use the separate scale property */
 .maplibregl-marker{transition-property:scale,background,opacity!important}
@@ -1751,7 +1751,7 @@ function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remov
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
-  if (matchMedia('(hover:hover)').matches) { el.addEventListener('mouseenter', show); el.addEventListener('mouseleave', pinHideSoon); }
+  if (matchMedia('(hover:hover)').matches) { let t = 0; el.addEventListener('mouseenter', () => { clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
   el.addEventListener('click', ev => { ev.stopPropagation(); show(); }); }
 // a photo for a saved place that lost its picture (trips saved to the account keep no pictures): the suggestion it came from, else Wikipedia
 async function placePhoto(p) { if (p.img) return p.img;

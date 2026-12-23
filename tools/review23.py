@@ -100,7 +100,7 @@ CARD = [   # the larger map card: one flowing piece and a faint "Source: ..." li
     ("Text from <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener\">Wikipedia</a> (CC BY-SA)", "Source: <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener\">Wikipedia</a> · CC BY-SA"),
     ("'History from Amova’s checked audio guide'", "'Source: Amova audio guide'"),
     ("body += `<p class=\"pbsrc\">Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.</p>`;", "body += '';"),   # Nuitée's terms ask for no credit line (checked Dec 23), so none
-    ("${v.source ? ' · via ' + esc(v.source) : ''}", "${v.source ? ' · Source: ' + esc(v.source) : ''}"),
+    ("${v.source ? ' · via ' + esc(v.source) : ''}", ""),   # no per-review credit: Nuitée's terms ask for none
     (" · via Google</small></blockquote>", " · Source: Google</small></blockquote>"),
     ('<button class="pbx" data-ppclose aria-label="Close">×</button>', '<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'),
 ]

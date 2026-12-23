@@ -184,7 +184,7 @@ function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remov
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
-  if (matchMedia('(hover:hover)').matches) { el.addEventListener('mouseenter', show); el.addEventListener('mouseleave', pinHideSoon); }
+  if (matchMedia('(hover:hover)').matches) { let t = 0; el.addEventListener('mouseenter', () => { clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
   el.addEventListener('click', ev => { ev.stopPropagation(); show(); }); }
 // a photo for a saved place that lost its picture (trips saved to the account keep no pictures): the suggestion it came from, else Wikipedia
 async function placePhoto(p) { if (p.img) return p.img;
