@@ -160,6 +160,16 @@ test('Settings and the car card use the same clock as the day plan', async ({ pa
   expect(await page.evaluate(() => [hm12(540), hm12(870), hm12(1440), hm12(1170) === Core.fmt(1170)])).toEqual(['09:00', '14:30', '00:00', true]);
   expect(errors).toEqual([]);
 });
+test('the Settings day summary with the 24-hour clock still translates', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  expect(await page.evaluate(() => t('to explore · lunch 12:00–14:30 · dinner 19:00 · 2 short breaks'))).toBe('à explorer · déjeuner 12:00–14:30 · dîner 19:00 · 2 courtes pauses');
+  expect(errors).toEqual([]);
+});
+test('the Arabic day summary uses the dual for two breaks', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=ar');
+  expect(await page.evaluate(() => t('to explore · lunch 12:00–14:30 · dinner 19:00 · 2 short breaks'))).toContain('استراحتان قصيرتان');
+  expect(errors).toEqual([]);
+});
 test('Explore leaves out military units, research centres and race circuits', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal', 'Archival institution in Porto', 'Bridge under construction in Portugal', 'Customshouse/Congress Centre in Porto, Portugal', 'River in Portugal and Spain'].map(d => EXCL.test(d)))).toEqual([true, true, true, false, true, true, true, true]);
