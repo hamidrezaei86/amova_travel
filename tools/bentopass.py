@@ -300,7 +300,10 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(15,76,82,.72) 0%,rgba(15,76,82,.38) 50%,rgba(15,76,82,.78) 100%)}
 .hero>*{position:relative!important;z-index:1!important}
 .hero small,.hero h3,.hero>span{color:#fff!important;text-shadow:0 1px 10px rgba(0,0,0,.45)}
-#planOut .ti.brk.brk .bx,#planOut .ti.free.free .bx,#planOut .ti.trv.trv .bx{border-style:dashed!important}
+#planOut .ti.brk.brk .bx,#planOut .ti.free.free .bx,#planOut .ti.trv.trv .bx{border-style:dashed!important;border-color:#9FCFC9!important}
+/* upgrade window: the Best value badge sits above the card, not cut off by it */
+.tier.best{overflow:visible!important;margin-top:12px}
+.tbadge{background:#C2503A!important;color:#fff!important;box-shadow:0 4px 14px rgba(238,106,80,.35)!important}
 .ti .bx b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 .ti .tm{font-weight:800;color:var(--bp-text)}
 .bookban{display:flex;align-items:center;gap:10px}
@@ -432,7 +435,8 @@ RECOLOR = [
     (r'#0a1128\b', '#0F4C52'), (r'#17244d\b', '#0F7A74'), (r'#475569\b', '#5B7176'), (r'#d9534f\b', '#EE6A50'), (r'#0f9d7a\b', '#1B9C94'), (r'#059669\b', '#0F7A74'),
     (r'#7c3aed\b', '#0F4C52'), (r'#b45309\b', '#C2503A'), (r'#4d7c0f\b', '#0F7A74'), (r'#9f1239\b', '#C2503A'), (r'#1d5f70\b', '#0F4C52'),
     (r'#c9bcd0\b', '#1B9C94'), (r'#0a1830\b', '#0F4C52'), (r'#f3c774\b', '#EE6A50'), (r'#24356a\b', '#0F4C52'),
-    (r'rgba\(\s*36\s*,\s*53\s*,\s*106\s*,', 'rgba(15,76,82,'), (r'rgba\(\s*24\s*,\s*36\s*,\s*74\s*,', 'rgba(15,76,82,')]
+    (r'rgba\(\s*36\s*,\s*53\s*,\s*106\s*,', 'rgba(15,76,82,'), (r'rgba\(\s*24\s*,\s*36\s*,\s*74\s*,', 'rgba(15,76,82,'),
+    (r'#16285c\b', '#0F4C52'), (r'#1f3a7d\b', '#0F7A74'), (r'#f5d27a\b', '#F29A86'), (r'rgba\(\s*233\s*,\s*176\s*,\s*74\s*,', 'rgba(238,106,80,')]
 
 
 def recolor(s):
