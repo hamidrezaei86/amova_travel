@@ -128,6 +128,17 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { localStorage.removeItem('amova_tltold'); localStorage.removeItem(PRO_KEY); PAY.year = PAY.year || 'price_test';
+    S.cities = [{ id: 'cX', name: 'Lisbon', nights: 2, lat: 38.72, lng: -9.14 }]; delete S.sample; TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c';
+    const el = document.getElementById('toast'); el.textContent = ''; tlKeep.told = 0; tlKeep(); const first = el.textContent;
+    el.textContent = ''; tlKeep.told = 0; tlKeep(); return { full: tlFull(), first, second: el.textContent }; });
+  expect(r.full).toBe(true);
+  expect(r.first).toContain('keeps 2 trips');
+  expect(r.second).toBe('');
+  expect(errors).toEqual([]);
+});
 test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in one run', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=es');
   const r = await page.evaluate(() => [t('Best match'), t('To your picks'), t('✓ Free cancellation'), t('Porto · 1 night'), t('Lisbon · 3 nights'), t('Café do Forte · coffee shop')]);
