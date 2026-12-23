@@ -1,5 +1,5 @@
 // Amova service worker: the app opens without a connection, and always prefers the newest version when online.
-const CACHE = 'amova-shell-v8', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
+const CACHE = 'amova-shell-v9', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
 const SHELL = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'amova-icon-32.png', 'airports.json'];
 // the map library itself, so pins and route lines still draw offline for everyone (tiles stay a Trip Pass/Pro download)
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css'];
