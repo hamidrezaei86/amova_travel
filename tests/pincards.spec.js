@@ -60,7 +60,7 @@ test('a hotel card on the map has Stay here; its larger card shows the descripti
   await expect(big).toContainText('A quiet hotel near the old town.');
   await expect(big).toContainText('8.6 / 10'); await expect(big).toContainText('912 reviews');
   await expect(big).toContainText('Friendly staff'); await expect(big).toContainText('Small rooms'); await expect(big).toContainText('Cleanliness');
-  await expect(big).toContainText('Great breakfast on the terrace.'); await expect(big).toContainText('via Nuitée');
+  await expect(big).toContainText('Great breakfast on the terrace.'); if (!/staging/.test(process.env.AMOVA_PAGE || '')) await expect(big).toContainText('via Nuitée'); else await expect(big).not.toContainText('Nuitée');   // staging: Nuitée's terms ask for no credit line, so the card shows none
   await big.locator('[data-ppstay]').click();
   expect(await page.evaluate(() => basesC().some(b => b.name === 'Hotel Test'))).toBe(true);
   await expect(big.locator('.pbgo')).toHaveText('✓ Your base');

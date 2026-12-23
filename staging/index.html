@@ -207,7 +207,7 @@ html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--
 
 <script id="core" src="assets/staging.dd106b171f.js"></script>
 
-<script src="assets/staging.98062db4cf.js"></script>
+<script src="assets/staging.363b3c848b.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -215,6 +215,69 @@ html[data-theme="dark"]{--bp-cream:#0E1A1C!important;--n-bg:#0E1A1C!important;--
     const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span'); s.className = 'bloom';
     s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left}px;top:${e.clientY - r.top}px`; s.setAttribute('aria-hidden', 'true'); s.dataset.notr = '';
     b.appendChild(s); setTimeout(() => s.remove(), 750); }, { passive: true }); })();
+</script>
+<script>
+// ===== review Dec 23 (staging): side panel collapse + resize, settings icon options, paper checklist =====
+(function () {
+  const P = document.getElementById('panel'); if (!P) return;
+  const W0 = +localStorage.getItem('amova.panelW') || 410, clampW = w => Math.max(340, Math.min(640, Math.round(w)));
+  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); const gp = document.getElementById('rvGrip'); if (gp) gp.setAttribute('aria-valuenow', String(clampW(w))); };
+  setW(W0);
+  const col = document.createElement('button'); col.id = 'rvCol'; col.type = 'button'; col.title = 'Hide the panel'; col.setAttribute('aria-label', 'Hide the panel'); col.setAttribute('aria-expanded', 'true');
+  col.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  const grip = document.createElement('div'); grip.id = 'rvGrip'; grip.title = 'Drag to resize'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', 'Panel width'); grip.setAttribute('aria-valuemin', '340'); grip.setAttribute('aria-valuemax', '640'); grip.setAttribute('aria-valuenow', String(Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rvw')) || 410))); grip.tabIndex = 0;
+  P.after(col, grip);
+  const refit = () => { try { map && map.resize(); } catch (e) {} };
+  const setCol = on => { document.body.classList.toggle('rvcol', on); col.title = on ? 'Show the panel' : 'Hide the panel'; col.setAttribute('aria-label', col.title); col.setAttribute('aria-expanded', String(!on)); localStorage.setItem('amova.panelCol', on ? '1' : ''); setTimeout(refit, 300); };
+  col.onclick = () => setCol(!document.body.classList.contains('rvcol'));
+  if (localStorage.getItem('amova.panelCol') === '1' && matchMedia('(min-width:821px)').matches) setCol(true);
+  let sx = 0, sw = 0;
+  grip.addEventListener('pointerdown', e => { sx = e.clientX; sw = P.offsetWidth; grip.setPointerCapture(e.pointerId); document.body.classList.add('rvdrag'); P.style.transition = 'none'; });
+  grip.addEventListener('pointermove', e => { if (!document.body.classList.contains('rvdrag')) return; setW(sw + e.clientX - sx); });
+  const end = () => { if (!document.body.classList.contains('rvdrag')) return; document.body.classList.remove('rvdrag'); P.style.transition = ''; localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); refit(); };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+  grip.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); setW(P.offsetWidth + (e.key === 'ArrowRight' ? 20 : -20)); localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); });
+  // settings icon: four options
+  const I = {
+    A: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+    B: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.85 1.85M16.65 16.65l1.85 1.85M5.5 18.5l1.85-1.85M16.65 7.35l1.85-1.85"/></svg>',
+    C: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.4 3.4-3.6 5.8-3.6s4.5 1.2 5.8 3.6"/></svg>',
+    D: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h9"/></svg>' };
+  const g = document.getElementById('gear'), cur0 = localStorage.getItem('amova.rvIcon') || 'A';
+  const pick = k => { if (g) g.innerHTML = I[k]; localStorage.setItem('amova.rvIcon', k); bar && bar.querySelectorAll('[data-ri]').forEach(b => b.classList.toggle('on', b.dataset.ri === k)); };
+  const bar = document.createElement('div'); bar.id = 'rvIco'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Settings icon options');
+  bar.innerHTML = 'Settings icon' + Object.keys(I).map(k => `<button type="button" data-ri="${k}" aria-label="Option ${k}">${I[k].replace('width="20" height="20"', 'width="18" height="18" stroke="currentColor"')}<i>${k}</i></button>`).join('') + '<button type="button" class="x" aria-label="Hide these options">✕</button>';
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-ri]'); if (b) return pick(b.dataset.ri); if (e.target.closest('.x')) bar.remove(); });
+  document.body.appendChild(bar); pick(cur0);
+  // checklist: put the lists on one sheet of paper
+  if (!document.querySelector('link[href*="family=Caveat"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap'; document.head.appendChild(l); }
+  if (typeof renderCheck === 'function') { const rc = renderCheck; renderCheck = function () { rc.apply(this, arguments); try { const el = document.getElementById('checkIn'); const items = el.querySelectorAll(':scope > .lbl, :scope > .chk'); if (!items.length) return; const sh = document.createElement('div'); sh.className = 'rvpaper'; items[0].before(sh); items.forEach(n => sh.appendChild(n)); } catch (e) {} }; }
+})();
+</script>
+<script>
+// ===== Ask Amova button (staging) =====
+window.askTipsFor = function () {
+  const st = S.step || 'where', cs = typeof cities === 'function' ? cities() : [], c = typeof cur === 'function' ? cur() : null, cn = c ? c.name.split(',')[0] : '', last = cs.length ? cs[cs.length - 1].name.split(',')[0] : '';
+  const n = (S.plans && PL()?.days?.length) || 0;
+  const T = {
+    who: [['👨‍👩‍👧', 'Plan for two adults and a 6-year-old'], ['🐶', 'We are bringing our small dog'], ['🧓', 'Keep walking light for my parents']],
+    where: cs.length ? [['➕', `Add one more city after ${last}`], ['🌙', `How many nights should we spend in ${cn}?`], ['📅', 'Move the whole trip one week later']]
+      : [['🗺️', 'Plan 5 days in Lisbon and Porto in June'], ['☀️', 'Where is warm in February for a week?'], ['🇮🇹', 'Italy for 7 days, first time, by train']],
+    explore: [['⭐', `The must-sees in ${cn} I haven't picked`], ['🌧️', `Good picks in ${cn} for a rainy day`], ['🍽️', `Best local food spots in ${cn}`]],
+    stay: [['🛏️', `A hotel under $150 near my picks in ${cn}`], ['🤫', 'A quieter area, still walkable'], ['🏙️', `Which area of ${cn} suits us best?`]],
+    plan: [['🌿', 'Make day 1 more relaxed'], ['🌅', `Add a sunset spot to day ${Math.min(2, n || 1)}`], ['🍷', 'A dinner place near my last stop']],
+    go: [['☕', 'A coffee near me now'], ['😮‍💨', "I'm tired, shorten today"], ['➡️', "What's next and how do I get there?"]] };
+  const tips = (T[st] || T.where).slice();
+  const offers = cn ? [['🎟️', `Tours and tickets worth booking in ${cn}`, 1]] : [];
+  if (st !== 'stay' && cs.length) tips.push(['🛏️', `Change my hotel in ${cn}`]);
+  return { tips, offers, cap: { who: 'For your group', where: cs.length ? 'For your route' : 'Start with a sentence', explore: `For ${cn || 'this city'}`, stay: 'For where you stay', plan: 'For your days', go: 'For right now' }[st] || 'Suggestions' };
+};
+(function () {
+  const g = document.getElementById('gear'); if (!g || document.getElementById('askTop')) return;
+  const b = document.createElement('button'); b.id = 'askTop'; b.type = 'button'; b.title = 'Ask Amova'; b.setAttribute('aria-label', 'Ask Amova');
+  b.innerHTML = typeof aOrb === 'function' ? aOrb(26) : '✨'; b.onclick = () => openAsk();
+  g.before(b);
+})();
 </script>
 </body>
 </html>

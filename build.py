@@ -15,6 +15,8 @@ _v = hashlib.sha256((raw + ''.join((root / 'tools' / f).read_text(encoding='utf-
 raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, count=1)
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
+import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (staging until the owner says live)
+import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon options, paper checklist (staging until the owner says live)
 import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says live)
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
@@ -46,6 +48,8 @@ def stage(s):
     s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True), player=True, moods=True)))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide (player=True: chapters, progress bar, natural voice under review)
     s = aiorb.lagoon(s)   # Lagoon Aurora orb under review
     s = pincards.convert(s)   # map pin cards (live too)
+    s = review23.convert(s)   # Dec 23 review round (staging only)
+    s = askbtn.convert(s)   # Ask Amova button (staging only)
     def sub(old, new):
         nonlocal s
         if old not in s:
