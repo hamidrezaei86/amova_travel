@@ -19,7 +19,7 @@ import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says 
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (staging until the owner signs off)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True))))   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026
+src = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True)))   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23
 assets = root / 'assets'
 
 def split(s, prefix):
