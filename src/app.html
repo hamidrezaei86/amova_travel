@@ -3568,7 +3568,7 @@ function renderGo() {
    <div class="seg" style="justify-content:center;margin:4px 0 8px"><button class="pill sm ${S.settings.autoAdjust !== false ? 'on' : ''}" id="auto">Auto-adjust: ${S.settings.autoAdjust !== false ? 'On' : 'Off'}</button><button class="pill sm" id="replan">Re-plan now</button></div>
    <div class="legend"><span><i style="background:repeating-linear-gradient(90deg,#c9bcd0 0 5px,transparent 5px 9px)"></i>plan</span><span><i style="background:#0f9d7a"></i>your path</span><span><i style="background:#c98a12"></i>detour</span></div>
    <div class="seg" style="justify-content:center"><button class="pill sm" id="gpx">Export path</button><button class="pill sm" id="clr">Clear day</button></div>`;
-  updateStatus();
+  updateStatus(); requestAnimationFrame(() => $('#goOut .dcard.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 $('#goOut').addEventListener('click', async e => {
   const d = e.target.closest('[data-gday]'); if (d) { S.track.day = +d.dataset.gday; save(); renderGo(); redrawTrack(); drawPlanMap(); drawExtras(S.track.day); return; }
@@ -6543,6 +6543,9 @@ function go(step) { if (step !== 'plan') { spotView = null; clearMk('alt'); }
   $$('.step').forEach(b => { b.classList.toggle('on', b.dataset.step === step); b.classList.toggle('done', ORDER.indexOf(b.dataset.step) < ORDER.indexOf(step)); });
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + step)); $('#body').scrollTop = 0; popup?.remove();
   if (step === 'go' && S.track.day >= tripDates().length) S.track.day = 0;
+  // Go and Plan show the same day: outside the trip dates Go opens on the day picked in Plan; on a trip day Plan opens on today
+  if (step === 'go' && todayIdx() < 0 && !navOn && !sim) S.track.day = Math.max(0, Math.min(planDay, tripDates().length - 1));
+  if (step === 'plan' && todayIdx() >= 0) planDay = todayIdx();
   refresh(true); renderFoot();
 }
 function refresh(fitIt) {
