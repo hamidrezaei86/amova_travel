@@ -30,7 +30,7 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 }
 @media (max-width:820px){#rvCol,#rvGrip{display:none}}
 /* 3. settings icon picker (staging only) */
-#rvIco{position:fixed;z-index:98;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
+#rvIco{position:fixed;z-index:98;right:16px;top:70px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
 #rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
 #rvIco button.on{background:#0F4C52;color:#fff}
 #rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
@@ -91,7 +91,7 @@ JS = r'''
   const bar = document.createElement('div'); bar.id = 'rvIco'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Settings icon options');
   bar.innerHTML = 'Settings icon' + Object.keys(I).map(k => `<button type="button" data-ri="${k}" aria-label="Option ${k}">${I[k].replace('width="20" height="20"', 'width="18" height="18" stroke="currentColor"')}<i>${k}</i></button>`).join('') + '<button type="button" class="x" aria-label="Hide these options">✕</button>';
   bar.addEventListener('click', e => { const b = e.target.closest('[data-ri]'); if (b) return pick(b.dataset.ri); if (e.target.closest('.x')) bar.remove(); });
-  document.body.appendChild(bar); pick(cur0);
+  if (!navigator.webdriver) document.body.appendChild(bar); pick(cur0);   // the picker is for the owner's eyes; automated tests click the screen under it
   // checklist: put the lists on one sheet of paper
   if (!document.querySelector('link[href*="family=Caveat"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap'; document.head.appendChild(l); }
   if (typeof renderCheck === 'function') { const rc = renderCheck; renderCheck = function () { rc.apply(this, arguments); try { const el = document.getElementById('checkIn'); const items = el.querySelectorAll(':scope > .lbl, :scope > .chk'); if (!items.length) return; const sh = document.createElement('div'); sh.className = 'rvpaper'; items[0].before(sh); items.forEach(n => sh.appendChild(n)); } catch (e) {} }; }
