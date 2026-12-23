@@ -79,23 +79,6 @@ CSS = r'''
 .agplan button{border:0;border-radius:999px;padding:9px 12px;font:800 12.5px/1 Manrope,system-ui,sans-serif;background:#E3F4F2;color:#0F7A74;cursor:pointer;white-space:nowrap}
 #planOut button[data-guide].agon{background:#1B9C94!important;color:#fff!important;border-color:#1B9C94!important;border-radius:50%}
 #guideBar .gtext{white-space:pre-line}
-#guideBar .agprog{margin:4px 8px 2px}
-#guideBar .agtrack{position:relative;height:22px;cursor:pointer;touch-action:none}
-#guideBar .agtrack::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:4px;background:#E3EFEE}
-#guideBar .agtrack i{position:absolute;left:0;top:9px;height:4px;border-radius:4px;background:#1B9C94;width:0}
-#guideBar .agtrack b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#EE6A50;box-shadow:0 1px 4px rgba(15,76,82,.3);left:0}
-#guideBar .agtrack s{position:absolute;top:8px;width:2px;height:6px;margin-left:-1px;background:#fff;opacity:.9}
-#guideBar .agtime{display:flex;justify-content:space-between;gap:8px;font:600 11.5px/1.2 Manrope,system-ui,sans-serif;color:#5d7477;font-variant-numeric:tabular-nums}
-#guideBar .agtime em{font-style:normal;color:#0F4C52;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;flex:1}
-#guideBar .agchips{display:flex;gap:6px;overflow-x:auto;padding:6px 6px 4px;scrollbar-width:none}
-#guideBar .agchips::-webkit-scrollbar{display:none}
-#guideBar .agchips button{flex:0 0 auto;border:1px solid #D7EEEB;background:#F3FAF9;color:#0F7A74;border-radius:999px;padding:7px 11px;font:700 12px/1 Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-#guideBar .agchips button span{opacity:.6;margin-right:5px}
-#guideBar .agchips button.done{color:#5d7477;background:#fff}
-#guideBar .agchips button.on{background:#1B9C94;border-color:#1B9C94;color:#fff}
-#guideBar .agchips button.on span{opacity:.85}
-#guideBar .gtext .agcht{display:block;margin:10px 0 2px;font:800 12px/1.2 Manrope,system-ui,sans-serif;color:#0F7A74;text-transform:uppercase;letter-spacing:.04em}
-#guideBar .gtext .agcht:first-child{margin-top:0}
 '''
 
 JS = r'''
@@ -162,6 +145,30 @@ function agPlanCard() { const out = $('#planOut'); if (!out || out.querySelector
 { let qP = 0, qE = 0; const oP = new MutationObserver(() => { if (qP) return; qP = requestAnimationFrame(() => { qP = 0; try { agPlanCard(); } catch (e) {} }); }), oE = new MutationObserver(() => { if (qE) return; qE = requestAnimationFrame(() => { qE = 0; try { agDecorate(); } catch (e) {} }); });
   const pO = $('#planOut'), eL = $('#exList'); if (pO) oP.observe(pO, { childList: true }); if (eL) oE.observe(eL, { childList: true }); }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-agoff]'); if (!b) return; e.preventDefault(); b.disabled = true; b.textContent = 'Saving…'; const n = await saveGuidesOffline().catch(() => 0); b.textContent = 'Saved ✓'; toast(n ? `Saved ${n} guide${n === 1 ? '' : 's'} for offline` : 'Your guides are saved for offline'); });
+'''
+
+
+CSS_PLAYER = r'''
+#guideBar .agprog{margin:4px 8px 2px}
+#guideBar .agtrack{position:relative;height:22px;cursor:pointer;touch-action:none}
+#guideBar .agtrack::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:4px;background:#E3EFEE}
+#guideBar .agtrack i{position:absolute;left:0;top:9px;height:4px;border-radius:4px;background:#1B9C94;width:0}
+#guideBar .agtrack b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#EE6A50;box-shadow:0 1px 4px rgba(15,76,82,.3);left:0}
+#guideBar .agtrack s{position:absolute;top:8px;width:2px;height:6px;margin-left:-1px;background:#fff;opacity:.9}
+#guideBar .agtime{display:flex;justify-content:space-between;gap:8px;font:600 11.5px/1.2 Manrope,system-ui,sans-serif;color:#5d7477;font-variant-numeric:tabular-nums}
+#guideBar .agtime em{font-style:normal;color:#0F4C52;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;flex:1}
+#guideBar .agchips{display:flex;gap:6px;overflow-x:auto;padding:6px 6px 4px;scrollbar-width:none}
+#guideBar .agchips::-webkit-scrollbar{display:none}
+#guideBar .agchips button{flex:0 0 auto;border:1px solid #D7EEEB;background:#F3FAF9;color:#0F7A74;border-radius:999px;padding:7px 11px;font:700 12px/1 Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#guideBar .agchips button span{opacity:.6;margin-right:5px}
+#guideBar .agchips button.done{color:#5d7477;background:#fff}
+#guideBar .agchips button.on{background:#1B9C94;border-color:#1B9C94;color:#fff}
+#guideBar .agchips button.on span{opacity:.85}
+#guideBar .gtext .agcht{display:block;margin:10px 0 2px;font:800 12px/1.2 Manrope,system-ui,sans-serif;color:#0F7A74;text-transform:uppercase;letter-spacing:.04em}
+#guideBar .gtext .agcht:first-child{margin-top:0}
+'''
+
+JS_PLAYER = r'''
 // the player: chapters you can pick, a moving progress bar, and the most natural voice the device has, read sentence by sentence with short pauses
 const AGP = { key: '', ch: [], total: 1, i: 0, s: 0, tok: 0, pos: 0, cur: null, raf: 0, rate: .95, cps: 13.5, v: undefined };
 function agVoice() { if (AGP.v !== undefined) return AGP.v; if (!('speechSynthesis' in window)) return AGP.v = null; const all = speechSynthesis.getVoices(); if (!all.length) return null;
@@ -233,13 +240,13 @@ window.addEventListener('keydown', e => { const t = e.target.closest?.('#guideBa
 '''
 
 
-def convert(s):
+def convert(s, player=False):
     idx, v = index()
     if JS_AT not in s:
         sys.exit('audioguide: marker not found: ' + JS_AT)
     i = s.index('</style>')
-    s = s[:i] + CSS + s[i:]
-    js = JS.replace('__AG_IDX__', json.dumps(idx, separators=(',', ':'), ensure_ascii=False)).replace('__AG_V__', v)
+    s = s[:i] + CSS + (CSS_PLAYER if player else '') + s[i:]
+    js = (JS + (JS_PLAYER if player else '')).replace('__AG_IDX__', json.dumps(idx, separators=(',', ':'), ensure_ascii=False)).replace('__AG_V__', v)
     return s.replace(JS_AT, js + JS_AT, 1)
 
 

@@ -42,7 +42,7 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True))))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide
+    s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True), player=True)))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide (player=True: chapters, progress bar, natural voice under review)
     s = aiorb.lagoon(s)   # Lagoon Aurora orb under review
     def sub(old, new):
         nonlocal s
