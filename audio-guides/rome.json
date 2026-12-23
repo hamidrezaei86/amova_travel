@@ -29,7 +29,8 @@
       "Carved wooden planks",
       "The rotated altar",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "arch-of-constantine": {
     "name": "Arch of Constantine",
@@ -62,7 +63,8 @@
       "The missing bronze letters",
       "Olympic finish line",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "arch-of-titus": {
     "name": "Arch of Titus",
@@ -94,7 +96,8 @@
       "Two kinds of stone",
       "Traces of paint",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "archbasilica-of-saint-john-lateran": {
     "name": "Archbasilica of Saint John Lateran",
@@ -126,7 +129,8 @@
       "France's honorary canon",
       "Cloister and obelisk",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "baths-of-caracalla": {
     "name": "Baths of Caracalla",
@@ -157,7 +161,8 @@
       "Tunnels and Mithraeum",
       "Where the treasures went",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "campo-de-fiori": {
     "name": "Campo de' Fiori",
@@ -188,7 +193,8 @@
       "The Talmud plaque",
       "The morning market",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "capitoline-hill": {
     "name": "Capitoline Hill",
@@ -223,7 +229,8 @@
       "The Roman apartment block",
       "The Caffarelli Terrace",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "capitoline-museums": {
     "name": "Capitoline Museums",
@@ -255,7 +262,8 @@
       "The hidden tunnel",
       "Plan your route",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "castel-sant-angelo": {
     "name": "Castel Sant'Angelo",
@@ -287,7 +295,8 @@
       "A darker legend",
       "Tosca's ramparts",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "circus-maximus": {
     "name": "Circus Maximus",
@@ -318,7 +327,8 @@
       "Six metres down",
       "The last races",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "colosseum": {
     "name": "Colosseum",
@@ -353,7 +363,9 @@
       "Earthquake and the name",
       "The classic photo",
       "Before you go"
-    ]
+    ],
+    "mood": "epic",
+    "tts": "[warmly] Stop for a moment… and look up. You are standing beneath the Colosseum, the greatest arena the Roman world ever built. On this northern side, the walls still soar forty-eight metres into the sky, just as they did when emperors ruled from here. [pause]\n\n[dramatically] Now go back almost two thousand years. Around the year 70, the emperor Vespasian began this giant on the very spot where Nero's private lake once glittered in the gardens of his Golden House. It was paid for with treasure taken from Jerusalem. Vespasian never saw it finished. His son Titus opened it, in the year 80 or 81, with games so vast that, the historian Dio Cassius tells us, more than nine thousand wild animals died on the sand. [pause]\n\n[warmly] Now… hear the crowd. Fifty, maybe eighty thousand people, pouring in through eighty numbered gates, each one clutching a ticket made of pottery. Senators sat closest to the sand. The poor, the slaves and the women climbed all the way up to a wooden gallery at the very top. [pause]\n\n[curious] Let your eyes travel up the wall. Plain Doric columns at the bottom. Elegant Ionic scrolls in the middle. Leafy Corinthian at the top. See those stone brackets near the rim? They held wooden masts, and sailors from the fleet at Misenum hauled a huge canvas awning across the sky to shade the crowd. [softly] Now look down, below the arena floor. That maze of walls is the hypogeum… two levels of dark tunnels and cages, where wild beasts paced, and gladiators listened to the roar above them. Then, through eighty shafts, they rose up into the light. [pause]\n\n[curious] Here's a secret most people walk right past. All those holes in the pale stone? They're not battle scars. They're where iron clamps were ripped out… around three hundred tons of metal, prised from the walls over the centuries. [pause]\n\n[warmly] Time was not gentle with this place. An earthquake in 1349 brought down the southern side, and its stones went into buildings all over Rome. Even the name came later, probably from the Colossus, a giant bronze statue of Nero that stood right beside it. [pause]\n\nFor the perfect photo of the full wall, stay here on the northern side. Then wander a few steps to the Arch of Constantine, between the Colosseum and the Palatine Hill. [pause]\n\n[softly] Take one last look… and listen. Somewhere in these stones, the crowd is still roaring."
   },
   "domus-aurea": {
     "name": "Domus Aurea",
@@ -385,7 +397,8 @@
       "The Sphinx Room",
       "Dress for damp",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "galleria-borghese": {
     "name": "Galleria Borghese",
@@ -415,7 +428,8 @@
       "The marble mattress",
       "The painted ceilings",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "mausoleum-of-augustus": {
     "name": "Mausoleum of Augustus",
@@ -448,7 +462,8 @@
       "Martial's warning",
       "Pair with Ara Pacis",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "palatine-hill": {
     "name": "Palatine Hill",
@@ -484,7 +499,8 @@
       "The Lupercal mystery",
       "Palatine and Forum",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "pantheon": {
     "name": "Pantheon",
@@ -516,7 +532,8 @@
       "The Barberini bee",
       "Rain through the oculus",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "piazza-navona": {
     "name": "Piazza Navona",
@@ -549,7 +566,9 @@
       "The hidden arcades",
       "Protests and Christmas market",
       "Before you go"
-    ]
+    ],
+    "mood": "lively",
+    "tts": "[cheerfully] Welcome to Piazza Navona! Look around for a second. See how long and narrow it is, with those rounded ends? Now walk over to the great fountain in the middle, and face the church just beyond it. [pause]\n\n[curious] That shape is a clue. You're actually standing inside an ancient stadium! The emperor Domitian built it as a gift to the people, and it opened in the year 86. Around thirty thousand fans packed in here to watch Greek-style games called agones. Christian tradition says Saint Agnes was martyred in one of its arcades, and the church in front of you, Sant'Agnese in Agone, stands on that very spot. When the empire fell, the stadium was stripped for stone, but its shape lived on as this square. The city market moved in at the end of the fifteenth century and stayed until 1869. Then, in the seventeenth century, Pope Innocent the Tenth, whose family palace faces the square, gave it its showpiece. [pause]\n\n[excited] And here it is. The Fountain of the Four Rivers, by Gian Lorenzo Bernini, unveiled in 1651. Walk all the way around it, because it was made to be seen from every side! Four river gods, four continents. The Nile, for Africa, has his head covered, because back then no one knew where the river began. The Danube, for Europe, reaches for the pope's coat of arms. The Ganges, for Asia, holds a long oar. And the Río de la Plata, for the Americas, sits on a pile of coins. Right at the top of the obelisk perches a dove with an olive twig, the emblem of the pope's family, the Pamphilj. [mischievously] Now look at the church behind it, designed by Bernini's great rival, Francesco Borromini. Guides love to say the Nile covers his eyes so he doesn't have to look at it. Great story… but only a legend. The fountain was finished years before Borromini started the church. [cheerfully] Then stroll to the southern end for the Fontana del Moro, where Bernini later added a Moor wrestling a dolphin. [pause]\n\n[softly] Here's what most people miss. The stadium never really disappeared. Its remains are right under your feet, and its old lower arcades are built into the houses all around you. Those same arcades once sheltered Rome's poor. [pause]\n\n[warmly] Not everyone loved the fountain at first. It was paid for with public money during a famine, and critics posted a protest: bread, bread, bread! These days the mood is happier. From early December to early January, the whole square fills with a Christmas market. [pause]\n\n[cheerfully] So soak it all in… and take one more slow walk around Bernini's rivers before you go."
   },
   "pyramid-of-cestius": {
     "name": "Pyramid of Cestius",
@@ -582,7 +601,8 @@
       "The heirs' statues",
       "The Protestant Cemetery",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "quirinal-palace": {
     "name": "Quirinal Palace",
@@ -616,7 +636,8 @@
       "The water organ",
       "Via del Quirinale",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "roman-forum": {
     "name": "Roman Forum",
@@ -650,7 +671,8 @@
       "The cow field",
       "The best overview",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "santa-maria-del-popolo": {
     "name": "Santa Maria del Popolo",
@@ -680,7 +702,8 @@
       "The skeleton tomb",
       "The Pincian view",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "santa-maria-maggiore": {
     "name": "Santa Maria Maggiore",
@@ -712,7 +735,8 @@
       "Bernini's tomb",
       "Salus Populi Romani",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "sistine-chapel": {
     "name": "Sistine Chapel",
@@ -743,7 +767,8 @@
       "Minos and Biagio",
       "Rest your neck",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "spanish-steps": {
     "name": "Spanish Steps",
@@ -774,7 +799,8 @@
       "Lily and eagle",
       "Azaleas and Christmas",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "st-peters-basilica": {
     "name": "St. Peter's Basilica",
@@ -806,7 +832,8 @@
       "Mosaics, not paintings",
       "Floor markers and cherubs",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "st-peters-square": {
     "name": "St. Peter's Square",
@@ -839,7 +866,8 @@
       "The obelisk sundial",
       "Via della Conciliazione",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "trajans-column": {
     "name": "Trajan's Column",
@@ -870,7 +898,8 @@
       "Inside the column",
       "Bring binoculars",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "trastevere": {
     "name": "Trastevere",
@@ -901,7 +930,8 @@
       "The medieval synagogue",
       "Trastevere by night",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "trevi-fountain": {
     "name": "Trevi Fountain",
@@ -931,7 +961,8 @@
       "The Ace of Cups",
       "Toss a coin",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "vatican-museums": {
     "name": "Vatican Museums",
@@ -962,7 +993,8 @@
       "The Belvedere Torso",
       "Pace yourself",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "victor-emmanuel-ii-monument": {
     "name": "Victor Emmanuel II Monument",
@@ -995,7 +1027,8 @@
       "Sixteen regional statues",
       "The rooftop terrace",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "villa-borghese-gardens": {
     "name": "Villa Borghese gardens",
@@ -1026,6 +1059,7 @@
       "The Cliveden balustrade",
       "The Pincio terrace",
       "Before you go"
-    ]
+    ],
+    "mood": "nature"
   }
 }
