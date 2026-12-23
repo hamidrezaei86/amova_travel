@@ -3219,7 +3219,7 @@ async function loadSpots(evs, pd) {
     c = c.map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.like > -9);
     for (const R of [300, 600, 1000]) { const w = c.filter(x => x.d < R); if (w.length >= 2 || R === 1000) { c = w; break; } }   // widen 300 → 600 → 1000 m before giving up
     c = c.sort((a, b) => (a.d - (a.good ? 120 : 0) - a.like * 200) - (b.d - (b.good ? 120 : 0) - b.like * 200));
-    if (c.length < 2) { const more = await nearbyFast(p, isMeal(e.type) ? ['amenity:restaurant', 'amenity:cafe'] : ['amenity:cafe', 'amenity:ice_cream'], 0.018);   // ~2 km: quiet areas (hilltops, parks) often have no café within 1 km c = c.concat(more.filter(x => lux || !FINE_DINE({ name: x.name })).map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.d < 1000).sort((a, b) => a.d - b.d)); }
+    if (c.length < 2) { const more = await nearbyFast(p, isMeal(e.type) ? ['amenity:restaurant', 'amenity:cafe'] : ['amenity:cafe', 'amenity:ice_cream'], 0.018); c = c.concat(more.filter(x => lux || !FINE_DINE({ name: x.name })).map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.d < 2000).sort((a, b) => a.d - b.d)); }   // up to ~2 km: quiet areas (hilltops, parks) often have no café within 1 km
     const seen = new Set(); c = c.filter(x => !seen.has(x.name) && seen.add(x.name)).slice(0, 4);
     spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = c; }
   return true;
