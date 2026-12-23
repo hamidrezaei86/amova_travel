@@ -79,6 +79,7 @@ html[data-theme="dark"] .ppbig .pbsk{background:linear-gradient(90deg,#1D3A3E,#2
 html[data-theme="dark"] .ppbig .pbfoot{background:linear-gradient(180deg,rgba(16,34,31,0),#10221F 30%)}
 html[data-theme="dark"] .ppbig .pbgo.on{background:#1D3A3E;color:#5ED1C6}
 html[data-theme="dark"] .ppbig .pbsrc a{color:#5ED1C6}
+html[data-theme="dark"] .ppbig .pbx{background:rgba(255,255,255,.94)!important;color:#0F4C52!important}
 '''
 
 JS = r'''
@@ -126,7 +127,8 @@ function ppSheet() { let sh = $('#ppSheet'); if (sh) return sh; document.body.in
   return sh; }
 function ppClose() { $('#ppSheet')?.classList.remove('on'); PPB.o = null; const b = PPB.back; PPB.back = null; try { (b?.isConnected ? b : $('#map'))?.focus?.({ preventScroll: true }); } catch (e) {} }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ppSheet')?.classList.contains('on')) ppClose(); });
-const ppSents = (t, n, max) => { t = String(t || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim(); if (!t) return ''; const ss = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t]; let out = '';
+const ppSents = (t, n, max) => { t = String(t || ''); for (let i = 0; i < 4 && /\([^()]*\)/.test(t); i++) t = t.replace(/\s*\([^()]*\)/g, '');   // pronunciations and other asides, nested ones too
+  t = t.replace(/\s+([,.;:])/g, '$1').replace(/\s+/g, ' ').trim(); if (!t) return ''; const ss = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t]; let out = '';
   for (const s of ss.slice(0, n)) { if ((out + s).length > max && out) break; out += s; } return out.trim(); };
 const PPW = {};
 function ppWiki(x) { const k = (x.wid || '') + '|' + x.name; if (PPW[k]) return PPW[k];

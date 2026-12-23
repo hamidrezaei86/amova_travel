@@ -116,12 +116,14 @@ export async function searchHotelPhotos(env, { lat, lng }) {
 // Real reviews only: the summary (pros, cons, scores by category) is LiteAPI's own analysis of the hotel's latest guest reviews.
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n), k = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! ')); return (k > n * 0.5 ? c.slice(0, k + 1) : c.replace(/\s+\S*$/, '') + '…'); };
 const untag = s => String(s || '').replace(/<\/(p|li|h\d)>/gi, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-const nameKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(hotel|albergo|hostel|b&b|bnb|the|resort|suites?|boutique|inn)\b/g, '').replace(/[^a-z0-9]+/g, '');
+const GENERIC = new Set(['hotel', 'hotels', 'albergo', 'hostel', 'hostal', 'pension', 'pensione', 'residencial', 'residence', 'guest', 'house', 'guesthouse', 'apartments', 'apartment', 'apartamentos', 'suites', 'suite', 'boutique', 'resort', 'inn', 'rooms', 'the', 'and', 'del', 'della', 'dei', 'das', 'dos', 'de', 'la', 'le', 'il', 'el', 'by', 'bnb']);
+const words = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' ').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !GENERIC.has(w));
+// the same hotel: most of the distinctive words of the shorter name appear in the other, and it is close by. Never a neighbour picked by place alone.
+export function sameHotel(a, b) { const A = words(a), B = words(b); if (!A.length || !B.length) return false; const [s, l] = A.length <= B.length ? [A, B] : [B, A];
+  const hit = s.filter(w => l.includes(w)).length; return hit >= Math.max(1, Math.ceil(s.length * 0.6)) && (s.length > 1 || (s[0].length > 3 && l.length <= 3)); }   // a one-word name ("Roma") matches only a short name
 export function pickHotel(list, { lat, lng, name }) {
   const d = h => { const dy = (+h.latitude - lat) * 111320, dx = (+h.longitude - lng) * 111320 * Math.cos(lat * Math.PI / 180); return Math.hypot(dx, dy); };
-  const k = nameKey(name), L = (list || []).filter(h => h.id && h.name);
-  const byName = k ? L.filter(h => { const n = nameKey(h.name); return n && (n === k || (n.length > 4 && k.length > 4 && (n.includes(k) || k.includes(n)))) && d(h) < 400; }).sort((a, b) => d(a) - d(b))[0] : null;
-  return byName || L.filter(h => d(h) < 12).sort((a, b) => d(a) - d(b))[0] || null;   // without a name match, only a hotel at the very spot (not the one next door)
+  return (list || []).filter(h => h.id && h.name && d(h) < 350 && sameHotel(h.name, name)).sort((a, b) => d(a) - d(b))[0] || null;
 }
 export async function hotelInfo(env, { lat, lng, name }) {
   if (!env.LITEAPI_KEY) return { enabled: false };
