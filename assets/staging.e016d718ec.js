@@ -4735,6 +4735,24 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 #checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
 #checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
 html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
+
+.ppbig .pbsec{background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin-top:18px!important}
+.ppbig .pbchips span{border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important}
+.ppbig .pbchips span.sc{background:#1B9C94!important}
+.ppbig blockquote{border-left:0!important;background:none!important;padding:0!important;margin:12px 0 0!important;font-style:italic}
+.ppbig blockquote small{font-style:normal}
+.ppbig .pbsrc{margin:22px 2px 4px!important;font:500 11px/1.4 Manrope,system-ui,sans-serif!important;opacity:.6}
+.ppbig .pbsrc a{font-weight:600!important;color:inherit!important}
+html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!important}
+/* close button: a clean X on a white circle with a soft shadow */
+.ppbig .pbx{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;padding:0!important;background:#fff!important;color:#0F4C52!important;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.12)!important;transition:scale .2s ease-out,box-shadow .2s ease-out}
+.ppbig .pbx:hover{scale:1.08}
+/* card buttons: smooth hover zoom with a slight lift; a press state on touch */
+.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s ease-out,background-color .2s ease-out}
+@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.ppbig .pbgo:not([disabled]):hover,.ppbig .pbsub2:hover{scale:1.05;box-shadow:0 8px 20px -6px rgba(238,106,80,.55)}
+  .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
+.pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
 </style></head><body>
 <div class="band"><div><div class="wm">amova<i>.</i></div><small>Travel cost report</small></div></div>
 <h1>${e(r.title)}</h1><p class="sub">${e(r.name || '')}${r.email ? ' · ' + e(r.email) : ''}</p>
@@ -5787,21 +5805,21 @@ function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?
   if (o.pk === 'place') { const w = d?.w;
     body += `<div class="pbsec"><h3>About</h3>${d ? (w?.about ? `<p>${esc(w.about)}</p>` : '<p class="none">We couldn’t find a description of this place yet.</p>') : ppSk}</div>`;
     body += `<div class="pbsec"><h3>History</h3>${d ? (w?.history || d.gh ? `<p>${esc(w?.history || d.gh)}</p>` : '<p class="none">We couldn’t find a short history of this place yet.</p>') : ppSk}</div>`;
-    if (d && (w?.about || w?.history || d.gh)) body += `<p class="pbsrc">${w?.about || w?.history ? `Text from <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)` : ''}${!w?.history && d.gh ? (w?.about ? ' · ' : '') + 'History from Amova’s checked audio guide' : ''}</p>`; }
+    if (d && (w?.about || w?.history || d.gh)) body += `<p class="pbsrc">${w?.about || w?.history ? `Source: <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a> · CC BY-SA` : ''}${!w?.history && d.gh ? (w?.about ? ' · ' : '') + 'Source: Amova audio guide' : ''}</p>`; }
   else { const h = d?.h || {}, gr = (o.ref?.x?.reviews || []).filter(v => v.text);
     body += `<div class="pbsec"><h3>About this hotel</h3>${d ? (h.about ? `<p>${esc(h.about)}</p>` : '<p class="none">The hotel’s own description isn’t available yet.</p>') : ppSk}</div>`;
     let rv = '';
     if (d) { const sm = h.summary;
       if (sm?.categories?.length) rv += sm.categories.map(c => `<div class="pbcat"><span>${esc(c.name)}</span><i><b style="width:${Math.max(4, Math.min(100, c.rating * 10))}%"></b></i><em>${c.rating.toFixed(1)}</em></div>`).join('');
       if (sm?.pros?.length || sm?.cons?.length) rv += `<div class="pbpc">${sm.pros?.length ? `<div><b>Guests like</b><ul>${sm.pros.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}${sm.cons?.length ? `<div><b>Guests mention</b><ul class="con">${sm.cons.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}</div>`;
-      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}${v.source ? ' · via ' + esc(v.source) : ''}</small></blockquote>`).join('');
-      if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · via Google</small></blockquote>`).join('');
+      rv += (h.reviews || []).map(v => `<blockquote>“${esc(v.text)}”<small>${esc(v.who)}${v.country ? ', ' + esc(v.country) : ''}${v.score ? ' · ' + (+v.score).toFixed(0) + '/10' : ''}${v.date ? ' · ' + esc(new Date(v.date + 'T12:00:00Z').toLocaleDateString(typeof LOC !== 'undefined' ? LOC : undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })) : ''}${v.source ? ' · Source: ' + esc(v.source) : ''}</small></blockquote>`).join('');
+      if (!h.reviews?.length) rv += gr.slice(0, 2).map(v => `<blockquote>“${esc(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}”<small>${esc(v.who || 'A guest')}${v.when ? ' · ' + esc(v.when) : ''} · Source: Google</small></blockquote>`).join('');
       if (!rv) rv = '<p class="none">No guest reviews are available for this hotel yet.</p>'; }
     body += `<div class="pbsec"><h3>What guests say</h3>${d ? rv : ppSk}</div>`;
-    if (d && (h.about || h.summary || h.reviews?.length)) body += `<p class="pbsrc">Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.</p>`; }
+    if (d && (h.about || h.summary || h.reviews?.length)) body += `<p class="pbsrc">Source: Nuitée</p>`; }
   const hx = o.ref?.x, rate = hx?.rate && !hx.rate.none ? `${money(hx.rate.night, hx.rate.cur)} per night` : '', hd = d?.h || {};
   const chips = o.pk === 'place' ? '' : [hd.rating ? `<span class="sc">${(+hd.rating).toFixed(1)} / 10</span>` : '', hd.reviewCount ? `<span>${(+hd.reviewCount).toLocaleString()} reviews</span>` : '', rate ? `<span>${esc(rate)}</span>` : '', hx?.walk ? `<span>🚶 ~${Math.max(1, hx.walk)} min to your picks</span>` : ''].filter(Boolean).join('');
-  return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close">×</button></div>
+  return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${body}</div>
     <div class="pbfoot">${ppFootHtml(o)}</div></div>`; }
 async function ppOpen(o) { if (!ppIs(o)) return; const ae = document.activeElement; PPB.back = ae && !ae.closest?.('.pppop') && ae !== document.body ? ae : null; popup?.remove(); const sh = ppSheet(); PPB.o = o; PPB.d = null;

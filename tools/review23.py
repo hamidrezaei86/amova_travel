@@ -96,15 +96,47 @@ JS = r'''
 })();
 '''
 
+CARD = [   # the larger map card: one flowing piece and a faint "Source: ..." line (owner's pick, Dec 23 call)
+    ("Text from <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener\">Wikipedia</a> (CC BY-SA)", "Source: <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener\">Wikipedia</a> · CC BY-SA"),
+    ("'History from Amova’s checked audio guide'", "'Source: Amova audio guide'"),
+    ("Description and review summary from Nuitée (LiteAPI)${h.summary ? ', based on the hotel’s recent guest reviews' : ''}.", "Source: Nuitée"),
+    ("${v.source ? ' · via ' + esc(v.source) : ''}", "${v.source ? ' · Source: ' + esc(v.source) : ''}"),
+    (" · via Google</small></blockquote>", " · Source: Google</small></blockquote>"),
+    ('<button class="pbx" data-ppclose aria-label="Close">×</button>', '<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'),
+]
+CARD_CSS = r'''
+.ppbig .pbsec{background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin-top:18px!important}
+.ppbig .pbchips span{border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important}
+.ppbig .pbchips span.sc{background:#1B9C94!important}
+.ppbig blockquote{border-left:0!important;background:none!important;padding:0!important;margin:12px 0 0!important;font-style:italic}
+.ppbig blockquote small{font-style:normal}
+.ppbig .pbsrc{margin:22px 2px 4px!important;font:500 11px/1.4 Manrope,system-ui,sans-serif!important;opacity:.6}
+.ppbig .pbsrc a{font-weight:600!important;color:inherit!important}
+html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!important}
+/* close button: a clean X on a white circle with a soft shadow */
+.ppbig .pbx{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;padding:0!important;background:#fff!important;color:#0F4C52!important;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.12)!important;transition:scale .2s ease-out,box-shadow .2s ease-out}
+.ppbig .pbx:hover{scale:1.08}
+/* card buttons: smooth hover zoom with a slight lift; a press state on touch */
+.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s ease-out,background-color .2s ease-out}
+@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.ppbig .pbgo:not([disabled]):hover,.ppbig .pbsub2:hover{scale:1.05;box-shadow:0 8px 20px -6px rgba(238,106,80,.55)}
+  .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
+.pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
+'''
+
 PAD = ("{ top: 50, left: 450, right: 50, bottom: 50 }", "{ top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 }")
 
 def convert(s):
     if PAD[0] not in s:
         raise SystemExit('review23: pad marker not found')
     s = s.replace(PAD[0], PAD[1], 1)
+    for a, b in CARD:
+        if a not in s:
+            raise SystemExit('review23: card marker not found: ' + a[:60])
+        s = s.replace(a, b)
     if '</style>' not in s or '</body>' not in s:
         raise SystemExit('review23: marker not found')
     i = s.rfind('</style>')
-    s = s[:i] + CSS + s[i:]
+    s = s[:i] + CSS + CARD_CSS + s[i:]
     i = s.rfind('</body>')
     return s[:i] + '<script>' + JS + '</script>\n' + s[i:]
