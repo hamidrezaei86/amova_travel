@@ -46,6 +46,23 @@ test('demo trip builds a day-by-day plan', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
+  const errors = await offline(page); await open(page);
+  await page.click('#gear'); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => { const el = document.querySelector('.stabs'); return { over: el.scrollWidth > el.clientWidth + 4, more: el.classList.contains('more-r') }; });
+  if (r.over) expect(r.more).toBe(true);
+  await page.click('#stb-help'); await page.waitForTimeout(600);
+  const end = await page.evaluate(() => { const el = document.querySelector('.stabs'), b = document.getElementById('stb-help').getBoundingClientRect(), e = el.getBoundingClientRect(); return b.right <= e.right + 2; });
+  expect(end).toBe(true); expect(errors).toEqual([]);
+});
+test('French: the new trip pass, steps and buttons are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  await expect(page.locator('body')).toContainText('Votre pass voyage');
+  await expect(page.locator('body')).toContainText('Étape 1');
+  await expect(page.locator('body')).toContainText('Voir un exemple de voyage');
+  await expect(page.locator('body')).not.toContainText('Start by picking who is coming');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
@@ -791,12 +808,12 @@ test('Pets and pictures: a dog changes hotel search, outdoor picks and flags mus
 test('Audio guide: 🎧 on a planned stop plays the guide in the phone voice, with the text to read', async ({ page }) => {
     const errors = await offline(page);
   await page.route('**/api.amovatravel.com/guide', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'Welcome to the Colosseum. Look up at the arches first.', by: 'wikipedia', source: 'https://en.wikipedia.org/wiki/Colosseum' }) }));
-  await page.addInitScript(() => { window.__spoken = []; const S0 = window.speechSynthesis; if (S0) S0.speak = u => { window.__spoken.push(u.text); }; });
+  await page.addInitScript(() => { window.__spoken = []; const S0 = window.speechSynthesis; if (S0) S0.speak = u => { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend({}), 10); }; });   // the device voice may read the guide in one go or sentence by sentence
   await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); const b = page.locator('#panel [data-guide]').first(); await expect(b).toBeVisible({ timeout: 20000 });
   await b.click();
   await expect(page.locator('#guideBar')).toContainText('Phone voice');
-  expect(await page.evaluate(() => window.__spoken.filter(Boolean))).toEqual(['Welcome to the Colosseum. Look up at the arches first.']);
+  await expect.poll(() => page.evaluate(() => window.__spoken.filter(Boolean).join(' ')), { timeout: 5000 }).toBe('Welcome to the Colosseum. Look up at the arches first.');
   await page.click('#guideBar [data-gctl="text"]'); await expect(page.locator('#guideBar .gtext')).toContainText('Look up at the arches');
   await page.click('#guideBar [data-gctl="close"]'); await expect(page.locator('#guideBar')).toBeHidden();
   expect(errors).toEqual([]);
