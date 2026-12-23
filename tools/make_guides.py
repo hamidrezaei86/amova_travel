@@ -61,7 +61,7 @@ def head(title, desc, url, ld):
 <link rel="icon" type="image/png" href="../amova-icon-32.png?v=2"><link rel="apple-touch-icon" href="../amova-icon-180.png?v=2">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
 <style>{CSS}</style><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&display=swap" rel="stylesheet"></head><body><div class="wrap">
-<header><a class="brand" href="../about.html"><img src="../icon-192.png" alt="">Amova<small>travel</small></a><nav><a href="./">Guides</a><a href="../help.html">Help</a><a href="../">Open Amova</a></nav></header>"""
+<header><a class="brand" href="../about.html"><img src="../icons/amova-192.png" alt="">Amova<small>travel</small></a><nav><a href="./">Guides</a><a href="../help.html">Help</a><a href="../">Open Amova</a></nav></header>"""
 
 FOOT = """<footer><a href="./">All guides</a><a href="../about.html">About Amova</a><a href="../help.html">Help</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="https://www.instagram.com/amova_travel/" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@amova.travel" rel="noopener">TikTok</a><a href="https://www.facebook.com/profile.php?id=61597282834994" rel="noopener">Facebook</a><br>Amova Travel is made by Amova Solutions Inc., North Vancouver, British Columbia.</footer></div></body></html>"""
 
@@ -71,7 +71,7 @@ def art(slug, city):
 def thumb(fn):
     slug = fn.split('-')[0] if not fn.startswith('new-york') else 'new-york'
     return f'<img src="../assets/city/{slug}-s.webp" alt="" width="480" height="270" loading="lazy">' if (ROOT / 'assets/city' / f'{slug}-s.webp').exists() else ''
-ORG = {"@type": "Organization", "@id": BASE + "#org", "name": "Amova Solutions Inc.", "url": BASE, "logo": BASE + "icon-512.png"}
+ORG = {"@type": "Organization", "@id": BASE + "#org", "name": "Amova Solutions Inc.", "url": BASE, "logo": BASE + "icons/amova-512.png"}
 index_items = []
 for g in GUIDES:
     city, n = g['city'], g['days']

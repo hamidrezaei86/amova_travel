@@ -17,12 +17,12 @@
  ],
  "icons": [
   {
-   "src": "brand/compass-o/amova-compass-icon-192.png",
+   "src": "icons/amova-192.png",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "brand/compass-o/amova-compass-icon-512.png",
+   "src": "icons/amova-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
@@ -70,7 +70,7 @@
    "url": "./#plan",
    "icons": [
     {
-     "src": "icon-192.png",
+     "src": "icons/amova-192.png",
      "sizes": "192x192"
     }
    ]
@@ -80,7 +80,7 @@
    "url": "./#go",
    "icons": [
     {
-     "src": "icon-192.png",
+     "src": "icons/amova-192.png",
      "sizes": "192x192"
     }
    ]
