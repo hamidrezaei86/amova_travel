@@ -132,7 +132,7 @@ function ppSheet() { let sh = $('#ppSheet'); if (sh) return sh; document.body.in
 function ppClose() { $('#ppSheet')?.classList.remove('on'); PPB.o = null; const b = PPB.back; PPB.back = null; try { (b?.isConnected ? b : $('#map'))?.focus?.({ preventScroll: true }); } catch (e) {} }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ppSheet')?.classList.contains('on')) ppClose(); });
 const ppSents = (t, n, max) => { t = String(t || ''); for (let i = 0; i < 4 && /\([^()]*\)/.test(t); i++) t = t.replace(/\s*\([^()]*\)/g, '');   // pronunciations and other asides, nested ones too
-  t = t.replace(/\s+([,.;:])/g, '$1').replace(/\s+/g, ' ').trim(); if (!t) return ''; const ss = t.match(/[^.!?]+[.!?]+["'\u201d\u2019)\]]*(\s|$)/g) || [t]; if (!t.startsWith(ss[0].trim().slice(0, 12))) return '';   // never start in the middle of a sentence let out = '';
+  t = t.replace(/\s+([,.;:])/g, '$1').replace(/\s+/g, ' ').trim(); if (!t) return ''; const ss = t.match(/[^.!?]+[.!?]+["'\u201d\u2019)\]]*(\s|$)/g) || [t]; if (!t.startsWith(ss[0].trim().slice(0, 12))) return ''; let out = '';   // never start in the middle of a sentence
   for (const s of ss.slice(0, n)) { if ((out + s).length > max && out) break; out += s; } return out.trim(); };
 const PPW = {};
 function ppWiki(x) { const k = (x.wid || '') + '|' + x.name; if (PPW[k]) return PPW[k];
