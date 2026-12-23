@@ -13,6 +13,7 @@ raw = (root / 'src/app.html').read_text(encoding='utf-8')
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
 import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says live)
+import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (staging until the owner signs off)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
 src = bentopass.dark(darkmode.build(bentopass.convert(raw, preview=True)))   # the dark theme is made from the design's own stylesheet
 assets = root / 'assets'
@@ -38,7 +39,7 @@ def split(s, prefix):
     return s, used
 
 def stage(s):
-    s = bentopass.dark(darkmode.build(bentopass.convert(s, preview=True)))   # live design plus the next round under review (CSS2/JS2)
+    s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True))))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide
     s = aiorb.lagoon(s)   # Lagoon Aurora orb under review
     def sub(old, new):
         nonlocal s
