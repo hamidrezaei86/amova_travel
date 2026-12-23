@@ -1480,6 +1480,7 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .ppbig .pbgo.on{background:#E3F4F2;color:#0F7A74;box-shadow:none}
 .ppbig .pbsub2{flex:0 0 auto;min-height:48px;display:inline-flex;align-items:center;border:1px solid #D7EEEB;border-radius:999px;padding:0 16px;font:800 14px/1 Manrope,system-ui,sans-serif;background:#fff;color:#0F4C52;text-decoration:none;cursor:pointer}
 @media (max-width:520px){.ppbig .pbpc{grid-template-columns:1fr}.ppbig .pbimg{height:190px}}
+@media (max-width:820px){.pprev .ppimg{height:100px}.pprev p{-webkit-line-clamp:2}}
 html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E;border-color:rgba(220,240,240,.14);color:#EAF4F2}
 html[data-theme="dark"] .pprev .ppbtn.on{background:#1D3A3E;color:#5ED1C6}
 html[data-theme="dark"] #ppSheet .in{background:#10221F!important}

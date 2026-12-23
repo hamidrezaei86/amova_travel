@@ -23,7 +23,7 @@ test('a place card on the map adds it to the plan, opens a larger card with hist
   const errors = await offline(page); await fixtures(page); await open(page); await built(page); await demoTrip(page);
   await page.click('.step[data-step="explore"]');
   await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 });
-  await page.evaluate(() => { const c = cur(); window.__s = { wid: '4242', name: 'Test Sight', lat: c.lat + .002, lng: c.lng + .002, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' }; map.jumpTo({ center: [window.__s.lng, window.__s.lat], zoom: 15 }); pinShow(suggInfo(window.__s)); });
+  await page.evaluate(() => { const c = cur(); window.__s = { wid: '4242', name: 'Test Sight', lat: c.lat + .002, lng: c.lng + .002, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' }; map.jumpTo({ center: [window.__s.lng, window.__s.lat], zoom: 15, padding: pad() }); pinShow(suggInfo(window.__s)); });
   const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();
   const add = card.locator('[data-ppadd]'); await expect(add).toHaveText('+ Add to plan');
   await add.click();
@@ -50,7 +50,7 @@ test('a hotel card on the map has Stay here; its larger card shows the descripti
   const errors = await offline(page); await fixtures(page); await open(page); await built(page); await demoTrip(page);
   await page.click('.step[data-step="stay"]');
   await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 });
-  await page.evaluate(() => { const cid = cur().id; (S.hotelBy ||= {})[cid] = { key: 'x', list: [{ name: 'Hotel Test', lat: cur().lat + .001, lng: cur().lng, kind: 'hotel', stars: 3, img: '', area: 'Centro', walk: 6 }] }; renderStay(); drawStay(); map.jumpTo({ center: [cur().lng, cur().lat + .001], zoom: 15 }); });
+  await page.evaluate(() => { const cid = cur().id; (S.hotelBy ||= {})[cid] = { key: 'x', list: [{ name: 'Hotel Test', lat: cur().lat + .001, lng: cur().lng, kind: 'hotel', stars: 3, img: '', area: 'Centro', walk: 6 }] }; renderStay(); drawStay(); map.jumpTo({ center: [cur().lng, cur().lat + .001], zoom: 15, padding: pad() }); });
   const pin = page.locator('.pin.hpin').first(); await expect(pin).toBeAttached({ timeout: 10000 });
   await pin.dispatchEvent('click');
   const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();
