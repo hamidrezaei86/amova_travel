@@ -87,6 +87,12 @@ test('French and Spanish trip titles put the day before the month', async ({ pag
   expect(await page.evaluate(() => t('Rome + Zurich · Nov 26 – Dec 7, 2026'))).toBe('Rome + Zurich · 26 nov. – 7 déc. 2026');
   expect(errors).toEqual([]);
 });
+test('French: trip pass and city card phrases are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  const r = await page.evaluate(() => [t('In 14 days'), t('Choose your Porto hotel'), t('Walk, Metro +3'), t('Porto, 2 nights: Needs a hotel'), t('1 of 4')]);
+  expect(r).toEqual(['Dans 14 jours', 'Choisissez votre hôtel à Porto', 'À pied, Métro +3', 'Porto, 2 nuit(s) : Hôtel à choisir', '1 sur 4']);
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
