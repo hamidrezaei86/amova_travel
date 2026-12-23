@@ -3952,7 +3952,7 @@ function memForAI() { return [...MEM.notes.map(n => n.text), ...memLearned().map
 function memFactor(x) { const g = MEM.sig, p = g.pick[x.cat] || 0, s = g.skip[x.cat] || 0; if (MEM.off.includes('pick:' + x.cat) && MEM.off.includes('skip:' + x.cat)) return 1; return Math.max(.5, Math.min(2.5, (1 + .15 * p) / (1 + .25 * s))); }
 // suggestions ranked for who's coming and what this traveller tends to pick
 function rankSugg(L) { const P = S.settings.party?.length && S.settings.famAuto !== false ? famParty() : [], learn = Object.keys(MEM.sig.pick).length || Object.keys(MEM.sig.skip).length;
-  const calm = S.settings.crowds === 'avoid'; if (!P.length && !learn && !calm) return L; const sc = new Map(L.map(x => [x, famScore(x, P) * memFactor(x) * (calm ? (x.views > 100000 ? .65 : x.views > 40000 ? .8 : 1.05) : 1) * memIntF(x)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }
+  const calm = S.settings.crowds === 'avoid'; if (!P.length && !learn && !calm) return L; const sc = new Map(L.map(x => [x, famScore(x, P) * memFactor(x) * (calm ? (x.views > 100000 ? .65 : x.views > 40000 ? .8 : 1.05) : 1) * memIntF(x) * (x.core ? 4 : 1)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }   // a city's must-sees stay near the top; what this traveller likes orders them and the rest
 // the living memory: one written page about the traveller, rebuilt from everything Amova knows (notes, choices, travelers, trips)
 // every time something changes, like Claude's or ChatGPT's memory. New things are marked for a few days.
 const memTripCities = x => (x.trip?.cities || []).map(c => c.name).join(' · ');

@@ -142,6 +142,13 @@ test('a saved Porto list without the must-sees is fetched again once', async ({ 
     return [first, again, coreStale(c), coreStale({ id: 'cx', name: 'Porto' })]; })).toEqual([true, false, false, false]);
   expect(errors).toEqual([]);
 });
+test('learned tastes reorder Explore but the must-sees stay on top', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => { const old = JSON.stringify(MEM.sig); MEM.sig.pick = { church: 12 }; MEM.sig.skip = {};
+    const L = [{ name: 'Kadoorie Synagogue', cat: 'church', core: 0, views: 300 }, { name: 'Igreja dos Grilos', cat: 'church', core: 0, views: 200 }, { name: 'Livraria Lello', cat: 'shop', core: 1, views: 900 }, { name: 'Serralves', cat: 'museum', core: 9, views: 400 }];
+    const r = rankSugg(L).map(x => x.name); Object.assign(MEM.sig, JSON.parse(old)); return r.slice(0, 2).sort(); })).toEqual(['Livraria Lello', 'Serralves']);
+  expect(errors).toEqual([]);
+});
 test('Explore leaves out military units, research centres and race circuits', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal', 'Archival institution in Porto', 'Bridge under construction in Portugal', 'Customshouse/Congress Centre in Porto, Portugal', 'River in Portugal and Spain'].map(d => EXCL.test(d)))).toEqual([true, true, true, false, true, true, true, true]);
