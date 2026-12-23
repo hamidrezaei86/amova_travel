@@ -2733,6 +2733,8 @@ let TLIB = (() => { try { const j = JSON.parse(localStorage.getItem(TL_KEY) || '
 let tlT, tlK, tlLast = 0;
 function tlKeepSoon() { clearTimeout(tlK); tlK = setTimeout(() => { try { tlKeep(); } catch (e) {} }, 3000); }
 function tripSnap() { const t = tripForCloud(); (t.places || []).forEach(p => delete p.img); delete t.sugg; t.suggBy = {}; t.hotelBy = {}; t.matrix = null; t.plans = null; return t; }
+// the day you leave (check-out), shown in trip lists so the range matches the trip title
+const tlOut = x => x.start ? isoDay(new Date(new Date(x.start + 'T00:00:00Z').getTime() + Math.max(1, +x.nights || 1) * 864e5)) : x.end;
 function tripMeta(t) { const st = t.settings || {}, cs = t.cities || [], n = cs.reduce((x, c) => x + (+c.nights || 1), 0), start = st.startDate || '';
   const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: autoTripName(t) || 'New trip', start, end, nights: n }; }
 function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 120000 - Date.now())); } }
@@ -2764,7 +2766,7 @@ function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities(
   TLIB.forEach(x => (!x.start ? grp.undated : x.end && x.end < today ? grp.past : x.start <= today ? grp.now : grp.next).push(x));
   grp.next.sort((a, b) => a.start.localeCompare(b.start)); grp.past.sort((a, b) => b.start.localeCompare(a.start));
   const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
-  const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="tcov" data-tcov="${esc(x.id)}" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(x.end)} · ` : ''}<span>${x.nights} nights</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
+  const row = x => `<div class="fmem trip${x.id === S.tripId ? ' fhl' : ''}"><span class="tcov" data-tcov="${esc(x.id)}" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? `${day(x.start)} – ${day(tlOut(x))} · ` : ''}<span>${x.nights} ${x.nights === 1 ? 'night' : 'nights'}</span>${x.id === S.tripId ? ' · <span>open now</span>' : ''}</small></div>
     <div class="tact">${x.start && x.start <= today ? `<button class="mini memb" data-tmem="${esc(x.id)}" aria-label="Photos and memories of ${esc(x.name)}">📸 Photos</button>` : ''}${x.id === S.tripId ? '' : `<button class="mini teal" data-topen="${x.id}">Open</button>`}<button class="x" data-tdel="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div></div>`;
   const sec = (t, L) => L.length ? `<div class="lbl">${t}</div>${L.map(row).join('')}` : '';
   el.innerHTML = `<div class="fam">
@@ -2902,7 +2904,7 @@ function openTripMenu() { const today = isoDay(new Date()), others = TLIB.filter
       ${has ? `<button class="prefbtn" data-tbsave><span class="pi">💾</span><span class="pt"><b>${tbSaved() ? 'Saved to your trips' : 'Save this trip'}</b><small>${cloudSess() ? 'On every device you sign in to' : 'On this device. Sign in to keep it everywhere'}</small></span></button>
       <button class="prefbtn" data-tblater><span class="pi">🔖</span><span class="pt"><b>Save for later</b><small>Keep this trip and start a fresh one</small></span></button>` : ''}</div>
     <div class="lbl">Open a saved trip</div>
-    ${others.length ? others.map(x => `<div class="fmem trip"><span class="tcov" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? d(x.start) + ' – ' + d(x.end) + ' · ' : ''}${x.nights} nights${x.end && x.end < today ? ' · past' : ''}</small></div><div class="tact"><button class="mini teal" data-tbopen="${esc(x.id)}">Open</button></div></div>`).join('')
+    ${others.length ? others.map(x => `<div class="fmem trip"><span class="tcov" aria-hidden="true">${coverImg(x)}</span><div class="fmid"><b>${esc(x.name)}</b><small>${x.start ? d(x.start) + ' – ' + d(tlOut(x)) + ' · ' : ''}${x.nights} ${x.nights === 1 ? 'night' : 'nights'}${x.end && x.end < today ? ' · past' : ''}</small></div><div class="tact"><button class="mini teal" data-tbopen="${esc(x.id)}">Open</button></div></div>`).join('')
       : '<p class="lead">No other saved trips yet.</p>'}
     <div class="lbl">Trip file</div>
     <div class="tbfile">${has ? '<button class="mini" data-tbexp>Export this trip</button>' : ''}<button class="mini" data-tbimp>Import a trip</button><button class="mini" data-tbdemo>Load Rome demo</button></div>
@@ -4154,7 +4156,7 @@ async function vTurn(said) {
 }
 // a new trip from a spoken description: the AI fills in the settings, Amova builds and plans it; returns what to say back
 async function vBrief(said) {
-  const raw = await aiCall([{ role: 'user', content: `Today is ${isoDay(new Date())}. App language: ${AMOVA_LANGS[LANG]}. The traveller's current defaults: ${JSON.stringify({ pace: S.settings.pace, stamina: S.settings.stamina, modes: modes(), foods: S.settings.foods || [], travellers: +S.settings.guests || 2, who: famForAI(), style: S.settings.style || null, currency: myCurrency(), memory: typeof memForAI === 'function' ? memForAI() : [] })}.\n\nWhat the traveller said:\n"""${said.slice(0, 4000)}"""` }], BRIEF_SYS);
+  const raw = await aiCall([{ role: 'user', content: `Today is ${isoDay(new Date())}. App language: ${AMOVA_LANGS[LANG]}. The traveller's current defaults: ${JSON.stringify({ pace: S.settings.pace, stamina: S.settings.stamina, modes: modes(), foods: S.settings.foods || [], travellers: pplCount(), who: famForAI(), style: S.settings.style || null, currency: myCurrency(), memory: typeof memForAI === 'function' ? memForAI() : [] })}.\n\nWhat the traveller said:\n"""${said.slice(0, 4000)}"""` }], BRIEF_SYS);
   const o = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   if (!o.ready || !Array.isArray(o.cities) || !o.cities.length) return o.reply || 'Where would you like to go?';
   vState('thinking', 'Finding your cities on the map…');
