@@ -71,6 +71,13 @@ test('the day hero second line names what else the day holds, not the title agai
   expect(r[1]).not.toContain('Belém Tower'); expect(r[1]).toMatch(/^Also .+ and 1 more$/); expect(r[2]).toBe('2 stops');
   expect(errors).toEqual([]);
 });
+test('Arabic keeps the Pro name in Latin letters and the ~ in front of the number', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=ar');
+  const r = await page.evaluate(() => [t('Amova Pro is coming soon.'), t('~8 دقائق'), t('~2 دقائق')]);
+  expect(r[0]).toContain('Amova Pro'); expect(r[0]).not.toContain('برو');
+  expect(r[1]).toBe('\u2066~8\u2069 دقائق'); expect(r[2]).toBe('~دقيقتان');
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
