@@ -995,9 +995,11 @@ export default {
         if (hit) return new Response(hit, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'hit', ...cors(req) } });
         const body = 'data=' + encodeURIComponent(q);
         // Look up and store in the background too, so a slow Overpass answer is still cached when the app has stopped waiting: its "Try again" is then instant
-        const job = Promise.any(OVERPASS.map(u => fetch(u, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)', Accept: 'application/json' } }).then(async r => { const t = await r.text(); return r.ok && t.trimStart().startsWith('{') ? t : Promise.reject(r.status); })))
-          .then(async r => { if (r.length < 1000000) await env.AMOVA.put(key, r, { expirationTtl: 60 * 60 * 24 * 14 }).catch(() => {}); return r; });
-        later(job); const r = await job;
+        // every mirror gets 45 s; once one answers, the others are stopped so they don't use up the Worker's time
+        const stops = OVERPASS.map(() => new AbortController()), stopAll = () => stops.forEach(a => { try { a.abort(); } catch (e) {} }), tm = setTimeout(stopAll, 45000);
+        const job = Promise.any(OVERPASS.map((u, i) => fetch(u, { method: 'POST', body, signal: stops[i].signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)', Accept: 'application/json' } }).then(async r => { const t = await r.text(); return r.ok && t.trimStart().startsWith('{') ? t : Promise.reject(r.status); })))
+          .then(async r => { clearTimeout(tm); stopAll(); if (r.length < 1000000) await env.AMOVA.put(key, r, { expirationTtl: 60 * 60 * 24 * 14 }).catch(() => {}); return r; });
+        later(job); let r; try { r = await job; } catch (e) { clearTimeout(tm); return json(req, { error: 'map data is busy, try again' }, 504); }   // every mirror failed or stalled: say so, rather than a server error
         return new Response(r, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'miss', ...cors(req) } });
       }
       return json(req, { error: 'not found' }, 404);
