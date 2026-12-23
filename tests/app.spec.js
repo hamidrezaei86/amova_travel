@@ -130,9 +130,13 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
 });
 test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
-  const n = await page.evaluate(() => { const seen = []; const o = window.toast; window.toast = m => { seen.push(m); return o(m); }; localStorage.removeItem('amova_tltold');
-    PAY.year = PAY.year || 'price_test'; S.cities = [{ id: 'cX', name: 'Lisbon', nights: 2, lat: 38.72, lng: -9.14 }]; delete S.sample; TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep.told = 0; tlKeep(); tlKeep.told = 0; tlKeep(); return seen.filter(m => /keeps 2 trips/.test(m)).length; });
-  expect(n).toBe(1);
+  const r = await page.evaluate(() => { localStorage.removeItem('amova_tltold'); localStorage.removeItem(PRO_KEY); PAY.year = PAY.year || 'price_test';
+    S.cities = [{ id: 'cX', name: 'Lisbon', nights: 2, lat: 38.72, lng: -9.14 }]; delete S.sample; TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c';
+    const el = document.getElementById('toast'); el.textContent = ''; tlKeep.told = 0; tlKeep(); const first = el.textContent;
+    el.textContent = ''; tlKeep.told = 0; tlKeep(); return { full: tlFull(), first, second: el.textContent }; });
+  expect(r.full).toBe(true);
+  expect(r.first).toContain('keeps 2 trips');
+  expect(r.second).toBe('');
   expect(errors).toEqual([]);
 });
 test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in one run', async ({ page }) => {
