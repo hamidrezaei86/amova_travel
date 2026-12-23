@@ -160,6 +160,42 @@ function addMk(k, lat, lng, html, cls, style, onClick, tip) {
 function fit(pts, maxZoom) { if (!map || !pts.length) return; if (pts.length === 1) return map.flyTo({ center: [pts[0][1], pts[0][0]], zoom: maxZoom || 15, padding: pad() }); const b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend([p[1], p[0]])); map.fitBounds(b, { padding: pad(), maxZoom: maxZoom || 16, duration: 700 }); }
 let popup = null;
 function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new maplibregl.Popup({ offset: 18, closeButton: false }).setLngLat([lng, lat]).setHTML(html).addTo(map); }
+// ---- pin previews: every pin shows a card with a photo, its name and a short description (hover on a computer, tap on a phone) ----
+function pinCard(o) {   // o: { name, img, lat, lng, emoji, sub, desc, note }
+  const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18) : '');
+  return `<div class="pprev" data-pp="${esc(o.name || '')}"><div class="ppimg" style="${bg}">${o.img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}</div><div class="pptx"><b>${esc(o.name || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<p>${esc(o.desc)}</p>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</div></div>`; }
+let ppHide = 0;
+function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
+  popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
+  const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
+  if (!o.img && o.find) { const mine = popup; o.find().then(u => { if (!u || popup !== mine) return; o.img = u; mine.setHTML(pinCard(o)); }).catch(() => {}); } }
+function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
+function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
+  if (!m) return; const el = m.getElement(), show = () => pinShow(info());
+  if (matchMedia('(hover:hover)').matches) { el.addEventListener('mouseenter', show); el.addEventListener('mouseleave', pinHideSoon); }
+  el.addEventListener('click', ev => { ev.stopPropagation(); show(); }); }
+// a photo for a saved place that lost its picture (trips saved to the account keep no pictures): the suggestion it came from, else Wikipedia
+async function placePhoto(p) { if (p.img) return p.img;
+  for (const L of Object.values(S.suggBy || {})) { const s = (L || []).find(x => (p.wid && x.wid === p.wid) || sameName(x.name, p.name) && Core.hav(x, p) < 120); if (s?.img) return (p.img = s.img); }
+  try { if (p.wid) { const j = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${+p.wid}&prop=pageimages&piprop=thumbnail&pithumbsize=480`, 8000)).json(); const u = j.query?.pages?.[p.wid]?.thumbnail?.source; if (u) return (p.img = u); } } catch (e) {}
+  const u = p.type === 'base' ? '' : await coverFor(p.name).catch(() => ''); return u ? (p.img = u) : ''; }
+function placeDesc(p) { for (const L of Object.values(S.suggBy || {})) { const s = (L || []).find(x => (p.wid && x.wid === p.wid) || sameName(x.name, p.name) && Core.hav(x, p) < 120); if (s?.desc) return s.desc; } return ''; }
+function baseHotel(b) { for (const H of Object.values(S.hotelBy || {})) { const h = (H?.list || []).find(x => sameName(x.name, b.name) || Core.hav(x, b) < 40); if (h) return h; } return null; }
+function hotelInfo(x, note) { const r = x.rate && !x.rate.none ? `${money(x.rate.night, x.rate.cur)} per night` : '';
+  return { name: x.name, img: x.photos?.[0] || (x.img && !/arcgis/.test(x.img) ? x.img : ''), lat: x.lat, lng: x.lng, sub: [x.stars ? '★'.repeat(Math.round(x.stars)) : '', KIND[x.kind] || 'Hotel', x.area || ''].filter(Boolean).join(' · '),
+    desc: [r, x.rating ? `Guests rate it ${(+x.rating).toFixed(1)}` : '', x.walk ? `about ${x.walk} min walk to your picks` : ''].filter(Boolean).join(' · '), note }; }
+function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: () => placePhoto(p).then(u => { if (u) save(); return u; }) }; }
+const PHOTO_TRY = {};   // cities whose hotel photos were looked up in this visit
+let placeImgsAt = 0;
+async function fillPlaceImgs() {   // saved places that lost their picture get it back (from suggestions, then Wikipedia in one call)
+  if (Date.now() - placeImgsAt < 60000) return; placeImgsAt = Date.now();
+  const need = S.places.filter(p => !p.img && p.type !== 'base' && p.type !== 'end'); if (!need.length) return; let got = 0;
+  need.forEach(p => { for (const L of Object.values(S.suggBy || {})) { const x = (L || []).find(y => (p.wid && y.wid === p.wid) || sameName(y.name, p.name) && Core.hav(y, p) < 120); if (x?.img) { p.img = x.img; got++; break; } } });
+  const ids = [...new Set(need.filter(p => !p.img && p.wid).map(p => +p.wid).filter(Boolean))].slice(0, 50);
+  if (ids.length && navigator.onLine) try { const j = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${ids.join('%7C')}&prop=pageimages&piprop=thumbnail&pithumbsize=480&pilimit=50`, 10000)).json();
+    need.forEach(p => { const u = !p.img && p.wid && j.query?.pages?.[p.wid]?.thumbnail?.source; if (u) { p.img = u; got++; } }); } catch (e) {}
+  if (!got) return; save(); if (S.step === 'plan') renderPlan(false); else if (S.step === 'explore') renderExplore(); }
+function baseInfo(b) { const h = baseHotel(b); if (h) return hotelInfo(h, 'Your base'); return { name: b.name, img: b.img, lat: b.lat, lng: b.lng, sub: 'Your base', emoji: '🏠' }; }
 
 // ================= services =================
 async function photon(q, n, extra) { const c = cur() || { lat: 0, lng: 0 }; const r = await fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&limit=${n || 6}${cur() ? `&lat=${c.lat}&lon=${c.lng}` : ''}${extra || ''}`, 10000); const j = await r.json();
@@ -782,6 +818,7 @@ async function suggOverpass(c) {
 }
 function isPicked(s) { return S.places.some(p => (s.wid && p.wid === s.wid) || Core.hav(p, s) < 15); }
 function renderExplore() {
+  fillPlaceImgs();
   cityTabs('#exCities', () => { exCat = 'all'; refresh(true); });
   $('#exTitle').textContent = cur() ? cur().name : 'Explore';
   $('#exAsk').innerHTML = !aiOn() ? '' : `<button class="askbar" onclick="openAsk()">${aOrb(26)}<span>Ask Amova</span><small>${aiOn() ? aiName() : 'connect Claude or ChatGPT'}</small></button>`;
@@ -794,19 +831,19 @@ function renderExplore() {
   if (!SG().length) { L.innerHTML = '<p style="color:var(--soft)">No suggestions yet — search above.</p>'; return; }
   const list = SG().filter(s => exCat === 'all' || s.cat === exCat);
   L.innerHTML = '<div class="grid">' + list.map((s, i) => { const on = isPicked(s); const rank = SG().indexOf(s);
-    return `<div class="card ${on ? 'on' : ''}" data-w="${s.wid}"><div class="img" style="${s.img ? `background-image:url('${esc(s.img)}')` : ''}">${s.img ? '' : s.emoji}</div>${rank < 5 ? '<span class="hot">Popular</span>' : ''}<button class="add" data-add="${s.wid}">${on ? '✓' : '+'}</button><div class="t"><b>${esc(s.name)}</b><small>${s.emoji} ${esc(s.desc || CATS.find(c => c.k === s.cat).n)}</small></div></div>`; }).join('') + '</div>';
+    return `<div class="card ${on ? 'on' : ''}" data-w="${s.wid}"><div class="img" style="${s.img ? `background-image:url('${esc(s.img)}')!important` : ''}">${s.img ? '' : s.emoji}</div>${rank < 5 ? '<span class="hot">Popular</span>' : ''}<button class="add" data-add="${s.wid}">${on ? '✓' : '+'}</button><div class="t"><b>${esc(s.name)}</b><small>${s.emoji} ${esc(s.desc || CATS.find(c => c.k === s.cat).n)}</small></div></div>`; }).join('') + '</div>';
 }
 // Explore: tours and tickets for the city (live from Viator's API when Amova's server has the key; links otherwise)
 const TOURS = { city: '', items: null, busy: false };
 async function renderTours() { const el = $('#exTours'), c = cur(); if (!el) return; if (!c) { el.innerHTML = ''; return; }
   const links = tourLinks(c.name).map(([n, u]) => `<a class="mini" target="_blank" rel="noopener sponsored" href="${u}">${n} ↗</a>`).join('');
   const it = TOURS.city === c.id ? TOURS.items : null;
-  el.innerHTML = `<div class="tourbox"><div class="tbh"><b>🎟️ Tours and tickets in ${esc(c.name)}</b></div>${it?.length ? `<div class="tlist">${it.slice(0, 4).map(t => `<a class="tour" target="_blank" rel="noopener sponsored" href="${esc(t.url)}">${t.img ? `<span class="ti" style="background-image:url('${esc(t.img)}')"></span>` : ''}<span class="tt"><b>${esc(t.title)}</b><small>${t.rating ? '★ ' + t.rating.toFixed(1) + (t.reviews ? ' (' + t.reviews + ')' : '') + ' · ' : ''}${t.price ? 'from ' + money(t.price, t.cur) : ''}${t.dur ? ' · ' + esc(t.dur) : ''}</small></span></a>`).join('')}</div>` : ''}<div class="ra">${links}</div>${affOn() || it?.length ? AFF_NOTE : ''}</div>`;
+  el.innerHTML = `<div class="tourbox"><div class="tbh"><b>🎟️ Tours and tickets in ${esc(c.name)}</b></div>${it?.length ? `<div class="tlist">${it.slice(0, 4).map(t => `<a class="tour" target="_blank" rel="noopener sponsored" href="${esc(t.url)}">${t.img ? `<span class="ti" style="background-image:url('${esc(t.img)}')!important"></span>` : ''}<span class="tt"><b>${esc(t.title)}</b><small>${t.rating ? '★ ' + t.rating.toFixed(1) + (t.reviews ? ' (' + t.reviews + ')' : '') + ' · ' : ''}${t.price ? 'from ' + money(t.price, t.cur) : ''}${t.dur ? ' · ' + esc(t.dur) : ''}</small></span></a>`).join('')}</div>` : ''}<div class="ra">${links}</div>${affOn() || it?.length ? AFF_NOTE : ''}</div>`;
   if (TOURS.city === c.id || TOURS.busy) return; TOURS.busy = true; TOURS.city = c.id; TOURS.items = null;
   try { const r = await apiFetch('/tours?q=' + encodeURIComponent(c.name) + '&cur=' + myCurrency(), {}, 8000); const j = r.ok ? await r.json() : {}; TOURS.items = j.enabled ? (j.tours || []) : []; } catch (e) { TOURS.items = []; }
   TOURS.busy = false; if (cur()?.id === c.id && TOURS.items.length) renderTours(); }
 function placeRow(p) {
-  return `<div class="row" data-pid="${p.id}"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : (p.emoji || '📍')}</div>
+  return `<div class="row" data-pid="${p.id}"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')!important` : ''}">${p.img ? '' : (p.emoji || '📍')}</div>
   <div class="mid"><b>${esc(p.name)}</b><small>${p.fixed ? '🎟️ ' + p.fixed + ' · ' : ''}${p.open ? p.open + '–' + (p.close || '') : ''}</small></div>
   <button class="star ${p.priority === 'must' ? 'on' : ''}" data-star="${p.id}" title="Must-see">⭐</button>
   <div class="stepper"><button data-dd="${p.id}" data-by="-15">−</button><span>${fmtDur(p.duration)}</span><button data-dd="${p.id}" data-by="15">+</button></div>
@@ -821,7 +858,8 @@ $('#exList').addEventListener('click', e => {
   const row = e.target.closest('[data-pid]'); if (row) { openPlace(row.dataset.pid); return; }
   const card = e.target.closest('[data-w]'); if (card) { const s = SG().find(x => String(x.wid) === card.dataset.w); focusSugg(s); }
 });
-function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pop(s.lat, s.lng, `<b>${esc(s.name)}</b><br><span style="color:#6b7280">${esc(s.desc)}</span>`); }
+function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); }
+function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => u ? (s.img = u) : '') }; }
 function togglePick(s) {
   if (isPicked(s)) { S.places = S.places.filter(p => !(p.wid === s.wid || Core.hav(p, s) < 15)); toast('Removed ' + s.name); memLearn('skip', s.cat); }
   else { const rank = SG().indexOf(s); addPlace({ name: s.name, lat: s.lat, lng: s.lng, duration: s.dur, priority: rank >= 0 && rank < 8 ? 'must' : 'nice', emoji: s.emoji, img: s.img, wid: s.wid, cat: s.cat }); toast('Added ' + s.name + ' ✓'); memLearn('pick', s.cat); }
@@ -837,9 +875,9 @@ function drawExplore(fitAll) {
   if (!map) return; clearMk('sugg'); clearMk('pick'); clearMk('plan'); clearMk('hotel'); clearMk('cafe'); setData('route', fc([]));
   if (S.step !== 'explore') return;
   const list = exCat === 'mine' ? [] : SG().filter(s => exCat === 'all' || s.cat === exCat);
-  list.forEach(s => { if (!isPicked(s)) addMk('sugg', s.lat, s.lng, s.emoji, 'sugg', '', () => { focusSugg(s); }, s.name); });
-  stopsC().forEach(p => addMk('pick', p.lat, p.lng, '❤', 'pick', '', () => pop(p.lat, p.lng, `<b>${esc(p.name)}</b>`), p.name));
-  basesC().filter(b => !b.temp).forEach(b => addMk('hotel', b.lat, b.lng, '🏠', 'home', '', null, b.name));
+  list.forEach(s => { if (!isPicked(s)) pinPrev(addMk('sugg', s.lat, s.lng, s.emoji, 'sugg', '', () => { focusSugg(s); }, s.name), () => suggInfo(s)); });
+  stopsC().forEach(p => pinPrev(addMk('pick', p.lat, p.lng, '❤', 'pick', '', () => pinShow(placeInfo(p, 'Saved to your trip')), p.name), () => placeInfo(p, 'Saved to your trip')));
+  basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
   if (fitAll) fit(list.map(s => [s.lat, s.lng]).concat(stopsC().map(p => [p.lat, p.lng])));
 }
 // search & links
@@ -904,8 +942,12 @@ async function loadHotels(force) {
   else { (S.hotelBy ||= {})[city.id] = { key, list: [], failed: true }; if (S.step === 'stay') renderStay();
     if (!force) setTimeout(() => { if (cur()?.id === city.id && S.step === 'stay' && !HB()?.list?.length) { delete S.hotelBy[city.id]; loadHotels(true); } }, 2500); }
 }
-async function hotelPhotos(cid) {   // pictures from Wikimedia where the hotel has one
-  const L = S.hotelBy[cid]?.list || []; L.forEach(h => { if (!h.img && h.commons) h.img = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(h.commons.replace(/^File:/, '')) + '?width=640'; });
+async function hotelPhotos(cid) {   // the hotel's own photos (LiteAPI hotel list, through Amova's server), then Wikimedia where it has one
+  const L = S.hotelBy[cid]?.list || [], cc = cities().find(x => x.id === cid);
+  if (cc && navigator.onLine) { const pts = [cc]; try { const pc = picksCentre(); if (pc && Core.hav(pc, cc) > 1500) pts.push(pc); } catch (e) {}
+    for (const at of pts) try { const r = await fetchT(`${API}/hotel-photos?lat=${(+at.lat).toFixed(2)}&lng=${(+at.lng).toFixed(2)}`, 12000); const j = r.ok ? await r.json() : {};
+      (j.hotels || []).forEach(x => { const h = L.find(y => (!y.img || /arcgis/.test(y.img)) && (sameName(y.name, x.name) || Core.hav(y, x) < 35)); if (h) { h.img = x.img; delete h.noPhoto; } }); } catch (e) {}
+    if (cur()?.id === cid && S.step === 'stay') { renderStay(); drawStay(); } } L.forEach(h => { if (!h.img && h.commons) h.img = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(h.commons.replace(/^File:/, '')) + '?width=640'; });
   const ids = L.filter(h => !h.img && h.wd).map(h => h.wd).slice(0, 40);
   if (ids.length) { try { const j = await (await fetchT(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join('|')}&props=claims&format=json&origin=*`, 12000)).json();
     L.forEach(h => { const f = j.entities?.[h.wd]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value; if (f) h.img = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=640'; }); } catch (e) {} }
@@ -1285,7 +1327,7 @@ async function hotelRates(cid, force) {
     H.list.forEach(h => delete h.rate);
     j.hotels.forEach(r => { const rate = r.available ? { total: r.total, cur: r.cur || j.currency, night: r.total / n, refundable: !!r.refundable, at } : { none: true, at };
       const h = H.list.find(y => sameName(y.name, r.name) || (r.lat && Core.hav(y, r) < 70));
-      if (h) h.rate = rate; else if (r.available && r.lat) H.list.push({ name: r.name, lat: r.lat, lng: r.lng, kind: 'hotel', stars: r.stars || 0, web: '', img: '', d: Core.hav(c, r), walk: Math.round(Core.hav(c, r) * 1.3 / 75), score: (r.stars || 0) * 2 - Core.hav(c, r) / 400, rate }); });
+      if (h) { h.rate = rate; if (r.img && (!h.img || /arcgis/.test(h.img))) h.img = r.img; } else if (r.available && r.lat) H.list.push({ name: r.name, lat: r.lat, lng: r.lng, kind: 'hotel', stars: r.stars || 0, web: '', img: r.img || '', d: Core.hav(c, r), walk: Math.round(Core.hav(c, r) * 1.3 / 75), score: (r.stars || 0) * 2 - Core.hav(c, r) / 400, rate }); });
     save(); if (cur()?.id === cid && S.step === 'stay') { renderStay(); drawStay(); }
   } catch (e) {}
 }
@@ -1297,7 +1339,7 @@ const KIND = { hotel: 'Hotel', guest_house: 'Guesthouse', hostel: 'Hostel', apar
 const hue = s => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
 function hotelCard(x, i, sel) {
   if (x.airbnb) return `<div class="hcard abase sel"><div class="abh">${ABNB}<div class="abm"><b>${esc(x.name)}</b><small>${esc(x.addr || 'Your base')}</small></div><span class="mainb">Your base</span></div><div class="hbtns"><a class="mini" target="_blank" rel="noopener" href="https://www.airbnb.com/trips">Trip details ↗</a></div></div>`;
-  const bg = x.img ? `background-image:url('${esc(x.img)}')` : aerial(x.lat, x.lng);
+  const bg = x.img ? `background-image:url('${esc(x.img)}')!important` : aerial(x.lat, x.lng);
   return `<div class="hcard ${sel ? 'sel' : ''}" data-h="${i}"><div class="himg" style="${bg}">${x.img ? '' : '<span class="hpinc"></span><span class="haer">Aerial view</span>'}${x.stars ? `<span class="hstar">${'★'.repeat(Math.round(x.stars))}</span>` : ''}${sel ? '<span class="hsel">Your base</span>' : ''}</div>
     <div class="hb"><b>${esc(x.name)}</b><small>${KIND[x.kind] || 'Stay'}${x.area ? ' · ' + esc(x.area) : ''}${x.brand && x.brand !== x.name ? ' · ' + esc(x.brand) : ''}</small>
     ${x.rating ? `<div class="smeta" style="margin-top:4px">${stars(x.rating)}${x.reviewsN ? `<span>(${x.reviewsN.toLocaleString()} reviews)</span>` : ''}${x.price ? `<span>· ${x.price}</span>` : ''}</div>` : ''}
@@ -1310,6 +1352,7 @@ function hotelCard(x, i, sel) {
 }
 function renderStay() {
   cityTabs('#stCities', () => refresh(true));
+  { const cid = cur()?.id, H = HB(); if (cid && H?.list?.length && !PHOTO_TRY[cid] && H.list.some(h => !h.img || /arcgis/.test(h.img))) { PHOTO_TRY[cid] = 1; setTimeout(() => hotelPhotos(cid), 0); } }
   $('#stTitle').innerHTML = cities().length > 1 ? `Where will you stay in ${esc(cur()?.name)}?` : 'Where will you stay?';
   const base = basesC().filter(b => !b.temp)[0], H = HB(); let h = airbnbCard(base);
   const isBase = x => base && !base.airbnb && (Core.hav(base, x) < 60 || base.name.toLowerCase() === (x.name || '').toLowerCase());
@@ -1330,8 +1373,8 @@ function hiHotel(i, open) {   // highlight one hotel on both the list and the ma
   if (hiIdx === i && !open) return; hiIdx = i;
   Object.entries(hotelMk).forEach(([k, m]) => m.getElement().classList.toggle('hl', +k === i));
   $$('.hcard').forEach(c => c.classList.toggle('hl', +c.dataset.h === i));
-  if (i < 0) { popup?.remove(); return; } const x = HB()?.list?.[i]; if (!x || !map) return;
-  pop(x.lat, x.lng, `<div class="hpop">${x.img ? `<div class="hpimg" style="background-image:url('${esc(x.img)}')"></div>` : ''}<b>${esc(x.name)}</b><small>${x.stars ? '★'.repeat(Math.round(x.stars)) + ' · ' : ''}${KIND[x.kind] || 'Hotel'}${x.area ? ' · ' + esc(x.area) : ''}</small></div>`);
+  if (i < 0) { pinHideSoon(); return; } const x = HB()?.list?.[i]; if (!x || !map) return;
+  pinShow(hotelInfo(x, basesC().some(b => sameName(b.name, x.name)) ? 'Your base' : 'Tap to see it in the list'));
   const b = map.getBounds(); if (open || !b.contains([x.lng, x.lat])) map.easeTo({ center: [x.lng, x.lat], zoom: Math.max(map.getZoom(), 15), padding: pad(), duration: 500 });
 }
 function setBase(x) {
@@ -1357,9 +1400,9 @@ let hT; $('#hq').addEventListener('input', e => { clearTimeout(hT); const v = e.
 $('#hqDrop').onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return; $('#hqDrop').style.display = 'none'; $('#hq').value = ''; setBase($('#hqDrop')._r[+d.dataset.i]); };
 function drawStay() {
   if (!map || S.step !== 'stay') return; clearMk('sugg'); clearMk('pick'); clearMk('plan'); clearMk('hotel'); clearMk('cafe'); setData('route', fc([]));
-  stopsC().forEach(p => addMk('pick', p.lat, p.lng, '❤', 'pick', 'width:22px;height:22px;font-size:10px', null, p.name));
-  hotelMk = {}; (HB()?.list || []).forEach((x, i) => { const m = addMk('hotel', x.lat, x.lng, x.stars ? Math.round(x.stars) + '★' : '•', 'hotel hpin', '', () => { hiHotel(i, true); document.querySelector(`.hcard[data-h="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); if (m) { hotelMk[i] = m; m.getElement().addEventListener('mouseenter', () => hiHotel(i)); m.getElement().addEventListener('mouseleave', () => hiHotel(-1)); } });
-  basesC().filter(b => !b.temp).forEach(b => addMk('hotel', b.lat, b.lng, '🏠', 'home', '', null, b.name));
+  stopsC().forEach(p => pinPrev(addMk('pick', p.lat, p.lng, '❤', 'pick', 'width:22px;height:22px;font-size:10px', () => pinShow(placeInfo(p, 'Saved to your trip')), p.name), () => placeInfo(p, 'Saved to your trip')));
+  hotelMk = {}; (HB()?.list || []).forEach((x, i) => { const m = addMk('hotel', x.lat, x.lng, x.stars ? Math.round(x.stars) + '★' : '🛏', 'hotel hpin', '', () => { hiHotel(i, true); document.querySelector(`.hcard[data-h="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); if (m) { hotelMk[i] = m; m.getElement().addEventListener('mouseenter', () => hiHotel(i)); m.getElement().addEventListener('mouseleave', () => hiHotel(-1)); } });
+  basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
 }
 
 // ================= PLAN =================
@@ -1680,6 +1723,7 @@ async function addToDay(di, x) {
 // render ----------------------------------------------------------------
 function logFor(di) { S.track.log = S.track.log || {}; return S.track.log[di] = S.track.log[di] || { v: {}, x: [] }; }
 async function renderPlan(fitIt = true) {
+  fillPlaceImgs();
   remSoon();
   if (!(await ensurePlan())) { drawPlanMap(); return; }
   if (spotView) { await drawPlanMap(false); return renderSpot(); }
@@ -1730,7 +1774,7 @@ async function renderPlan(fitIt = true) {
   const dc = dayCity(di), spare = pl.unassigned.map(pById).filter(p => p && !p.auto && (!p.city || !dc || p.city === dc.id));   // AT-06: only this city's saved places
   const wdN = d => new Date(tripDates()[d] + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'long', timeZone: 'UTC' });
   if (spare.length) h += `<div class="lbl">Saved for later</div>` + spare.map(p => { const shut = closedOn(p, di), open = tripDates().map((_, d) => d).filter(d => dayCity(d)?.id === p.city && !closedOn(p, d));
-    return `<div class="row"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : p.emoji || '📍'}</div><div class="mid"><b>${esc(p.name)}</b><small>${fmtDur(p.duration)}${shut ? ` · <span class="closedw"><span>Closed</span> ${wdN(di)}${open.length ? ' — <span>try day</span> ' + open.map(d => d + 1).join(' / ') : ''}</span>` : ''}</small></div>${shut ? (open.length ? `<button class="mini" data-spare="${p.id}" data-spared="${open[0]}">+ Day ${open[0] + 1}</button>` : '') : `<button class="mini" data-spare="${p.id}">+ Day ${di + 1}</button>`}</div>`; }).join('');
+    return `<div class="row"><div class="em" style="${p.img ? `background-image:url('${esc(p.img)}')!important` : ''}">${p.img ? '' : p.emoji || '📍'}</div><div class="mid"><b>${esc(p.name)}</b><small>${fmtDur(p.duration)}${shut ? ` · <span class="closedw"><span>Closed</span> ${wdN(di)}${open.length ? ' — <span>try day</span> ' + open.map(d => d + 1).join(' / ') : ''}</span>` : ''}</small></div>${shut ? (open.length ? `<button class="mini" data-spare="${p.id}" data-spared="${open[0]}">+ Day ${open[0] + 1}</button>` : '') : `<button class="mini" data-spare="${p.id}">+ Day ${di + 1}</button>`}</div>`; }).join('');
   h += `<div class="seg" style="margin-top:14px"><button class="pill sm on" id="shareB">Share trip</button><button class="pill sm" id="ics">Add to calendar</button><button class="pill sm" id="copy">Copy plan</button><button class="pill sm" id="costB">Trip costs</button><button class="pill sm" id="printB">Print day sheets</button><button class="pill sm" id="redo">Rebuild plan</button><button class="pill sm" id="sugB" title="Add suggested sights near your picks to fill free time">Fill free time: ${S.settings.autoFill === false ? "Off" : S.settings.autoFill ? "On" : "Auto"}</button><button class="pill sm" id="offl">${OFFL_LABEL || (S.offline?.at ? "Map saved offline ✓" : "Save map offline")}${!S.offline?.at && payOn() && !isPro() ? ' <span class="protag">Pro</span>' : ''}</button></div>`;
   $('#planOut').innerHTML = h; renderAdds(); bpPlan();
   $('#shareB').onclick = openShare; $('#ics').onclick = addToCalendar; $('#offl').onclick = saveOffline; $('#copy').onclick = copyPlan; $('#printB').onclick = printDays; $('#costB').onclick = openCosts; if ($('#tightB')) $('#tightB').onclick = async () => { const pd = PL().days[planDay], ps = pd.seq.map(pById).filter(Boolean), mine = ps.filter(p => !p.auto), cen = (mine.length ? mine : ps).reduce((a, p, _, A) => ({ lat: a.lat + p.lat / A.length, lng: a.lng + p.lng / A.length }), { lat: 0, lng: 0 });
@@ -1803,7 +1847,7 @@ async function drawPlanMap(fitIt = true) {
     feats.push({ type: 'Feature', properties: { color: col, dim: !on, off: on ? 0 : ((di % 3) - 1) * 4 }, geometry: { type: 'LineString', coordinates: g.line.map(p => [p[1], p[0]]) } });
     if (!on) continue;
     sim.ev.filter(e => e.type === 'visit').forEach((e, i) => { const p = S.places[e.idx]; pts.push([p.lat, p.lng]);
-      addMk('plan', p.lat, p.lng, logFor(di).v[p.id] ? '✓' : PL().days[di].replan ? '•' : i + 1, 'num', `background:${col}`, () => pop(p.lat, p.lng, `<b>${esc(p.name)}</b><br>${Core.fmt(e.start)}–${Core.fmt(e.end)}`), p.name); });
+      pinPrev(addMk('plan', p.lat, p.lng, logFor(di).v[p.id] ? '✓' : PL().days[di].replan ? '•' : i + 1, 'num', `background:${col}`, () => pinShow(placeInfo(p, `${Core.fmt(e.start)}–${Core.fmt(e.end)}`)), p.name), () => placeInfo(p, `${Core.fmt(e.start)}–${Core.fmt(e.end)}`)); });
     spots.forEach(s => { const m = addMk('cafe', s.lat, s.lng, s.type === 'lunch' ? '🍝' : s.type === 'dinner' ? '🍷' : '☕', 'cafe', 'width:30px;height:30px;font-size:15px', () => openSpot(s.key));
       if (m && matchMedia('(hover:hover)').matches) { m.getElement().addEventListener('mouseenter', () => pop(s.lat, s.lng, `<b>${esc(s.name)}</b>${s.rating ? '<br>★ ' + s.rating.toFixed(1) + (s.price ? ' · ' + s.price : '') : ''}<br><small>Click to see other options</small>`)); m.getElement().addEventListener('mouseleave', () => popup?.remove()); } });
     PL().days[di].replan?.done.forEach(id => { const p = pById(id); if (p) addMk('plan', p.lat, p.lng, '✓', 'num', `background:${col}`); });
@@ -1814,7 +1858,7 @@ async function drawPlanMap(fitIt = true) {
   feats.sort((a, b) => (b.properties.dim ? 1 : 0) - (a.properties.dim ? 1 : 0));
   setData('route', fc(feats)); setDash();
   clearMk('hub'); const T = days[sel]?.travel; if (T) [T.ha, T.hb].forEach(hh => hh && addMk('hub', hh.lat, hh.lng, T.L.M.e, 'cafe', 'background:#fff;width:30px;height:30px', () => pop(hh.lat, hh.lng, `<b>${esc(hh.name)}</b><br>${esc(hh.addr || '')}`), hh.name));
-  const sb = S.places[days[sel]?.baseIdx]; if (sb) { addMk('hotel', sb.lat, sb.lng, '🏠', 'home', '', () => pop(sb.lat, sb.lng, `<b>${esc(sb.name)}</b>`), sb.name); pts.push([sb.lat, sb.lng]); }
+  const sb = S.places[days[sel]?.baseIdx]; if (sb) { pinPrev(addMk('hotel', sb.lat, sb.lng, '🏠', 'home', '', () => pinShow(baseInfo(sb)), sb.name), () => baseInfo(sb)); pts.push([sb.lat, sb.lng]); }
   if (fitIt) fit(pts);
 }
 // picker: alternatives for one coffee/lunch/dinner slot, shown on the map
@@ -2823,7 +2867,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     h1{margin:0;font-size:clamp(30px,6vw,56px)}p{margin:6px 0 0;opacity:.9}.grid{columns:3 260px;column-gap:14px;padding:18px}.grid img{width:100%;border-radius:14px;margin:0 0 14px;break-inside:avoid;display:block}
     .bar{display:flex;gap:10px;justify-content:center;padding:6px 0 26px}button{font:600 15px Inter,system-ui,sans-serif;border:0;border-radius:999px;padding:12px 22px;background:#0F7A74;color:#fff;cursor:pointer}
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
-    <div class="hero" style="background-image:url('${ph[0]}')"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
+    <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
     <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
 </body></html>`); d.close(); }
@@ -4251,7 +4295,7 @@ async function aiFind(a) {
 const AI_PICK = `You are Amova's travel planner. You asked Amova's booking partners for options; here they are as JSON, each with an id. Pick the 2-3 that best fit this traveller and trip (location vs. the plan, value, rating, cancellation). Reply ONLY with JSON: {"reply":"1-3 short sentences","picks":[{"id":"h0","why":"max 12 words"}]}. Use only ids from the list.`;
 function bookCard(x, why) { const lk = (n, u) => `<a class="mini" target="_blank" rel="noopener sponsored" href="${esc(u)}">${esc(n)} ↗</a>`;
   if (x.kind === 'hotel') return `<div class="aiopt">${why ? `<em>${esc(why)}</em>` : ''}<b>${esc(x.name)}</b> ${x.stars ? '<small>' + '★'.repeat(Math.round(x.stars)) + '</small>' : ''}<div class="hrate"><b>${money(x.night, x.cur)}</b> <span>per night</span> <small>· ${money(x.total, x.cur)} total · ${x.km < 1 ? Math.round(x.km * 1000) + ' m' : x.km.toFixed(1) + ' km'} away</small>${x.refundable ? ' <em>Free cancellation</em>' : ''}</div><div class="ra">${compareLinks({ name: x.name, city: x.city }).slice(0, 3).map(([n, u]) => lk(n, u)).join('')}</div></div>`;
-  return `<div class="aiopt">${why ? `<em>${esc(why)}</em>` : ''}<a class="tour" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">${x.img ? `<span class="ti" style="background-image:url('${esc(x.img)}')"></span>` : ''}<span class="tt"><b>${esc(x.title)}</b><small>${x.src === 'gyg' ? 'GetYourGuide' : 'Viator'}${x.rating ? ' · ★ ' + x.rating.toFixed(1) + (x.reviews ? ' (' + x.reviews + ')' : '') : ''}${x.price ? ' · from ' + money(x.price, x.cur) : ''}${x.dur ? ' · ' + esc(x.dur) : ''}</small></span></a></div>`; }
+  return `<div class="aiopt">${why ? `<em>${esc(why)}</em>` : ''}<a class="tour" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">${x.img ? `<span class="ti" style="background-image:url('${esc(x.img)}')!important"></span>` : ''}<span class="tt"><b>${esc(x.title)}</b><small>${x.src === 'gyg' ? 'GetYourGuide' : 'Viator'}${x.rating ? ' · ★ ' + x.rating.toFixed(1) + (x.reviews ? ' (' + x.reviews + ')' : '') : ''}${x.price ? ' · from ' + money(x.price, x.cur) : ''}${x.dur ? ' · ' + esc(x.dur) : ''}</small></span></a></div>`; }
 async function aiBook(finds) {
   const res = (await Promise.all(finds.slice(0, 3).map(a => aiFind(a).catch(() => null)))).filter(Boolean), items = {};
   res.forEach(r => r.list.forEach((x, i) => items[(x.kind === 'hotel' ? 'h' : 't') + Object.keys(items).length] = x));
@@ -4358,7 +4402,7 @@ async function streetPhoto(x) {
 const brgDeg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r), xx = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r); return (Math.atan2(y, xx) / r + 360) % 360; };
 async function fillStreetPhotos(list, sel) {
   if (!MLY_TOKEN) return; await Promise.all(list.slice(0, 12).map(async (x, i) => { if (x.photos?.length || x.img) return; const u = await streetPhoto(x); if (!u) return; x.img = u;
-    const el = document.querySelector(`${sel} [data-i="${i}"] .simg`); if (el) { el.style.backgroundImage = `url('${u}')`; el.querySelectorAll('.hpinc,.haer').forEach(n => n.remove()); el.insertAdjacentHTML('beforeend', '<span class="haer">Street view</span>'); } }));
+    const el = document.querySelector(`${sel} [data-i="${i}"] .simg`); if (el) { el.style.setProperty('background-image', `url('${u}')`, 'important'); el.querySelectorAll('.hpinc,.haer').forEach(n => n.remove()); el.insertAdjacentHTML('beforeend', '<span class="haer">Street view</span>'); } }));
 }
 let spotAt = null; const spotTime = () => spotAt || new Date();
 function openNow(oh, at) {
@@ -4377,7 +4421,7 @@ function openNow(oh, at) {
 }
 const gmapsUrl = x => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name + ' ' + x.lat.toFixed(5) + ',' + x.lng.toFixed(5))}`;
 function spotCard(x, i, sel) {
-  const img = x.photos?.[0] || x.img, bg = img ? `background-image:url('${esc(img)}')` : aerial(x.lat, x.lng, 19), rv = x.reviews?.[0];
+  const img = x.photos?.[0] || x.img, bg = img ? `background-image:url('${esc(img)}')!important` : aerial(x.lat, x.lng, 19), rv = x.reviews?.[0];
   return `<div class="scard ${sel ? 'sel' : ''}" data-i="${i}"><div class="simg" style="${bg}">${img ? '' : '<span class="hpinc"></span><span class="haer">Aerial view</span>'}${x.photos?.length > 1 ? `<span class="pcount">${x.photos.length} photos</span>` : ''}</div>
     <div class="sb"><b>${esc(x.name)}</b><div class="smeta">${stars(x.rating)}${x.reviewsN ? `<span>(${x.reviewsN.toLocaleString()})</span>` : ''}${x.price ? `<span>· ${x.price}</span>` : ''}<span>· ${esc((x.type || x.cuisine || (x.kind === 'restaurant' ? 'Restaurant' : 'Café')).replace(/_/g, ' '))}</span></div>
     ${(() => { const oh = x.open != null && !spotAt ? { open: x.open, txt: x.open ? 'Open now' : 'Closed now' } : openNow(x.hours, spotTime(x)); return `<small>${walkMin(x.d)} min walk${oh ? ` · <span style="color:${oh.open ? '#0f7a5c' : '#a33a36'}">${esc(oh.txt)}</span>` : ''}</small>`; })()}

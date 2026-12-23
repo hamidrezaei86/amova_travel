@@ -96,6 +96,18 @@ export async function searchHotelRates(env, { lat, lng, checkin, checkout, adult
     for (const rt of x.roomTypes || []) { const a = +(rt.offerRetailRate?.amount ?? rt.rates?.[0]?.retailRate?.total?.[0]?.amount); if (!(a > 0)) continue;
       if (!best || a < best.total) best = { total: a, cur: rt.offerRetailRate?.currency || rt.rates?.[0]?.retailRate?.total?.[0]?.currency || currency, refundable: (rt.rates || []).some(z => z.cancellationPolicies?.refundableTag === 'RFN'), room: rt.rates?.[0]?.name || '' }; }
     if (best) price.set(x.hotelId, best); }
-  out.hotels = hotels.map(h => ({ name: h.name, lat: +h.latitude, lng: +h.longitude, stars: +h.stars || 0, ...(price.has(h.id) ? { available: true, ...price.get(h.id) } : { available: false }) }));
+  out.hotels = hotels.map(h => ({ name: h.name, lat: +h.latitude, lng: +h.longitude, stars: +h.stars || 0, ...(hotelPic(h) ? { img: hotelPic(h) } : {}), ...(price.has(h.id) ? { available: true, ...price.get(h.id) } : { available: false }) }));
   return out;
+}
+
+// A hotel's own photo from LiteAPI's hotel list (https only).
+export const hotelPic = h => { const u = h.main_photo || h.thumbnail || ''; return /^https:\/\//.test(u) ? u : ''; };
+
+// Photos of the hotels near a point (LiteAPI hotel list only: no prices, so it never counts toward the daily price-search stop).
+export async function searchHotelPhotos(env, { lat, lng }) {
+  if (!env.LITEAPI_KEY) return { enabled: false, hotels: [] };
+  const r = await fetch(`https://api.liteapi.travel/v3.0/data/hotels?latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&radius=3000&limit=150`, { headers: { 'X-API-Key': env.LITEAPI_KEY, accept: 'application/json' } });
+  if (!r.ok) return { enabled: true, hotels: [], error: 'hotel list ' + r.status };
+  const j = await r.json();
+  return { enabled: true, hotels: (j.data || []).filter(h => h.name && hotelPic(h)).map(h => ({ name: h.name, lat: +h.latitude, lng: +h.longitude, stars: +h.stars || 0, img: hotelPic(h) })) };
 }
