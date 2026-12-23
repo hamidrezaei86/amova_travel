@@ -3525,10 +3525,10 @@ function welcome() {
   const a = S.account, ml = a && a.provider !== 'apple' && links().find(x => x.prov === a.provider && x.email === a.email);
   // Google sign-in asks for the calendar only (Gmail reading is paused, #86), so a Google link needs calendar access, not mail; Microsoft asks for both
   if (a && a.provider !== 'apple' && !(ml && ml.calw && (a.provider === 'google' || ml.mail))) { S.account = null; S.links = links().filter(x => x !== ml); saveNow(); renderAccount();
-    $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in again</h2><p>Amova now connects your email and calendar when you sign in, so it can find your bookings and add your plans to your calendar. Your trip is safe.</p>${signBtns()}<button class="linkbtn" id="welSkip">Not now</button></div>`;
+    $('#welIn').innerHTML = `<div class="wel"><img src="icons/amova-192.png" alt="" class="welic"><h2>Sign in again</h2><p>Amova now connects your email and calendar when you sign in, so it can find your bookings and add your plans to your calendar. Your trip is safe.</p>${signBtns()}<button class="linkbtn" id="welSkip">Not now</button></div>`;
     $('#welSheet').classList.add('on'); return; }
   if (S.welcomed && S.locAsked) return; if (S.welcomed) return askLocation();
-  $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2 class="welh">Welcome to Amova</h2><p>Your trip, planned day by day — and a guide that walks it with you.</p>${signBtns()}<button class="linkbtn" id="welSkip">Continue without an account</button><small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
+  $('#welIn').innerHTML = `<div class="wel"><img src="icons/amova-192.png" alt="" class="welic"><h2 class="welh">Welcome to Amova</h2><p>Your trip, planned day by day — and a guide that walks it with you.</p>${signBtns()}<button class="linkbtn" id="welSkip">Continue without an account</button><small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
   $('#welSheet').classList.add('on');
 }
 function afterSignIn() { S.welcomed = true; saveNow(); setTimeout(() => { if (localStorage.getItem(JOIN_KEY)) tryJoin(); else refreshOrg(); }, 800); const loc = !S.locAsked; if ($('#welSheet')?.classList.contains('on') || loc) askLocation(); if (links().length) S.scanAfterLoc = true; if (!loc) { S.scanAfterLoc = false; scanBookings(); } }
@@ -4918,7 +4918,7 @@ async function remSchedule() {
       if (L.length) await P.schedule({ notifications: L.map((r, i) => ({ id: 7000 + i, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, extra: { go: 1 } })) });
       S.remIds = L.map((_, i) => 7000 + i); save(); } catch (e) {} return; }
   remWeb.forEach(clearTimeout); remWeb = L.filter(r => r.at - Date.now() < 864e5).map(r => setTimeout(() => {
-    if (window.Notification?.permission === 'granted') { try { new Notification(r.title, { body: r.body, icon: 'amova-icon-180.png?v=compass3', tag: 'amova-leave' }); } catch (e) { toast('⏰ ' + r.title); } } else toast('⏰ ' + r.title); }, r.at - Date.now()));
+    if (window.Notification?.permission === 'granted') { try { new Notification(r.title, { body: r.body, icon: 'icons/amova-180.png', tag: 'amova-leave' }); } catch (e) { toast('⏰ ' + r.title); } } else toast('⏰ ' + r.title); }, r.at - Date.now()));
 }
 $('#remPref')?.addEventListener('click', async e => { const b = e.target.closest('[data-rem]'); if (!b) return; const v = +b.dataset.rem; S.settings.remind = v; save(); renderRem();
   if (v) { try { const P = LN(); if (P) { const r = await P.requestPermissions(); if (r.display !== 'granted') toast('Turn on notifications for Amova in Settings to get reminders'); }
@@ -5391,7 +5391,7 @@ function connectGo() { try { const c = JSON.parse(localStorage.getItem('amova.co
 function connectStart() { const id = new URLSearchParams(location.search).get('connect'); if (!/^[A-Za-z0-9_-]{10,30}$/.test(id || '')) return false;
   try { localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); history.replaceState(null, '', location.pathname); } catch (e) {}
   if (connectGo()) return true;
-  $('#welIn').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
+  $('#welIn').innerHTML = `<div class="wel"><img src="icons/amova-192.png" alt="" class="welic"><h2>Sign in to connect</h2><p>Sign in to Amova, then you'll go back to allow the app you are connecting.</p>${signBtns()}</div>`; $('#welSheet').classList.add('on'); return true; }
 const CONNECTING = !window.AMOVA_EMBED && connectStart();
 
 // ===== Bento Pass (staging preview, tools/bentopass.py): boarding-pass hero, city carousel, ticket and stay pass =====
