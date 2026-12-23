@@ -90,7 +90,7 @@ test('French and Spanish trip titles put the day before the month', async ({ pag
 test('French: trip pass and city card phrases are translated', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=fr');
   const r = await page.evaluate(() => [t('In 14 days'), t('Choose your Porto hotel'), t('Walk, Metro +3'), t('Porto, 2 nights: Needs a hotel'), t('1 of 4')]);
-  expect(r).toEqual(['Dans 14 jours', 'Choisissez votre hôtel à Porto', 'À pied, Métro +3', 'Porto, 2 nuit(s) : Hôtel à choisir', '1 sur 4']);
+  expect(r).toEqual(['Dans 14 jours', 'Choisissez votre hôtel à Porto', 'À pied, Métro +3', 'Porto, 2 nuits : Hôtel à choisir', '1 sur 4']);
   expect(errors).toEqual([]);
 });
 test('Settings reopens on the remembered Trips tab with the trips drawn', async ({ page }) => {
