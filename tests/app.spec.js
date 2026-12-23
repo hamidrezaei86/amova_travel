@@ -128,6 +128,14 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('French: Book, Costs and Checklist sheets, Clear day and plurals are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  const r = await page.evaluate(() => [t('Nonstop only'), t('Travel insurance'), t('Clear day'), t('3 things still to book'), t('Portugal: plug types C and F'), t('about $357 a day, $892 per person'), t('1 traveller'), t('3 nights'), t('Lisbon, 3 nights: Ready')]);
+  expect(r[0]).toBe('Vols directs'); expect(r[1]).toBe('Assurance voyage'); expect(r[2]).toBe('Effacer la journée');
+  expect(r[3]).toBe('3 choses encore à réserver'); expect(r[4]).toBe('Portugal : prises de type C et F');
+  expect(r[5]).toContain('par jour'); expect(r[6]).toBe('1 voyageur'); expect(r[7]).toBe('3 nuits'); expect(r[8]).not.toContain('(s)');
+  expect(errors).toEqual([]);
+});
 test('Farsi: cuisine words on Plan stops are in Persian', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=fa');
   expect(await page.evaluate(() => [t(' · pizza'), t(' · tapas')])).toEqual([' · پیتزا', ' · تاپاس']);
