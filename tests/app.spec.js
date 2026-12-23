@@ -87,6 +87,15 @@ test('French and Spanish trip titles put the day before the month', async ({ pag
   expect(await page.evaluate(() => t('Rome + Zurich · Nov 26 – Dec 7, 2026'))).toBe('Rome + Zurich · 26 nov. – 7 déc. 2026');
   expect(errors).toEqual([]);
 });
+test('an expired Microsoft link refreshes quietly and never opens a sign-in window by itself', async ({ page }) => {
+  const errors = await offline(page);
+  await page.route('**/login.microsoftonline.com/**', r => r.fulfill({ status: 400, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"error":"invalid_grant"}' }));
+  await open(page);
+  const r = await page.evaluate(async () => { let opened = 0; const o = window.open; window.open = (...a) => { opened++; return null; };
+    let err = ''; try { await linkToken({ prov: 'microsoft', email: 'test@example.com', refresh: 'old', exp: 0 }, false); } catch (e) { err = e.message; } window.open = o; return { opened, err }; });
+  expect(r.opened).toBe(0); expect(r.err).toBe('needs sign-in');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
