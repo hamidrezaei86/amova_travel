@@ -1499,3 +1499,104 @@ html[data-theme="dark"] .ppbig .pbfoot{background:linear-gradient(180deg,rgba(16
 html[data-theme="dark"] .ppbig .pbgo.on{background:#1D3A3E;color:#5ED1C6}
 html[data-theme="dark"] .ppbig .pbsrc a{color:#5ED1C6}
 html[data-theme="dark"] .ppbig .pbx{background:rgba(255,255,255,.94)!important;color:#0F4C52!important}
+
+/* ===== review Dec 23 (staging) ===== */
+/* 1. minimal: no outlines; tone and a soft shadow separate the surfaces */
+#tripBar .tripbar,#budBar>*,.endcard,.citycard,.card,.hcard,.bookban,.wcard,#whoBox .wcard,.bp-tile,.bp-etile,.bp-wt,.dcard,.ti .bx,#planOut .ti:not(.bp-now) .bx,#v-go [class*="stat"]>div,#v-go .statc,.scard,.steps{border-color:transparent!important;border-style:none!important}
+.dcard{border-top:4px solid var(--c,var(--bp-teal))!important}
+.card,.hcard,.citycard,.wcard,.dcard,.bp-tile,.bp-etile,.endcard,.ti .bx,.scard{box-shadow:0 1px 2px rgba(15,76,82,.04),0 6px 18px -6px rgba(15,76,82,.12)!important}
+.bp-tile,.bp-wt{background:var(--bp-cream)!important;box-shadow:none!important}
+.pill:not(.on),.chip:not(.on),.tag,.badge,.bp-arr,.hbtns .mini:not(.teal),.cta.ghost,.bp-ghost{border:0!important;background:var(--bp-teal-tint)!important;color:var(--bp-text)!important;box-shadow:none!important}
+.hero .hstats span,.hero .hstats .mini{border:0!important;background:rgba(255,255,255,.2)!important}
+#body{scrollbar-width:thin}
+/* 2. side panel: collapse and resize */
+#rvCol{position:absolute;z-index:6;top:50%;transform:translateY(-50%);left:calc(var(--rvw,410px) + 18px);width:22px;height:56px;border:0;border-radius:0 14px 14px 0;background:var(--bp-card,#fff);color:var(--bp-text,#0F4C52);box-shadow:4px 0 14px -4px rgba(15,76,82,.25);cursor:pointer;display:grid;place-items:center;padding:0;transition:left .28s ease}
+#rvCol svg{width:14px;height:14px;transition:transform .28s ease}
+#rvGrip{position:absolute;z-index:6;top:40px;bottom:40px;left:calc(var(--rvw,410px) + 14px);width:10px;cursor:ew-resize;touch-action:none}
+#rvGrip::after{content:"";position:absolute;left:4px;top:50%;height:36px;margin-top:-18px;width:2px;border-radius:2px;background:rgba(15,76,82,.0);transition:background .2s}
+#rvGrip:hover::after,body.rvdrag #rvGrip::after{background:rgba(15,76,82,.35)}
+body.rvdrag{cursor:ew-resize;user-select:none}
+@media (min-width:821px){
+  #panel{width:var(--rvw,410px)!important;transition:transform .28s ease,opacity .2s ease}
+  body.rvcol #panel{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+  body.rvcol #rvCol{left:0;border-radius:0 14px 14px 0}
+  body.rvcol #rvCol svg{transform:rotate(180deg)}
+  body.rvcol #rvGrip{display:none}
+}
+@media (max-width:820px){#rvCol,#rvGrip{display:none}}
+/* 3. settings icon picker (staging only) */
+#rvIco{position:fixed;z-index:98;right:16px;top:70px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
+#rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
+#rvIco button.on{background:#0F4C52;color:#fff}
+#rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
+#rvIco .x{background:none;width:24px;height:24px;color:#5B7176}
+#gear svg{stroke:currentColor}
+/* 4. trip checklist on paper */
+#checkIn .rvpaper{position:relative;margin:14px 2px 8px;padding:26px 18px 22px 58px;border-radius:4px 4px 10px 10px;color:#1f3b3e;
+  background:
+    linear-gradient(90deg,transparent 44px,rgba(238,106,80,.45) 44px,rgba(238,106,80,.45) 45.5px,transparent 45.5px),
+    repeating-linear-gradient(180deg,transparent 0 33px,rgba(27,156,148,.22) 33px 34px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .25  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #FFFCF4;
+  background-position:0 0,0 18px,0 0,0 0;
+  box-shadow:0 1px 1px rgba(80,60,30,.08),0 12px 28px -8px rgba(80,60,30,.28),inset 0 0 40px rgba(180,150,100,.08)}
+#checkIn .rvpaper::before{content:"";position:absolute;left:16px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle,var(--bp-cream,#FBF5EC) 5px,rgba(80,60,30,.18) 5.5px,transparent 6.5px) 0 0/12px 120px repeat-y}
+#checkIn .rvpaper>.lbl{font:700 22px/1 "Caveat",cursive!important;color:#B23A22!important;text-transform:none!important;letter-spacing:0!important;margin:14px 0 4px!important}
+#checkIn .rvpaper>.lbl:first-child{margin-top:0!important}
+#checkIn .rvpaper .chk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:5px 0 6px!important;gap:12px!important;min-height:34px}
+#checkIn .rvpaper .chk b{font-weight:600!important;color:#1f3b3e!important}
+#checkIn .rvpaper .chk small{color:#5d6f70!important}
+#checkIn .rvpaper .chk input[type=checkbox]{width:20px!important;height:20px!important;border:1.8px solid #3c5b5e!important;border-radius:3px 5px 4px 6px!important;background:transparent!important;transform:rotate(-2deg);margin-top:1px!important}
+#checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
+#checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
+html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
+html[data-theme="dark"] .pill:not(.on),html[data-theme="dark"] .chip:not(.on),html[data-theme="dark"] .tag,html[data-theme="dark"] .badge,html[data-theme="dark"] .cta.ghost,html[data-theme="dark"] .bp-ghost{background:rgba(220,240,240,.08)!important;color:#EAF4F2!important}
+html[data-theme="dark"] #rvCol{background:#173A37;color:#EAF4F2}
+
+.ppbig .pbsec{background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin-top:18px!important}
+.ppbig .pbchips span{border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important}
+.ppbig .pbchips span.sc{background:#1B9C94!important}
+.ppbig blockquote{border-left:0!important;background:none!important;padding:0!important;margin:12px 0 0!important;font-style:italic}
+.ppbig blockquote small{font-style:normal}
+.ppbig .pbsrc{margin:22px 2px 4px!important;font:500 11px/1.4 Manrope,system-ui,sans-serif!important;opacity:.6}
+.ppbig .pbsrc a{font-weight:600!important;color:inherit!important}
+html[data-theme="dark"] .ppbig .pbchips span:not(.sc){background:#1D3A3E!important}
+/* close button: a clean X on a white circle with a soft shadow */
+.ppbig .pbx{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;padding:0!important;background:#fff!important;color:#0F4C52!important;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.12)!important;transition:scale .2s ease-out,box-shadow .2s ease-out}
+.ppbig .pbx:hover{scale:1.08}
+/* card buttons: smooth hover zoom with a slight lift; a press state on touch */
+.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s ease-out,background-color .2s ease-out}
+@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.ppbig .pbgo:not([disabled]):hover,.ppbig .pbsub2:hover{scale:1.05;box-shadow:0 8px 20px -6px rgba(238,106,80,.55)}
+  .pprev .ppbtn.on:not([disabled]):hover,.ppbig .pbgo.on:not([disabled]):hover{box-shadow:0 8px 20px -6px rgba(15,122,116,.4)}}
+.pprev .ppbtn:not([disabled]):active,.ppbig .pbgo:not([disabled]):active,.ppbig .pbsub2:active,.ppbig .pbx:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.ppbig .pbgo,.ppbig .pbsub2,.ppbig .pbx{transition:none}.pprev .ppbtn:hover,.ppbig .pbgo:hover,.ppbig .pbsub2:hover,.ppbig .pbx:hover{scale:1}}
+
+/* map card buttons (Dec 23, Hamid): "In your plan" gets a thin sunset-coral outline so its state is clear (the one place an outline is kept); More has no border */
+.pprev .ppbtn.on,.ppbig .pbgo.on{box-shadow:inset 0 0 0 1.5px #EE6A50!important}
+.pprev .ppmore{border:0!important;background:#E3F4F2!important;color:#0F4C52}
+html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F2}
+.pprev .ppbtn,.pprev .ppmore{transition:scale .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s}
+@media (hover:hover){.pprev .ppbtn:not([disabled]):hover,.pprev .ppmore:hover{scale:1.05}}
+.pprev .ppbtn:not([disabled]):active,.pprev .ppmore:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.pprev .ppbtn,.pprev .ppmore{transition:none}.pprev .ppbtn:hover,.pprev .ppmore:hover{scale:none}}
+
+/* ===== Ask Amova button (staging) ===== */
+#exAsk,.askbar,#voiceOpen{display:none!important}
+@property --ag{syntax:'<angle>';inherits:false;initial-value:0deg}
+#askTop{position:relative;width:40px;height:40px;flex:none;border:0;padding:0;border-radius:14px;background:#0F4C52;display:grid;place-items:center;cursor:pointer;isolation:isolate;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
+#askTop::before,#askTop::after{content:"";position:absolute;border-radius:16px;background:conic-gradient(from var(--ag),#5CC6BD,#F6DC98,#EE6A50,#1B9C94,#5CC6BD);animation:agspin 3.6s linear infinite;z-index:-1}
+#askTop::before{inset:-2.5px}
+#askTop::after{inset:-5px;filter:blur(9px);opacity:.55;z-index:-2}
+#askTop .aorb{pointer-events:none}
+@media (hover:hover){#askTop:hover{scale:1.08}}
+#askTop:active{scale:.95}
+#askTop:focus-visible{outline:3px solid #EE6A50;outline-offset:4px}
+#askTop.floatask{position:fixed;left:66px;top:calc(13px + env(safe-area-inset-top));z-index:30}
+@keyframes agspin{to{--ag:360deg}}
+@media (prefers-reduced-motion:reduce){#askTop::before,#askTop::after{animation:none}}
+.asktips.ctx{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.asktips.ctx .askcap{font:800 11px/1.2 Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--bp-sub,#5B7176);margin:6px 2px 2px}
+.asktips.ctx .asktip{justify-content:flex-start;text-align:left;border:0!important;background:var(--bp-teal-tint,#E2F3F1)!important;border-radius:14px!important;padding:11px 13px!important;transition:scale .2s cubic-bezier(.2,.7,.3,1)}
+@media (hover:hover){.asktips.ctx .asktip:hover{scale:1.02}}
+.asktips.ctx .asktip.offer{background:var(--bp-coral-tint,#FDE7DF)!important}
+#askTalk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--bp-ink,#0F7A74);font:700 13px Manrope,sans-serif;cursor:pointer;padding:6px 2px;margin-top:6px}

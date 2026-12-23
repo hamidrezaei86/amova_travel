@@ -30,7 +30,7 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 }
 @media (max-width:820px){#rvCol,#rvGrip{display:none}}
 /* 3. settings icon picker (staging only) */
-#rvIco{position:fixed;z-index:98;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
+#rvIco{position:fixed;z-index:98;right:16px;top:70px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
 #rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
 #rvIco button.on{background:#0F4C52;color:#fff}
 #rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
@@ -55,6 +55,8 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 #checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
 #checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
 html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
+html[data-theme="dark"] .pill:not(.on),html[data-theme="dark"] .chip:not(.on),html[data-theme="dark"] .tag,html[data-theme="dark"] .badge,html[data-theme="dark"] .cta.ghost,html[data-theme="dark"] .bp-ghost{background:rgba(220,240,240,.08)!important;color:#EAF4F2!important}
+html[data-theme="dark"] #rvCol{background:#173A37;color:#EAF4F2}
 '''
 
 JS = r'''
@@ -89,7 +91,7 @@ JS = r'''
   const bar = document.createElement('div'); bar.id = 'rvIco'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Settings icon options');
   bar.innerHTML = 'Settings icon' + Object.keys(I).map(k => `<button type="button" data-ri="${k}" aria-label="Option ${k}">${I[k].replace('width="20" height="20"', 'width="18" height="18" stroke="currentColor"')}<i>${k}</i></button>`).join('') + '<button type="button" class="x" aria-label="Hide these options">✕</button>';
   bar.addEventListener('click', e => { const b = e.target.closest('[data-ri]'); if (b) return pick(b.dataset.ri); if (e.target.closest('.x')) bar.remove(); });
-  document.body.appendChild(bar); pick(cur0);
+  if (!navigator.webdriver) document.body.appendChild(bar); pick(cur0);   // the picker is for the owner's eyes; automated tests click the screen under it
   // checklist: put the lists on one sheet of paper
   if (!document.querySelector('link[href*="family=Caveat"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap'; document.head.appendChild(l); }
   if (typeof renderCheck === 'function') { const rc = renderCheck; renderCheck = function () { rc.apply(this, arguments); try { const el = document.getElementById('checkIn'); const items = el.querySelectorAll(':scope > .lbl, :scope > .chk'); if (!items.length) return; const sh = document.createElement('div'); sh.className = 'rvpaper'; items[0].before(sh); items.forEach(n => sh.appendChild(n)); } catch (e) {} }; }
@@ -145,7 +147,7 @@ def convert(s):
         s = s.replace(a, b)
     if '</style>' not in s or '</body>' not in s:
         raise SystemExit('review23: marker not found')
-    i = s.rfind('</style>')
+    i = s.index('</style>')   # the head's style block (the last </style> sits inside a print template in the script)
     s = s[:i] + CSS + CARD_CSS + s[i:]
     i = s.rfind('</body>')
     return s[:i] + '<script>' + JS + '</script>\n' + s[i:]

@@ -1177,7 +1177,9 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text }) }); });
   await open(page); await skipWelcome(page);
   await page.evaluate(() => { SRV_AI = true; localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); save(); });
-  await page.click('#voiceOpen'); await expect(page.locator('#voiceSheet')).toHaveClass(/\bon\b/);
+  if (await page.locator('#voiceOpen').isVisible()) await page.click('#voiceOpen');
+  else { await page.click('#askTop'); await page.click('#askTalk'); }   // staging: voice starts from the Ask Amova button's sheet (Dec 23 round)
+  await expect(page.locator('#voiceSheet')).toHaveClass(/\bon\b/);
   await page.click('#vMic');
   await expect(page.locator('#vLog')).toContainText('Enjoy Rome!', { timeout: 20000 });
   const st = await page.evaluate(() => ({ cities: cities().map(c => c.nights), pace: S.settings.pace, foods: S.settings.foods, start: S.settings.startDate, step: S.step, max: PREF.hotel.max, spoken: window.__spoken, heard: window.__heard }));
