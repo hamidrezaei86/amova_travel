@@ -1660,7 +1660,7 @@ async function loadSpots(evs, pd) {
     c = c.map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.like > -9);
     for (const R of [300, 600, 1000]) { const w = c.filter(x => x.d < R); if (w.length >= 2 || R === 1000) { c = w; break; } }   // widen 300 → 600 → 1000 m before giving up
     c = c.sort((a, b) => (a.d - (a.good ? 120 : 0) - a.like * 200) - (b.d - (b.good ? 120 : 0) - b.like * 200));
-    if (c.length < 2) { const more = await nearbyFast(p, isMeal(e.type) ? ['amenity:restaurant', 'amenity:cafe'] : ['amenity:cafe', 'amenity:ice_cream'], 0.008); c = c.concat(more.filter(x => lux || !FINE_DINE({ name: x.name })).map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.d < 1000).sort((a, b) => a.d - b.d)); }
+    if (c.length < 2) { const more = await nearbyFast(p, isMeal(e.type) ? ['amenity:restaurant', 'amenity:cafe'] : ['amenity:cafe', 'amenity:ice_cream'], 0.018); c = c.concat(more.filter(x => lux || !FINE_DINE({ name: x.name })).map(x => ({ ...x, d: Core.hav(p, x) })).filter(x => x.d < 2000).sort((a, b) => a.d - b.d)); }   // up to ~2 km: quiet areas (hilltops, parks) often have no café within 1 km
     const seen = new Set(); c = c.filter(x => !seen.has(x.name) && seen.add(x.name)).slice(0, 4);
     spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = c; }
   return true;
@@ -1810,7 +1810,7 @@ function navUrl(a, b, tr) { const lm = typeof tr === 'string' ? tr : tr ? 'metro
   return S.settings.nav === 'google' ? `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${g}` : `https://maps.apple.com/?saddr=${a.lat},${a.lng}&daddr=${b.lat},${b.lng}&dirflg=${ap}`; }
 const uberUrl = (a, b) => `https://m.uber.com/ul/?action=setPickup${a ? `&pickup[latitude]=${a.lat}&pickup[longitude]=${a.lng}` : '&pickup=my_location'}&dropoff[latitude]=${b.lat}&dropoff[longitude]=${b.lng}&dropoff[nickname]=${encodeURIComponent(b.name || 'Destination')}`;
 $('#planOut').addEventListener('click', async e => {
-  const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; renderPlan(); $('#body').scrollTop = 0; return; }
+  const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; Promise.resolve(renderPlan()).then(() => $('#planOut .dcard.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })); $('#body').scrollTop = 0; return; }
   const po = e.target.closest('[data-pko]'); if (po) { openSpot(po.dataset.pko); return; }
   const k = e.target.closest('[data-pick]'); if (k) { S.picks[k.dataset.pick] = k.dataset.name; save(); renderPlan(false); return; }
   const a = e.target.closest('[data-adds]'); if (a) { findAdds(planDay, a.dataset.adds); $$('[data-adds]').forEach(b => b.classList.toggle('on', b === a)); return; }
