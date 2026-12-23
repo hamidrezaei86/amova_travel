@@ -162,13 +162,13 @@ let popup = null;
 function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new maplibregl.Popup({ offset: 18, closeButton: false }).setLngLat([lng, lat]).setHTML(html).addTo(map); }
 // ---- pin previews: every pin shows a card with a photo, its name and a short description (hover on a computer, tap on a phone) ----
 function pinCard(o) {   // o: { name, img, lat, lng, emoji, sub, desc, note }
-  const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18) : '');
+  const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18).split(';').map(d => d + '!important').join(';') : '');   // !important: the dark theme's placeholder colour must not cover the picture
   return `<div class="pprev" data-pp="${esc(o.name || '')}"><div class="ppimg" style="${bg}">${o.img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}</div><div class="pptx"><b>${esc(o.name || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<p>${esc(o.desc)}</p>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</div></div>`; }
 let ppHide = 0;
 function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
   popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
   const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
-  if (!o.img && o.find) { const mine = popup; o.find().then(u => { if (!u || popup !== mine) return; o.img = u; mine.setHTML(pinCard(o)); }).catch(() => {}); } }
+  if ((!o.img || !o.desc) && o.find) { const mine = popup; o.find().then(r => { if (!r || popup !== mine) return; let ch = 0; if (r.img && !o.img) { o.img = r.img; ch = 1; } if (r.desc && !o.desc) { o.desc = r.desc; ch = 1; } if (ch) mine.setHTML(pinCard(o)); }).catch(() => {}); } }
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
@@ -180,11 +180,15 @@ async function placePhoto(p) { if (p.img) return p.img;
   try { if (p.wid) { const j = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${+p.wid}&prop=pageimages&piprop=thumbnail&pithumbsize=480`, 8000)).json(); const u = j.query?.pages?.[p.wid]?.thumbnail?.source; if (u) return (p.img = u); } } catch (e) {}
   const u = p.type === 'base' ? '' : await coverFor(p.name).catch(() => ''); return u ? (p.img = u) : ''; }
 function placeDesc(p) { for (const L of Object.values(S.suggBy || {})) { const s = (L || []).find(x => (p.wid && x.wid === p.wid) || sameName(x.name, p.name) && Core.hav(x, p) < 120); if (s?.desc) return s.desc; } return ''; }
-function baseHotel(b) { for (const H of Object.values(S.hotelBy || {})) { const h = (H?.list || []).find(x => sameName(x.name, b.name) || Core.hav(x, b) < 40); if (h) return h; } return null; }
+function baseHotel(b) { const Ls = [S.hotelBy?.[b.city], ...Object.values(S.hotelBy || {})]; for (const H of Ls) { const h = (H?.list || []).find(x => Core.hav(x, b) < 40 || (sameName(x.name, b.name) && Core.hav(x, b) < 300)); if (h) return h; } return null; }
 function hotelInfo(x, note) { const r = x.rate && !x.rate.none ? `${money(x.rate.night, x.rate.cur)} per night` : '';
   return { name: x.name, img: x.photos?.[0] || (x.img && !/arcgis/.test(x.img) ? x.img : ''), lat: x.lat, lng: x.lng, sub: [x.stars ? '★'.repeat(Math.round(x.stars)) : '', KIND[x.kind] || 'Hotel', x.area || ''].filter(Boolean).join(' · '),
     desc: [r, x.rating ? `Guests rate it ${(+x.rating).toFixed(1)}` : '', x.walk ? `about ${x.walk} min walk to your picks` : ''].filter(Boolean).join(' · '), note }; }
-function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: () => placePhoto(p).then(u => { if (u) save(); return u; }) }; }
+function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: async () => { const had = p.img, img = await placePhoto(p).catch(() => ''); if (img && !had) save(); return { img, desc: placeDesc(p) || await wikiDesc(p) }; } }; }
+const WDESC = {};   // short Wikipedia descriptions, by page id or name, for pins whose city's suggestions aren't loaded
+async function wikiDesc(p) { const k = p.wid || p.name; if (WDESC[k] !== undefined) return WDESC[k]; WDESC[k] = '';
+  try { const j = await (await fetchT(p.wid ? `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${+p.wid}&prop=description` : `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&titles=${encodeURIComponent(p.name)}&prop=description`, 8000)).json();
+    const pg = Object.values(j.query?.pages || {})[0]; WDESC[k] = pg?.description || ''; } catch (e) {} return WDESC[k]; }
 const PHOTO_TRY = {};   // cities whose hotel photos were looked up in this visit
 let placeImgsAt = 0;
 async function fillPlaceImgs() {   // saved places that lost their picture get it back (from suggestions, then Wikipedia in one call)
@@ -859,7 +863,7 @@ $('#exList').addEventListener('click', e => {
   const card = e.target.closest('[data-w]'); if (card) { const s = SG().find(x => String(x.wid) === card.dataset.w); focusSugg(s); }
 });
 function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); }
-function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => u ? (s.img = u) : '') }; }
+function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => ({ img: u ? (s.img = u) : '' })) }; }
 function togglePick(s) {
   if (isPicked(s)) { S.places = S.places.filter(p => !(p.wid === s.wid || Core.hav(p, s) < 15)); toast('Removed ' + s.name); memLearn('skip', s.cat); }
   else { const rank = SG().indexOf(s); addPlace({ name: s.name, lat: s.lat, lng: s.lng, duration: s.dur, priority: rank >= 0 && rank < 8 ? 'must' : 'nice', emoji: s.emoji, img: s.img, wid: s.wid, cat: s.cat }); toast('Added ' + s.name + ' ✓'); memLearn('pick', s.cat); }
@@ -944,9 +948,10 @@ async function loadHotels(force) {
 }
 async function hotelPhotos(cid) {   // the hotel's own photos (LiteAPI hotel list, through Amova's server), then Wikimedia where it has one
   const L = S.hotelBy[cid]?.list || [], cc = cities().find(x => x.id === cid);
-  if (cc && navigator.onLine) { const pts = [cc]; try { const pc = picksCentre(); if (pc && Core.hav(pc, cc) > 1500) pts.push(pc); } catch (e) {}
-    for (const at of pts) try { const r = await fetchT(`${API}/hotel-photos?lat=${(+at.lat).toFixed(2)}&lng=${(+at.lng).toFixed(2)}`, 12000); const j = r.ok ? await r.json() : {};
-      (j.hotels || []).forEach(x => { const h = L.find(y => (!y.img || /arcgis/.test(y.img)) && (sameName(y.name, x.name) || Core.hav(y, x) < 35)); if (h) { h.img = x.img; delete h.noPhoto; } }); } catch (e) {}
+  if (cc && navigator.onLine) { const pts = [cc]; try { const pc = picksCentre(); if (pc) pts.push(pc); } catch (e) {} S.places.filter(p => p.type === 'base' && p.city === cid).forEach(b => pts.push(b));
+    const near = []; pts.forEach(p => { if (!near.some(q => Core.hav(q, p) < 900)) near.push(p); });
+    for (const at of near.slice(0, 4)) try { const r = await fetchT(`${API}/hotel-photos?lat=${(+at.lat).toFixed(2)}&lng=${(+at.lng).toFixed(2)}`, 12000); const j = r.ok ? await r.json() : {};
+      (j.hotels || []).forEach(x => { const h = L.find(y => (!y.img || /arcgis/.test(y.img)) && ((sameName(y.name, x.name) && Core.hav(y, x) < 250) || Core.hav(y, x) < 20)); if (h) { h.img = x.img; delete h.noPhoto; } }); } catch (e) {}
     if (cur()?.id === cid && S.step === 'stay') { renderStay(); drawStay(); } } L.forEach(h => { if (!h.img && h.commons) h.img = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(h.commons.replace(/^File:/, '')) + '?width=640'; });
   const ids = L.filter(h => !h.img && h.wd).map(h => h.wd).slice(0, 40);
   if (ids.length) { try { const j = await (await fetchT(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join('|')}&props=claims&format=json&origin=*`, 12000)).json();
@@ -1327,7 +1332,7 @@ async function hotelRates(cid, force) {
     H.list.forEach(h => delete h.rate);
     j.hotels.forEach(r => { const rate = r.available ? { total: r.total, cur: r.cur || j.currency, night: r.total / n, refundable: !!r.refundable, at } : { none: true, at };
       const h = H.list.find(y => sameName(y.name, r.name) || (r.lat && Core.hav(y, r) < 70));
-      if (h) { h.rate = rate; if (r.img && (!h.img || /arcgis/.test(h.img))) h.img = r.img; } else if (r.available && r.lat) H.list.push({ name: r.name, lat: r.lat, lng: r.lng, kind: 'hotel', stars: r.stars || 0, web: '', img: r.img || '', d: Core.hav(c, r), walk: Math.round(Core.hav(c, r) * 1.3 / 75), score: (r.stars || 0) * 2 - Core.hav(c, r) / 400, rate }); });
+      if (h) { h.rate = rate; if (r.img && (!h.img || /arcgis/.test(h.img)) && Core.hav(h, r) < 250) h.img = r.img; } else if (r.available && r.lat) H.list.push({ name: r.name, lat: r.lat, lng: r.lng, kind: 'hotel', stars: r.stars || 0, web: '', img: r.img || '', d: Core.hav(c, r), walk: Math.round(Core.hav(c, r) * 1.3 / 75), score: (r.stars || 0) * 2 - Core.hav(c, r) / 400, rate }); });
     save(); if (cur()?.id === cid && S.step === 'stay') { renderStay(); drawStay(); }
   } catch (e) {}
 }
