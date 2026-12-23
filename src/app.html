@@ -3392,7 +3392,7 @@ async function renderPlan(fitIt = true) {
   if (await loadSpots(sim.ev, pd)) { clearTimeout(spotsT); if (S.step === 'plan' && planDay === di) renderPlan(false); }
 }
 function travelBlock(T, col) {
-  const M = T.L.M, mapL = h => `https://maps.apple.com/?daddr=${h.lat},${h.lng}`, ln = `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div>`;
+  const M = T.L.M, mapL = h => navTo(h), ln = `<div class="leg"><span></span><span class="ln" style="background:#b9a7ff"></span><span></span></div>`;
   if (T.inbound) return `<div class="ti trv"><span class="tm">${Core.fmt(T.arr)}</span><span class="nd" style="background:var(--lav)">${M.e}</span><div class="bx"><b>Land in ${esc(T.to.name)}${T.L.no ? ' · ' + esc(T.L.no) : ''}</b><small>${esc(T.hb?.name || '')}${T.L.dur > 0 ? ' · from ' + esc(T.from.name) : ''}</small></div><span></span></div>` + `<div class="leg"><span></span><span class="ln" style="background:var(--lav)"></span><span>🚕 ${T.tB} min to ${T.B && !T.B.temp ? 'your hotel' : 'the centre'}</span></div>`;
   let h = `<div class="ti trv"><span class="tm">${Core.fmt(T.leave)}</span><span class="nd" style="background:var(--lav)">🧳</span><div class="bx"><b>Check out · ${esc(T.A?.name || T.from.name)}</b><small>${T.L.mode === 'car' ? 'Hit the road' : `🚕 ${T.tA} min to ${esc(T.ha?.name || 'the ' + (T.L.mode === 'flight' ? 'airport' : 'station'))}`}</small></div><span></span></div>` + ln;
   h += `<div class="ti trv"><span class="tm">${Core.fmt(T.dep)}</span><span class="nd" style="background:#9b8cff">${M.e}</span><div class="bx"><b>${T.L.no ? esc(T.L.no) + ' · ' : M.n + ' to '}${T.L.no ? esc(T.to.name) : esc(T.to.name)} · ${Core.fmt(T.dep)}–${Core.fmt(T.arr)}${S.legs[T.to.id]?.booked ? ' <span class="okc">· booked</span>' : T.L.no ? '' : ' <span style="font-weight:500;opacity:.75">· times estimated</span>'}</b>
@@ -3406,6 +3406,8 @@ function navUrl(a, b, tr) { const lm = typeof tr === 'string' ? tr : tr ? 'metro
   if (lm === 'uber') return uberUrl(a, b);
   const g = { walk: 'walking', metro: 'transit', bus: 'transit', taxi: 'driving', drive: 'driving' }[lm] || 'walking', ap = { walk: 'w', metro: 'r', bus: 'r', taxi: 'd', drive: 'd' }[lm] || 'w';
   return S.settings.nav === 'google' ? `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${g}` : `https://maps.apple.com/?saddr=${a.lat},${a.lng}&daddr=${b.lat},${b.lng}&dirflg=${ap}`; }
+// directions from where the traveller is now, in the map app they chose in Settings
+const navTo = h => S.settings.nav === 'google' ? `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}&travelmode=transit` : `https://maps.apple.com/?daddr=${h.lat},${h.lng}&dirflg=r`;
 const uberUrl = (a, b) => `https://m.uber.com/ul/?action=setPickup${a ? `&pickup[latitude]=${a.lat}&pickup[longitude]=${a.lng}` : '&pickup=my_location'}&dropoff[latitude]=${b.lat}&dropoff[longitude]=${b.lng}&dropoff[nickname]=${encodeURIComponent(b.name || 'Destination')}`;
 $('#planOut').addEventListener('click', async e => {
   const d = e.target.closest('[data-day]'); if (d) { planDay = +d.dataset.day; renderPlan(); $('#body').scrollTop = 0; return; }
