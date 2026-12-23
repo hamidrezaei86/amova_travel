@@ -5443,4 +5443,86 @@ function agPlanCard() { const out = $('#planOut'); if (!out || out.querySelector
 { let qP = 0, qE = 0; const oP = new MutationObserver(() => { if (qP) return; qP = requestAnimationFrame(() => { qP = 0; try { agPlanCard(); } catch (e) {} }); }), oE = new MutationObserver(() => { if (qE) return; qE = requestAnimationFrame(() => { qE = 0; try { agDecorate(); } catch (e) {} }); });
   const pO = $('#planOut'), eL = $('#exList'); if (pO) oP.observe(pO, { childList: true }); if (eL) oE.observe(eL, { childList: true }); }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-agoff]'); if (!b) return; e.preventDefault(); b.disabled = true; b.textContent = 'Saving…'; const n = await saveGuidesOffline().catch(() => 0); b.textContent = 'Saved ✓'; toast(n ? `Saved ${n} guide${n === 1 ? '' : 's'} for offline` : 'Your guides are saved for offline'); });
+
+// the player: chapters you can pick, a moving progress bar, and the most natural voice the device has, read sentence by sentence with short pauses
+const AGP = { key: '', ch: [], total: 1, i: 0, s: 0, tok: 0, pos: 0, cur: null, raf: 0, rate: .95, cps: 13.5, v: undefined };
+function agVoice() { if (AGP.v !== undefined) return AGP.v; if (!('speechSynthesis' in window)) return AGP.v = null; const all = speechSynthesis.getVoices(); if (!all.length) return null;
+  const vs = all.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(LANG)); const bad = /compact|eloquence|espeak|fred|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|kathy|grandma|grandpa|rocko|shelley|flo\b|reed|sandy|eddy/i;
+  const score = v => { const n = v.name || ''; let k = 0; if (bad.test(n)) k -= 200; if (/natural|neural/i.test(n)) k += 120; if (/premium/i.test(n)) k += 100; if (/enhanced/i.test(n)) k += 90; if (/siri/i.test(n)) k += 70;
+    if (/google (uk|us) english/i.test(n)) k += 60; if (/\b(ava|samantha|daniel|serena|allison|karen|moira|evan|zoe|jamie|libby|sonia|ryan|aria|jenny|guy)\b/i.test(n)) k += 30; if (/en[-_](gb|us)/i.test(v.lang)) k += 10; if (v.default) k += 5; return k; };
+  return AGP.v = vs.sort((a, b) => score(b) - score(a))[0] || null; }
+if ('speechSynthesis' in window) try { speechSynthesis.addEventListener('voiceschanged', () => { AGP.v = undefined; }); } catch (e) {}
+guideVoice = agVoice;
+function agChapters(text, curated, titles) { const ps = String(text || '').split(/\n\s*\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean); let look = 0, after = false, o = 0;
+  return ps.map((t, i) => { const l = t.toLowerCase(); let n;
+    if (titles && titles.length === ps.length && titles[i]) n = titles[i];
+    else if (!curated) n = ps.length > 1 ? 'Part ' + (i + 1) : 'Guide';
+    else if (i === 0) n = 'Welcome';
+    else if (i === ps.length - 1 && ps.length > 2) n = 'Before you go';
+    else if (/\bmiss\b|never notice|walk straight past|rush past/.test(l)) n = 'The detail most miss';
+    else if (/practical tip|^a tip|^tip\b|if you have the energy|if you decide to climb|classic photo|comfortable shoes|after your visit/.test(l)) n = 'Tip';
+    else if (/look closely|^now look|^look |^notice|^look up/.test(l)) { n = ++look > 1 ? 'Look closer' : 'Look closely'; after = true; }
+    else n = i === 1 ? 'The story' : after ? 'More to see' : 'More of the story';
+    const ss = t.match(/[^.!?]+[.!?]+["'\u2019\u201d)]*\s*|[^.!?]+$/g) || [t], off = []; let k = 0; ss.forEach(x => { off.push(k); k += x.length; });
+    const c = { n, t, ss: ss.map(x => x.trim()), off, o }; o += t.length + 1; return c; }); }
+function agPrep() { const G = GUIDE; if (!G.text) return; const key = G.id + ':' + G.text.length + ':' + G.text.slice(0, 40); if (AGP.key === key) return;
+  AGP.key = key; AGP.ch = agChapters(G.text, !!G.ag, G.ag?.chapters); const last = AGP.ch[AGP.ch.length - 1]; AGP.total = last ? last.o + last.t.length : 1; AGP.i = 0; AGP.s = 0; AGP.pos = 0; AGP.cur = null; }
+function agSpeak(i, s) { if (!('speechSynthesis' in window)) return false; agPrep(); const tok = ++AGP.tok; try { speechSynthesis.cancel(); } catch (e) {} AGP.i = i; AGP.s = s; const c = AGP.ch[i]; AGP.pos = c ? c.o + (c.off[s] || 0) : 0; AGP.cur = null; agNext(tok); return true; }
+function agNext(tok) { if (tok !== AGP.tok) return; const c = AGP.ch[AGP.i];
+  if (!c) { AGP.pos = AGP.total; AGP.cur = null; GUIDE.on = false; GUIDE.paused = false; renderGuide(); return; }
+  if (AGP.s >= c.ss.length) { AGP.i++; AGP.s = 0; AGP.cur = null; setTimeout(() => agNext(tok), 650); return; }
+  const txt = c.ss[AGP.s], base = c.o + c.off[AGP.s], u = new SpeechSynthesisUtterance(txt); u.lang = vLang(); u.rate = AGP.rate; u.pitch = 1; const v = agVoice(); if (v) u.voice = v;
+  AGP.cur = { base, len: txt.length, t0: performance.now(), b: 0, tb: 0 };
+  u.onboundary = ev => { if (tok === AGP.tok && AGP.cur && ev.charIndex != null) { AGP.cur.b = ev.charIndex; AGP.cur.tb = performance.now(); } };
+  const done = () => { if (tok !== AGP.tok) return; AGP.pos = base + txt.length; AGP.cur = null; AGP.s++; setTimeout(() => agNext(tok), 280); };
+  u.onend = done; u.onerror = e => { if (tok !== AGP.tok || e?.error === 'interrupted' || e?.error === 'canceled') return; done(); };
+  speechSynthesis.speak(u); }
+speakGuide = function (text) { if (!('speechSynthesis' in window)) return false; agPrep(); return agSpeak(0, 0); };
+const _agStop = stopGuide;
+stopGuide = function () { AGP.tok++; AGP.cur = null; return _agStop.apply(this, arguments); };
+const agFmt = sec => { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+function agState() { const G = GUIDE, a = G.voice === 'amova' ? (G.a || G.ready) : null;
+  if (a && isFinite(a.duration) && a.duration > 0) { const f = Math.min(1, (a.currentTime || 0) / a.duration); return { f, now: a.currentTime, dur: a.duration, at: f * AGP.total }; }
+  let at = AGP.pos; const c = AGP.cur; if (c && G.on && !G.paused) at = Math.max(at, c.base + Math.min(c.len, c.b + (performance.now() - (c.tb || c.t0)) / 1000 * AGP.cps * AGP.rate));
+  const dur = AGP.total / (AGP.cps * AGP.rate); return { f: Math.min(1, at / AGP.total), now: at / (AGP.cps * AGP.rate), dur, at }; }
+function agChAt(at) { let k = 0; AGP.ch.forEach((c, i) => { if (at >= c.o - .5) k = i; }); return k; }
+function agTick() { AGP.raf = 0; const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show || !AGP.ch.length) return; const st = agState(), pc = (st.f * 100).toFixed(2) + '%';
+  const i = el.querySelector('.agtrack i'), b = el.querySelector('.agtrack b'); if (i) i.style.width = pc; if (b) b.style.left = pc; const tr = el.querySelector('.agtrack'); if (tr) tr.setAttribute('aria-valuenow', Math.round(st.f * 100));
+  const now = el.querySelector('.agnow'), dur = el.querySelector('.agdur'), k = agChAt(st.at), nm = el.querySelector('.agtime em'); if (now) now.textContent = agFmt(st.now); if (dur) dur.textContent = agFmt(st.dur); if (nm && nm.dataset.k !== String(k)) { nm.dataset.k = k; nm.textContent = AGP.ch[k].n; }
+  el.querySelectorAll('.agchips button').forEach((x, j) => { const on = j === k, dn = j < k; if (x.classList.contains('on') !== on) { x.classList.toggle('on', on); if (on && GUIDE.on) x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } x.classList.toggle('done', dn); });
+  if (GUIDE.on && !GUIDE.paused) AGP.raf = requestAnimationFrame(agTick); else AGP.raf = setTimeout(agTick, 500); }
+function agKick() { if (AGP.raf) { cancelAnimationFrame(AGP.raf); clearTimeout(AGP.raf); } AGP.raf = requestAnimationFrame(agTick); }
+const _agRender2 = renderGuide;
+renderGuide = function () { _agRender2(); const el = $('#guideBar'), G = GUIDE; if (!el || el.hidden || !G.show || G.busy || !G.text) return; agPrep(); if (!AGP.ch.length) return;
+  const marks = AGP.ch.slice(1).map(c => `<s style="left:${(c.o / AGP.total * 100).toFixed(2)}%"></s>`).join('');
+  el.querySelector('.gbar')?.insertAdjacentHTML('afterend', `<div class="agprog"><div class="agtrack" data-agseek role="slider" tabindex="0" aria-label="Where you are in the guide" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">${marks}<i></i><b></b></div><div class="agtime"><span class="agnow">0:00</span><em data-k="">${esc(AGP.ch[0].n)}</em><span class="agdur">0:00</span></div></div>`
+    + (AGP.ch.length > 1 ? `<div class="agchips" role="list" aria-label="Chapters">${AGP.ch.map((c, j) => `<button role="listitem" data-agch="${j}"><span>${j + 1}</span>${esc(c.n)}</button>`).join('')}</div>` : ''));
+  const tx = el.querySelector('.gtext'); if (tx && AGP.ch.length > 1) { const tail = [...tx.childNodes].filter(n => n.nodeType === 1); tx.innerHTML = AGP.ch.map(c => `<span class="agcht">${esc(c.n)}</span>${esc(c.t)}\n`).join(''); tail.forEach(n => tx.appendChild(n)); }
+  agKick(); };
+function agJump(at) { const G = GUIDE; agPrep(); at = Math.max(0, Math.min(AGP.total - 1, at)); const i = agChAt(at), c = AGP.ch[i]; let s = 0; c.off.forEach((o, j) => { if (c.o + o <= at + .5) s = j; });
+  const a = G.voice === 'amova' ? (G.a || G.ready) : null;
+  if (a) { const go = () => { if (isFinite(a.duration)) a.currentTime = a.duration * (c.o + c.off[s]) / AGP.total; }; if (G.ready) { G.a = G.ready; G.ready = null; } go(); a.play().catch(() => {}); G.on = true; G.paused = false; }
+  else { agSpeak(i, s); G.voice = 'device'; G.on = true; G.paused = false; }
+  renderGuide(); }
+window.addEventListener('click', e => { const G = GUIDE; if (!G.show) return;
+  const ch = e.target.closest('#guideBar [data-agch]'); if (ch) { e.preventDefault(); e.stopImmediatePropagation(); agPrep(); const c = AGP.ch[+ch.dataset.agch]; if (c) agJump(c.o); return; }
+  const sk = e.target.closest('#guideBar [data-agseek]'); if (sk) { e.preventDefault(); e.stopImmediatePropagation(); const r = sk.getBoundingClientRect(); agJump((e.clientX - r.left) / r.width * AGP.total); return; }
+  const k = e.target.closest('#guideBar [data-gctl]')?.dataset.gctl; if (!k || G.voice !== 'device') return;
+  if (k === 'pause') { e.preventDefault(); e.stopImmediatePropagation(); AGP.tok++; AGP.pos = agState().at; AGP.cur = null; try { speechSynthesis.cancel(); } catch (x) {} G.paused = true; renderGuide(); return; }
+  if (k === 'play' && G.paused) { e.preventDefault(); e.stopImmediatePropagation(); agSpeak(AGP.i, AGP.s); G.paused = false; G.on = true; renderGuide(); return; }
+  if (k === 'play' && !G.on && G.text) { e.preventDefault(); e.stopImmediatePropagation(); agSpeak(0, 0); G.on = true; renderGuide(); } }, true);
+window.addEventListener('keydown', e => { const t = e.target.closest?.('#guideBar [data-agseek]'); if (!t || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const st = agState(), c = agChAt(st.at); agJump(AGP.ch[Math.max(0, Math.min(AGP.ch.length - 1, c + (e.key === 'ArrowRight' ? 1 : -1)))].o); });
+// paid feature (owner, Dec 23): the Audio Guide comes with Trip Pass and Pro; free travellers try a few guides a day, then see the plans
+const agPaid = () => { try { return !!proNow(); } catch (e) { return false; } };
+const agFreeLeft = () => { let g; try { g = JSON.parse(localStorage.getItem(GDAY_KEY) || '{}'); } catch (e) { g = {}; } const d = new Date().toISOString().slice(0, 10); return Math.max(0, GUIDE_FREE - (g.d === d ? (g.ids || []).length : 0)); };
+const _agDec = agDecorate;
+agDecorate = function () { _agDec.apply(this, arguments); if (agPaid()) return; const k = $('#exList .agpack'); if (!k || k.dataset.free) return; k.dataset.free = 1; const n = agFreeLeft();
+  const b = k.querySelector('.agm b'); if (b) b.insertAdjacentHTML('beforeend', ' <span class="agtier">Trip Pass · Pro</span>');
+  const sm = k.querySelector('.agm small'); if (sm) sm.textContent = sm.textContent.replace(/ Tap the headphones.*$/, '') + ` Try ${n ? n + ' free today' : 'them with Trip Pass or Pro'}.`;
+  const bt = k.querySelector('[data-agpack]'); if (bt) { bt.classList.remove('on'); bt.textContent = 'Get all guides'; } };
+const _agRender3 = renderGuide;
+renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show || agPaid()) return; const a = el.querySelector('.agadd'); if (a) { a.classList.remove('on'); a.textContent = 'Get every guide with Trip Pass or Pro'; a.dataset.agpay = 1; }
+  if (!GUIDE.busy) el.insertAdjacentHTML('beforeend', `<div class="agleft">${agFreeLeft()} of ${GUIDE_FREE} free guides left today</div>`); };
+window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
+window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
