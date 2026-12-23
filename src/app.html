@@ -2316,6 +2316,9 @@ async function wdCoords(qids, fetchFn = fetch, ms = 8000, headers = {}) {
     const j = await r.json(); for (const [id, e] of Object.entries(j.entities || {})) { const v = e.claims?.P625?.[0]?.mainsnak?.datavalue?.value; if (v && isFinite(v.latitude)) out.set(id, { lat: v.latitude, lon: v.longitude }); } } catch (e) {}
   return out;
 }
+// a saved sight list made before a city got its must-see list is fetched again once, so the must-sees show up
+const CORE_V = 1, coreKey = n => String(n || '').toLowerCase().replace(/\s*\(.*\)$/, '').replace(/,.*$/, '').trim();
+const coreStale = c => { const L = S.suggBy?.[c?.id]; if (!c || !L?.length || (S.coreV ||= {})[c.id] === CORE_V) return false; S.coreV[c.id] = CORE_V; const have = new Set(L.map(x => coreKey(x.name))); return coreOf(c.name).some(n => !have.has(coreKey(n))); };
 let exCat = 'all', exLoading = false;
 // Visit lengths by kind and fame (AT-05): a column is a 10-minute look, a tower with a lift or a major museum is half a day's anchor.
 const DUR_FIX = [[/^(eiffel tower|tokyo skytree|empire state building|one world trade center|galata tower|cn tower)$/i, 120], [/^(louvre|vatican museums|british museum|metropolitan museum of art|rijksmuseum|uffizi|prado museum|museo del prado|hermitage museum)$/i, 180],
@@ -2338,6 +2341,7 @@ async function fillWithSuggestions() {
     const nDays = ds.filter((d, i) => dayCity(i)?.id === c.id).length, mine = S.places.filter(p => p.type !== 'base' && p.city === c.id && !p.skip), picks = mine.filter(p => !p.auto);
     if (S.settings.autoFill == null && picks.length >= 2 * nDays) continue;   // default: fill only when the traveller picked fewer than 2 places a day
     let need = nDays * want - mine.length; if (need <= 0) continue;
+    if (coreStale(c)) delete S.suggBy[c.id];
     let list = S.suggBy?.[c.id] || [];
     if (!list.length) { const keep = S.cur; S.cur = c.id; await loadSuggestions(); S.cur = keep; list = S.suggBy?.[c.id] || []; }
     const base = baseOf(c.id) || c, anchors = picks.length ? picks : [base], R = picks.length ? 1500 : 2500;
@@ -2395,7 +2399,7 @@ async function loadSuggestions() {
   } catch (e) {}
   if (out.length < 8) { try { const more = await suggOverpass(c); const have = new Set(out.map(x => x.name.toLowerCase())); out = out.concat(more.filter(x => !have.has(x.name.toLowerCase()))).slice(0, 48); } catch (e) {} }
   if (!out.length) toast('Couldn\'t load suggestions — search instead');
-  S.suggBy[c.id] = out; exLoading = false; save(); renderExplore(); drawExplore(true);
+  S.suggBy[c.id] = out; (S.coreV ||= {})[c.id] = CORE_V; exLoading = false; save(); renderExplore(); drawExplore(true);
 }
 async function suggOverpass(c) {
   const el = await overpassFast(`[out:json][timeout:20];(nwr["tourism"~"^(attraction|museum|viewpoint|gallery|zoo)$"]["name"](around:7000,${c.lat},${c.lng});nwr["historic"~"^(monument|castle|ruins|memorial|palace)$"]["name"]["wikidata"](around:7000,${c.lat},${c.lng}););out center tags 400;`, 15000);
@@ -6603,7 +6607,7 @@ function refresh(fitIt) {
   clearMk('city'); clearMk('hub');
   if (st === 'who') { renderWho(); drawWhere(!!fitIt); }
   if (st === 'where') { renderWhere(); clearMk('sugg'); clearMk('pick'); clearMk('plan'); clearMk('hotel'); clearMk('cafe'); setData('route', fc([])); setData('track', fc([])); drawWhere(!!fitIt); }
-  if (st === 'explore') { renderExplore(); if (!SG().length) loadSuggestions(); else drawExplore(!!fitIt); setData('track', fc([])); }
+  if (st === 'explore') { if (coreStale(cur())) { delete S.suggBy[cur().id]; save(); } renderExplore(); if (!SG().length) loadSuggestions(); else drawExplore(!!fitIt); setData('track', fc([])); }
   if (st === 'stay') { renderStay(); drawStay(); loadHotels(); setData('track', fc([])); if (fitIt) fit(stopsC().map(p => [p.lat, p.lng]).concat(basesC().map(b => [b.lat, b.lng])).concat(stopsC().length ? [] : [[cur().lat, cur().lng]]), 14); }
   if (st === 'plan') { renderPlan(); }
   if (st === 'go') { renderGo(); drawPlanMap(!!fitIt); redrawTrack(); drawExtras(S.track.day); }

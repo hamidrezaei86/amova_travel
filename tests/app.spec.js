@@ -134,6 +134,14 @@ test('must-see lists cover Porto, Madrid, Seville, Vienna, Berlin, Athens and Bu
   expect(await page.evaluate(() => coreOf('Porto').includes('São Bento railway station'))).toBe(true);
   expect(errors).toEqual([]);
 });
+test('a saved Porto list without the must-sees is fetched again once', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => { const c = { id: 'cq', name: 'Porto' }; S.suggBy = { cq: [{ name: 'Porto Cathedral' }, { name: 'Clérigos Church' }] }; S.coreV = {};
+    const first = coreStale(c), again = coreStale(c);
+    S.suggBy.cq = coreOf('Porto').map(n => ({ name: n.replace(/ \(Porto\)$/, '') })); S.coreV = {};
+    return [first, again, coreStale(c), coreStale({ id: 'cx', name: 'Porto' })]; })).toEqual([true, false, false, false]);
+  expect(errors).toEqual([]);
+});
 test('Explore leaves out military units, research centres and race circuits', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal', 'Archival institution in Porto', 'Bridge under construction in Portugal', 'Customshouse/Congress Centre in Porto, Portugal', 'River in Portugal and Spain'].map(d => EXCL.test(d)))).toEqual([true, true, true, false, true, true, true, true]);
