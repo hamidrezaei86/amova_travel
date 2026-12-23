@@ -5265,7 +5265,15 @@ function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) retu
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
 if (typeof LI === 'number' && LI < 2) t = (o => v => { const r = o(v); return typeof r === 'string' && r.includes('(') ? r.replace(/\b1 ([\p{L}]+)\((?:e?s)\)/gu, '1 $1').replace(/(\d+) ([\p{L}]+)\((e?s)\)/gu, '$1 $2$3') : r; })(t);
-if (typeof LI === 'number' && LI >= 2) t = (o => v => { const r = o(v); return typeof r === 'string' && /\d\s?–\s?\d/.test(r) && !r.includes('\u2066') ? r.replace(/(\d+(?:[:.]\d+)?)\s?–\s?(\d+(?:[:.]\d+)?)/g, '\u2066$1–$2\u2069') : r; })(t);
+if (typeof LI === 'number' && LI >= 2) t = (o => v => { let r = o(v); if (typeof r !== 'string') return r;
+  // number ranges read left to right (18–64), but not a year running into a day (2027–9)
+  if (/\d\s?–\s?\d/.test(r) && !r.includes('\u2066')) r = r.replace(/(\d+(?:[:.]\d+)?)\s?–\s?(\d+(?:[:.]\d+)?)/g, (m, a, b) => /^\d{4}$/.test(a) && b.length <= 2 ? m : '\u2066' + a + '–' + b + '\u2069');
+  r = r.replace(/([A-Za-z\u00C0-\u024F\)\.]) · (?=\d)/g, '$1 · \u200F');   // "Lisbon · 3 nights": keep the number with the right-to-left words
+  r = r.replace(/(^|[^\u2066\d])(-?\d+°)/g, '$1\u2066$2\u2069');   // 17° stays 17°
+  r = r.replace(/ ›$/, ' ‹');
+  if (LI === 3) { const AR = { 'ليلة': ['ليلتان', 'ليالٍ', 'ليلة'], 'ليالٍ': ['ليلتان', 'ليالٍ', 'ليلة'], 'ليال': ['ليلتان', 'ليالٍ', 'ليلة'], 'غرفة': ['غرفتان', 'غرف', 'غرفة'], 'غرف': ['غرفتان', 'غرف', 'غرفة'], 'دقيقة': ['دقيقتان', 'دقائق', 'دقيقة'], 'دقائق': ['دقيقتان', 'دقائق', 'دقيقة'], 'أيام': ['يومان', 'أيام', 'يومًا'], 'يوم': ['يومان', 'أيام', 'يومًا'], 'يومًا': ['يومان', 'أيام', 'يومًا'], 'مدينة': ['مدينتان', 'مدن', 'مدينة'], 'مدن': ['مدينتان', 'مدن', 'مدينة'], 'ساعة': ['ساعتان', 'ساعات', 'ساعة'], 'ساعات': ['ساعتان', 'ساعات', 'ساعة'], 'مسافرين': ['مسافران', 'مسافرين', 'مسافرًا'], 'مسافر': ['مسافران', 'مسافرين', 'مسافرًا'], 'أشياء': ['شيئان', 'أشياء', 'شيئًا'] };
+    r = r.replace(/(^|[^\d.,:])(\d+) (ليلة|ليالٍ|ليال|غرفة|غرف|دقيقة|دقائق|أيام|يومًا|يوم|مدينة|مدن|ساعة|ساعات|مسافرين|مسافر|أشياء)(?![\u0600-\u06FF])/g, (m, pre, n, w) => { const k = +n, f = AR[w]; return k === 2 ? pre + f[0] : k >= 3 && k <= 10 ? pre + n + ' ' + f[1] : k >= 11 ? pre + n + ' ' + f[2] : m; }); }
+  return r; })(t);
 (() => {
   const sel = $('#langSel'); sel.innerHTML = Object.entries(AMOVA_LANGS).map(([k, v]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${v}</option>`).join('');
   sel.onchange = () => { try { localStorage.setItem('amova_lang', sel.value); } catch (e) {} track('lang:' + sel.value); location.reload(); };
