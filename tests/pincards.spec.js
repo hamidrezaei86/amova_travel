@@ -14,7 +14,7 @@ async function demoTrip(page) {
 // Wikipedia and Amova's hotel look-up answer with small fixtures
 async function fixtures(page) {
   await page.route(/wikipedia\.org\/w\/api\.php.*prop=extracts/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
-    body: JSON.stringify({ query: { pages: { 1: { pageid: 1, title: 'Test Sight', fullurl: 'https://en.wikipedia.org/wiki/Test_Sight', extract: 'The Test Sight (Italian: Vista) is a famous square. It is busy all day. It has a fountain. A fourth sentence.\n\n\n== History ==\nThe square was laid out in 1520 by the pope. It was rebuilt in 1700.\n\n\n== Gallery ==\nPhotos.' } } } }) }));
+    body: JSON.stringify({ query: { pages: { 1: { pageid: 1, title: 'Test Sight', fullurl: 'https://en.wikipedia.org/wiki/Test_Sight', extract: 'The Test Sight (Italian: Vista) is a famous square. It is busy all day. It has a fountain. A fourth sentence.\n\n\n== History ==\n\n=== Early years ===\nThe square was laid out in 1520 by the pope. It was rebuilt in 1700.\n\n\n== Gallery ==\nPhotos.' } } } }) }));
   await page.route(/api\.amovatravel\.com\/hotel-info/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
     body: JSON.stringify({ enabled: true, found: true, about: 'A quiet hotel near the old town.', rating: 8.6, reviewCount: 912, summary: { pros: ['Friendly staff'], cons: ['Small rooms'], categories: [{ name: 'Cleanliness', rating: 9.1 }] }, reviews: [{ text: 'Great breakfast on the terrace.', who: 'Anna', country: 'IT', score: 9, date: '2026-10-02', source: 'Nuitee' }] }) }));
 }
@@ -22,7 +22,7 @@ async function fixtures(page) {
 test('a place card on the map adds it to the plan, opens a larger card with history, and Visit here works', async ({ page }) => {
   const errors = await offline(page); await fixtures(page); await open(page); await built(page); await demoTrip(page);
   await page.click('.step[data-step="explore"]');
-  await page.evaluate(() => { const c = cur(); window.__s = { wid: 'o99', name: 'Test Sight', lat: c.lat + .002, lng: c.lng + .002, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' }; pinShow(suggInfo(window.__s)); });
+  await page.evaluate(() => { const c = cur(); window.__s = { wid: '4242', name: 'Test Sight', lat: c.lat + .002, lng: c.lng + .002, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' }; map.jumpTo({ center: [window.__s.lng, window.__s.lat], zoom: 15 }); pinShow(suggInfo(window.__s)); });
   const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();
   const add = card.locator('[data-ppadd]'); await expect(add).toHaveText('+ Add to plan');
   await add.click();
@@ -36,6 +36,7 @@ test('a place card on the map adds it to the plan, opens a larger card with hist
   await expect(big).toContainText('The Test Sight is a famous square. It is busy all day. It has a fountain.');
   await expect(big).not.toContainText('A fourth sentence');
   await expect(big).toContainText('laid out in 1520 by the pope');
+  await expect(big).not.toContainText('Early years');
   await expect(big.locator('.pbsrc a')).toHaveText('Wikipedia');
   await big.locator('.pbgo').click();
   expect(await page.evaluate(() => S.places.some(p => p.name === 'Test Sight'))).toBe(true);
@@ -47,7 +48,7 @@ test('a place card on the map adds it to the plan, opens a larger card with hist
 test('a hotel card on the map has Stay here; its larger card shows the description and what guests say', async ({ page }) => {
   const errors = await offline(page); await fixtures(page); await open(page); await built(page); await demoTrip(page);
   await page.click('.step[data-step="stay"]');
-  await page.evaluate(() => { const cid = cur().id; (S.hotelBy ||= {})[cid] = { key: 'x', list: [{ name: 'Hotel Test', lat: cur().lat + .001, lng: cur().lng, kind: 'hotel', stars: 3, img: '', area: 'Centro', walk: 6 }] }; renderStay(); drawStay(); });
+  await page.evaluate(() => { const cid = cur().id; (S.hotelBy ||= {})[cid] = { key: 'x', list: [{ name: 'Hotel Test', lat: cur().lat + .001, lng: cur().lng, kind: 'hotel', stars: 3, img: '', area: 'Centro', walk: 6 }] }; renderStay(); drawStay(); map.jumpTo({ center: [cur().lng, cur().lat + .001], zoom: 15 }); });
   const pin = page.locator('.pin.hpin').first(); await expect(pin).toBeAttached({ timeout: 10000 });
   await pin.dispatchEvent('click');
   const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();
@@ -70,5 +71,13 @@ test('a hotel with no review data says so and shows nothing made up', async ({ p
   await page.evaluate(() => { const cid = cur().id; (S.hotelBy ||= {})[cid] = { key: 'x', list: [{ name: 'Hotel Empty', lat: cur().lat + .001, lng: cur().lng, kind: 'hotel', stars: 2, img: '' }] }; renderStay(); drawStay(); ppOpen(hotelInfo(HB().list[0])); });
   const big = page.locator('#ppSheet.on .ppbig'); await expect(big).toContainText('No guest reviews are available for this hotel yet.');
   await expect(big.locator('blockquote')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('in Go the map card only reads: no Add to plan', async ({ page }) => {
+  const errors = await offline(page); await open(page); await built(page); await demoTrip(page);
+  await page.evaluate(() => { S.step = 'go'; const c = cur(); pinShow(suggInfo({ wid: 'o1', name: 'Go Sight', lat: c.lat, lng: c.lng, emoji: '⛲', cat: 'x', img: '' })); });
+  const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();
+  await expect(card.locator('[data-ppadd]')).toHaveCount(0); await expect(card.locator('[data-ppmore]')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -450,6 +450,7 @@ export default {
       }
       if (p === '/hotel-info' && req.method === 'GET') {    // a hotel's description and its guests' review summary (LiteAPI content, no prices); kept 30 days per hotel
         if (overCap(req, 'hotel-info')) return tooMany(req, 'hotel-info');
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const lat = +url.searchParams.get('lat'), lng = +url.searchParams.get('lng'), name = String(url.searchParams.get('name') || '').slice(0, 120);
         if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || (!lat && !lng)) return json(req, { error: 'bad request' }, 400);
         if (!env.LITEAPI_KEY) return json(req, { enabled: false });
@@ -460,7 +461,8 @@ export default {
         if (used >= (+env.HOTEL_INFO_DAILY || 300)) return json(req, { enabled: true, found: false, capped: true });
         later(caches.default.put(dk, new Response(String(used + 1), { headers: { 'Cache-Control': 'public, max-age=172800' } })));
         const out = await hotelInfo(env, { lat, lng, name });
-        const res = json(req, out); if (!out.error) { res.headers.set('Cache-Control', 'public, max-age=2592000'); later(caches.default.put(ck, res.clone())); } return res;
+        const res = json(req, out), full = out.found && (out.about || out.summary || out.reviews?.length);   // a full answer is kept 30 days; "not found" a day; a failed or empty look-up isn't kept
+        if (!out.error && (full || !out.found)) { res.headers.set('Cache-Control', 'public, max-age=' + (full ? 2592000 : 86400)); later(caches.default.put(ck, res.clone())); } return res;
       }
       if (p === '/hotel-rates' && req.method === 'POST') {    // live hotel prices for a city (LiteAPI); off until the LITEAPI_KEY secret is set
         if (overCap(req, 'hotel-rates')) return tooMany(req, 'hotel-rates');

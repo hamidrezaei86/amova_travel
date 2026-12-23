@@ -121,14 +121,16 @@ export function pickHotel(list, { lat, lng, name }) {
   const d = h => { const dy = (+h.latitude - lat) * 111320, dx = (+h.longitude - lng) * 111320 * Math.cos(lat * Math.PI / 180); return Math.hypot(dx, dy); };
   const k = nameKey(name), L = (list || []).filter(h => h.id && h.name);
   const byName = k ? L.filter(h => { const n = nameKey(h.name); return n && (n === k || (n.length > 4 && k.length > 4 && (n.includes(k) || k.includes(n)))) && d(h) < 400; }).sort((a, b) => d(a) - d(b))[0] : null;
-  return byName || L.filter(h => d(h) < 25).sort((a, b) => d(a) - d(b))[0] || null;
+  return byName || L.filter(h => d(h) < 12).sort((a, b) => d(a) - d(b))[0] || null;   // without a name match, only a hotel at the very spot (not the one next door)
 }
 export async function hotelInfo(env, { lat, lng, name }) {
   if (!env.LITEAPI_KEY) return { enabled: false };
   const L = 'https://api.liteapi.travel/v3.0', H = { 'X-API-Key': env.LITEAPI_KEY, accept: 'application/json' };
-  const near = await fetch(`${L}/data/hotels?latitude=${(+lat).toFixed(5)}&longitude=${(+lng).toFixed(5)}&radius=400&limit=50`, { headers: H });
-  if (!near.ok) return { enabled: true, found: false, error: 'hotel list ' + near.status };
-  const h = pickHotel((await near.json()).data, { lat: +lat, lng: +lng, name });
+  const at = `${L}/data/hotels?latitude=${(+lat).toFixed(5)}&longitude=${(+lng).toFixed(5)}&radius=1000`;   // LiteAPI's smallest radius is 1,000 m
+  let h = null;
+  for (const u of [name ? `${at}&limit=20&hotelName=${encodeURIComponent(name)}` : '', `${at}&limit=200`].filter(Boolean)) {
+    const near = await fetch(u, { headers: H }); if (!near.ok) return { enabled: true, found: false, error: 'hotel list ' + near.status };
+    h = pickHotel((await near.json()).data, { lat: +lat, lng: +lng, name }); if (h) break; }
   if (!h) return { enabled: true, found: false };
   const [dr, rr] = await Promise.all([
     fetch(`${L}/data/hotel?hotelId=${encodeURIComponent(h.id)}&timeout=6`, { headers: H }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
