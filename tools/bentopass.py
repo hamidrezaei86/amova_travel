@@ -296,9 +296,12 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .brk .bx,.free .bx,.trv .bx{background:#fff!important;border-style:dashed!important}
 /* live re-check fixes (Dec 23): day names wrap instead of being cut off; the day photo gets a scrim so its words read */
 .dcard b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2}
-.hero{box-shadow:inset 0 -150px 90px -30px rgba(15,76,82,.72),0 14px 30px rgba(15,76,82,.16)!important}
+.hero{position:relative!important;overflow:hidden!important}
+.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(15,76,82,.72) 0%,rgba(15,76,82,.38) 50%,rgba(15,76,82,.78) 100%)}
+.hero>*{position:relative!important;z-index:1!important}
 .hero small,.hero h3,.hero>span{color:#fff!important;text-shadow:0 1px 10px rgba(0,0,0,.45)}
-#q::placeholder{font-size:12px}
+#planOut .ti.brk.brk .bx,#planOut .ti.free.free .bx,#planOut .ti.trv.trv .bx{border-style:dashed!important}
+.ti .bx b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 .ti .tm{font-weight:800;color:var(--bp-text)}
 .bookban{display:flex;align-items:center;gap:10px}
 /* Explore and Stay: photo cards as bento tiles */
@@ -342,6 +345,7 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 
 JS2 = r'''
 window.BP_R2 = true;
+(function () { const q = document.getElementById('q'); if (q && /^Search a place, paste a link/.test(q.placeholder)) q.placeholder = 'Search, paste a link or ask'; })();
 (function () { if (typeof setDash !== 'function') return; const o = setDash, keep = {};
   setDash = function (d) { o(d); try { if (!(mapOK && map.getLayer('route-line'))) return; const go = d ?? S.step === 'go';
     if (go) { if (!keep.c) keep.c = map.getPaintProperty('route-line', 'line-color'); map.setPaintProperty('route-line', 'line-color', '#1B9C94'); }

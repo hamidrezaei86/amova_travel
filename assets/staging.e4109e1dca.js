@@ -5275,6 +5275,7 @@ function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step =
 document.addEventListener('click', e => { if (e.target.closest('[data-bpsample]')) bpSample(); });
 
 window.BP_R2 = true;
+(function () { const q = document.getElementById('q'); if (q && /^Search a place, paste a link/.test(q.placeholder)) q.placeholder = 'Search, paste a link or ask'; })();
 (function () { if (typeof setDash !== 'function') return; const o = setDash, keep = {};
   setDash = function (d) { o(d); try { if (!(mapOK && map.getLayer('route-line'))) return; const go = d ?? S.step === 'go';
     if (go) { if (!keep.c) keep.c = map.getPaintProperty('route-line', 'line-color'); map.setPaintProperty('route-line', 'line-color', '#1B9C94'); }
