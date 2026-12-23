@@ -4,7 +4,7 @@
 import { EVENT, EVT_T, EXCL, PLACE, GONE_TITLE, VENUE, coreOf, goneIds, wdCoords } from './sightfilters.js';
 import { WIDGET } from './mcp-widget.js';
 import { APP as APP_HTML } from './mcp-app.js';
-import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates } from './partners.js';
+import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates, hotelRatesAllowed } from './partners.js';
 
 const APP = 'https://amovatravel.com/';
 const UA = { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/; trip planner)' };
@@ -244,7 +244,8 @@ async function findHotels(a, env, P) {
   let area = c; if (a.near) { const n = await geocode(String(a.near).slice(0, 120), c).catch(() => null); if (n && hav(n, c) < 60000) area = n; }
   const ci = isoOk(a.checkin) ? a.checkin : addDays(new Date().toISOString().slice(0, 10), 14), co = isoOk(a.checkout) && a.checkout > ci ? a.checkout : addDays(ci, 2);
   const adults = Math.max(1, Math.min(8, +a.adults || 2)), cur = CUR(a.currency), n = nightsBetween(ci, co), where = c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : '');
-  const [live, sd] = await Promise.all([searchHotelRates(env, { lat: area.lat, lng: area.lng, checkin: ci, checkout: co, adults, currency: cur }).catch(() => ({ enabled: false, hotels: [] })),
+  const allowed = await hotelRatesAllowed(env, env.AMOVA).catch(() => false);   // same daily stop as the app's /hotel-rates
+  const [live, sd] = await Promise.all([(allowed ? searchHotelRates(env, { lat: area.lat, lng: area.lng, checkin: ci, checkout: co, adults, currency: cur }) : Promise.resolve({ enabled: false, hotels: [] })).catch(() => ({ enabled: false, hotels: [] })),
     seed({ destinations: [{ city: c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : ''), nights: n, places: a.near ? [String(a.near).slice(0, 120)] : [] }], start_date: ci, adults }, P, 'stay')]);
   const max = +a.max_per_night > 0 ? +a.max_per_night : Infinity, minStars = Math.max(0, Math.min(5, +a.min_stars || 0));
   const hotels = (live.hotels || []).filter(h => h.available && h.total / n <= max && (h.stars || 0) >= minStars)

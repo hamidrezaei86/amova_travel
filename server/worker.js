@@ -1,6 +1,6 @@
 import { mcp } from './mcp.js';
 import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
-import { partnerCodes, searchTours, searchHotelRates } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
+import { partnerCodes, searchTours, searchHotelRates, hotelRatesAllowed } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
@@ -449,9 +449,7 @@ export default {
         const ck = new Request('https://cache.amova/hr/' + (await sha([(+j.lat).toFixed(3), (+j.lng).toFixed(3), j.checkin, j.checkout, adults, cur].join('|'))));
         const hit = await caches.default.match(ck); if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
         // daily cap on live searches, so a free partner plan stays free; past it Stay shows hotels without live prices
-        const dk = 'hrday:' + new Date().toISOString().slice(0, 10), used = +(await raw.get(dk) || 0), cap = +env.HOTEL_RATES_DAILY || 500;
-        if (used >= cap) return json(req, { enabled: false, capped: true });
-        later(raw.put(dk, String(used + 1), { expirationTtl: 172800 }));
+        if (!(await hotelRatesAllowed(env, raw, p => { later(p); }))) return json(req, { enabled: false, capped: true });
         const out = await searchHotelRates(env, { lat: +j.lat, lng: +j.lng, checkin: j.checkin, checkout: j.checkout, adults, currency: cur, country: j.country });
         const res = json(req, out); res.headers.set('Cache-Control', 'public, max-age=21600'); later(caches.default.put(ck, res.clone())); return res;   // same city and dates reuse one search for 6 hours
       }

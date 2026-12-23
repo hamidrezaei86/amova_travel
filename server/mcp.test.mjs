@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mcp } from './mcp.js';
 
 const codes = { booking: { aid: '1234567' }, expedia: { params: 'siteid=1&affcid=AMOVA' }, viator: { pid: 'P00999', mcid: '42383' }, gyg: { pid: 'GYG1' }, dcars: { aid: 'DC77' } };
-const kv = { get: async k => k === 'cfg:partners' ? JSON.stringify(codes) : null };
+const mkKV = () => { const m = new Map([['cfg:partners', JSON.stringify(codes)]]); return { get: async k => m.has(k) ? m.get(k) : null, put: async (k, v) => { m.set(k, v); }, m }; };
+const kv = mkKV();
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.startsWith('https://photon.komoot.io')) return Response.json({ features: [{ geometry: { coordinates: [12.4964, 41.9028] }, properties: { name: 'Rome', state: 'Lazio', country: 'Italy' } }] });
@@ -38,6 +39,12 @@ assert.equal(r.structuredContent.hotels.length, 2); assert.equal(r.structuredCon
 assert.equal(r.structuredContent.hotels.find(h => h.name === 'Hotel Artemide').per_night, 200);
 assert.match(r.structuredContent.hotels[0].book[0].url, /aid=1234567/); assert.match(r.structuredContent.search[1].url, /affcid=AMOVA/);
 assert.match(r.content[0].text, /Hotel Artemide/);
+
+// daily stop on live hotel searches is shared with the app: counted per day, and past the stop the connector falls back to plain searches
+assert.equal(kv.m.get('hrday:' + new Date().toISOString().slice(0, 10)), '1');
+const capped = { AMOVA: mkKV(), LITEAPI_KEY: 'k', HOTEL_RATES_DAILY: '1' };
+r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, true); assert.equal(r.structuredContent.hotels.length, 2);
+r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.hotels.length, 0); assert.equal(r.structuredContent.search.length, 4);
 r = await call(live, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04', max_per_night: 100 });
 assert.deepEqual(r.structuredContent.hotels.map(h => h.name), ['Roma Budget Inn']);
 r = await call(live, 'find_tours', { query: 'Rome' });
