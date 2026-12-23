@@ -81,6 +81,12 @@ test('Farsi: logo reads left to right, the trip-pass arrow points to the destina
   expect(await page.evaluate(() => t('18–64'))).toBe('\u206618–64\u2069');
   expect(errors).toEqual([]);
 });
+test('French and Spanish trip titles put the day before the month', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  expect(await page.evaluate(() => t('Rome · Dec 5 – 17, 2026'))).toBe('Rome · 5–17 déc. 2026');
+  expect(await page.evaluate(() => t('Rome + Zurich · Nov 26 – Dec 7, 2026'))).toBe('Rome + Zurich · 26 nov. – 7 déc. 2026');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
