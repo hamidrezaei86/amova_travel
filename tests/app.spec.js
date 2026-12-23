@@ -131,7 +131,7 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
 test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const n = await page.evaluate(() => { const seen = []; const o = window.toast; window.toast = m => { seen.push(m); return o(m); }; localStorage.removeItem('amova_tltold');
-    TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep(); tlKeep.told = 0; tlKeep(); return seen.filter(m => /keeps 2 trips/.test(m)).length; });
+    S.cities = [{ id: 'cX', name: 'Lisbon', nights: 2, lat: 38.72, lng: -9.14 }]; delete S.sample; TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c'; tlKeep.told = 0; tlKeep(); tlKeep.told = 0; tlKeep(); return seen.filter(m => /keeps 2 trips/.test(m)).length; });
   expect(n).toBe(1);
   expect(errors).toEqual([]);
 });
