@@ -128,6 +128,13 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('costs and hotel searches count the same travellers as Who', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.settings.party = []; delete S.settings.guests; const a = [pplCount(), adultCount()];
+    S.settings.party = [{ id: 'm1', role: 'me', age: 'adult' }, { id: 'm2', role: 'partner', age: 'adult' }, { id: 'm3', role: 'child', age: KIDA[0] }]; return a.concat([pplCount(), adultCount()]); });
+  expect(r).toEqual([1, 1, 3, 2]);
+  expect(errors).toEqual([]);
+});
 test('Arabic: number agreement and right-to-left order of names, numbers and degrees', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=ar');
   expect(await page.evaluate(() => t('Change ›'))).not.toContain('‹');
