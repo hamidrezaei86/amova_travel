@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -168,7 +168,7 @@ let ppHide = 0;
 function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
   popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
   const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
-  if (!o.img && o.find) { const mine = popup; o.find().then(u => { if (!u || popup !== mine) return; o.img = u; mine.setHTML(pinCard(o)); }).catch(() => {}); } }
+  if ((!o.img || !o.desc) && o.find) { const mine = popup; o.find().then(r => { if (!r || popup !== mine) return; let ch = 0; if (r.img && !o.img) { o.img = r.img; ch = 1; } if (r.desc && !o.desc) { o.desc = r.desc; ch = 1; } if (ch) mine.setHTML(pinCard(o)); }).catch(() => {}); } }
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
@@ -184,7 +184,11 @@ function baseHotel(b) { const Ls = [S.hotelBy?.[b.city], ...Object.values(S.hote
 function hotelInfo(x, note) { const r = x.rate && !x.rate.none ? `${money(x.rate.night, x.rate.cur)} per night` : '';
   return { name: x.name, img: x.photos?.[0] || (x.img && !/arcgis/.test(x.img) ? x.img : ''), lat: x.lat, lng: x.lng, sub: [x.stars ? '★'.repeat(Math.round(x.stars)) : '', KIND[x.kind] || 'Hotel', x.area || ''].filter(Boolean).join(' · '),
     desc: [r, x.rating ? `Guests rate it ${(+x.rating).toFixed(1)}` : '', x.walk ? `about ${x.walk} min walk to your picks` : ''].filter(Boolean).join(' · '), note }; }
-function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: () => placePhoto(p).then(u => { if (u) save(); return u; }) }; }
+function placeInfo(p, sub, note) { return { name: p.name, img: p.img, lat: p.lat, lng: p.lng, emoji: p.emoji, sub, desc: placeDesc(p), note, find: async () => { const had = p.img, img = await placePhoto(p).catch(() => ''); if (img && !had) save(); return { img, desc: placeDesc(p) || await wikiDesc(p) }; } }; }
+const WDESC = {};   // short Wikipedia descriptions, by page id or name, for pins whose city's suggestions aren't loaded
+async function wikiDesc(p) { const k = p.wid || p.name; if (WDESC[k] !== undefined) return WDESC[k]; WDESC[k] = '';
+  try { const j = await (await fetchT(p.wid ? `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&pageids=${+p.wid}&prop=description` : `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&titles=${encodeURIComponent(p.name)}&prop=description`, 8000)).json();
+    const pg = Object.values(j.query?.pages || {})[0]; WDESC[k] = pg?.description || ''; } catch (e) {} return WDESC[k]; }
 const PHOTO_TRY = {};   // cities whose hotel photos were looked up in this visit
 let placeImgsAt = 0;
 async function fillPlaceImgs() {   // saved places that lost their picture get it back (from suggestions, then Wikipedia in one call)
@@ -859,7 +863,7 @@ $('#exList').addEventListener('click', e => {
   const card = e.target.closest('[data-w]'); if (card) { const s = SG().find(x => String(x.wid) === card.dataset.w); focusSugg(s); }
 });
 function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); }
-function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => u ? (s.img = u) : '') }; }
+function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => ({ img: u ? (s.img = u) : '' })) }; }
 function togglePick(s) {
   if (isPicked(s)) { S.places = S.places.filter(p => !(p.wid === s.wid || Core.hav(p, s) < 15)); toast('Removed ' + s.name); memLearn('skip', s.cat); }
   else { const rank = SG().indexOf(s); addPlace({ name: s.name, lat: s.lat, lng: s.lng, duration: s.dur, priority: rank >= 0 && rank < 8 ? 'must' : 'nice', emoji: s.emoji, img: s.img, wid: s.wid, cat: s.cat }); toast('Added ' + s.name + ' ✓'); memLearn('pick', s.cat); }
@@ -2870,8 +2874,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4042,7 +4045,7 @@ const V = { on: false, phase: 'idle', rec: null, mr: null, stream: null, ac: nul
 const vEngine = () => !aiOn() ? '' : aiCfg().prov === 'openai' && window.MediaRecorder && navigator.mediaDevices?.getUserMedia ? 'openai' : SpeechRec ? 'browser' : '';
 const vLang = () => ({ en: navigator.language?.startsWith('en') ? navigator.language : 'en-US', fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR', ar: 'ar-SA' })[LANG] || 'en-US';
 // ---- Amova AI orb: the living aurora logo used for Talk to Amova and Ask Amova ----
-function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#1B9C94" opacity=".28" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0F4C52"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#5CC6BD" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#1B9C94" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#EE6A50" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#FBF5EC" opacity=".3" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="6"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#7FD3CB" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
+function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#30d5c8" opacity=".35" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0F4C52"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#30d5c8" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#0F7A74" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#EE6A50" opacity=".9" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#fff" opacity=".22" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="5"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#8fd9cf" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
 { const h = document.getElementById('vorbHome'); if (h) h.innerHTML = aOrb(44); }
 const MIC_SVG = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
 function openVoice() {
@@ -5034,7 +5037,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
