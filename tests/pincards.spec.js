@@ -85,3 +85,28 @@ test('in Go the map card only reads: no Add to plan', async ({ page }) => {
   await expect(card.locator('[data-ppadd]')).toHaveCount(0); await expect(card.locator('[data-ppmore]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Dec 23 (Hamid's call): pins trailed behind the map and "swam" on pan/zoom, like stickers on top of it. A pin's position is
+// MapLibre's inline transform, so no transition or animation may touch transform; every pin must sit on its spot mid-pan.
+test('map pins stay glued to the map while it pans and zooms', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="explore"]');
+  await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 });
+  const r = await page.evaluate(async () => {
+    const c = cur(); map.jumpTo({ center: [c.lng, c.lat], zoom: 14 });
+    const pts = Array.from({ length: 40 }, (_, i) => [c.lat + (i % 8 - 4) * .002, c.lng + (Math.floor(i / 8) - 2) * .003]);
+    const ms = pts.map((p, i) => addMk('qc', p[0], p[1], '☕', i % 2 ? 'hotel spt' : 'sugg', ''));
+    const st = getComputedStyle(ms[1].getElement());
+    const off = () => Math.max(...ms.map((m, i) => { const b = m.getElement().getBoundingClientRect(), mb = map.getContainer().getBoundingClientRect(), q = map.project([pts[i][1], pts[i][0]]);
+      return Math.hypot(b.left + b.width / 2 - mb.left - q.x, b.top + b.height / 2 - mb.top - q.y); }));
+    await new Promise(r => setTimeout(r, 500));
+    map.panBy([300, 160], { duration: 600 }); await new Promise(r => setTimeout(r, 250)); const mid = off();
+    map.zoomTo(15.5, { duration: 600 }); await new Promise(r => setTimeout(r, 250)); const midZ = off();
+    clearMk('qc');
+    return { mid, midZ, anim: st.animationName, trans: st.transitionProperty };
+  });
+  expect(r.mid).toBeLessThan(3); expect(r.midZ).toBeLessThan(3);
+  expect(r.anim).not.toBe('sp');   // the coffee/meal pin no longer borrows the loading spinner's spin
+  expect(r.trans).not.toMatch(/transform|all/);
+  expect(errors).toEqual([]);
+});
