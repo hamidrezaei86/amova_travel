@@ -1625,6 +1625,11 @@ if (!S.cities) { const n0 = (() => { const a = S.settings.startDate, b = S.setti
   if (S.cities[0]) { S.suggBy[S.cities[0].id] = S.sugg || []; S.places.forEach(p => p.city = S.cities[0].id); } }
 // 7 Dec review: sight lists are now filtered (gone places, venues) and seeded with must-sees, so old cached lists and their auto stops are rebuilt
 if (S.suggV !== 3) { S.suggBy = {}; S.suggV = 3; S.hubs = {}; Object.values(S.legs || {}).forEach(L => { if (L && !L.booked) { delete L.dur; delete L._m; } }); S.places = (S.places || []).filter(p => !(p.auto && /^(tuileries palace|bastille|lutetia|palais de la cit[ée]|boulevard du temple|grand guignol|tour de nesle affair|stadio olimpico|accor arena|z[ée]nith paris)$/i.test(p.name || ''))); S.planHash = null; }
+// the same sight saved twice (two map points for one monument, a few hundred metres apart) is one stop
+const plName = n => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const samePlace = (q, p) => q.type !== 'base' && (p.type || 'stop') === q.type && q.city === p.city && plName(q.name) && plName(q.name) === plName(p.name) && (typeof Core === 'undefined' || Core.hav(q, p) < 800);
+function dedupePlaces(t) { const out = []; for (const p of (t.places || [])) { const q = out.find(x => samePlace(x, p)); if (!q) { out.push(p); continue; } if (!q.open && p.open) { q.open = p.open; q.close = p.close; } if ((p.duration || 0) > (q.duration || 0)) q.duration = p.duration; if (!q.wid && p.wid) q.wid = p.wid; } t.places = out; return t; }
+try { if (typeof Core !== 'undefined') dedupePlaces(S); } catch (e) {}
 const saveNow = () => { if (typeof viewOnly !== 'undefined' && viewOnly) return; clearTimeout(saveT); S.updatedAt = Date.now(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} if (typeof cloudPush === 'function') cloudPush(); if (typeof livePush === 'function') livePush(); };
 let saveT; const save = () => { if (typeof viewOnly !== 'undefined' && viewOnly) return; clearTimeout(saveT); saveT = setTimeout(() => { S.updatedAt = Date.now(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} if (typeof cloudPush === 'function') cloudPush(); if (typeof tlKeepSoon === 'function') tlKeepSoon(); if (typeof renderBud === 'function') try { renderBud(); } catch (e) {} }, 250); };
 const toast = (t, undo) => { const el = $('#toast'); el.textContent = t; if (undo) { const b = document.createElement('button'); b.className = 'undo'; b.textContent = 'Undo'; b.onclick = ev => { ev.stopPropagation(); el.classList.remove('show'); undo(); }; el.appendChild(b); } el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), undo ? 5000 : 2600); };
@@ -2440,6 +2445,7 @@ function togglePick(s) {
   changed(); renderExplore(); drawExplore(false); renderFoot();
 }
 function addPlace(p) {
+  if (p.type !== 'base' && S.places.some(q => samePlace(q, { ...p, city: p.city || cur()?.id }))) return false;
   if (p.type === 'base' && !p.temp) S.places = S.places.filter(q => !(q.temp && q.city === (p.city || cur()?.id)));   // a real hotel replaces the stand-in centre
   if (S.places.some(q => Core.hav(q, p) < 15 && q.type === (p.type || 'stop') && (q.type !== 'base' || q.city === (p.city || cur()?.id)))) return false;
   S.places.push({ id: uid(), city: p.city || cur()?.id, name: p.name, lat: +p.lat, lng: +p.lng, type: p.type || 'stop', duration: p.duration || 60, priority: p.priority || 'must', open: p.open || '', close: p.close || '', fixed: p.fixed || '', pin: '', emoji: p.emoji || '📍', img: p.img || '', wid: p.wid || null, cat: p.cat || '', auto: !!p.auto, ...(p.airbnb ? { airbnb: true } : {}), ...(p.addr ? { addr: String(p.addr).slice(0, 200) } : {}), ...(p.booked ? { booked: true } : {}), ...(p.temp ? { temp: true } : {}) });
@@ -4325,7 +4331,7 @@ async function tlPull() { if (!cloudSess()) return; try { const r = await apiFet
   const by = new Map(TLIB.map(x => [x.id, x])); let changed = false; for (const x of R) { const mine = by.get(x.id); if (!mine || (+x.updated || 0) > (+mine.updated || 0)) { by.set(x.id, x); changed = true; } }
   TLIB = [...by.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0)); tlSave(false); if (TLIB.length > R.length || changed) tlPush(); if (!$('#stab-trips')?.hidden) renderTrips(); } catch (e) {} }
 function tlOpen(id) { const row = TLIB.find(x => x.id === id); if (!row) return; tlKeep();
-  let t; try { t = cleanTrip(JSON.parse(JSON.stringify(row.trip))); } catch (e) { return toast('That trip could not be opened'); }
+  let t; try { t = cleanTrip(JSON.parse(JSON.stringify(row.trip))); } catch (e) { return toast('That trip could not be opened'); } dedupePlaces(t);
   const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai };
   S = { ...blank(), ...t, ...keep, tripId: row.id, settings: { ...DEF, ...t.settings, gkey: S.settings?.gkey || '' }, step: 'plan', planHash: null, syncHash: '' }; saveNow(); track('trips:open');
   $('#setSheet').classList.remove('on'); go(cities().length ? 'plan' : 'where'); toast('🧳 ' + row.name); }
