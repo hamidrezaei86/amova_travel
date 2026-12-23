@@ -67,3 +67,6 @@ for f in assets.glob('*'):
 if live_only:
     import subprocess
     subprocess.run([sys.executable, str(root / 'tools/build_widget.py')], check=True)
+# the static pages (About, Help, Privacy, Terms, guides, language pages) follow the same look as the app
+import subprocess as _sp
+_sp.run([sys.executable, str(root / 'tools/brandpages.py')], check=True)
