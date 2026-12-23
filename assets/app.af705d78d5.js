@@ -1648,7 +1648,11 @@ function daySim(ctx, days, di) {
 }
 // day names: neighbourhood + highlights --------------------------------
 function dayPlaces(di) { const pd = PL().days[di]; return (pd.replan ? pd.replan.done.concat(pd.replan.seq) : pd.seq).map(pById).filter(Boolean); }
-function highlights(di) { const ps = dayPlaces(di); const top = ps.filter(p => p.priority === 'must').concat(ps.filter(p => p.priority !== 'must')).slice(0, 2).map(p => p.name); return top.join(' & '); }
+// the hero's second line: what else the day holds, so it doesn't repeat the title
+function highlights(di) { const ps = dayPlaces(di).filter(p => p.type !== 'base' && p.name), title = dayTitle(di).toLowerCase();
+  const rest = ps.filter(p => !title.includes(shortName(p.name).toLowerCase())); if (!ps.length) return '';
+  if (!rest.length) return ps.length === 1 ? '1 stop' : ps.length + ' stops';
+  const names = rest.slice(0, 2).map(p => shortName(p.name)), more = rest.length - names.length; return more > 0 ? `Also ${names.join(', ')} and ${more} more` : `Also ${names.join(' & ')}`; }
 const shortName = n => (n || '').split(/[,(–—]/)[0].replace(/^(The|Basilica of|Church of|Museum of)\s+/i, '').trim();
 function dayTitle(di) { const a = dayPlaces(di).filter(p => p.type !== 'base' && !p.auto)   // AT-12: one stable title everywhere — the day's two biggest picks, never a suggestion
     .map((p, i) => ({ p, i, w: (p.priority === 'must' ? 1000 : 0) + (+p.duration || 60) })).sort((x, y) => y.w - x.w || x.i - y.i), top = a.slice(0, 2).map(o => shortName(o.p.name)).filter(Boolean);
@@ -5304,6 +5308,12 @@ I18P.push([/^to explore · lunch (\S+)–(\S+) · dinner (\S+) · 1 short break$
 I18P.push([/^to explore · lunch (\S+)–(\S+) · dinner (\S+) · 2 short breaks$/, ["à explorer · déjeuner $1–$2 · dîner $3 · 2 courtes pauses", "para explorar · comida $1–$2 · cena $3 · 2 pausas cortas", "برای گشتن · ناهار $1 تا $2 · شام $3 · 2 استراحت کوتاه", "للاستكشاف · الغداء $1–$2 · العشاء $3 · استراحتان قصيرتان"]]);
 I18P.push([/^to explore · lunch (\S+)–(\S+) · dinner (\S+) · (\d+) short breaks$/, ["à explorer · déjeuner $1–$2 · dîner $3 · $4 courtes pauses", "para explorar · comida $1–$2 · cena $3 · $4 pausas cortas", "برای گشتن · ناهار $1 تا $2 · شام $3 · $4 استراحت کوتاه", "للاستكشاف · الغداء $1–$2 · العشاء $3 · $4 استراحات قصيرة"]]);
 I18P.push([/^to explore · lunch (\S+)–(\S+) · dinner (\S+)$/, ["à explorer · déjeuner $1–$2 · dîner $3", "para explorar · comida $1–$2 · cena $3", "برای گشتن · ناهار $1 تا $2 · شام $3", "للاستكشاف · الغداء $1–$2 · العشاء $3"]]);
+// day hero second line (what else the day holds)
+I18P.push([/^Also (.+) and 1 more$/, ["Aussi $1 et 1 autre", "También $1 y 1 más", "همچنین $1 و 1 جای دیگر", "أيضًا $1 ومكان آخر"]]);
+I18P.push([/^Also (.+) and 2 more$/, ["Aussi $1 et 2 autres", "También $1 y 2 más", "همچنین $1 و 2 جای دیگر", "أيضًا $1 ومكانان آخران"]]);
+I18P.push([/^Also (.+) and (\d+) more$/, ["Aussi $1 et $2 autres", "También $1 y $2 más", "همچنین $1 و $2 جای دیگر", "أيضًا $1 و$2 أماكن أخرى"]]);
+I18P.push([/^Also (.+)$/, ["Aussi $1", "También $1", "همچنین $1", "أيضًا $1"]]);
+Object.assign(I18N, { "1 stop": ["1 arrêt", "1 parada", "1 توقف", "محطة واحدة"] });
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }

@@ -64,6 +64,13 @@ test('a hotel you booked yourself also gets the To your picks tile', async ({ pa
   expect(r).toContain('To your picks');
   expect(errors).toEqual([]);
 });
+test('the day hero second line names what else the day holds, not the title again', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const ps = [{ name: 'Belém Tower', priority: 'must', duration: 60 }, { name: 'Jerónimos Monastery', priority: 'must', duration: 90 }, { name: 'LX Factory', duration: 60 }, { name: 'MAAT', duration: 60 }, { name: 'Pastéis de Belém', duration: 30 }];
+    const keep = dayPlaces; dayPlaces = () => ps; const out = [dayTitle(0), highlights(0)]; ps.length = 2; out.push(highlights(0)); dayPlaces = keep; return out; });
+  expect(r[1]).not.toContain('Belém Tower'); expect(r[1]).toMatch(/^Also .+ and 1 more$/); expect(r[2]).toBe('2 stops');
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
