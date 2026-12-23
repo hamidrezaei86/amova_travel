@@ -1696,7 +1696,9 @@ function initMap() {
   let loaded = false, si = 0, fb;
   const next = () => { if (loaded) return; si++; clearTimeout(fb); map.setStyle(si < STYLES.length ? STYLES[si] : RASTER); if (si < STYLES.length) fb = setTimeout(next, 8000); };
   fb = setTimeout(next, 8000);
-  map.on('style.load', () => { loaded = true; clearTimeout(fb); amovaPalette(); addLayers(); });
+  let fitted = false;
+  map.on('style.load', () => { loaded = true; clearTimeout(fb); amovaPalette(); addLayers();
+    if (!fitted) { fitted = true; if (S.step === 'plan' || S.step === 'go') setTimeout(() => drawPlanMap(true), 0); } });   // a cold start can draw Plan before the map exists; fit the picked day once the map is ready, not the city the map opened on
   map.on('error', e => { const u = String(e?.error?.message || '') + ' ' + String(e?.error?.url || ''); if (!loaded && /openfreemap|versatiles/.test(u)) next(); });
 }
 function addLayers() {
