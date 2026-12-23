@@ -87,6 +87,19 @@ test('French and Spanish trip titles put the day before the month', async ({ pag
   expect(await page.evaluate(() => t('Rome + Zurich · Nov 26 – Dec 7, 2026'))).toBe('Rome + Zurich · 26 nov. – 7 déc. 2026');
   expect(errors).toEqual([]);
 });
+test('French: trip pass and city card phrases are translated', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fr');
+  const r = await page.evaluate(() => [t('In 14 days'), t('Choose your Porto hotel'), t('Walk, Metro +3'), t('Porto, 2 nights: Needs a hotel'), t('1 of 4')]);
+  expect(r).toEqual(['Dans 14 jours', 'Choisissez votre hôtel à Porto', 'À pied, Métro +3', 'Porto, 2 nuit(s) : Hôtel à choisir', '1 sur 4']);
+  expect(errors).toEqual([]);
+});
+test('Settings reopens on the remembered Trips tab with the trips drawn', async ({ page }) => {
+  const errors = await offline(page);
+  await page.addInitScript(() => { localStorage.setItem('amova_stab', 'trips'); localStorage.setItem('amova.trips', JSON.stringify([{ id: 'tA', name: 'Naples', updated: 1, trip: { cities: [{ name: 'Naples' }] } }])); });
+  await open(page); await page.click('#gear');
+  await expect(page.locator('#tripsBox')).toContainText('Naples');
+  expect(errors).toEqual([]);
+});
 test('an expired Microsoft link refreshes quietly and never opens a sign-in window by itself', async ({ page }) => {
   const errors = await offline(page);
   await page.route('**/login.microsoftonline.com/**', r => r.fulfill({ status: 400, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"error":"invalid_grant"}' }));
