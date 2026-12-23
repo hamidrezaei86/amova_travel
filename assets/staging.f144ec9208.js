@@ -3456,8 +3456,9 @@ function renderAccount() {
 }
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const signBtns = () => `<div class="sbtns"><button class="sbtn" data-sign="google">${ICON.google}<span>Continue with Google</span></button><button class="sbtn" data-sign="microsoft">${ICON.microsoft}<span>Continue with Microsoft</span></button></div>`;   // Sign in with Apple returns with the iOS app (needs the Apple Developer account)
+// only the account buttons: Explore's + buttons also carry data-add (a place id) and must never start a sign-in
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-sign],[data-add],[data-re],[data-unlink],#scanBk,#signOut,#delAcct,#welSkip,#locYes,#locNo'); if (!b) return;
+  const b = e.target.closest('[data-sign],[data-add="google"],[data-add="microsoft"],[data-add="apple"],[data-re],[data-unlink],#scanBk,#signOut,#delAcct,#welSkip,#locYes,#locNo'); if (!b) return;
   if (b.dataset.sign) signIn(b.dataset.sign);
   else if (b.dataset.add) addAccount(b.dataset.add);
   else if (b.dataset.re) { const [p, em] = b.dataset.re.split('|'); addAccount(p, em); }
