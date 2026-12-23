@@ -128,6 +128,11 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('Explore drops place subtitles that are only a list name or a slogan', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => ['Squares', 'Welcome To Portugal', 'Places', 'Church in Lisbon, Portugal', 'Gothic cathedral in Porto'].map(goodDesc))).toEqual(['', '', '', 'Church in Lisbon, Portugal', 'Gothic cathedral in Porto']);
+  expect(errors).toEqual([]);
+});
 test('dinner does not default to the restaurant picked for lunch', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const L = [{ name: 'Adega do Conde', lat: 41.14, lng: -8.61 }, { name: 'Tasca B', lat: 41.141, lng: -8.611 }];

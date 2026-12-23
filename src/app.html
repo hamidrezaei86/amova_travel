@@ -2257,6 +2257,8 @@ $('#impWhere').onclick = () => links().some(l => l.prov !== 'apple') ? scanBooki
 $('#resume').onclick = e => { if (e.target.closest('[data-go]')) go('plan'); };
 function cityTabs(el, fn) { $(el).innerHTML = cities().length > 1 ? cities().map((c, i) => `<button class="pill sm ${c.id === cur()?.id ? 'on' : ''}" data-city="${c.id}">${i + 1} · ${esc(c.name)}</button>`).join('') : ''; $(el).onclick = e => { const b = e.target.closest('[data-city]'); if (!b) return; S.cur = b.dataset.city; save(); fn(); if (typeof renderFoot === 'function') renderFoot(); }; }   // the bottom button names the next city, so redraw it too
 
+// Wikipedia short descriptions are sometimes just a list name ("Squares", "Monuments") or a slogan ("Welcome To Portugal"): show nothing rather than that
+const goodDesc = d => { d = String(d || '').trim(); if (!d || /^welcome to\b/i.test(d) || /^wikimedia\b/i.test(d)) return ''; const w = d.split(/\s+/); return w.length <= 3 && w.every(x => /^[A-Z]/.test(x)) ? '' : d; };
 // ================= EXPLORE =================
 const CATS = [
   { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b/i, d: 120 },
@@ -2372,7 +2374,7 @@ async function loadSuggestions() {
     const isCore = p => coreRank.has(p.title.toLowerCase()) || coreIds.has(p.pageid);
     out = pages.filter(p => p.coordinates && p.title.toLowerCase() !== c.name.toLowerCase() && (isCore(p) || (!EXCL.test(p.description || '') && !EXCL.test(p.title) && !EVENT.test(p.description || '') && !EVT_T.test(p.title) && !GONE_TITLE.test(p.title) && !VENUE.test(p.description || '') && PLACE.test((p.description || '') + ' ' + p.title))))
       .map(p => { const cat = catOf(p.title, p.description);
-        return { wid: p.pageid, qid: p.pageprops?.wikibase_item || '', core: isCore(p) ? 1 + (coreRank.get(p.title.toLowerCase()) ?? core.length) : 0, name: p.title.replace(/\s*\(.*\)$/, '').replace(/,\s*[A-Z][\w ]+$/, m => m.trim().slice(1).trim().toLowerCase() === c.name.toLowerCase() ? '' : m), lat: p.coordinates[0].lat, lng: p.coordinates[0].lon, desc: p.description || '', img: p.thumbnail?.source || '', cat: cat.k, emoji: cat.e, dur: durOf(p.title.replace(/\s*\(.*\)$/, ''), p.description, cat.d), views: 0, len: p.length || 0 }; })
+        return { wid: p.pageid, qid: p.pageprops?.wikibase_item || '', core: isCore(p) ? 1 + (coreRank.get(p.title.toLowerCase()) ?? core.length) : 0, name: p.title.replace(/\s*\(.*\)$/, '').replace(/,\s*[A-Z][\w ]+$/, m => m.trim().slice(1).trim().toLowerCase() === c.name.toLowerCase() ? '' : m), lat: p.coordinates[0].lat, lng: p.coordinates[0].lon, desc: goodDesc(p.description), img: p.thumbnail?.source || '', cat: cat.k, emoji: cat.e, dur: durOf(p.title.replace(/\s*\(.*\)$/, ''), p.description, cat.d), views: 0, len: p.length || 0 }; })
       .sort((a, b) => (b.core ? 1e9 - b.core : b.len) - (a.core ? 1e9 - a.core : a.len)).slice(0, 150);
     // AT-01: drop what no longer exists (demolished, closed, events, legends, ancient cities), checked on Wikidata
     const gone = await goneIds(out.filter(x => !x.core).map(x => x.qid)); out = out.filter(x => x.core || !gone.has(x.qid));
