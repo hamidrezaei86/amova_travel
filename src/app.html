@@ -6793,6 +6793,8 @@ UNITS[0].push([/\bfrom (?=[\d$€£])/g, "dès "]);
 UNITS[1].push([/\bfrom (?=[\d$€£])/g, "desde "]);
 UNITS[2].push([/\bfrom (?=[\d$€£])/g, "از "]);
 UNITS[3].push([/\bfrom (?=[\d$€£])/g, "من "]);
+// Dec 23: decimal comma in French and Spanish for ratings, hours and km ("★ 4,8 · 2,5 h")
+for (const i of [0, 1]) UNITS[i].push([/(\d)\.(\d)(?= ?(?:h|km)\b)/g, '$1,$2'], [/★ (\d)\.(\d)/g, '★ $1,$2']);
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
