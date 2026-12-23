@@ -223,8 +223,11 @@ h2{font-family:Fraunces,serif;font-size:22px;margin:6px 0 10px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:rgba(59,51,69,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:50;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 /* map pins */
-.pin{width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(120,80,70,.28);cursor:pointer;border:2.5px solid #fff;transition:transform .15s;animation:pop .35s ease}
-.pin:hover{transform:scale(1.15)}
+.pin{width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(120,80,70,.28);cursor:pointer;border:2.5px solid #fff;transition:scale .15s;animation:pinpop .35s ease}
+.pin:hover{scale:1.15}
+@keyframes pinpop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+/* map pins: MapLibre moves each pin with an inline transform on every frame, so a pin must never transition or animate transform (that made pins trail behind the map and swim on pan/zoom); size effects use the separate scale property */
+.maplibregl-marker{transition-property:scale,background,opacity!important}
 .pin.sugg{width:26px;height:26px;font-size:13px;opacity:.92}
 .pin.pick{background:linear-gradient(135deg,#ff8a73,#ffab8f);color:#fff;font-weight:700;font-size:13px;width:32px;height:32px}
 .pin.hotel{background:#fff;border-radius:10px;font-size:15px}
@@ -303,7 +306,7 @@ h1{font-size:34px}h2{font-size:24px}
 .skel{background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.9),rgba(255,255,255,.5));background-size:200% 100%}
 .pin{border:2px solid #fff;box-shadow:0 6px 16px rgba(30,20,60,.28)}
 .pin.pick{background:var(--grad)}.pin.home{background:linear-gradient(135deg,#1d1d1f,#4a4a55);border-radius:12px}
-.pin.cafe{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pin.cafe{background:#fff}
 .me{background:#0a84ff;box-shadow:0 0 0 7px rgba(10,132,255,.22)}
 .maplibregl-popup-content{background:rgba(255,255,255,.82);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.8);border-radius:18px}
 .maplibregl-popup-tip{display:none}
@@ -386,8 +389,8 @@ h1{font-size:32px;letter-spacing:-.035em}h2{font-size:22px}
 .hemo{font-family:-apple-system,"SF Pro Display",Inter,sans-serif;font-size:54px;font-weight:300;color:rgba(14,21,37,.45);filter:none;letter-spacing:-.04em}
 .svc{width:24px;height:24px;border-radius:6px;display:block}
 .em.lg{background:#fff!important}
-.pin.hpin{width:auto;min-width:30px;height:26px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:700;background:#fff;color:var(--ink);transition:transform .15s,background .15s}
-.pin.hpin.hl{background:var(--ink);color:#fff;transform:scale(1.25);z-index:5}
+.pin.hpin{width:auto;min-width:30px;height:26px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:700;background:#fff;color:var(--ink);transition:scale .15s,background .15s}
+.pin.hpin.hl{background:var(--ink);color:#fff;scale:1.25;z-index:5}
 .hcard.hl{box-shadow:0 0 0 2px var(--accent),var(--sh1)}
 .hpop{min-width:180px}.hpop b{display:block;font-size:13.5px}.hpop small{color:var(--soft)}
 .pppop .maplibregl-popup-content{padding:0!important;overflow:hidden;border-radius:18px!important;background:#fff!important;border:1px solid rgba(15,76,82,.12)!important;box-shadow:0 14px 34px rgba(15,76,82,.22)!important;max-width:min(270px,78vw)}
@@ -471,10 +474,10 @@ html,body{overscroll-behavior:none}
 .rt{color:#b26b00;font-weight:700}
 .rev{font-size:12.5px;color:#3d4556;margin:8px 0;line-height:1.45}.rev span{color:var(--soft)}
 .sb .hbtns{margin-top:8px}
-.pin.spin{min-width:34px;width:auto;padding:0 7px;border-radius:10px;font-size:12px;font-weight:700;background:#fff;color:var(--ink)}
+.pin.spt{min-width:34px;width:auto;padding:0 7px;border-radius:10px;font-size:12px;font-weight:700;background:#fff;color:var(--ink)}
 .seeopt{font-size:12px;font-weight:600;color:var(--accent);margin-left:4px}
 .pin .plabel{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:#fff;font:600 12px -apple-system,Inter,sans-serif;padding:5px 9px;border-radius:8px;box-shadow:0 6px 16px rgba(14,21,37,.25);pointer-events:none}
-.pin.hl{transform:scale(1.2);background:var(--ink)!important;color:#fff!important;z-index:10}.pin.hl .plabel{display:block}
+.pin.hl{scale:1.2;background:var(--ink)!important;color:#fff!important;z-index:10}.pin.hl .plabel{display:block}
 .navhead{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:13px;color:var(--soft);font-weight:600}
 .navcard{background:linear-gradient(135deg,#0e1525,#22345e);color:#fff;border-radius:20px;padding:16px;box-shadow:0 16px 36px rgba(14,21,37,.25)}
 .navtop{display:flex;gap:12px;align-items:center}.navtop img,.navem{width:52px;height:52px;border-radius:14px;object-fit:cover;flex:none;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:26px}
@@ -6009,7 +6012,7 @@ async function renderSpot() {
   $$('#spList .scard').forEach(c => { c.onmouseenter = () => hiSpot(+c.dataset.i); c.onmouseleave = () => hiSpot(-1); });
   fillStreetPhotos(list, '#spList');
   clearMk('alt'); spotPins = {};
-  list.forEach((x, i) => { const m = addMk('alt', x.lat, x.lng, (x.rating ? x.rating.toFixed(1) : (meal ? '🍽️' : '☕')) + `<span class="plabel">${esc(x.name)}</span>`, 'hotel spin', '', () => { hiSpot(i, true); $(`.scard[data-i="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  list.forEach((x, i) => { const m = addMk('alt', x.lat, x.lng, (x.rating ? x.rating.toFixed(1) : (meal ? '🍽️' : '☕')) + `<span class="plabel">${esc(x.name)}</span>`, 'hotel spt', '', () => { hiSpot(i, true); $(`.scard[data-i="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     if (m) { spotPins[i] = m; m.getElement().onmouseenter = () => hiSpot(i); m.getElement().onmouseleave = () => hiSpot(-1); } });
   fit(list.slice(0, 8).map(x => [x.lat, x.lng]).concat([[at.lat, at.lng]]), 17);
 }
