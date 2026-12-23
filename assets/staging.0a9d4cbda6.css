@@ -1325,6 +1325,8 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 /* upgrade window: the Best value badge sits above the card, not cut off by it */
 .tier.best{overflow:visible!important;margin-top:12px}
 .tbadge{background:#C2503A!important;color:#fff!important;box-shadow:0 4px 14px rgba(238,106,80,.35)!important}
+/* your location dot in lagoon, not map-app blue */
+.me{background:#1B9C94!important;box-shadow:0 0 0 8px rgba(27,156,148,.22),0 2px 6px rgba(15,76,82,.25)!important}
 .ti .bx b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 .ti .tm{font-weight:800;color:var(--bp-text)}
 .bookban{display:flex;align-items:center;gap:10px}
