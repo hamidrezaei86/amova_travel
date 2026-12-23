@@ -118,6 +118,14 @@ test('tapping + on an Explore place never opens a sign-in window', async ({ page
 test('French tour rows say dès before the price', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=fr');
   expect(await page.evaluate(() => t('★ 5.0 (27801) · from 49 US$ · 2.5h'))).toContain('dès 49');
+  expect(await page.evaluate(() => t('★ 4.9 (722) · from 17 US$ · 2.5 h'))).toBe('★ 4,9 (722) · dès 17 US$ · 2,5 h');
+  expect(errors).toEqual([]);
+});
+test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
+  const errors = await offline(page);
+  await page.addInitScript(() => localStorage.setItem('amova_stab', 'trips'));
+  await open(page); await page.click('#gear'); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {

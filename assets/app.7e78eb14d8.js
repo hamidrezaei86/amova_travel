@@ -5229,6 +5229,8 @@ UNITS[0].push([/\bfrom (?=[\d$€£])/g, "dès "]);
 UNITS[1].push([/\bfrom (?=[\d$€£])/g, "desde "]);
 UNITS[2].push([/\bfrom (?=[\d$€£])/g, "از "]);
 UNITS[3].push([/\bfrom (?=[\d$€£])/g, "من "]);
+// Dec 23: decimal comma in French and Spanish for ratings, hours and km ("★ 4,8 · 2,5 h")
+for (const i of [0, 1]) UNITS[i].push([/(\d)\.(\d)(?= ?(?:h|km)\b)/g, '$1,$2'], [/★ (\d)\.(\d)/g, '★ $1,$2']);
 function t(s) { if (LI == null || !s) return s; const k = s.trim(); if (!k) return s; const row = I18N[k]; if (row) return s.replace(k, row[LI]);
   for (const [re, tr] of I18P) { const m = k.match(re); if (m) return s.replace(k, tr[LI].replace(/\$(\d)/g, (_, i) => t(m[i]))); }
   if (/\d/.test(k)) { let r = s; for (const [re, to] of UNITS[LI]) r = r.replace(re, to); return r; } return s; }
@@ -5260,7 +5262,7 @@ if (typeof LI === 'number' && LI >= 2) t = (o => v => { const r = o(v); return t
   const mark = root => root.querySelectorAll?.(CLICK).forEach(el => { if (el.matches(NATIVE) || el.closest('.maplibregl-marker') || el.hasAttribute('tabindex')) return; el.tabIndex = 0; el.dataset.kb = 1; if (!el.getAttribute('role') && !el.querySelector(NATIVE)) el.setAttribute('role', 'button'); });
   let back = null; const bg = on => ['#panel', '#map', '.steps', '#gear'].forEach(q => { const el = document.querySelector(q); if (el) el.inert = on; });
   const opened = sh => { bg(true); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); const h = sh.querySelector('h1,h2,h3'); if (h) sh.setAttribute('aria-label', h.textContent.trim()); back = document.activeElement;
-    setTimeout(() => { if (!sh.classList.contains('on') || sh.contains(document.activeElement)) return; const f = sh.querySelector('input:not([type=hidden]),button,[href],select,textarea,[tabindex="0"]'); (f || sh).focus?.({ preventScroll: true }); }, 60); };
+    setTimeout(() => { if (!sh.classList.contains('on') || sh.contains(document.activeElement)) return; const f = sh.querySelector('[role=tab][aria-selected="true"]') || sh.querySelector('input:not([type=hidden]),button,[href],select,textarea,[tabindex="0"]'); (f || sh).focus?.({ preventScroll: true }); }, 60); };
   const closed = () => { if (document.querySelector('.sheet.on')) return; bg(false); if (back && document.contains(back) && !document.querySelector('.sheet.on')) back.focus?.({ preventScroll: true }); back = null; };
   new MutationObserver(ms => { for (const m of ms) {
     if (m.type === 'childList') m.addedNodes.forEach(n => n.nodeType === 1 && (n.matches?.(CLICK) ? mark(n.parentNode || n) : mark(n)));
