@@ -391,7 +391,7 @@ def _sub(s, old, new):
 
 
 # Logo: compass in the o (the owner's pick, Dec 22). Icons point at brand/compass-o/ (staging only).
-ICON = 'brand/compass-o/amova-compass-icon'
+ICON = 'icons/amova'   # fresh file names (Dec 23) so browsers that saved the old navy icon fetch the new one
 LOGO_TILE = ('<svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><rect x="6" y="6" width="500" height="500" rx="110" fill="#fbf5ec" stroke="#ece3d6" stroke-width="12"/>'
              '<circle cx="256" cy="256" r="150" fill="none" stroke="#0f4c52" stroke-width="48"/><g transform="rotate(35 256 256)">'
              '<path d="M256 150 L286 256 L226 256Z" fill="#ee6a50"/><path d="M256 362 L286 256 L226 256Z" fill="#1b9c94"/></g></svg>')
@@ -404,10 +404,10 @@ LOGO_CSS = ('.logo .wm{display:inline-flex;align-items:center;font-family:Manrop
 
 def logo(s):
     a = s.index('<link rel="apple-touch-icon"')
-    end_tag = 'amova-icon.ico?v=compass3">'
+    end_tag = 'icons/favicon.ico">'
     b = s.index(end_tag, a) + len(end_tag)
     links = (f'<link rel="apple-touch-icon" href="{ICON}-180.png"><link rel="icon" type="image/svg+xml" href="{ICON}.svg">'
-             f'<link rel="icon" type="image/png" sizes="32x32" href="{ICON}-32.png"><link rel="icon" type="image/png" sizes="64x64" href="{ICON}-64.png">')
+             f'<link rel="icon" type="image/png" sizes="32x32" href="{ICON}-32.png"><link rel="icon" type="image/png" sizes="64x64" href="{ICON}-64.png"><link rel="shortcut icon" href="icons/favicon.ico">')
     s = s[:a] + links + s[b:]
     s, n = re.subn(r'<div class="logo"><svg.*?</svg><span>Amova<small class="ltag">travel</small></span></div>',
                    lambda m: f'<div class="logo">{LOGO_TILE}<span class="wm">am{LOGO_O}va<small class="ltag">travel</small></span></div>', s, count=1, flags=re.S)
