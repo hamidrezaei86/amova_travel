@@ -78,7 +78,7 @@ test('Farsi: logo reads left to right, the trip-pass arrow points to the destina
   await expect(page.locator('body')).toContainText('کارت سفر شما');
   const r = await page.evaluate(() => ({ logo: getComputedStyle(document.querySelector('.logo')).direction, arrow: getComputedStyle(document.querySelector('.bp-mid svg')).transform, pt: document.body.innerText.includes('Personal trip') }));
   expect(r.logo).toBe('ltr'); expect(r.arrow).not.toBe('none'); expect(r.pt).toBe(false);
-  expect(t('18–64')).toBe('\u206618–64\u2069');
+  expect(await page.evaluate(() => t('18–64'))).toBe('\u206618–64\u2069');
   expect(errors).toEqual([]);
 });
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
