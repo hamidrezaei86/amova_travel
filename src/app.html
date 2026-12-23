@@ -2725,7 +2725,10 @@ function famScore(x, P) { const txt = x.name + ' ' + (x.desc || ''), play = x.ca
 function famRank(L) { const P = famParty(); if (!P.length) return L; const sc = new Map(L.map(x => [x, famScore(x, P)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }
 function famDur(x) { if (!S.settings.famOn) return x.dur; const ages = famKids(); if (x.cat === 'kids') return 120; if (x.cat === 'museum' && ages.some(a => YOUNG.includes(a))) return Math.max(45, Math.round(x.dur * .6 / 15) * 15); return x.dur; }
 // Booking.com counts children separately and asks for each child's age
-function famBookingParty() { const P = humans(famParty()), kids = P.filter(m => KIDA.includes(m.age)), ad = P.length ? Math.max(1, P.length - kids.length) : Math.max(1, +S.settings.guests || 2);
+// how many people travel: the Who party when it has people, else the older guests number
+function pplCount() { const P = humans(famParty()); return P.length ? P.length : Math.max(1, +S.settings.guests || 1); }
+function adultCount() { const P = humans(famParty()); return P.length ? Math.max(1, P.filter(m => !KIDA.includes(m.age)).length) : Math.max(1, +S.settings.guests || 1); }
+function famBookingParty() { const P = humans(famParty()), kids = P.filter(m => KIDA.includes(m.age)), ad = adultCount();
   return `&group_adults=${ad}&group_children=${kids.length}` + kids.map(m => '&age=' + FAGE_N[m.age]).join(''); }
 function famForAI() { const P = famParty(); if (!P.length) return null; return P.map(m => { const a = famAge(m.age); if (isPet(m)) return { pet: a[1], size: m.pet?.size || undefined, comesOnDayTrips: m.pet?.comes !== 'hotel' }; return { age: a[1] + ' (' + a[2] + ')', interests: (m.int || []).map(k => FINT.find(f => f[0] === k)?.[2]).filter(Boolean), walking: m.walk, needs: (m.needs || []).map(k => FNEEDS.find(f => f[0] === k)?.[1]).filter(Boolean) }; }); }
 function famAvatar(m) { return m.photo ? `<img src="${esc(m.photo)}" alt="">` : m.icon ? esc(m.icon) : m.role === 'me' && S.account?.picture ? `<img src="${esc(S.account.picture)}" alt="" referrerpolicy="no-referrer">` : esc(famAge(m.age)[3]); }
@@ -2882,7 +2885,7 @@ function bookUrl(h) { const cid = h.city || cur()?.id, i0 = dayIndexOfCity(cid),
   const co = isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + nightsOf(c) * 864e5)); return aff('booking', `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(h.name + ', ' + (c?.name || ''))}&checkin=${ci}&checkout=${co}${famBookingParty()}&no_rooms=1${bookingFilters()}`); }
 // ---- hotel prices: dated links to compare sites (always), live prices from Amova's server (when its hotel-rates key is set) ----
 function stayOf(h) { const cid = h.city || cur()?.id, c = cities().find(x => x.id === cid) || cur(), ds = tripDates(), ci = ds[dayIndexOfCity(cid)] || S.settings.startDate, n = nightsOf(c) || 1;
-  return { c, ci, co: ci ? isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + n * 864e5)) : '', n, ad: Math.max(1, +S.settings.guests || 2) }; }
+  return { c, ci, co: ci ? isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + n * 864e5)) : '', n, ad: adultCount() }; }
 function compareLinks(h) { const { c, ci, co, ad } = stayOf(h), q = encodeURIComponent(h.name + ', ' + (c?.name || '')), d = ci ? new Date(ci + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' to ' + new Date(co + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
   return [['Booking.com', bookUrl(h)], ['Expedia', aff('expedia', `https://www.expedia.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}&rooms=1`)], ['Hotels.com', aff('hotels', `https://www.hotels.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}&rooms=1`)], ['Trip.com', aff('trip', `https://www.trip.com/hotels/list?keyword=${q}&checkin=${ci}&checkout=${co}&adult=${ad}`)],
     ['Agoda', `https://www.agoda.com/search?textToSearch=${q}&checkIn=${ci}&checkOut=${co}&adults=${ad}&rooms=1`], ['Google Hotels', `https://www.google.com/travel/search?q=${encodeURIComponent(h.name + ' ' + (c?.name || '') + (d ? ' ' + d : ''))}`]]; }
@@ -3802,7 +3805,7 @@ var BSTYLE = { budget: { n: 'Budget', night: 80, food: 32, e: '🎒' }, comfort:
 const bStyle = () => BSTYLE[S.settings.style] || BSTYLE.comfort;
 function budState() { const b = +S.settings.budget || 0; if (!cities().length) return null; const T = tripCosts(); return { b, T, left: b - T.total, over: b > 0 && T.total > b }; }
 // what a hotel may cost per room per night to stay inside the budget, after everything else
-function budNightCap() { const s = budState(); if (!s || !s.b) return 0; const stay = s.T.by.Stay || 0, rest = s.T.total - stay, nights = cities().reduce((n, c) => n + nightsOf(c), 0) || 1, rooms = Math.ceil(Math.max(1, +S.settings.guests || 2) / 2);
+function budNightCap() { const s = budState(); if (!s || !s.b) return 0; const stay = s.T.by.Stay || 0, rest = s.T.total - stay, nights = cities().reduce((n, c) => n + nightsOf(c), 0) || 1, rooms = Math.ceil(pplCount() / 2);
   return Math.max(0, Math.floor((s.b - rest) / nights / rooms)); }
 function hotelBud(x) { const cap = budNightCap(), n = x.rate && !x.rate.none ? fxTo(x.rate.night || 0, x.rate.cur || myCurrency(), myCurrency()) : 0; if (!cap || !n) return null; return n <= cap ? { ok: true } : { ok: false, by: Math.round(n - cap) }; }
 function renderBud() { try { renderTripBar(); } catch (e) {} const el = $('#budBar'); if (!el) return; const s = cities().length && S.step !== 'go' ? budState() : null; if (!s) { el.innerHTML = ''; return; }
@@ -4586,7 +4589,7 @@ $('#checkIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 if (matchMedia('(hover:hover)').matches) document.addEventListener('pointermove', e => { const b = e.target.closest?.('.cta,.pill,.mini,.prefbtn,.tbtn,.sbtn,.voicebtn,.tier,.opt,.daytab,.carask'); if (!b) return;
   const r = b.getBoundingClientRect(); b.style.setProperty('--mx', (e.clientX - r.left) + 'px'); b.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
 function tripCosts() {
-  const cur = myCurrency(), cv = v => fxTo(v, 'USD', cur), cs = cities(), ppl = Math.max(1, +S.settings.guests || 2), rooms = Math.ceil(ppl / 2);
+  const cur = myCurrency(), cv = v => fxTo(v, 'USD', cur), cs = cities(), ppl = pplCount(), rooms = Math.ceil(ppl / 2);
   const sty = bStyle(), lines = [], OV = S.costOver || {}, add = (cat, label, amount, kind, day, key) => { const k = key || cat + '|' + label, own = OV[k];
     if (own != null && own !== '') lines.push({ k, cat, label, amount: Math.round(+own), kind: 'yours', est: Math.round(amount), day });
     else if (amount > 0) lines.push({ k, cat, label, amount: Math.round(amount), kind, day }); };
