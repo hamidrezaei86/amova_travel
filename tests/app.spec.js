@@ -73,6 +73,14 @@ test('French: the new trip pass, steps and buttons are translated', async ({ pag
   await expect(page.locator('body')).not.toContainText('Start by picking who is coming');
   expect(errors).toEqual([]);
 });
+test('Farsi: logo reads left to right, the trip-pass arrow points to the destination, age ranges stay in order', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=fa');
+  await expect(page.locator('body')).toContainText('کارت سفر شما');
+  const r = await page.evaluate(() => ({ logo: getComputedStyle(document.querySelector('.logo')).direction, arrow: getComputedStyle(document.querySelector('.bp-mid svg')).transform, pt: document.body.innerText.includes('Personal trip') }));
+  expect(r.logo).toBe('ltr'); expect(r.arrow).not.toBe('none'); expect(r.pt).toBe(false);
+  expect(t('18–64')).toBe('\u206618–64\u2069');
+  expect(errors).toEqual([]);
+});
 test('a re-plan from far away leaves the day as it is; nearby it re-plans', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
