@@ -110,6 +110,19 @@ const adminEmails = o => [o.ownerEmail, ...o.members.filter(m => m.role === 'coo
 const OWNER_PRO = ['hamid@nexenbiosystems.com', 'hamid@amovasolutions.com', 'support@amovasolutions.com'];
 // Free Pro: Amova's own accounts, plus any address the owner adds in the owner dashboard (KV cfg:comp). One check used everywhere Pro is checked.
 const compList = async env => JSON.parse(await env.AMOVA.get('cfg:comp') || '[]');
+// ---- Audio Guide narrators (ElevenLabs premade voices). Hamid's own voices (English kuxD3mGBNQTfhNrW8t8u, Persian CvhzeyJaTBB4N7aWZ2l9) are the platform's brand voice and are never used here.
+const GUIDE_VOICES = {
+  epic: { voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George' },     // ancient sites, castles, monuments: warm, grand storyteller
+  sacred: { voice: 'pFZP5JQG7iQjIQuC4Bku', name: 'Lily' },     // churches, chapels, catacombs: soft and hushed
+  lively: { voice: 'iP95p4xoKVk53GoZ742B', name: 'Chris' },    // piazzas, markets, streets: bright, like a local friend
+  art: { voice: 'Xb7hH8MSUJpSbSDYk0k2', name: 'Alice' },       // museums, galleries, palaces: clear and thoughtful
+  nature: { voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian' },    // gardens, parks, views: deep and calm
+  default: { voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George' },  // any other English guide
+};
+const GUIDE_CREDIT_RESERVE = 1000;
+async function voiceCreditsLeft(env) { try { const c = await env.AMOVA.get('el:credits'); if (c) return +c;
+  const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': env.ELEVENLABS_KEY }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
+  const j = await r.json(), left = (+j.character_limit || 0) - (+j.character_count || 0); await env.AMOVA.put('el:credits', String(left), { expirationTtl: 600 }); return left; } catch (e) { return null; } }
 async function compPro(env, uid) { if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, e = String(who.email || '').trim().toLowerCase(); return !!e && (OWNER_PRO.includes(e) || (await compList(env)).includes(e)); }
 async function proOf(env, uid) { if (!uid) return null; if (await compPro(env, uid)) return { plan: 'year', until: Date.now() + 365 * 864e5, comp: true }; const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); return r && r.until > Date.now() ? r : null; }
 // Owner dashboard access: the admin key, or being signed in to Amova with one of Amova's own accounts (OWNER_PRO)
@@ -200,6 +213,8 @@ const okTrip = t => t && typeof t === 'object' && !Array.isArray(t) && t.v === 2
 const WATCH = [['Amova website', 'https://amovatravel.com/'], ['Map tiles (OpenFreeMap)', 'https://tiles.openfreemap.org/styles/liberty'], ['Place search', ['https://photon.komoot.io/api/?q=Rome&limit=1', 'https://nominatim.openstreetmap.org/search?q=Rome&format=json&limit=1']], ['Walking routes (OSRM)', 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/12.4922,41.8902;12.4769,41.8986?overview=false'], ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=12.5&daily=weathercode&forecast_days=1']];
 const WATCH_WAIT = { 'Place search': 2 * 36e5 - 5 * 6e4 };   // how long a service may be down before the first email (5 minutes' slack for the cron)
 export async function watch(env, now = Date.now()) {
+  if (env.ELEVENLABS_KEY) { try { const left = await voiceCreditsLeft(env); if (left != null && left < 3000 && !(await env.AMOVA.get('el:lowmail'))) { await env.AMOVA.put('el:lowmail', '1', { expirationTtl: 60 * 60 * 24 * 7 });
+    await sendMail(env, 'support@amovatravel.com', 'Amova: audio guide voice credits are low', mailHtml({ title: 'Audio guide voice credits are low', lines: ['The ElevenLabs plan has about ' + left + ' characters left this month.', 'New guides now play in the phone voice until the plan refills. Guides already recorded keep playing as before.'] })); } } catch (e) {} }
   const up = async u => { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { 'User-Agent': 'Amova-watch/1.0 (+https://amovatravel.com/)' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return true; } catch (e) {} await new Promise(r => setTimeout(r, 5000)); } return false; };
   const upAny = async us => { for (const u of [].concat(us)) if (await up(u)) return true; return false; };   // a service with a backup is up when either answers
   const down = (await Promise.all(WATCH.map(async ([n, u]) => (await upAny(u)) ? null : n))).filter(Boolean), kv = env.AMOVA;  const was = await kv.get('watch:down'), st = was ? JSON.parse(was) : {}, told = st.mailed || st.down || [];   // st.down: the format before 15 Dec 2026
@@ -549,21 +564,24 @@ export default {
         const out = { name, lang, kids, text, by, source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
         await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: 60 * 60 * 24 * 180 }); return json(req, out);
       }
-      if (p === '/guide/audio' && req.method === 'POST') {   // Amova Pro: the guide read in Amova's own ElevenLabs voice; each text is voiced once and kept, so cost follows places, not listeners
+      if (p === '/guide/audio' && req.method === 'POST') {   // Trip Pass and Pro: the guide read by an ElevenLabs narrator matched to the place; each text is voiced once and kept, so cost follows places, not listeners
         if (overCap(req, 'guide-audio')) return tooMany(req, 'guide-audio');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (!env.ELEVENLABS_KEY) return json(req, { enabled: false });
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in', pro: false }, 401);
-        const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, pr = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'), og = await orgOf(env, uid);
-        const pro = (await compPro(env, uid)) || (pr && pr.until > Date.now()) || (og && (await bizPlan(env, og)).active);
-        if (!pro) return json(req, { error: 'Amova Pro', pro: false }, 402);
-        const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 2600).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
-        const voice = b.lang === 'fa' ? (env.ELEVENLABS_VOICE_FA || 'CvhzeyJaTBB4N7aWZ2l9') : (env.ELEVENLABS_VOICE || 'kuxD3mGBNQTfhNrW8t8u'), ak = 'gaud:' + await sha(voice + '|' + text);
+        const og = await orgOf(env, uid); if (!(await proOf(env, uid)) && !(og && (await bizPlan(env, og)).active)) return json(req, { error: 'Trip Pass or Pro', pro: false }, 402);
+        const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 3400).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
+        // Hamid's own voices are Amova's brand voice and never narrate guides (his rule, 23 Dec 2026). Each kind of place has its own narrator and tone.
+        const v = GUIDE_VOICES[b.mood] || (b.lang === 'en' || !b.lang ? GUIDE_VOICES.default : null);
+        if (!v) return json(req, { error: 'no narrator for this language yet' }, 503);
+        const voice = v.voice, model = GUIDE_VOICES[b.mood] ? 'eleven_v4' : 'eleven_multilingual_v2', ak = 'gaud:' + await sha(voice + '|' + model + '|' + text);
         const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });
         const hit = await env.AMOVA.get(ak, 'arrayBuffer'); if (hit) return audioOut(hit);
-        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }) });
+        // never go past the ElevenLabs plan: below the reserve, guides fall back to the phone voice and the hourly check emails support@
+        const left = await voiceCreditsLeft(env); if (left != null && left < text.length + GUIDE_CREDIT_RESERVE) { EV['guide:voice-low'] = (EV['guide:voice-low'] || 0) + 1; later(env.AMOVA.put('el:low', String(Date.now()), { expirationTtl: 60 * 60 * 24 * 40 })); return json(req, { error: 'narration paused', low: true }, 503); }
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text, model_id: model }) });
         if (!r.ok) { EV['guide:voice-fail'] = (EV['guide:voice-fail'] || 0) + 1; return json(req, { error: 'voice ' + r.status }, 502); }
-        const buf = await r.arrayBuffer(); EV['guide:voiced'] = (EV['guide:voiced'] || 0) + 1; EV['guide:chars'] = (EV['guide:chars'] || 0) + text.length;
+        const buf = await r.arrayBuffer(); EV['guide:voiced'] = (EV['guide:voiced'] || 0) + 1; EV['guide:chars'] = (EV['guide:chars'] || 0) + text.length; later(env.AMOVA.delete('el:credits'));
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own

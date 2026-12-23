@@ -31,7 +31,9 @@
       "The labyrinth floor",
       "Walk round slowly",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred",
+    "tts": "[softly] Step inside… and lower your voice. You are in the Cappella Sansevero, a small chapel in the old heart of Naples, and in front of you lies one of the most astonishing things ever carved from stone. The Veiled Christ. Before anything else… just look at it. [pause]\n\n[warmly] It all began with a promise. In 1590, Giovan Francesco di Sangro, Duke of Torremaggiore, recovered from a serious illness and built a private chapel in the family garden. By 1613 it had become the family's tomb. But the man who made it legendary came later. [curious] Raimondo di Sangro, Prince of Sansevero. Inventor. Freemason. He filled these walls with secret Masonic symbols… and even invented his own wax-based paint. [pause]\n\n[softly] Now, the Veiled Christ. Giuseppe Sanmartino carved it in 1753. Look at the veil. It is marble… SOLID marble… and yet it looks so thin you half expect it to stir when you breathe. Nearby stands Modesty, by Antonio Corradini, a woman wrapped in a transparent veil of stone, made for the tomb of Raimondo's mother. Then find Release from Deception, by Francesco Queirolo, where a fisherman's net, every knot of it, is carved entirely in marble. And look up. The ceiling is the Glory of Paradise, painted by Francesco Maria Russo in 1749. [pause]\n\n[whispers] Now… go down to the crypt. Two human figures stand there, their veins and arteries laid bare. For a long time, Naples whispered that the prince had injected living people to harden their veins. [curious] Modern study found the truth: beeswax, iron wire and silk, shaped around 1760 by the anatomist Giuseppe Salerno. [pause]\n\n[warmly] Look down at your feet. The original floor was a black and white labyrinth, said to stand for good and evil. Most of what you walk on today was laid in 1901. [pause]\n\nThe chapel is small and much loved, so you may wait to get in. Once inside, walk slowly all the way around the Veiled Christ… and watch the face. It seems to change as you move. [pause]\n\n[softly] And when you step back out into the narrow lanes, carry this quiet wonder with you."
   },
   "castel-dell-ovo": {
     "name": "Castel dell'Ovo",
@@ -61,7 +63,8 @@
       "Virgil's magic egg",
       "Climb the terraces",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "castel-nuovo": {
     "name": "Castel Nuovo",
@@ -94,7 +97,8 @@
       "Roman remains below",
       "Start at the chapel",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "castel-sant-elmo": {
     "name": "Castel Sant'Elmo",
@@ -125,7 +129,8 @@
       "Years as a prison",
       "Next door and downhill",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "catacombs-of-san-gennaro": {
     "name": "Catacombs of San Gennaro",
@@ -157,7 +162,8 @@
       "A bishop from Carthage",
       "Join the guided visit",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "certosa-di-san-martino": {
     "name": "Certosa di San Martino",
@@ -193,7 +199,8 @@
       "The Tavola Strozzi",
       "The Prior's Loggia",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "farnese-atlas": {
     "name": "Farnese Atlas",
@@ -222,7 +229,8 @@
       "A view from outside",
       "Walk round the globe",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "farnese-hercules": {
     "name": "Farnese Hercules",
@@ -252,7 +260,8 @@
       "The hidden apples",
       "The rear view",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "galleria-umberto-i": {
     "name": "Galleria Umberto I",
@@ -283,7 +292,8 @@
       "A wartime novel",
       "Sunlight through glass",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "gesu-nuovo": {
     "name": "Gesù Nuovo",
@@ -315,7 +325,8 @@
       "Gesualdo and the martyrs",
       "The Immacolata column",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "girolamini": {
     "name": "Girolamini",
@@ -348,7 +359,8 @@
       "Gallery and library",
       "The maiolica cloister",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "historic-centre-of-naples": {
     "name": "Historic Centre of Naples",
@@ -379,7 +391,8 @@
       "A fragile heritage",
       "Walk the old streets",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "museo-di-capodimonte": {
     "name": "Museo di Capodimonte",
@@ -410,7 +423,8 @@
       "The royal apartments",
       "Allow half a day",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "naples-cathedral": {
     "name": "Naples Cathedral",
@@ -442,7 +456,8 @@
       "Greek and Roman layers",
       "Pair with Pio Monte",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "napoli-sotterranea": {
     "name": "Napoli Sotterranea",
@@ -476,7 +491,8 @@
       "The Roman theatre",
       "Narrow passages",
       "Before you go"
-    ]
+    ],
+    "mood": "epic"
   },
   "national-archaeological-museum": {
     "name": "National Archaeological Museum",
@@ -509,7 +525,9 @@
       "The Egyptian collection",
       "Plan your visit",
       "Before you go"
-    ]
+    ],
+    "mood": "art",
+    "tts": "[warmly] Welcome to the National Archaeological Museum of Naples. Before you go in, step back onto Piazza Museo and take in the long front of this building… because this palace lived two whole lives before it ever held a statue. [pause]\n\nIt began in 1585 as a cavalry barracks. From 1616 it was the University of Naples, and students filled these halls until 1777, the year the museum was born. Then the Bourbon kings poured in two extraordinary treasures. The first was the Farnese collection of Greek and Roman sculpture, carried south from Rome. The second came straight out of the ground nearby… from Pompeii, Herculaneum and Stabiae, the towns buried by Vesuvius. From 1816 until Italian unification, this was the Royal Bourbon Museum. [pause]\n\n[curious] Inside, look for three things. First, the Farnese marbles. Many are Roman copies of lost Greek bronzes, and for some Greek sculptors, these copies are the only trace of their work left in the world. Among them stands the Farnese Bull, widely thought to be the largest single sculpture ever recovered from the ancient world. [pause]\n\n[excited] Second, the Alexander Mosaic. It was made around 100 BC for the House of the Faun in Pompeii, and it shows Alexander the Great in battle against Darius the Third, king of Persia… all built from tiny pieces of stone. It has been through a long restoration, partly in full view of visitors, so ask at the entrance where you can see it today. [pause]\n\n[mischievously] Third… the Secret Cabinet. These rooms hold the erotic art of Pompeii and Herculaneum. The Bourbon court locked it all behind a door with three locks, and split the keys between the museum director, the controller and the palace butler. When Garibaldi's forces took Naples in 1860, he ordered it opened. The butler was gone… so they simply broke in. Access was restricted again afterwards, and the rooms opened to the public only in April 2000. [pause]\n\n[softly] And the part most visitors walk straight past? The Egyptian collection. Around two thousand five hundred objects, the fourth largest collection of its kind in Italy. Look out, too, for the bronzes from the Villa of the Papyri at Herculaneum, a seated Hermes and a pair of runners, found in the same villa as scrolls carbonised by the eruption. [pause]\n\n[warmly] The museum is huge, so choose three or four rooms and give them real time. If you're heading to Pompeii or Herculaneum, come here first, or straight afterwards. The paintings and mosaics around you were lifted from the very houses you'll walk through. [pause]\n\n[softly] Enjoy your time with the gods, the emperors and the ordinary people of the ancient world. They have been waiting for you."
   },
   "piazza-dante": {
     "name": "Piazza Dante",
@@ -542,7 +560,8 @@
       "Churches and a school",
       "A car free square",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "piazza-del-plebiscito": {
     "name": "Piazza del Plebiscito",
@@ -575,7 +594,8 @@
       "Once a car park",
       "The best picture",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "pio-monte-della-misericordia": {
     "name": "Pio Monte della Misericordia",
@@ -606,7 +626,8 @@
       "Light against shadow",
       "View from the choir",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "royal-palace-of-naples": {
     "name": "Royal Palace of Naples",
@@ -638,7 +659,8 @@
       "Fortune and the frieze",
       "The best photograph",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   },
   "san-domenico-maggiore": {
     "name": "San Domenico Maggiore",
@@ -668,7 +690,8 @@
       "Hearts of kings",
       "The plague column",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "santa-chiara": {
     "name": "Santa Chiara",
@@ -700,7 +723,8 @@
       "The nuns' choir",
       "Cloister and museum",
       "Before you go"
-    ]
+    ],
+    "mood": "sacred"
   },
   "spaccanapoli": {
     "name": "Spaccanapoli",
@@ -734,7 +758,8 @@
       "The di Sangro palaces",
       "Walk it early",
       "Before you go"
-    ]
+    ],
+    "mood": "lively"
   },
   "teatro-di-san-carlo": {
     "name": "Teatro di San Carlo",
@@ -765,6 +790,7 @@
       "Red and gold",
       "The best approach",
       "Before you go"
-    ]
+    ],
+    "mood": "art"
   }
 }

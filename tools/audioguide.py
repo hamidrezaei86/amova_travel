@@ -254,14 +254,28 @@ window.addEventListener('click', e => { if (agPaid()) return; const t = e.target
 window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
 '''
 
+JS_MOODS = r'''
+// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
+// and the server picks the narrator. The words on screen and the phone voice keep the plain script.
+const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
+const _agText2 = guideText;
+guideText = async function (p) { const out = await _agText2(p); if (out && out.checked) { const e = agFind(p), g = e ? await agLoad(e) : null; if (g) { AG_TTS[out.text] = { tts: g.tts || '', mood: g.mood || '' }; if (GUIDE.id === p.id) GUIDE.agMood = g.mood || ''; } } else if (GUIDE.id === p?.id) GUIDE.agMood = ''; return out; };
+const _agApi = apiFetch;
+apiFetch = function (path, init, ms) { if (path === '/guide/audio' && init && typeof init.body === 'string') { try { const b = JSON.parse(init.body), x = AG_TTS[b.text]; if (x && x.mood) { if (x.tts) b.text = x.tts; b.mood = x.mood; init = { ...init, body: JSON.stringify(b) }; } } catch (e) {} } return _agApi(path, init, ms); };
+const _agRender4 = renderGuide;
+renderGuide = function () { _agRender4(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show) return;
+  if (GUIDE.voice === 'amova') el.querySelectorAll('.gmid small span').forEach(s => { if (s.textContent === 'Amova voice') s.textContent = 'Narrated by ' + (AG_NARR[GUIDE.agMood] || 'George'); else if (s.textContent === 'AI narration') s.textContent = 'AI voice'; });
+  const up = el.querySelector('.gup'); if (up) up.textContent = 'Hear it narrated with Trip Pass or Pro'; };
+'''
 
-def convert(s, player=False):
+
+def convert(s, player=False, moods=False):
     idx, v = index()
     if JS_AT not in s:
         sys.exit('audioguide: marker not found: ' + JS_AT)
     i = s.index('</style>')
     s = s[:i] + CSS + (CSS_PLAYER if player else '') + s[i:]
-    js = (JS + (JS_PLAYER if player else '')).replace('__AG_IDX__', json.dumps(idx, separators=(',', ':'), ensure_ascii=False)).replace('__AG_V__', v)
+    js = (JS + (JS_PLAYER if player else '') + (JS_MOODS if moods else '')).replace('__AG_IDX__', json.dumps(idx, separators=(',', ':'), ensure_ascii=False)).replace('__AG_V__', v)
     return s.replace(JS_AT, js + JS_AT, 1)
 
 
