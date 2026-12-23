@@ -128,6 +128,16 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('Explore: switching city updates the bottom button', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.cities = [{ id: 'cA', name: 'Lisbon', nights: 3, lat: 38.72, lng: -9.14 }, { id: 'cB', name: 'Porto', nights: 2, lat: 41.15, lng: -8.61 }];
+    S.places = [{ id: 'p1', name: 'A', lat: 38.7, lng: -9.1, city: 'cA', type: 'sight' }, { id: 'p2', name: 'B', lat: 41.1, lng: -8.6, city: 'cB', type: 'sight' }]; S.cur = 'cA'; S.step = 'explore'; renderFoot();
+    const before = document.querySelector('#foot').textContent; cityTabs('#foot', () => {}); return before; });
+  expect(r).toContain('Next: Porto');
+  await page.evaluate(() => { const el = document.createElement('div'); el.id = 'ctTest'; document.body.appendChild(el); cityTabs('#ctTest', () => {}); el.querySelector('[data-city="cB"]').click(); });
+  expect(await page.evaluate(() => document.querySelector('#foot').textContent)).toContain('Where to stay');
+  expect(errors).toEqual([]);
+});
 test('the flight home is searched for the morning after the last night', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { S.settings.startDate = '2027-01-06'; S.cities = [{ id: 'cA', name: 'Lisbon', nights: 3, lat: 38.72, lng: -9.14 }, { id: 'cB', name: 'Porto', nights: 2, lat: 41.15, lng: -8.61 }]; S.outbound = null;
