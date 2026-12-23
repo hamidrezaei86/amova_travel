@@ -224,7 +224,7 @@ h2{font-family:Fraunces,serif;font-size:22px;margin:6px 0 10px}
 .toast.show{opacity:1;transform:translateX(-50%)}
 /* map pins */
 .pin{width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(120,80,70,.28);cursor:pointer;border:2.5px solid #fff;transition:scale .15s;animation:pinpop .35s ease}
-.pin:hover{scale:1.12;z-index:4}
+.pin:hover{z-index:4;box-shadow:0 0 0 3px rgba(238,106,80,.9),0 6px 14px rgba(15,76,82,.28)}   /* no size change on hover: a growing pin covered its neighbours and the card flipped between them ~6 times a second (Dec 23) */
 @keyframes pinpop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
 /* map pins: MapLibre moves each pin with an inline transform on every frame, so a pin must never transition or animate transform (that made pins trail behind the map and swim on pan/zoom); size effects use the separate scale property */
 .maplibregl-marker{transition-property:scale,background,opacity!important}
