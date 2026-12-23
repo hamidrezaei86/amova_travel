@@ -56,6 +56,14 @@ test('the sample trip is a preview: no free-plan warning and it takes no trip sl
   expect(r.sample).toBe('cLis|cPor'); expect(r.n).toBe(2); expect(r.toasts.join(' ')).not.toContain('free plan');
   expect(errors).toEqual([]);
 });
+test('a hotel you booked yourself also gets the To your picks tile', async ({ page }) => {
+  const errors = await offline(page); await openWho(page); await page.waitForFunction(() => typeof bpStay === 'function');
+  const r = await page.evaluate(() => { S.cities = [{ id: 'cT', name: 'Lisbon', nights: 2, lat: 38.7139, lng: -9.1394 }]; S.cur = 'cT';
+    S.places = [{ id: 'pb', type: 'base', city: 'cT', name: 'My Lisbon flat', lat: 38.7115, lng: -9.1366 }, { id: 'p1', city: 'cT', name: 'Lisbon Cathedral', lat: 38.7098, lng: -9.1335 }];
+    go('stay'); const tl = document.querySelector('.bp-tiles'); return tl ? tl.textContent : ''; });
+  expect(r).toContain('To your picks');
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
