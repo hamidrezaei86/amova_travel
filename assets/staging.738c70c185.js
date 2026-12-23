@@ -4446,7 +4446,7 @@ async function renderSpot() {
   $$('#spList .scard').forEach(c => { c.onmouseenter = () => hiSpot(+c.dataset.i); c.onmouseleave = () => hiSpot(-1); });
   fillStreetPhotos(list, '#spList');
   clearMk('alt'); spotPins = {};
-  list.forEach((x, i) => { const m = addMk('alt', x.lat, x.lng, (x.rating ? x.rating.toFixed(1) : (meal ? '🍽️' : '☕')) + `<span class="plabel">${esc(x.name)}</span>`, 'hotel spin', '', () => { hiSpot(i, true); $(`.scard[data-i="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  list.forEach((x, i) => { const m = addMk('alt', x.lat, x.lng, (x.rating ? x.rating.toFixed(1) : (meal ? '🍽️' : '☕')) + `<span class="plabel">${esc(x.name)}</span>`, 'hotel spt', '', () => { hiSpot(i, true); $(`.scard[data-i="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     if (m) { spotPins[i] = m; m.getElement().onmouseenter = () => hiSpot(i); m.getElement().onmouseleave = () => hiSpot(-1); } });
   fit(list.slice(0, 8).map(x => [x.lat, x.lng]).concat([[at.lat, at.lng]]), 17);
 }
