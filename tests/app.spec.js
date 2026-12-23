@@ -799,12 +799,12 @@ test('Pets and pictures: a dog changes hotel search, outdoor picks and flags mus
 test('Audio guide: 🎧 on a planned stop plays the guide in the phone voice, with the text to read', async ({ page }) => {
     const errors = await offline(page);
   await page.route('**/api.amovatravel.com/guide', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'Welcome to the Colosseum. Look up at the arches first.', by: 'wikipedia', source: 'https://en.wikipedia.org/wiki/Colosseum' }) }));
-  await page.addInitScript(() => { window.__spoken = []; const S0 = window.speechSynthesis; if (S0) S0.speak = u => { window.__spoken.push(u.text); }; });
+  await page.addInitScript(() => { window.__spoken = []; const S0 = window.speechSynthesis; if (S0) S0.speak = u => { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend({}), 10); }; });   // the device voice may read the guide in one go or sentence by sentence
   await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); const b = page.locator('#panel [data-guide]').first(); await expect(b).toBeVisible({ timeout: 20000 });
   await b.click();
   await expect(page.locator('#guideBar')).toContainText('Phone voice');
-  expect(await page.evaluate(() => window.__spoken.filter(Boolean))).toEqual(['Welcome to the Colosseum. Look up at the arches first.']);
+  await expect.poll(() => page.evaluate(() => window.__spoken.filter(Boolean).join(' ')), { timeout: 5000 }).toBe('Welcome to the Colosseum. Look up at the arches first.');
   await page.click('#guideBar [data-gctl="text"]'); await expect(page.locator('#guideBar .gtext')).toContainText('Look up at the arches');
   await page.click('#guideBar [data-gctl="close"]'); await expect(page.locator('#guideBar')).toBeHidden();
   expect(errors).toEqual([]);
