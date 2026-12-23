@@ -128,6 +128,14 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('the same sight saved twice becomes one stop', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const t = { places: [{ id: 'a', name: 'Jerónimos Monastery', lat: 38.6979, lng: -9.2068, city: 'cA', type: 'stop', duration: 90, open: '09:30' }, { id: 'b', name: 'Jeronimos Monastery', lat: 38.6975, lng: -9.2050, city: 'cA', type: 'stop', duration: 40 }, { id: 'c', name: 'Belém Tower', lat: 38.6916, lng: -9.2160, city: 'cA', type: 'stop' }] };
+    dedupePlaces(t); S.places = []; S.cur = 'cA'; const first = addPlace({ name: 'Belém Tower', lat: 38.6916, lng: -9.2160, city: 'cA' }), again = addPlace({ name: 'Belem Tower', lat: 38.6930, lng: -9.2150, city: 'cA' });
+    return [t.places.length, t.places[0].duration, first, again]; });
+  expect(r).toEqual([2, 90, true, false]);
+  expect(errors).toEqual([]);
+});
 test('walk to your picks uses the typical (middle) distance, so one far sight does not dominate', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const h = { lat: 38.7107, lng: -9.1365 }, near = [0, 1, 2, 3].map(i => ({ lat: 38.711 + i * 0.002, lng: -9.137 })), far = { lat: 38.6916, lng: -9.2160 };
