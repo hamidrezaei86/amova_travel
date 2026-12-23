@@ -1495,3 +1495,4 @@ html[data-theme="dark"] .ppbig .pbsk{background:linear-gradient(90deg,#1D3A3E,#2
 html[data-theme="dark"] .ppbig .pbfoot{background:linear-gradient(180deg,rgba(16,34,31,0),#10221F 30%)}
 html[data-theme="dark"] .ppbig .pbgo.on{background:#1D3A3E;color:#5ED1C6}
 html[data-theme="dark"] .ppbig .pbsrc a{color:#5ED1C6}
+html[data-theme="dark"] .ppbig .pbx{background:rgba(255,255,255,.94)!important;color:#0F4C52!important}
