@@ -128,6 +128,12 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('must-see lists cover Porto, Madrid, Seville, Vienna, Berlin, Athens and Budapest', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  expect(await page.evaluate(() => ['Porto', 'Oporto', 'Madrid', 'Sevilla', 'Wien', 'Berlin', 'Athens', 'Budapest'].map(n => coreOf(n).length > 5))).toEqual([true, true, true, true, true, true, true, true]);
+  expect(await page.evaluate(() => coreOf('Porto').includes('São Bento railway station'))).toBe(true);
+  expect(errors).toEqual([]);
+});
 test('Explore leaves out military units, research centres and race circuits', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => ['NATO military unit', 'Portuguese research center', 'Street circuit in Portugal', 'Museum in Lisbon, Portugal', 'Archival institution in Porto', 'Bridge under construction in Portugal', 'Customshouse/Congress Centre in Porto, Portugal'].map(d => EXCL.test(d)))).toEqual([true, true, true, false, true, true, true]);
