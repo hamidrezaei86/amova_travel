@@ -128,6 +128,13 @@ test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
+test('Arabic: number agreement and right-to-left order of names, numbers and degrees', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&lang=ar');
+  const r = await page.evaluate(() => [t('Porto · 2 nights'), t('Lisbon · 3 nights'), t('In 14 days'), t('18° / 12°')]);
+  expect(r[0]).toBe('Porto · \u200Fليلتان'); expect(r[1]).toBe('Lisbon · \u200F3 ليالٍ'); expect(r[2]).toBe('بعد 14 يومًا');
+  expect(r[3]).toContain('\u206618°\u2069');
+  expect(errors).toEqual([]);
+});
 test('French: Book, Costs and Checklist sheets, Clear day and plurals are translated', async ({ page }) => {
   const errors = await offline(page); await openWho(page, '&lang=fr');
   const r = await page.evaluate(() => [t('Nonstop only'), t('Travel insurance'), t('Clear day'), t('3 things still to book'), t('Portugal: plug types C and F'), t('about $357 a day, $892 per person'), t('1 traveller'), t('3 nights'), t('Lisbon, 3 nights: Ready')]);
