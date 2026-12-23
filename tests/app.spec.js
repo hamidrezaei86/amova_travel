@@ -54,6 +54,8 @@ test('the sample trip is a preview: no free-plan warning and it takes no trip sl
   await page.waitForFunction(() => typeof tlKeep === 'function' && cities().length > 0);
   const r = await page.evaluate(() => { const toasts = []; const o = window.toast; window.toast = m => { toasts.push(m); return o(m); }; tlKeep(); return { n: TLIB.length, toasts, sample: S.sample }; });
   expect(r.sample).toBe('cLis|cPor'); expect(r.n).toBe(2); expect(r.toasts.join(' ')).not.toContain('free plan');
+  expect(errors).toEqual([]);
+});
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await page.click('#gear'); await page.waitForTimeout(300);
