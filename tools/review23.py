@@ -1,0 +1,110 @@
+"""Dec 23 2026 review round (Hamid's call): staging only until the owner says to put it live.
+1. Minimal look: no solid outlines around cards, chips and badges; surfaces are told apart by tone and a soft shadow.
+2. Side panel: a collapse button (map only, with a tab to reopen it) and, on a computer, an edge to drag its width (remembered).
+3. Settings icon: four cleaner options to pick from (a picker on staging).
+4. Trip checklist: one sheet of real paper (texture, ruled lines, margin line, pen ticks, soft shadow)."""
+
+CSS = r'''
+/* ===== review Dec 23 (staging) ===== */
+/* 1. minimal: no outlines; tone and a soft shadow separate the surfaces */
+#tripBar .tripbar,#budBar>*,.endcard,.citycard,.card,.hcard,.bookban,.wcard,#whoBox .wcard,.bp-tile,.bp-etile,.bp-wt,.dcard,.ti .bx,#planOut .ti:not(.bp-now) .bx,#v-go [class*="stat"]>div,#v-go .statc,.scard,.steps{border-color:transparent!important;border-style:none!important}
+.dcard{border-top:4px solid var(--c,var(--bp-teal))!important}
+.card,.hcard,.citycard,.wcard,.dcard,.bp-tile,.bp-etile,.endcard,.ti .bx,.scard{box-shadow:0 1px 2px rgba(15,76,82,.04),0 6px 18px -6px rgba(15,76,82,.12)!important}
+.bp-tile,.bp-wt{background:var(--bp-cream)!important;box-shadow:none!important}
+.pill:not(.on),.chip:not(.on),.tag,.badge,.bp-arr,.hbtns .mini:not(.teal),.cta.ghost,.bp-ghost{border:0!important;background:var(--bp-teal-tint)!important;color:var(--bp-text)!important;box-shadow:none!important}
+.hero .hstats span,.hero .hstats .mini{border:0!important;background:rgba(255,255,255,.2)!important}
+#body{scrollbar-width:thin}
+/* 2. side panel: collapse and resize */
+#rvCol{position:absolute;z-index:6;top:50%;transform:translateY(-50%);left:calc(var(--rvw,410px) + 18px);width:22px;height:56px;border:0;border-radius:0 14px 14px 0;background:var(--bp-card,#fff);color:var(--bp-text,#0F4C52);box-shadow:4px 0 14px -4px rgba(15,76,82,.25);cursor:pointer;display:grid;place-items:center;padding:0;transition:left .28s ease}
+#rvCol svg{width:14px;height:14px;transition:transform .28s ease}
+#rvGrip{position:absolute;z-index:6;top:40px;bottom:40px;left:calc(var(--rvw,410px) + 14px);width:10px;cursor:ew-resize;touch-action:none}
+#rvGrip::after{content:"";position:absolute;left:4px;top:50%;height:36px;margin-top:-18px;width:2px;border-radius:2px;background:rgba(15,76,82,.0);transition:background .2s}
+#rvGrip:hover::after,body.rvdrag #rvGrip::after{background:rgba(15,76,82,.35)}
+body.rvdrag{cursor:ew-resize;user-select:none}
+@media (min-width:821px){
+  #panel{width:var(--rvw,410px)!important;transition:transform .28s ease,opacity .2s ease}
+  body.rvcol #panel{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+  body.rvcol #rvCol{left:0;border-radius:0 14px 14px 0}
+  body.rvcol #rvCol svg{transform:rotate(180deg)}
+  body.rvcol #rvGrip{display:none}
+}
+@media (max-width:820px){#rvCol,#rvGrip{display:none}}
+/* 3. settings icon picker (staging only) */
+#rvIco{position:fixed;z-index:98;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
+#rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
+#rvIco button.on{background:#0F4C52;color:#fff}
+#rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
+#rvIco .x{background:none;width:24px;height:24px;color:#5B7176}
+#gear svg{stroke:currentColor}
+/* 4. trip checklist on paper */
+#checkIn .rvpaper{position:relative;margin:14px 2px 8px;padding:26px 18px 22px 58px;border-radius:4px 4px 10px 10px;color:#1f3b3e;
+  background:
+    linear-gradient(90deg,transparent 44px,rgba(238,106,80,.45) 44px,rgba(238,106,80,.45) 45.5px,transparent 45.5px),
+    repeating-linear-gradient(180deg,transparent 0 33px,rgba(27,156,148,.22) 33px 34px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .25  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #FFFCF4;
+  background-position:0 0,0 18px,0 0,0 0;
+  box-shadow:0 1px 1px rgba(80,60,30,.08),0 12px 28px -8px rgba(80,60,30,.28),inset 0 0 40px rgba(180,150,100,.08)}
+#checkIn .rvpaper::before{content:"";position:absolute;left:16px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle,var(--bp-cream,#FBF5EC) 5px,rgba(80,60,30,.18) 5.5px,transparent 6.5px) 0 0/12px 120px repeat-y}
+#checkIn .rvpaper>.lbl{font:700 22px/1 "Caveat",cursive!important;color:#B23A22!important;text-transform:none!important;letter-spacing:0!important;margin:14px 0 4px!important}
+#checkIn .rvpaper>.lbl:first-child{margin-top:0!important}
+#checkIn .rvpaper .chk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:5px 0 6px!important;gap:12px!important;min-height:34px}
+#checkIn .rvpaper .chk b{font-weight:600!important;color:#1f3b3e!important}
+#checkIn .rvpaper .chk small{color:#5d6f70!important}
+#checkIn .rvpaper .chk input[type=checkbox]{width:20px!important;height:20px!important;border:1.8px solid #3c5b5e!important;border-radius:3px 5px 4px 6px!important;background:transparent!important;transform:rotate(-2deg);margin-top:1px!important}
+#checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
+#checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
+html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
+'''
+
+JS = r'''
+// ===== review Dec 23 (staging): side panel collapse + resize, settings icon options, paper checklist =====
+(function () {
+  const P = document.getElementById('panel'); if (!P) return;
+  const W0 = +localStorage.getItem('amova.panelW') || 410, clampW = w => Math.max(340, Math.min(640, Math.round(w)));
+  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); };
+  setW(W0);
+  const col = document.createElement('button'); col.id = 'rvCol'; col.type = 'button'; col.title = 'Hide the panel'; col.setAttribute('aria-label', 'Hide the panel'); col.setAttribute('aria-expanded', 'true');
+  col.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  const grip = document.createElement('div'); grip.id = 'rvGrip'; grip.title = 'Drag to resize'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.tabIndex = 0;
+  P.after(col, grip);
+  const refit = () => { try { map && map.resize(); } catch (e) {} };
+  const setCol = on => { document.body.classList.toggle('rvcol', on); col.title = on ? 'Show the panel' : 'Hide the panel'; col.setAttribute('aria-label', col.title); col.setAttribute('aria-expanded', String(!on)); localStorage.setItem('amova.panelCol', on ? '1' : ''); setTimeout(refit, 300); };
+  col.onclick = () => setCol(!document.body.classList.contains('rvcol'));
+  if (localStorage.getItem('amova.panelCol') === '1' && matchMedia('(min-width:821px)').matches) setCol(true);
+  let sx = 0, sw = 0;
+  grip.addEventListener('pointerdown', e => { sx = e.clientX; sw = P.offsetWidth; grip.setPointerCapture(e.pointerId); document.body.classList.add('rvdrag'); P.style.transition = 'none'; });
+  grip.addEventListener('pointermove', e => { if (!document.body.classList.contains('rvdrag')) return; setW(sw + e.clientX - sx); });
+  const end = () => { if (!document.body.classList.contains('rvdrag')) return; document.body.classList.remove('rvdrag'); P.style.transition = ''; localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); refit(); };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+  grip.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); setW(P.offsetWidth + (e.key === 'ArrowRight' ? 20 : -20)); localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); });
+  // settings icon: four options
+  const I = {
+    A: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+    B: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.85 1.85M16.65 16.65l1.85 1.85M5.5 18.5l1.85-1.85M16.65 7.35l1.85-1.85"/></svg>',
+    C: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.4 3.4-3.6 5.8-3.6s4.5 1.2 5.8 3.6"/></svg>',
+    D: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h9"/></svg>' };
+  const g = document.getElementById('gear'), cur0 = localStorage.getItem('amova.rvIcon') || 'A';
+  const pick = k => { if (g) g.innerHTML = I[k]; localStorage.setItem('amova.rvIcon', k); bar && bar.querySelectorAll('[data-ri]').forEach(b => b.classList.toggle('on', b.dataset.ri === k)); };
+  const bar = document.createElement('div'); bar.id = 'rvIco'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Settings icon options');
+  bar.innerHTML = 'Settings icon' + Object.keys(I).map(k => `<button type="button" data-ri="${k}" aria-label="Option ${k}">${I[k].replace('width="20" height="20"', 'width="18" height="18" stroke="currentColor"')}<i>${k}</i></button>`).join('') + '<button type="button" class="x" aria-label="Hide these options">✕</button>';
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-ri]'); if (b) return pick(b.dataset.ri); if (e.target.closest('.x')) bar.remove(); });
+  document.body.appendChild(bar); pick(cur0);
+  // checklist: put the lists on one sheet of paper
+  if (!document.querySelector('link[href*="family=Caveat"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap'; document.head.appendChild(l); }
+  if (typeof renderCheck === 'function') { const rc = renderCheck; renderCheck = function () { rc.apply(this, arguments); try { const el = document.getElementById('checkIn'); const items = el.querySelectorAll(':scope > .lbl, :scope > .chk'); if (!items.length) return; const sh = document.createElement('div'); sh.className = 'rvpaper'; items[0].before(sh); items.forEach(n => sh.appendChild(n)); } catch (e) {} }; }
+})();
+'''
+
+PAD = ("{ top: 50, left: 450, right: 50, bottom: 50 }", "{ top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 }")
+
+def convert(s):
+    if PAD[0] not in s:
+        raise SystemExit('review23: pad marker not found')
+    s = s.replace(PAD[0], PAD[1], 1)
+    if '</style>' not in s or '</body>' not in s:
+        raise SystemExit('review23: marker not found')
+    i = s.rfind('</style>')
+    s = s[:i] + CSS + s[i:]
+    i = s.rfind('</body>')
+    return s[:i] + '<script>' + JS + '</script>\n' + s[i:]

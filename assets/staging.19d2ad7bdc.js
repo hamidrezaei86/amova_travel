@@ -96,7 +96,7 @@ const basesC = () => bases().filter(p => p.city === cur()?.id);
 
 // ================= map =================
 const isMobile = () => matchMedia('(max-width:820px)').matches;
-const pad = () => isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: 450, right: 50, bottom: 50 };
+const pad = () => isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 };
 let map = null, mapOK = false; const DATA = { route: fc([]), track: fc([]) };
 function fc(f) { return { type: 'FeatureCollection', features: f }; }
 const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] };
@@ -4684,6 +4684,57 @@ h2{font-size:10.5pt;margin:14px 0 5px;color:#0F4C52;border-bottom:2px solid #0F7
 .tot td{border:0;font-weight:700;font-size:10.5pt}.tot td:first-child{text-align:right}.claim{margin-top:8px;padding:10px 14px;border:1.5px solid #0F7A74;border-radius:6px;display:flex;justify-content:space-between;font-weight:700}
 .appr{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}.sig{border-top:1px solid #1c2333;padding-top:4px;margin-top:22px;font-size:8.5pt;color:#5b6475}.status{display:inline-block;padding:2px 9px;border-radius:99px;font-weight:600;font-size:8.5pt;background:${r.status === 'approved' || r.status === 'paid' ? '#dcf3ec;color:#0b6b5f' : r.status === 'returned' ? '#fbe3e3;color:#9b2c2c' : '#fff1d6;color:#8a5a00'}}
 .sum{display:flex;flex-wrap:wrap;gap:6px}.sum div{border:1px solid #e1e5ec;border-radius:6px;padding:5px 10px;min-width:92px}.sum span{display:block;font-size:7.5pt;color:#5b6475}.sum .st{background:#0F4C52;color:#fff;border-color:#0F4C52}.sum .st span{color:#c9d3ea}.ap{page-break-inside:avoid;break-inside:avoid}.rc{page-break-before:always}.rc figure{margin:0 0 14px;page-break-inside:avoid}.rc img{max-width:100%;max-height:112mm;border:1px solid #e6e9ef;border-radius:4px}.rc figcaption{font-size:8.5pt;color:#5b6475;margin-bottom:4px}.ft{margin-top:14px;font-size:7.5pt;color:#8a93a3;display:flex;justify-content:space-between}.rn{display:inline-block;min-width:18px;text-align:center;background:#0F4C52;color:#fff;border-radius:3px;font-size:7.5pt;font-weight:700}
+
+/* ===== review Dec 23 (staging) ===== */
+/* 1. minimal: no outlines; tone and a soft shadow separate the surfaces */
+#tripBar .tripbar,#budBar>*,.endcard,.citycard,.card,.hcard,.bookban,.wcard,#whoBox .wcard,.bp-tile,.bp-etile,.bp-wt,.dcard,.ti .bx,#planOut .ti:not(.bp-now) .bx,#v-go [class*="stat"]>div,#v-go .statc,.scard,.steps{border-color:transparent!important;border-style:none!important}
+.dcard{border-top:4px solid var(--c,var(--bp-teal))!important}
+.card,.hcard,.citycard,.wcard,.dcard,.bp-tile,.bp-etile,.endcard,.ti .bx,.scard{box-shadow:0 1px 2px rgba(15,76,82,.04),0 6px 18px -6px rgba(15,76,82,.12)!important}
+.bp-tile,.bp-wt{background:var(--bp-cream)!important;box-shadow:none!important}
+.pill:not(.on),.chip:not(.on),.tag,.badge,.bp-arr,.hbtns .mini:not(.teal),.cta.ghost,.bp-ghost{border:0!important;background:var(--bp-teal-tint)!important;color:var(--bp-text)!important;box-shadow:none!important}
+.hero .hstats span,.hero .hstats .mini{border:0!important;background:rgba(255,255,255,.2)!important}
+#body{scrollbar-width:thin}
+/* 2. side panel: collapse and resize */
+#rvCol{position:absolute;z-index:6;top:50%;transform:translateY(-50%);left:calc(var(--rvw,410px) + 18px);width:22px;height:56px;border:0;border-radius:0 14px 14px 0;background:var(--bp-card,#fff);color:var(--bp-text,#0F4C52);box-shadow:4px 0 14px -4px rgba(15,76,82,.25);cursor:pointer;display:grid;place-items:center;padding:0;transition:left .28s ease}
+#rvCol svg{width:14px;height:14px;transition:transform .28s ease}
+#rvGrip{position:absolute;z-index:6;top:40px;bottom:40px;left:calc(var(--rvw,410px) + 14px);width:10px;cursor:ew-resize;touch-action:none}
+#rvGrip::after{content:"";position:absolute;left:4px;top:50%;height:36px;margin-top:-18px;width:2px;border-radius:2px;background:rgba(15,76,82,.0);transition:background .2s}
+#rvGrip:hover::after,body.rvdrag #rvGrip::after{background:rgba(15,76,82,.35)}
+body.rvdrag{cursor:ew-resize;user-select:none}
+@media (min-width:821px){
+  #panel{width:var(--rvw,410px)!important;transition:transform .28s ease,opacity .2s ease}
+  body.rvcol #panel{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+  body.rvcol #rvCol{left:0;border-radius:0 14px 14px 0}
+  body.rvcol #rvCol svg{transform:rotate(180deg)}
+  body.rvcol #rvGrip{display:none}
+}
+@media (max-width:820px){#rvCol,#rvGrip{display:none}}
+/* 3. settings icon picker (staging only) */
+#rvIco{position:fixed;z-index:98;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
+#rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
+#rvIco button.on{background:#0F4C52;color:#fff}
+#rvIco button i{position:absolute;bottom:-3px;right:-3px;font:800 9px Manrope,sans-serif;font-style:normal;background:#EE6A50;color:#fff;border-radius:8px;padding:1px 4px}
+#rvIco .x{background:none;width:24px;height:24px;color:#5B7176}
+#gear svg{stroke:currentColor}
+/* 4. trip checklist on paper */
+#checkIn .rvpaper{position:relative;margin:14px 2px 8px;padding:26px 18px 22px 58px;border-radius:4px 4px 10px 10px;color:#1f3b3e;
+  background:
+    linear-gradient(90deg,transparent 44px,rgba(238,106,80,.45) 44px,rgba(238,106,80,.45) 45.5px,transparent 45.5px),
+    repeating-linear-gradient(180deg,transparent 0 33px,rgba(27,156,148,.22) 33px 34px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .25  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #FFFCF4;
+  background-position:0 0,0 18px,0 0,0 0;
+  box-shadow:0 1px 1px rgba(80,60,30,.08),0 12px 28px -8px rgba(80,60,30,.28),inset 0 0 40px rgba(180,150,100,.08)}
+#checkIn .rvpaper::before{content:"";position:absolute;left:16px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle,var(--bp-cream,#FBF5EC) 5px,rgba(80,60,30,.18) 5.5px,transparent 6.5px) 0 0/12px 120px repeat-y}
+#checkIn .rvpaper>.lbl{font:700 22px/1 "Caveat",cursive!important;color:#B23A22!important;text-transform:none!important;letter-spacing:0!important;margin:14px 0 4px!important}
+#checkIn .rvpaper>.lbl:first-child{margin-top:0!important}
+#checkIn .rvpaper .chk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:5px 0 6px!important;gap:12px!important;min-height:34px}
+#checkIn .rvpaper .chk b{font-weight:600!important;color:#1f3b3e!important}
+#checkIn .rvpaper .chk small{color:#5d6f70!important}
+#checkIn .rvpaper .chk input[type=checkbox]{width:20px!important;height:20px!important;border:1.8px solid #3c5b5e!important;border-radius:3px 5px 4px 6px!important;background:transparent!important;transform:rotate(-2deg);margin-top:1px!important}
+#checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
+#checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
+html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
 </style></head><body>
 <div class="band"><div><div class="wm">amova<i>.</i></div><small>Travel cost report</small></div></div>
 <h1>${e(r.title)}</h1><p class="sub">${e(r.name || '')}${r.email ? ' · ' + e(r.email) : ''}</p>
