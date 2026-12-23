@@ -55,6 +55,8 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 #checkIn .rvpaper .chk input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8c2.4 1.6 3.8 3.4 5.2 6.2C11.8 11.4 16 6.4 22 2.8' fill='none' stroke='%231B6FA8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 2px -3px/24px no-repeat!important;border-color:#3c5b5e!important}
 #checkIn .rvpaper .chk.done b{text-decoration:none!important;color:#7d8c8c!important;background:linear-gradient(180deg,transparent 52%,rgba(27,111,168,.55) 52%,rgba(27,111,168,.55) 62%,transparent 62%) no-repeat 0 0/100% 100%}
 html[data-theme="dark"] #checkIn .rvpaper{filter:brightness(.92)}
+html[data-theme="dark"] .pill:not(.on),html[data-theme="dark"] .chip:not(.on),html[data-theme="dark"] .tag,html[data-theme="dark"] .badge,html[data-theme="dark"] .cta.ghost,html[data-theme="dark"] .bp-ghost{background:rgba(220,240,240,.08)!important;color:#EAF4F2!important}
+html[data-theme="dark"] #rvCol{background:#173A37;color:#EAF4F2}
 '''
 
 JS = r'''
@@ -145,7 +147,7 @@ def convert(s):
         s = s.replace(a, b)
     if '</style>' not in s or '</body>' not in s:
         raise SystemExit('review23: marker not found')
-    i = s.rfind('</style>')
+    i = s.index('</style>')   # the head's style block (the last </style> sits inside a print template in the script)
     s = s[:i] + CSS + CARD_CSS + s[i:]
     i = s.rfind('</body>')
     return s[:i] + '<script>' + JS + '</script>\n' + s[i:]

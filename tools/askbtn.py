@@ -63,6 +63,6 @@ def convert(s):
         if a not in s:
             raise SystemExit('askbtn: marker not found: ' + a[:70])
         s = s.replace(a, b, 1)
-    i = s.rfind('</style>'); s = s[:i] + CSS + s[i:]
+    i = s.index('</style>'); s = s[:i] + CSS + s[i:]   # head style block, not the print template's
     i = s.rfind('</body>')
     return s[:i] + '<script>' + JS + '</script>\n' + s[i:]
