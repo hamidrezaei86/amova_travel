@@ -146,7 +146,7 @@ async function ppGuideHistory(x) { try { if (LANG !== 'en' || typeof agFind !== 
   const best = ps.sort((a, b) => score(b) - score(a))[0] || ''; return score(best) ? ppSents(best, 3, 560) : ''; } catch (e) { return ''; } }
 const PPH = {};
 function ppHotelData(x) { const k = (+x.lat).toFixed(4) + ',' + (+x.lng).toFixed(4) + '|' + x.name; if (PPH[k]) return PPH[k];
-  return (PPH[k] = fetchT(`${API}/hotel-info?v=2&lat=${(+x.lat).toFixed(5)}&lng=${(+x.lng).toFixed(5)}&name=${encodeURIComponent(x.name || '')}`, 15000).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { if (!j.found) delete PPH[k]; return j; })); }
+  return (PPH[k] = fetchT(`${API}/hotel-info?v=3&lat=${(+x.lat).toFixed(5)}&lng=${(+x.lng).toFixed(5)}&name=${encodeURIComponent(x.name || '')}`, 15000).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { if (!j.found) delete PPH[k]; return j; })); }
 const ppSk = '<div class="pbsk"></div><div class="pbsk"></div><div class="pbsk s"></div>';
 function ppFoot(o) { const f = $('#ppIn .pbfoot'); if (!f) return; f.innerHTML = ppFootHtml(o); }
 function ppFootHtml(o) { const x = ppSrc(o);

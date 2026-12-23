@@ -454,7 +454,7 @@ export default {
         const lat = +url.searchParams.get('lat'), lng = +url.searchParams.get('lng'), name = String(url.searchParams.get('name') || '').slice(0, 120);
         if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || (!lat && !lng)) return json(req, { error: 'bad request' }, 400);
         if (!env.LITEAPI_KEY) return json(req, { enabled: false });
-        const ck = new Request(`https://cache.amova/hi2/${lat.toFixed(4)},${lng.toFixed(4)}/${encodeURIComponent(name.toLowerCase())}`), hit = await caches.default.match(ck);
+        const ck = new Request(`https://cache.amova/hi3/${lat.toFixed(4)},${lng.toFixed(4)}/${encodeURIComponent(name.toLowerCase())}`), hit = await caches.default.match(ck);
         if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
         // daily stop on fresh look-ups, so LiteAPI's free use stays free; counted in the edge cache (no storage writes: the free plan has 1,000 a day)
         const dk = new Request('https://cache.amova/hiday/' + new Date().toISOString().slice(0, 10)), used = +(await (await caches.default.match(dk))?.text() || 0);

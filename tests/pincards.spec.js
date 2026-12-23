@@ -16,7 +16,7 @@ async function fixtures(page) {
   await page.route(/wikipedia\.org\/w\/api\.php.*prop=extracts/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
     body: JSON.stringify({ query: { pages: { 1: { pageid: 1, title: 'Test Sight', fullurl: 'https://en.wikipedia.org/wiki/Test_Sight', extract: 'The Test Sight (Italian: Vista) is a famous square. It is busy all day. It has a fountain. A fourth sentence.\n\n\n== History ==\n\n=== Early years ===\nThe square was laid out in 1520 by the pope. It was rebuilt in 1700.\n\n\n== Gallery ==\nPhotos.' } } } }) }));
   await page.route(/api\.amovatravel\.com\/hotel-info/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
-    body: JSON.stringify({ enabled: true, found: true, about: 'A quiet hotel near the old town.', rating: 8.6, reviewCount: 912, summary: { pros: ['Friendly staff'], cons: ['Small rooms'], categories: [{ name: 'Cleanliness', rating: 9.1 }] }, reviews: [{ text: 'Great breakfast on the terrace.', who: 'Anna', country: 'IT', score: 9, date: '2026-10-02', source: 'Nuitee' }] }) }));
+    body: JSON.stringify({ enabled: true, found: true, about: 'A quiet hotel near the old town.', rating: 8.6, reviewCount: 912, summary: { pros: ['Friendly staff'], cons: ['Small rooms'], categories: [{ name: 'Cleanliness', rating: 9.1 }] }, reviews: [{ text: 'Great breakfast on the terrace.', who: 'Anna', country: 'IT', score: 9, date: '2026-10-02', source: 'Nuitée' }] }) }));
 }
 
 test('a place card on the map adds it to the plan, opens a larger card with history, and Visit here works', async ({ page }) => {
@@ -60,7 +60,7 @@ test('a hotel card on the map has Stay here; its larger card shows the descripti
   await expect(big).toContainText('A quiet hotel near the old town.');
   await expect(big).toContainText('8.6 / 10'); await expect(big).toContainText('912 reviews');
   await expect(big).toContainText('Friendly staff'); await expect(big).toContainText('Small rooms'); await expect(big).toContainText('Cleanliness');
-  await expect(big).toContainText('Great breakfast on the terrace.'); await expect(big).toContainText('via Nuitee');
+  await expect(big).toContainText('Great breakfast on the terrace.'); await expect(big).toContainText('via Nuitée');
   await big.locator('[data-ppstay]').click();
   expect(await page.evaluate(() => basesC().some(b => b.name === 'Hotel Test'))).toBe(true);
   await expect(big.locator('.pbgo')).toHaveText('✓ Your base');
