@@ -1641,7 +1641,8 @@ const nightsOf = c => Math.max(1, +c.nights || 1);
 function tripDates() { const a = S.settings.startDate, n = cities().reduce((x, c) => x + nightsOf(c), 0); if (!a || !n) return []; const o = []; let d = new Date(a + 'T00:00:00Z'); for (let i = 0; i < Math.min(n, 30); i++) { o.push(isoDay(d)); d = new Date(d.getTime() + 864e5); } if (S.outbound?.date && S.outbound.date === isoDay(d) && S.outbound.mode !== 'car') o.push(isoDay(d)); return o; }
 function dayCity(di) { let n = 0; for (const c of cities()) { n += nightsOf(c); if (di < n) return c; } return cities()[cities().length - 1]; }
 const cityIndex = id => cities().findIndex(c => c.id === id);
-const SG = () => { const L = (S.suggBy ||= {})[cur()?.id] || []; return typeof rankSugg === 'function' ? rankSugg(L) : L; };
+const SG = () => { let L = (S.suggBy ||= {})[cur()?.id] || []; if (typeof EXCL !== 'undefined') L = L.filter(x => x.core || !EXCL.test(x.desc || '') || isPicked(x));   // lists saved before a filter change follow the current rules
+  return typeof rankSugg === 'function' ? rankSugg(L) : L; };
 const stopsC = () => stops().filter(p => p.city === cur()?.id);
 // a website from map data may come without https:// ("www.hotel.com"), which would open as a page on our own site
 const webUrl = u => !u ? '' : /^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}/i.test(u) ? 'https://' + u.replace(/^\/+/, '') : '';
