@@ -49,6 +49,7 @@ html.glass body .ppbig .pbsec{background:transparent!important}
   #gRail{position:fixed;z-index:7;left:18px;top:50%;transform:translateY(-50%);flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:999px;background:var(--g-sheen),radial-gradient(100% 30% at 50% 0%,rgba(92,198,189,.28),transparent 70%),var(--g-rail);-webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;box-shadow:var(--g-shadow)}
   #gRail button{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--g-ink);opacity:.78;display:grid;place-items:center;cursor:pointer;transition:background-color .2s ease-out,color .2s,scale .2s cubic-bezier(.2,.7,.3,1)}
   #gRail button svg{width:21px;height:21px}
+  #gRail [data-set] svg,#gRail [data-set] svg *{stroke:currentColor!important}
   #gRail button.on{background:var(--g-sel);opacity:1}
   #gRail .gLogo{width:40px;height:40px;margin-bottom:4px}
   #gRail .gLogo svg{width:34px;height:34px}
