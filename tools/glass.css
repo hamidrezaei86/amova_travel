@@ -25,9 +25,9 @@ html.glass body #panel :is(h1,h2,h3,b,strong){color:var(--g-ink)}
 html.glass body #panel :is(small,.sub,.muted){color:var(--g-sub)}
 /* bottom tabs: the current tab sits in a small lagoon bubble */
 html.glass body #panel .steps{padding:6px!important}
-html.glass body #panel .step{border-radius:16px!important;color:var(--g-sub)!important;transition:background-color .2s ease-out,color .2s ease-out}
-html.glass body #panel .step.on{background:var(--g-sel)!important;color:var(--g-ink)!important}
-html.glass body #panel .step.on::after{display:none!important}
+html.glass body .steps .step{border-radius:16px!important;color:var(--g-sub)!important;transition:background-color .2s ease-out,color .2s ease-out}
+html.glass body .steps .step.on{background:var(--g-sel)!important;color:var(--g-ink)!important}
+html.glass body .steps .step.on::after,html.glass body .steps .step.on::before{display:none!important}
 /* coral stays solid so the one action is clear; a soft glow instead of a shadow */
 html.glass body :is(#panel,.sheet) .cta:not(.ghost),html.glass body .bp-btn{box-shadow:0 10px 26px -10px rgba(238,106,80,.75)!important;border:0!important}
 /* floating things over the map: same frost */
