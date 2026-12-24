@@ -571,6 +571,11 @@ test('Farsi: the app switches language and reads right to left', async ({ page }
 });
 
 test('rain-aware days: on a rainy forecast day, outdoor sights move to a dry day', async ({ page }) => {
+  // The demo trip starts a set number of days from today, so which weekday each sight lands on (and its closing days)
+  // moves with the calendar. Pin "today" to a date where a swap is possible, so the test checks the logic, not the date.
+  await page.addInitScript(() => { const off = new Date('2026-12-22T12:00:00Z') - Date.now(), D = Date;
+    class FD extends D { constructor(...a) { super(...(a.length ? a : [D.now() + off])); } static now() { return D.now() + off; } }
+    window.Date = FD; });
   const errors = await offline(page);
   await page.route('**/api.amovatravel.com/wx?k=forecast**', r => { const u = new URL(r.request().url()), s = u.searchParams.get('start_date'), e = u.searchParams.get('end_date');
     if (!s) return r.fulfill({ body: '{"timezone":"Europe/Rome"}', contentType: 'application/json' });
