@@ -39,6 +39,9 @@ html.glass body .pprev .ppmore{background:var(--g-tile2)!important;color:var(--g
 html.glass body .sheet{background:var(--g-scrim)!important;-webkit-backdrop-filter:blur(3px)!important;backdrop-filter:blur(3px)!important}
 html.glass body .sheet .in{background:var(--g-sheen),radial-gradient(120% 40% at 0% 0%,rgba(92,198,189,.22),transparent 60%),var(--g-panel)!important;-webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;border:0!important;border-radius:28px!important;box-shadow:var(--g-shadow)!important;color:var(--g-ink)}
 html.glass body .sheet .in :is(.asktip,.chk,.row,.set,.langrow){background-color:var(--g-tile2)!important;border:0!important}
+html.glass body #ppSheet .in{background:var(--g-sheen),var(--g-solid)!important}
+html.glass body :is(#panel,.sheet) :is(.mini,.prefbtn,.win){border:0!important}
+html.glass body .sheet .in :is(.prefbtn,.win){background-color:var(--g-tile)!important}
 html.glass body .ppbig{background:transparent!important}
 html.glass body .ppbig .pbsec{background:transparent!important}
 /* the collapsed panel becomes a slim frosted rail of tab icons */
