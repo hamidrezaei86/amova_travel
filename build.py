@@ -16,6 +16,7 @@ raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, co
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
 import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (staging until the owner says live)
+import glass       # Amova Glass look from Hamid's Dec 24 reference, switchable with the current look (staging until the owner says live)
 import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon options, paper checklist (staging until the owner says live)
 import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says live)
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
@@ -50,6 +51,7 @@ def stage(s):
     s = pincards.convert(s)   # map pin cards (live too)
     s = review23.convert(s)   # Dec 23 review round (staging only)
     s = askbtn.convert(s)   # Ask Amova button (staging only)
+    s = glass.convert(s)   # Amova Glass look, switchable (staging only)
     def sub(old, new):
         nonlocal s
         if old not in s:
