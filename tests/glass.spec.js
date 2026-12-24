@@ -18,9 +18,9 @@ test('staging glass look: frosted panel without outlines, and a tab rail when th
   await expect(page.locator('#gRail')).toBeVisible();
   await page.locator('.steps .step[data-step="where"]').dispatchEvent('click');
   await expect(page.locator('#gRail [data-go="where"]')).toHaveClass(/on/);
-  await page.locator('#gRail [data-go="plan"]').dispatchEvent('click');
+  await page.locator('#gRail [data-go="who"]').dispatchEvent('click');
   await expect(page.locator('body')).not.toHaveClass(/rvcol/);
-  await expect(page.locator('.steps .step[data-step="plan"]')).toHaveClass(/on/);
+  await expect(page.locator('.steps .step[data-step="who"]')).toHaveClass(/on/);
   expect(errors).toEqual([]);
 });
 
