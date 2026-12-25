@@ -11,7 +11,9 @@ async function skipWelcome(page) {   // since the 7 Dec review, new travellers l
   await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
 }
 // the minimal pass (staging) puts the extra plan actions under More: open it when the button is folded away
-async function planAct(page, sel) { await page.locator('#planOut .seg').waitFor(); const b = page.locator(sel); if (!(await b.isVisible()) && await page.locator('#planOut .seg .mtog').count()) { await page.locator('#planOut .seg .mtog').click(); await expect(b).toBeVisible(); } return b; }
+async function planAct(page, sel) { await page.locator('#planOut .seg').waitFor(); const b = page.locator(sel);
+  await expect(async () => { if (!(await b.isVisible())) { const m = page.locator('#planOut .seg .mtog'); if (await m.count()) await m.click({ timeout: 2000 }); } await expect(b).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 20000 });   // the plan can redraw mid-step: retry until the button shows
+  return b; }
 async function demoTrip(page) {
   await skipWelcome(page); await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load');
   await expect(page.locator('#cityList')).toContainText('Roma');

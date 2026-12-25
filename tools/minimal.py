@@ -11,6 +11,7 @@ CSS = r"""
 #planOut .wxline{display:none}
 #planOut .hstats span.mwx{white-space:nowrap}
 #planOut .addbox:not(.mopen)>.chips,#planOut .addbox:not(.mopen)>.field{display:none}
+#planOut .addbox:not(.mopen){background:none!important;box-shadow:none!important;padding:4px 0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #planOut .addbox>b.mbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:9px 16px;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;font-weight:700;transition:scale .15s}
 #planOut .addbox>b.mbtn:hover{scale:1.04}
 html[data-theme="dark"] #planOut .addbox>b.mbtn{background:rgba(43,211,192,.14);color:#EAF4F2}
