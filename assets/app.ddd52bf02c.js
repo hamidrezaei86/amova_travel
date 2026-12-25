@@ -1486,9 +1486,11 @@ function curMx() {
   if (m && m.key === mxKey() && m.dur?.length === S.places.length) return m;
   const e = legMx(Core.estimateMatrix(S.places, S.settings.mode), S.settings.mode); e.key = 'est|' + mxKey(); e.src = 'est'; return e;
 }
+const mxTried = {};
 async function getMatrix() {
   const pts = S.places, mode = S.settings.mode, key = mxKey(pts);
-  if (S.matrix && S.matrix.key === key) return S.matrix;
+  if (S.matrix && S.matrix.key === key && (S.matrix.src === 'road' || mxTried[key])) return S.matrix;   // a saved estimate (the road service was down that day) is retried once per session
+  mxTried[key] = true;
   const m = Core.estimateMatrix(pts, mode); let src = 'est'; const groups = {};
   pts.forEach((p, i) => (groups[p.city || '_'] ||= []).push(i));
   await Promise.all(Object.values(groups).filter(g => g.length >= 2 && g.length <= 100).map(async g => { try {
@@ -1906,11 +1908,15 @@ $('#planOut').addEventListener('click', async e => {
   const fo = e.target.closest('[data-focus]'); if (fo && !e.target.closest('a,button')) { const pl = pById(fo.dataset.focus); map?.flyTo({ center: [pl.lng, pl.lat], zoom: 16, padding: pad() }); }
 });
 // route geometry ---------------------------------------------------------
-const geomCache = {}; const dayLines = {};
+const geomCache = {}; const dayLines = {}; let geomBusy = false;
+// what to draw right now: the street path if we have it, else straight hops while the path loads (Dec 25 launch audit: routes were
+// straight lines across streets because a saved estimate kept the street paths from ever loading)
+const geomKey = ll => S.settings.mode + ll.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(';');
+function routeGeomNow(ll) { return geomCache[geomKey(ll)] || { line: ll.slice(), wps: ll.slice(), pending: ll.length >= 2 }; }
 async function routeGeom(ll) {
-  const key = S.settings.mode + ll.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(';'); if (geomCache[key]) return geomCache[key];
+  const key = geomKey(ll); if (geomCache[key]) return geomCache[key];
   let g = null;
-  if (ll.length >= 2 && S.matrix?.src === 'road') { try { const j = await osrmGet(S.settings.mode, `/route/v1/driving/${ll.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson&steps=false`, 20000);
+  if (ll.length >= 2) { try { const j = await osrmGet(S.settings.mode, `/route/v1/driving/${ll.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson&steps=false`, 20000);
     if (j.code === 'Ok') g = { line: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), wps: j.waypoints.map(w => [w.location[1], w.location[0]]) }; } catch (e) {} }
   if (!g) g = { line: ll.slice(), wps: ll.slice() }; geomCache[key] = g; return g;
 }
@@ -1927,10 +1933,10 @@ let drawN = 0;
 async function drawPlanMap(fitIt = true) {
   if (!map) return; const my = ++drawN; clearMk('sugg'); clearMk('pick'); clearMk('hotel'); clearMk('plan'); clearMk('cafe');
   if (!S.plans || S.planHash !== planHash()) { setData('route', fc([])); return; }
-  const ctx = buildCtx(), days = buildDays(), feats = [], pts = [];
+  const ctx = buildCtx(), days = buildDays(), feats = [], pts = [], need = [];
   const sel = S.step === 'go' ? S.track.day : planDay;
   for (let di = 0; di < days.length; di++) {
-    const { ll, visitWp, sim, spots } = dayWaypoints(ctx, days, di); const g = await routeGeom(ll); if (my !== drawN) return;
+    const { ll, visitWp, sim, spots } = dayWaypoints(ctx, days, di); const g = routeGeomNow(ll); if (g.pending) need.push(ll);
     dayLines[di] = { ...g, visitWp, spots };
     const on = di === sel, col = DAYCOL[di % 14];
     feats.push({ type: 'Feature', properties: { color: col, dim: !on, off: on ? 0 : ((di % 3) - 1) * 4 }, geometry: { type: 'LineString', coordinates: g.line.map(p => [p[1], p[0]]) } });
@@ -1946,6 +1952,7 @@ async function drawPlanMap(fitIt = true) {
   }
   feats.sort((a, b) => (b.properties.dim ? 1 : 0) - (a.properties.dim ? 1 : 0));
   setData('route', fc(feats)); setDash();
+  if (need.length && !geomBusy) { geomBusy = true; Promise.all(need.map(l => routeGeom(l))).finally(() => { geomBusy = false; if (S.step === 'plan' || S.step === 'go') drawPlanMap(false); }); }   // then swap in the street paths
   clearMk('hub'); const T = days[sel]?.travel; if (T) [T.ha, T.hb].forEach(hh => hh && addMk('hub', hh.lat, hh.lng, T.L.M.e, 'cafe', 'background:#fff;width:30px;height:30px', () => pop(hh.lat, hh.lng, `<b>${esc(hh.name)}</b><br>${esc(hh.addr || '')}`), hh.name));
   const sb = S.places[days[sel]?.baseIdx]; if (sb) { pinPrev(addMk('hotel', sb.lat, sb.lng, '🏠', 'home', '', () => pinShow(baseInfo(sb)), sb.name), () => baseInfo(sb)); pts.push([sb.lat, sb.lng]); }
   if (fitIt) fit(pts);
