@@ -1483,3 +1483,16 @@ test('day routes follow the streets: a saved estimate no longer keeps street pat
   });
   expect(r.pendingFirst).toBe(true); expect(r.streetPts).toBe(4); expect(r.cached).toBe(4);
 });
+
+test('minimal pass (staging): Plan folds the Audio Guide hint, weather line, add box and extra actions; all still reachable', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  await expect(page.locator('#planOut .agplan')).toBeHidden();
+  const ab = page.locator('#planOut .addbox');
+  if (await ab.count()) { await expect(ab.locator('.chips')).toBeHidden(); await ab.locator('b.mbtn').click(); await expect(ab.locator('.chips')).toBeVisible(); }
+  const seg = page.locator('#planOut .seg');
+  await expect(seg.locator('#copy')).toBeHidden(); await seg.locator('.mtog').click(); await expect(seg.locator('#copy')).toBeVisible();
+  await expect(seg.locator('#shareB')).toBeVisible(); await expect(seg.locator('#ics')).toBeVisible();
+  expect(errors).toEqual([]);
+});

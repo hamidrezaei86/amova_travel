@@ -1621,3 +1621,13 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 @media (hover:hover){.asktips.ctx .asktip:hover{scale:1.02}}
 .asktips.ctx .asktip.offer{background:var(--bp-coral-tint,#FDE7DF)!important}
 #askTalk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--bp-ink,#0F7A74);font:700 13px Manrope,sans-serif;cursor:pointer;padding:6px 2px;margin-top:6px}
+
+#planOut .agplan{display:none}
+#planOut .wxline{display:none}
+#planOut .hstats span.mwx{white-space:nowrap}
+#planOut .addbox:not(.mopen)>.chips,#planOut .addbox:not(.mopen)>.field{display:none}
+#planOut .addbox>b.mbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:9px 16px;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;font-weight:700;transition:scale .15s}
+#planOut .addbox>b.mbtn:hover{scale:1.04}
+html[data-theme="dark"] #planOut .addbox>b.mbtn{background:rgba(43,211,192,.14);color:#EAF4F2}
+#planOut .seg:not(.mmore)>button:nth-child(n+3):not(.mtog){display:none}
+#planOut .seg .mtog{order:99}
