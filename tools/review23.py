@@ -157,7 +157,13 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 
 PAD = ("{ top: 50, left: 450, right: 50, bottom: 50 }", "{ top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 }")
 
-def convert(s):
+def convert(s, live=False):
+    """live=True (owner's yes Dec 25: "Yes, with icon A"): settings icon A, no picker."""
+    js = JS
+    if live:
+        a = "if (!navigator.webdriver) document.body.appendChild(bar); pick(cur0);"
+        if a not in js: raise SystemExit('review23: picker marker not found')
+        js = js.replace(a, "pick('A');")
     if PAD[0] not in s:
         raise SystemExit('review23: pad marker not found')
     s = s.replace(PAD[0], PAD[1], 1)
@@ -170,4 +176,4 @@ def convert(s):
     i = s.index('</style>')   # the head's style block (the last </style> sits inside a print template in the script)
     s = s[:i] + CSS + CARD_CSS + s[i:]
     i = s.rfind('</body>')
-    return s[:i] + '<script>' + JS + '</script>\n' + s[i:]
+    return s[:i] + '<script>' + js + '</script>\n' + s[i:]
