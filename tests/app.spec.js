@@ -591,6 +591,23 @@ test('rain-aware days: on a rainy forecast day, outdoor sights move to a dry day
   expect(errors).toEqual([]);
 });
 
+test('a place added while the travel times are still loading does not break the day planner (Dec 25 error report)', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]');
+  await expect.poll(() => page.evaluate(() => !!S.plans && !!S.matrix)).toBe(true);
+  const r = await page.evaluate(() => {
+    // the race: the matrix was built for the old list, then a place arrives before the next matrix is ready
+    const src = S.places.find(p => p.type !== 'base'), n = { ...src, id: 'race-' + Date.now(), lat: src.lat + 0.004, lng: src.lng + 0.003, pin: null };
+    S.places.push(n);
+    const ctx = buildCtx(), k = ctx.stops.findIndex(st => st.id === n.id), other = ctx.stops.findIndex(st => st.id !== n.id);
+    let threw = null; try { Core.simulateDay(ctx, buildDays()[0], [k, other]); } catch (e) { threw = String(e); }
+    const out = { rows: ctx.dur.length, places: S.places.length, cell: ctx.dur[ctx.stops[k].idx][ctx.stops[other].idx], threw };
+    S.places = S.places.filter(p => p.id !== n.id); return out;
+  });
+  expect(r.threw).toBeNull(); expect(r.rows).toBe(r.places); expect(Number.isFinite(r.cell)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('book-ahead warnings link timed-ticket sights to their official sites', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]');

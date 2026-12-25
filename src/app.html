@@ -3014,17 +3014,29 @@ function drawStay() {
 // ================= PLAN =================
 function planHash() { return JSON.stringify([S.places.map(p => [p.id, p.lat, p.lng, p.type, p.duration, p.priority, p.open, p.close, p.fixed, p.pin, !!p.skip]), ['mode', 'modes', 'stamina', 'dayStart', 'dayEnd', 'breakEvery', 'breakDur', 'lunch', 'lunchStart', 'lunchEnd', 'lunchDur', 'startDate', 'dinnerStart', 'restDur', 'famOn', 'walkCap'].map(k => S.settings[k]), cities().map(c => [c.id, nightsOf(c)]), S.legs, S.inbound || null]); }
 function changed() { save(); }
+const mxKey = (pts = S.places) => S.settings.mode + modes().join() + walkMax() + '|' + pts.map(p => p.lat.toFixed(5) + ',' + p.lng.toFixed(5)).join(';');
+// turn walking/driving times into the leg the traveller would really take (walk, metro, taxi...) and note which legs are transit
+function legMx(m, mode) {
+  m.tr = m.dur.map(r => r.map(() => 0)); m.lm = m.dur.map(r => r.map(() => mode === 'foot' ? 'walk' : 'drive'));
+  m.dur = m.dur.map((r, i) => r.map((v, k) => { if (i === k) return v; const L = mode === 'foot' ? pickLeg(v, m.dist[i][k]) : pickLeg(Infinity, m.dist[i][k], v); m.lm[i][k] = L.mode; if (L.mode !== 'walk') m.tr[i][k] = 1; return L.sec; }));
+  return m;
+}
+// the travel-time matrix for the places as they are right now. A place added while the road matrix is still loading would
+// otherwise point past the end of the old matrix (ctx.dur[a][b] undefined, Dec 25 error report), so fall back to the estimate.
+function curMx() {
+  const m = S.matrix;
+  if (m && m.key === mxKey() && m.dur?.length === S.places.length) return m;
+  const e = legMx(Core.estimateMatrix(S.places, S.settings.mode), S.settings.mode); e.key = 'est|' + mxKey(); e.src = 'est'; return e;
+}
 async function getMatrix() {
-  const pts = S.places, mode = S.settings.mode, key = mode + modes().join() + walkMax() + '|' + pts.map(p => p.lat.toFixed(5) + ',' + p.lng.toFixed(5)).join(';');
+  const pts = S.places, mode = S.settings.mode, key = mxKey(pts);
   if (S.matrix && S.matrix.key === key) return S.matrix;
   const m = Core.estimateMatrix(pts, mode); let src = 'est'; const groups = {};
   pts.forEach((p, i) => (groups[p.city || '_'] ||= []).push(i));
   await Promise.all(Object.values(groups).filter(g => g.length >= 2 && g.length <= 100).map(async g => { try {
     const j = await osrmGet(mode, `/table/v1/driving/${g.map(i => pts[i].lng + ',' + pts[i].lat).join(';')}?annotations=duration,distance`, 25000);
     if (j.code === 'Ok') { g.forEach((a, x) => g.forEach((b, y) => { const v = j.durations[x][y], d = j.distances?.[x]?.[y]; if (v != null) m.dur[a][b] = v; if (d != null) m.dist[a][b] = d; })); src = 'road'; } } catch (e) {} }));
-  m.tr = m.dur.map(r => r.map(() => 0)); m.lm = m.dur.map(r => r.map(() => mode === 'foot' ? 'walk' : 'drive'));
-  m.dur = m.dur.map((r, i) => r.map((v, k) => { if (i === k) return v; const L = mode === 'foot' ? pickLeg(v, m.dist[i][k]) : pickLeg(Infinity, m.dist[i][k], v); m.lm[i][k] = L.mode; if (L.mode !== 'walk') m.tr[i][k] = 1; return L.sec; }));
-  m.key = key; m.src = src; S.matrix = m; return m;
+  legMx(m, mode); m.key = key; m.src = src; S.matrix = m; return m;
 }
 // long walks (> 35 min) are assumed to be done by metro/bus/taxi instead
 const STAMINA = { easy: { e: '🐢', n: 'Easy', walk: 20, note: 'short walks' }, moderate: { e: '🙂', n: 'Moderate', walk: 35, note: '~10 km a day' }, strong: { e: '💪', n: 'Strong', walk: 55, note: 'happy to walk' } };
@@ -3057,7 +3069,7 @@ function buildCtx() {
       if (h.closed) { if (String(p.pin) !== String(di)) closed.push(di); return; } const es = fx != null ? Math.max(fx, h.open) : h.open, lf = h.close >= 1440 ? null : h.close, ls = fx != null ? fx + 15 : h.last ?? (lf != null ? lf - Math.min(60, st0.dur) : null);
       byDay[di] = { es, lf, ls }; });
     if (closed.length) st0.closed = closed; if (Object.keys(byDay).length) st0.byDay = byDay; });
-  return { dur: S.matrix.dur, dist: S.matrix.dist, stops: stp, s };
+  const mx = curMx(); return { dur: mx.dur, dist: mx.dist, stops: stp, s };
 }
 const activeKeys = ctx => ctx.stops.map((s, k) => k).filter(k => !pById(ctx.stops[k].id)?.skip);
 function travelFor(di) {
