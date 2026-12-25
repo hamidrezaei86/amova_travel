@@ -91,3 +91,6 @@ html.glass body #panel .dcard::before{display:none!important}
 html.glass body #panel div.bx,html.glass body #panel .ti .bx{border:0!important;box-shadow:none!important}
 html.glass body .sheet :is(.askwarn,.askbox,.prefbtn,.tgl){border:0!important;box-shadow:none!important}
 html.glass body .sheet :is(.askwarn,.askbox){background-color:var(--g-tile2)!important}
+/* Explore cards: the pick button sits inside the photo, level with the audio button, so the title has room */
+html.glass body #panel .card .add{top:74px!important;bottom:auto!important;right:14px!important}
+html.glass body #panel .card .t{padding-top:10px!important}
