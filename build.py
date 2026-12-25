@@ -15,14 +15,14 @@ _v = hashlib.sha256((raw + ''.join((root / 'tools' / f).read_text(encoding='utf-
 raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, count=1)
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
-import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (staging until the owner says live)
-import glass       # Amova Glass look from Hamid's Dec 24 reference, switchable with the current look (staging until the owner says live)
-import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon options, paper checklist (staging until the owner says live)
+import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (live Dec 25, 2026)
+import glass       # Amova Glass look from Hamid's Dec 24 reference (live Dec 25, 2026: "Yes, with icon A"; staging keeps the compare switch)
+import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon A, paper checklist (live Dec 25, 2026)
 import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says live)
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = pincards.convert(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True))))   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23
+src = glass.convert(askbtn.convert(review23.convert(pincards.convert(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True)))), live=True)), live=True)   # Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23
 assets = root / 'assets'
 
 def split(s, prefix):
