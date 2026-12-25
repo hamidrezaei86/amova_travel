@@ -16,6 +16,7 @@ raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, co
 sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
 import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (live Dec 25, 2026)
+import minimal     # minimal pass on the Plan screen, Dec 25 (staging until the owner says live)
 import glass       # Amova Glass look from Hamid's Dec 24 reference (live Dec 25, 2026: "Yes, with icon A"; staging keeps the compare switch)
 import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon A, paper checklist (live Dec 25, 2026)
 import aiorb       # Lagoon Aurora AI orb colours (staging until the owner says live)
@@ -52,6 +53,7 @@ def stage(s):
     s = review23.convert(s)   # Dec 23 review round (staging only)
     s = askbtn.convert(s)   # Ask Amova button (staging only)
     s = glass.convert(s)   # Amova Glass look, switchable (staging only)
+    s = minimal.convert(s)   # minimal pass on the Plan screen (staging until the owner says live)
     def sub(old, new):
         nonlocal s
         if old not in s:
