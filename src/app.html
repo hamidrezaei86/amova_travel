@@ -389,7 +389,7 @@ h1{font-size:32px;letter-spacing:-.035em}h2{font-size:22px}
 .hemo{font-family:-apple-system,"SF Pro Display",Inter,sans-serif;font-size:54px;font-weight:300;color:rgba(14,21,37,.45);filter:none;letter-spacing:-.04em}
 .svc{width:24px;height:24px;border-radius:6px;display:block}
 .em.lg{background:#fff!important}
-.pin.hpin.crowd{opacity:0;visibility:hidden;pointer-events:none}
+.pin.hpin.crowd,.pin.sugg.crowd{opacity:0;visibility:hidden;pointer-events:none}
 .pin.hpin{width:auto;min-width:30px;height:26px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:700;background:#fff;color:var(--ink);transition:scale .15s,background .15s}
 .pin.hpin.hl{background:var(--ink);color:#fff;scale:1.25;z-index:5}
 .hcard.hl{box-shadow:0 0 0 2px var(--accent),var(--sh1)}
@@ -2483,6 +2483,7 @@ function drawExplore(fitAll) {
   stopsC().forEach(p => pinPrev(addMk('pick', p.lat, p.lng, '❤', 'pick', '', () => pinShow(placeInfo(p, 'Saved to your trip')), p.name), () => placeInfo(p, 'Saved to your trip')));
   basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
   if (fitAll) fit(list.map(s => [s.lat, s.lng]).concat(stopsC().map(p => [p.lat, p.lng])));
+  declutterHotels();
 }
 // search & links
 function nameFromPath(u) { const m = /\/place\/([^/@]+)/.exec(u.pathname); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null; }
@@ -3014,10 +3015,19 @@ function drawStay() {
   basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
   declutterHotels();
 }
+// Explore map: the same for suggested places (Dec 25 audit: 20 overlapping pairs among 56 Lisbon pins). SG() order is the
+// ranking, so the stronger suggestions keep their place; saved places and your base always show.
+function declutterSugg() {
+  const kept = [...(MK.pick || []), ...(MK.hotel || [])].map(m => map.project(m.getLngLat()));
+  (MK.sugg || []).forEach(m => { const el = m.getElement(), pt = map.project(m.getLngLat());
+    const hide = !el.classList.contains('hl') && kept.some(q => Math.abs(q.x - pt.x) < 24 && Math.abs(q.y - pt.y) < 24);
+    el.classList.toggle('crowd', hide); el.setAttribute('aria-hidden', hide ? 'true' : 'false'); el.tabIndex = hide ? -1 : 0; if (!hide) kept.push(pt); });
+}
 // Stay map: hotel pins that would sit on top of one another are hidden until the traveller zooms in (Dec 25 launch audit:
 // 71 overlapping pairs among 85 Lisbon pins). The list order is the recommendation order, so the better picks keep their place;
 // the highlighted hotel, your base and saved places always show.
 function declutterHotels() {
+  if (map && S.step === 'explore') return declutterSugg();
   if (!map || S.step !== 'stay') return; const kept = [];
   (MK.hotel || []).forEach(m => { const el = m.getElement(); if (el.classList.contains('home')) kept.push(map.project(m.getLngLat())); });
   (MK.pick || []).forEach(m => kept.push(map.project(m.getLngLat())));
