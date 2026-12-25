@@ -94,3 +94,4 @@ html.glass body .sheet :is(.askwarn,.askbox){background-color:var(--g-tile2)!imp
 /* Explore cards: the pick button sits inside the photo, level with the audio button, so the title has room */
 html.glass body #panel .card .add{top:74px!important;bottom:auto!important;right:14px!important}
 html.glass body #panel .card .t{padding-top:10px!important}
+html.glass body #panel #planOut .ti .bx,html.glass[data-theme="dark"] body #panel #planOut .ti .bx{border:0!important;box-shadow:none!important;background-color:var(--g-tile)!important}
