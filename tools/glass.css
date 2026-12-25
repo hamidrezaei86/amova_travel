@@ -1,6 +1,6 @@
 /* ===== Amova Glass (staging look, Dec 24): light through lagoon water. Your palette, no outlines, tone + frost separate surfaces ===== */
-html.glass{--g-panel:rgba(251,246,237,.22);--g-tile:rgba(255,255,255,.36);--g-tile2:rgba(255,255,255,.24);--g-tileh:rgba(255,255,255,.52);--g-ink:#0F4C52;--g-sub:rgba(15,76,82,.82);--g-blur:blur(14px) saturate(1.8);--g-sheen:linear-gradient(165deg,rgba(255,255,255,.34),rgba(255,255,255,0) 30%);--g-shadow:0 30px 70px -28px rgba(15,76,82,.45),0 2px 8px rgba(15,76,82,.08);--g-sel:rgba(27,156,148,.16);--g-scrim:rgba(240,236,228,.30);--g-solid:rgba(251,246,237,.86);--g-rail:rgba(251,246,237,.34)}
-html.glass[data-theme="dark"]{--g-panel:rgba(8,26,28,.34);--g-tile:rgba(220,240,240,.075);--g-tile2:rgba(220,240,240,.05);--g-tileh:rgba(220,240,240,.13);--g-ink:#EAF4F2;--g-sub:rgba(234,244,242,.76);--g-sheen:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,0) 30%);--g-shadow:0 30px 70px -24px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.25);--g-sel:rgba(92,198,189,.20);--g-scrim:rgba(4,16,18,.35);--g-solid:rgba(16,38,40,.88);--g-rail:rgba(8,26,28,.42)}
+html.glass{--g-panel:rgba(251,246,237,.10);--g-tile:rgba(255,255,255,.28);--g-tile2:rgba(255,255,255,.18);--g-tileh:rgba(255,255,255,.44);--g-ink:#0F4C52;--g-sub:rgba(15,76,82,.9);--g-blur:blur(8px) saturate(1.6);--g-sheen:linear-gradient(165deg,rgba(255,255,255,.22),rgba(255,255,255,0) 28%);--g-shadow:0 30px 70px -28px rgba(15,76,82,.45),0 2px 8px rgba(15,76,82,.08);--g-sel:rgba(27,156,148,.16);--g-scrim:rgba(240,236,228,.30);--g-solid:rgba(251,246,237,.86);--g-rail:rgba(251,246,237,.22)}
+html.glass[data-theme="dark"]{--g-panel:rgba(8,26,28,.22);--g-tile:rgba(220,240,240,.07);--g-tile2:rgba(220,240,240,.045);--g-tileh:rgba(220,240,240,.13);--g-ink:#EAF4F2;--g-sub:rgba(234,244,242,.82);--g-sheen:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,0) 30%);--g-shadow:0 30px 70px -24px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.25);--g-sel:rgba(92,198,189,.20);--g-scrim:rgba(4,16,18,.35);--g-solid:rgba(16,38,40,.88);--g-rail:rgba(8,26,28,.30)}
 /* the panel: frosted water, a lagoon glow top left, a sunset glow bottom right */
 html.glass body #panel{background:var(--g-sheen),radial-gradient(130% 55% at 0% 0%,rgba(92,198,189,.16),transparent 62%),radial-gradient(90% 45% at 100% 100%,rgba(238,106,80,.08),transparent 62%),var(--g-panel)!important;-webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;border:0!important;border-radius:28px!important;box-shadow:var(--g-shadow)!important;color:var(--g-ink)}
 html.glass body #panel .top,html.glass body #panel .body,html.glass body #panel .steps,html.glass body #panel .foot{background:transparent!important;box-shadow:none!important;border:0!important}
@@ -79,6 +79,6 @@ html[data-theme="dark"] #gLook button.on{background:#5CC6BD;color:#0F2A2C}
 @media (prefers-reduced-motion:reduce){#gRail button,html.glass body #panel .step,html.glass body #panel :is(.card,.hcard,.dcard,.wcard){transition-duration:.15s!important}}
 
 /* clear glass: a faint halo behind panel text so it stays readable over a busy map */
-html.glass body #panel{text-shadow:0 0 10px rgba(251,246,237,.55)}
-html.glass[data-theme="dark"] body #panel{text-shadow:0 0 10px rgba(8,26,28,.6)}
+html.glass body #panel{text-shadow:0 0 2px rgba(251,246,237,.9),0 0 10px rgba(251,246,237,.75)}
+html.glass[data-theme="dark"] body #panel{text-shadow:0 0 2px rgba(8,26,28,.9),0 0 10px rgba(8,26,28,.75)}
 html.glass body #panel :is(.bp-band,.cta,.mini,.pill.on,.bp-btn,img){text-shadow:none}
