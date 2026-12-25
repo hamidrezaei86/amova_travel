@@ -139,6 +139,7 @@ function initMap() {
   } catch (e) { noMap(); return; }
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch?.disable?.();
+  map.on('moveend', () => declutterHotels());   // hotel pins: show more as the traveller zooms in
   try { if (maplibregl.getRTLTextPluginStatus?.() === 'unavailable') maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', true); } catch (e) {}   // Arabic / Persian / Hebrew map labels
   let loaded = false, si = 0, fb;
   const next = () => { if (loaded) return; si++; clearTimeout(fb); map.setStyle(si < STYLES.length ? STYLES[si] : RASTER); if (si < STYLES.length) fb = setTimeout(next, 8000); };
@@ -1411,6 +1412,7 @@ let hotelMk = {}, hiIdx = -1;
 function hiHotel(i, open) {   // highlight one hotel on both the list and the map
   if (hiIdx === i && !open) return; hiIdx = i;
   Object.entries(hotelMk).forEach(([k, m]) => m.getElement().classList.toggle('hl', +k === i));
+  declutterHotels();
   $$('.hcard').forEach(c => c.classList.toggle('hl', +c.dataset.h === i));
   if (i < 0) { pinHideSoon(); return; } const x = HB()?.list?.[i]; if (!x || !map) return;
   pinShow(hotelInfo(x, basesC().some(b => sameName(b.name, x.name)) ? 'Your base' : 'Tap to see it in the list'));
@@ -1442,6 +1444,19 @@ function drawStay() {
   stopsC().forEach(p => pinPrev(addMk('pick', p.lat, p.lng, '❤', 'pick', 'width:22px;height:22px;font-size:10px', () => pinShow(placeInfo(p, 'Saved to your trip')), p.name), () => placeInfo(p, 'Saved to your trip')));
   hotelMk = {}; (HB()?.list || []).forEach((x, i) => { const m = addMk('hotel', x.lat, x.lng, x.stars ? Math.round(x.stars) + '★' : '🛏', 'hotel hpin', '', () => { hiHotel(i, true); document.querySelector(`.hcard[data-h="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); if (m) { hotelMk[i] = m; m.getElement().addEventListener('mouseenter', () => hiHotel(i)); m.getElement().addEventListener('mouseleave', () => hiHotel(-1)); } });
   basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
+  declutterHotels();
+}
+// Stay map: hotel pins that would sit on top of one another are hidden until the traveller zooms in (Dec 25 launch audit:
+// 71 overlapping pairs among 85 Lisbon pins). The list order is the recommendation order, so the better picks keep their place;
+// the highlighted hotel, your base and saved places always show.
+function declutterHotels() {
+  if (!map || S.step !== 'stay') return; const kept = [];
+  (MK.hotel || []).forEach(m => { const el = m.getElement(); if (el.classList.contains('home')) kept.push(map.project(m.getLngLat())); });
+  (MK.pick || []).forEach(m => kept.push(map.project(m.getLngLat())));
+  const order = Object.keys(hotelMk).map(Number).sort((a, b) => (b === hiIdx) - (a === hiIdx) || a - b);
+  order.forEach(i => { const m = hotelMk[i], el = m.getElement(), pt = map.project(m.getLngLat());
+    const hide = i !== hiIdx && kept.some(q => Math.abs(q.x - pt.x) < 34 && Math.abs(q.y - pt.y) < 26);
+    el.classList.toggle('crowd', hide); el.setAttribute('aria-hidden', hide ? 'true' : 'false'); el.tabIndex = hide ? -1 : 0; if (!hide) kept.push(pt); });
 }
 
 // ================= PLAN =================

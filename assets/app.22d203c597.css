@@ -352,6 +352,7 @@ h1{font-size:32px;letter-spacing:-.035em}h2{font-size:22px}
 .hemo{font-family:-apple-system,"SF Pro Display",Inter,sans-serif;font-size:54px;font-weight:300;color:rgba(15,76,82,.45);filter:none;letter-spacing:-.04em}
 .svc{width:24px;height:24px;border-radius:6px;display:block}
 .em.lg{background:#fff!important}
+.pin.hpin.crowd{opacity:0;visibility:hidden;pointer-events:none}
 .pin.hpin{width:auto;min-width:30px;height:26px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:700;background:#fff;color:var(--ink);transition:scale .15s,background .15s}
 .pin.hpin.hl{background:var(--ink);color:#fff;scale:1.25;z-index:5}
 .hcard.hl{box-shadow:0 0 0 2px var(--accent),var(--sh1)}

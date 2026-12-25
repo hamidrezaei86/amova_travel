@@ -121,3 +121,23 @@ test('map pins stay glued to the map while it pans and zooms', async ({ page }) 
   expect(r.trans).not.toMatch(/transform|all/);
   expect(errors).toEqual([]);
 });
+
+test('Stay map: hotel pins that would sit on top of one another are hidden until you zoom in (Dec 25 launch audit)', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    if (!map) return { skip: true };
+    // forty hotels packed into one block, as in central Lisbon
+    const c = map.getCenter(); const list = Array.from({ length: 40 }, (_, i) => ({ name: 'Crowd ' + i, lat: c.lat + (i % 8) * 0.0004, lng: c.lng + Math.floor(i / 8) * 0.0004, stars: 3 }));
+    S.step = 'stay'; hotelMk = {}; clearMk('hotel');
+    list.forEach((x, i) => { hotelMk[i] = addMk('hotel', x.lat, x.lng, '3★', 'hotel hpin', '', () => {}); });
+    map.jumpTo({ center: c, zoom: 12 }); declutterHotels();
+    const shown12 = Object.values(hotelMk).filter(m => !m.getElement().classList.contains('crowd')).length;
+    map.jumpTo({ center: c, zoom: 18 }); declutterHotels();
+    const shown18 = Object.values(hotelMk).filter(m => !m.getElement().classList.contains('crowd')).length;
+    const pts = Object.values(hotelMk).filter(m => !m.getElement().classList.contains('crowd')).map(m => map.project(m.getLngLat()));
+    let overlap = 0; for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (Math.abs(pts[i].x - pts[j].x) < 34 && Math.abs(pts[i].y - pts[j].y) < 26) overlap++;
+    return { shown12, shown18, overlap, first: !hotelMk[0].getElement().classList.contains('crowd') };
+  });
+  if (r.skip) test.skip(true, 'map not available in this run');
+  expect(r.shown12).toBeLessThan(10); expect(r.shown18).toBeGreaterThan(r.shown12); expect(r.overlap).toBe(0); expect(r.first).toBe(true);
+});
