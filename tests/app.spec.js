@@ -11,7 +11,7 @@ async function skipWelcome(page) {   // since the 7 Dec review, new travellers l
   await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
 }
 // the minimal pass (staging) puts the extra plan actions under More: open it when the button is folded away
-async function planAct(page, sel) { const b = page.locator(sel); if (!(await b.isVisible()) && await page.locator('#planOut .seg .mtog').count()) { await page.locator('#planOut .seg .mtog').click(); await expect(b).toBeVisible(); } return b; }
+async function planAct(page, sel) { await page.locator('#planOut .seg').waitFor(); const b = page.locator(sel); if (!(await b.isVisible()) && await page.locator('#planOut .seg .mtog').count()) { await page.locator('#planOut .seg .mtog').click(); await expect(b).toBeVisible(); } return b; }
 async function demoTrip(page) {
   await skipWelcome(page); await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load');
   await expect(page.locator('#cityList')).toContainText('Roma');
