@@ -51,7 +51,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -915,6 +915,7 @@ function drawExplore(fitAll) {
   stopsC().forEach(p => pinPrev(addMk('pick', p.lat, p.lng, '❤', 'pick', '', () => pinShow(placeInfo(p, 'Saved to your trip')), p.name), () => placeInfo(p, 'Saved to your trip')));
   basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
   if (fitAll) fit(list.map(s => [s.lat, s.lng]).concat(stopsC().map(p => [p.lat, p.lng])));
+  declutterHotels();
 }
 // search & links
 function nameFromPath(u) { const m = /\/place\/([^/@]+)/.exec(u.pathname); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null; }
@@ -1446,10 +1447,19 @@ function drawStay() {
   basesC().filter(b => !b.temp).forEach(b => pinPrev(addMk('hotel', b.lat, b.lng, '🏠', 'home', '', () => pinShow(baseInfo(b)), b.name), () => baseInfo(b)));
   declutterHotels();
 }
+// Explore map: the same for suggested places (Dec 25 audit: 20 overlapping pairs among 56 Lisbon pins). SG() order is the
+// ranking, so the stronger suggestions keep their place; saved places and your base always show.
+function declutterSugg() {
+  const kept = [...(MK.pick || []), ...(MK.hotel || [])].map(m => map.project(m.getLngLat()));
+  (MK.sugg || []).forEach(m => { const el = m.getElement(), pt = map.project(m.getLngLat());
+    const hide = !el.classList.contains('hl') && kept.some(q => Math.abs(q.x - pt.x) < 24 && Math.abs(q.y - pt.y) < 24);
+    el.classList.toggle('crowd', hide); el.setAttribute('aria-hidden', hide ? 'true' : 'false'); el.tabIndex = hide ? -1 : 0; if (!hide) kept.push(pt); });
+}
 // Stay map: hotel pins that would sit on top of one another are hidden until the traveller zooms in (Dec 25 launch audit:
 // 71 overlapping pairs among 85 Lisbon pins). The list order is the recommendation order, so the better picks keep their place;
 // the highlighted hotel, your base and saved places always show.
 function declutterHotels() {
+  if (map && S.step === 'explore') return declutterSugg();
   if (!map || S.step !== 'stay') return; const kept = [];
   (MK.hotel || []).forEach(m => { const el = m.getElement(); if (el.classList.contains('home')) kept.push(map.project(m.getLngLat())); });
   (MK.pick || []).forEach(m => kept.push(map.project(m.getLngLat())));
@@ -2957,8 +2967,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4133,7 +4142,7 @@ const V = { on: false, phase: 'idle', rec: null, mr: null, stream: null, ac: nul
 const vEngine = () => !aiOn() ? '' : aiCfg().prov === 'openai' && window.MediaRecorder && navigator.mediaDevices?.getUserMedia ? 'openai' : SpeechRec ? 'browser' : '';
 const vLang = () => ({ en: navigator.language?.startsWith('en') ? navigator.language : 'en-US', fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR', ar: 'ar-SA' })[LANG] || 'en-US';
 // ---- Amova AI orb: the living aurora logo used for Talk to Amova and Ask Amova ----
-function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#1B9C94" opacity=".28" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0F4C52"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#5CC6BD" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#1B9C94" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#EE6A50" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#FBF5EC" opacity=".3" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="6"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#7FD3CB" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
+function aOrb(sz, st) { return `<span class="aorb" data-state="${st || 'rest'}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 400 400" width="${sz}" height="${sz}"><g class="halo"><circle cx="200" cy="200" r="150" fill="#30d5c8" opacity=".35" filter="url(#aoG)"/></g><g class="body"><circle cx="200" cy="200" r="132" fill="#0F4C52"/><g clip-path="url(#aoC)" filter="url(#aoB)"><g class="b1"><path fill="#30d5c8" d="M120 150 C150 96 230 104 250 150 C268 196 200 226 160 214 C120 202 98 186 120 150Z"/></g><g class="b2"><path fill="#0F7A74" d="M210 190 C250 160 310 196 296 244 C282 290 226 296 204 262 C186 236 182 210 210 190Z"/></g><g class="b3"><path fill="#EE6A50" opacity=".9" d="M150 250 C176 226 230 236 236 270 C242 306 196 322 166 308 C138 294 128 270 150 250Z"/></g></g><circle class="core" cx="200" cy="200" r="34" fill="#fff" opacity=".22" filter="url(#aoB)"/><circle cx="200" cy="200" r="128" fill="url(#aoL)"/><circle cx="200" cy="200" r="131" fill="none" stroke="url(#aoR)" stroke-width="5"/></g><g class="ring"><circle cx="200" cy="200" r="152" fill="none" stroke="#8fd9cf" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 840"/></g></svg></span>`; }
 { const h = document.getElementById('vorbHome'); if (h) h.innerHTML = aOrb(44); }
 const MIC_SVG = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
 function openVoice() {
@@ -5127,7 +5136,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5682,18 +5691,6 @@ renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || 
   if (!GUIDE.busy) el.insertAdjacentHTML('beforeend', `<div class="agleft">${agFreeLeft()} of ${GUIDE_FREE} free guides left today</div>`); };
 window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
 window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
-
-// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
-// and the server picks the narrator. The words on screen and the phone voice keep the plain script.
-const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
-const _agText2 = guideText;
-guideText = async function (p) { const out = await _agText2(p); if (out && out.checked) { const e = agFind(p), g = e ? await agLoad(e) : null; if (g) { AG_TTS[out.text] = { tts: g.tts || '', mood: g.mood || '' }; if (GUIDE.id === p.id) GUIDE.agMood = g.mood || ''; } } else if (GUIDE.id === p?.id) GUIDE.agMood = ''; return out; };
-const _agApi = apiFetch;
-apiFetch = function (path, init, ms) { if (path === '/guide/audio' && init && typeof init.body === 'string') { try { const b = JSON.parse(init.body), x = AG_TTS[b.text]; if (x && x.mood) { if (x.tts) b.text = x.tts; b.mood = x.mood; init = { ...init, body: JSON.stringify(b) }; } } catch (e) {} } return _agApi(path, init, ms); };
-const _agRender4 = renderGuide;
-renderGuide = function () { _agRender4(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show) return;
-  if (GUIDE.voice === 'amova') el.querySelectorAll('.gmid small span').forEach(s => { if (s.textContent === 'Amova voice') s.textContent = 'Narrated by ' + (AG_NARR[GUIDE.agMood] || 'George'); else if (s.textContent === 'AI narration') s.textContent = 'AI voice'; });
-  const up = el.querySelector('.gup'); if (up) up.textContent = 'Hear it narrated with Trip Pass or Pro'; };
 
 // ===== Map card actions and the larger card (tools/pincards.py): Add to plan / Stay here on the map card, a larger card with history or guest reviews =====
 let PP = null;   // the card shown on the map now

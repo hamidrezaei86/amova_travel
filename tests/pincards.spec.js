@@ -141,3 +141,19 @@ test('Stay map: hotel pins that would sit on top of one another are hidden until
   if (r.skip) test.skip(true, 'map not available in this run');
   expect(r.shown12).toBeLessThan(10); expect(r.shown18).toBeGreaterThan(r.shown12); expect(r.overlap).toBe(0); expect(r.first).toBe(true);
 });
+
+test('Explore map: suggested places that would sit on top of one another are hidden until you zoom in; saved places always show', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    if (!map) return { skip: true };
+    const c = map.getCenter(); S.step = 'explore'; clearMk('sugg'); clearMk('pick'); clearMk('hotel');
+    for (let i = 0; i < 30; i++) addMk('sugg', c.lat + (i % 6) * 0.0003, c.lng + Math.floor(i / 6) * 0.0003, '🏛', 'sugg', '', () => {});
+    addMk('pick', c.lat, c.lng, '❤', 'pick', '', () => {});
+    map.jumpTo({ center: c, zoom: 12 }); declutterHotels();
+    const vis = () => (MK.sugg || []).filter(m => !m.getElement().classList.contains('crowd')).length;
+    const shown12 = vis(); map.jumpTo({ center: c, zoom: 18.5 }); declutterHotels(); const shown18 = vis();
+    return { shown12, shown18, pick: !MK.pick[0].getElement().classList.contains('crowd') };
+  });
+  if (r.skip) test.skip(true, 'map not available in this run');
+  expect(r.shown12).toBeLessThan(5); expect(r.shown18).toBeGreaterThan(r.shown12); expect(r.pick).toBe(true);
+});
