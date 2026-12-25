@@ -1471,3 +1471,15 @@ test('appearance: dark and light switch, and the Amova AI orb', async ({ page })
   await page.evaluate(() => { localStorage.setItem('amova.theme', 'light'); applyTheme(); });
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
 });
+
+test('day routes follow the streets: a saved estimate no longer keeps street paths from loading (Dec 25 launch audit)', async ({ page }) => {
+  await page.route('**/routed-foot/route/v1/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ code: 'Ok', routes: [{ geometry: { coordinates: [[0, 0], [0.001, 0.0005], [0.002, 0.001], [0.003, 0.0012]] } }], waypoints: [{ location: [0, 0] }, { location: [0.003, 0.0012] }] }) }));
+  await openWho(page);
+  const r = await page.evaluate(async () => {
+    S.matrix = S.matrix || {}; S.matrix.src = 'est';   // the state that used to block street paths
+    const ll = [[38.71, -9.14], [38.712, -9.137]];
+    const now = routeGeomNow(ll); const g = await routeGeom(ll); const after = routeGeomNow(ll);
+    return { pendingFirst: !!now.pending, streetPts: g.line.length, cached: !after.pending && after.line.length };
+  });
+  expect(r.pendingFirst).toBe(true); expect(r.streetPts).toBe(4); expect(r.cached).toBe(4);
+});
