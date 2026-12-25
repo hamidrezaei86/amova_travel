@@ -10,6 +10,8 @@ async function skipWelcome(page) {   // since the 7 Dec review, new travellers l
   const not = page.locator('#welIn button', { hasText: 'Not now' }); if (await not.count()) await not.click();
   await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
 }
+// the minimal pass (staging) puts the extra plan actions under More: open it when the button is folded away
+async function planAct(page, sel) { const b = page.locator(sel); if (!(await b.isVisible()) && await page.locator('#planOut .seg .mtog').count()) { await page.locator('#planOut .seg .mtog').click(); await expect(b).toBeVisible(); } return b; }
 async function demoTrip(page) {
   await skipWelcome(page); await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load');
   await expect(page.locator('#cityList')).toContainText('Roma');
@@ -529,7 +531,7 @@ test('Save map offline stores the trip area map pieces', async ({ browser }) => 
   await open(page); await page.evaluate(() => { if (typeof PRO_KEY !== 'undefined') localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 1e10, plan: 'year' })); }); await demoTrip(page); await page.click('.step[data-step="plan"]');
   await expect(page.locator('#planOut')).toContainText('Day 1');
   // the plan can redraw right after it appears and swap in a new button, losing the click: click again until saving starts
-  const offl = page.locator('#offl');
+  const offl = await planAct(page, '#offl');
   await expect(async () => { if ((await offl.textContent()).trim() === 'Save map offline') await offl.click(); await expect(offl).not.toHaveText('Save map offline', { timeout: 3000 }); }).toPass({ timeout: 30000 });
   await expect(offl).toHaveText('Map saved offline ✓', { timeout: 90000 });   // thousands of map pieces: slow CI runners need more than 30 s
   const n = await page.evaluate(async () => (await (await caches.open('amova-offline-v1')).keys()).filter(r => r.url.endsWith('.pbf') && r.url.includes('/planet/v1/14/')).length);
@@ -625,7 +627,7 @@ test('Trip costs: total and per day for everyone; breakdown, ways to save and CS
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
   await page.evaluate(() => { S.settings.modes = ['walk', 'metro', 'taxi']; PAY.year = ''; });   // payments off: Pro features open
-  await page.click('#costB'); await expect(page.locator('#costSheet')).toBeVisible();
+  await (await planAct(page, '#costB')).click(); await expect(page.locator('#costSheet')).toBeVisible();
   const T = await page.evaluate(() => tripCosts());
   expect(T.total).toBeGreaterThan(0); expect(T.perDay.length).toBe(await page.evaluate(() => tripDates().length));
   expect(T.perDay.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(T.total);
@@ -636,7 +638,7 @@ test('Trip costs: total and per day for everyone; breakdown, ways to save and CS
   const dl = page.waitForEvent('download'); await page.click('#costCsv'); expect((await dl).suggestedFilename()).toBe('amova-trip-costs.csv');
   await page.click('#costIn [data-close]'); await expect(page.locator('#costSheet')).toBeHidden();
   await page.evaluate(() => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.removeItem(PRO_KEY); });   // payments on, not Pro: total only, then the paywall
-  await page.click('#costB'); await expect(page.locator('#costIn .ctot')).toBeVisible(); await expect(page.locator('#costIn .cbar')).toHaveCount(0);
+  await (await planAct(page, '#costB')).click(); await expect(page.locator('#costIn .ctot')).toBeVisible(); await expect(page.locator('#costIn .cbar')).toHaveCount(0);
   await page.click('#costPro'); await expect(page.locator('#costSheet')).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -644,7 +646,7 @@ test('Trip costs: total and per day for everyone; breakdown, ways to save and CS
 test('Print day sheets makes one page per day', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await page.evaluate(() => { window.print = () => { window.__printed = 1; }; });
-  await page.click('#printB'); await expect.poll(() => page.evaluate(() => window.__printed)).toBe(1);
+  await (await planAct(page, '#printB')).click(); await expect.poll(() => page.evaluate(() => window.__printed)).toBe(1);
   expect(await page.locator('#printBox .psheet').count()).toBe(await page.evaluate(() => tripDates().length));
   await page.emulateMedia({ media: 'print' }); await expect(page.locator('#printBox')).toBeVisible(); await expect(page.locator('#body')).toBeHidden();
   expect(errors).toEqual([]);
@@ -736,7 +738,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   expect(await page.evaluate(() => isPro())).toBe(true);   // payments off → everything free
   await page.evaluate(() => { PAY.year = 'https://buy.stripe.com/test_year'; PAY.pass = 'https://buy.stripe.com/test_pass'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); S.account = { provider: 'google', email: 'a@b.com', name: 'A' }; });
   await page.route('**/api.amovatravel.com/me/pro', r => r.fulfill({ contentType: 'application/json', body: '{"pro":false}' }));
-  await page.click('#offl');
+  await (await planAct(page, '#offl')).click();
   await expect(page.locator('#proSheet')).toHaveClass(/\bon\b/);
   await expect(page.locator('#proIn')).toContainText('Offline maps comes with Trip Pass and Pro.');
   await expect(page.locator('#proIn')).toContainText('$39.99'); await expect(page.locator('#proIn')).toContainText('$9.99'); await expect(page.locator('#proIn .tier')).toHaveCount(3);
