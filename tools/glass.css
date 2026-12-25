@@ -85,6 +85,6 @@ html.glass body #panel :is(.bp-band,.cta,.mini,.pill.on,.bp-btn,img){text-shadow
 /* finish pass (Dec 25): no leftover outlines anywhere in the glass look; tone separates surfaces */
 html.glass body :is(#panel,.sheet) :is(.mini,.pill,.hero,.tm,.bx,.ti .bx){border:0!important;box-shadow:none!important}
 html.glass body #panel .hero *{border:0!important}
-html.glass body #panel .hero :is(span,b){background:rgba(255,255,255,.16)!important}
+html.glass body #panel .hero .hstats span{background:rgba(255,255,255,.16)!important}
 html.glass body #panel .tm{background:var(--g-tile2)!important}
 html.glass body #panel .dcard::before{display:none!important}
