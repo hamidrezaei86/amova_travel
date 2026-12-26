@@ -6,7 +6,7 @@ Key facts:
 - Day-by-day plans: opening hours, rain-aware days, book-ahead warnings, guided days, printable day sheets, sharing and the full cost breakdown.
 - Amova AI: plan a trip by chatting or talking with Amova's built-in AI.
 - Offline, together, in your calendar: offline maps, live trips with travel companions, calendar sync, and booking import from your calendar and saved confirmation files.
-- Talk to Amova (voice): a hands-free conversation; the connected Claude or ChatGPT sets cities, nights, dates, pace, food and hotel budget, Amova plans each day, answers aloud and keeps listening for changes.
+- Talk to Amova (voice): a hands-free conversation; Amova AI sets cities, nights, dates, pace, food and hotel budget, Amova plans each day, answers aloud and keeps listening for changes.
 - Families and pets: Settings → Travelers holds each traveller's age group (baby to senior), interests and needs (stroller, naps, step-free, early bedtime) and pets; days, suggestions and hotel searches adapt to them.
 - Budget: a trip budget with an over/under meter and a one-tap Fit my budget; Confirm and book lists everything to book with pre-filled partner links.
 - Travel memory and audio guides: Amova remembers each traveller's preferences, and every planned stop has an audio guide.
@@ -24,3 +24,4 @@ Key facts:
 ## Optional
 - [Open the planner](https://amovatravel.com/): the app itself (needs JavaScript)
 - Contact: support@amovatravel.com
+- ChatGPT app: coming soon.
