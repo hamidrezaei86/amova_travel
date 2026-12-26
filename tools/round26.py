@@ -15,7 +15,7 @@ html[data-theme="dark"] .memcard.found{background:linear-gradient(135deg,rgba(21
 html[data-theme="dark"] .memcard.found .ml{color:#e9c983}
 .memcard.found .mi{color:#c9962c}
 /* 2. profile row */
-#pRow{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:10px 12px 12px;padding:10px 12px;border:0;border-radius:18px;background:var(--g-tile,rgba(255,255,255,.55));color:var(--g-ink,#0F4C52);font:inherit;text-align:left;cursor:pointer;transition:background-color .2s,transform .2s;flex:none}
+#pRow{order:6;display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:10px 12px 12px;padding:10px 12px;border:0;border-radius:18px;background:var(--g-tile,rgba(255,255,255,.55));color:var(--g-ink,#0F4C52);font:inherit;text-align:left;cursor:pointer;transition:background-color .2s,transform .2s;flex:none}
 #pRow:hover{background:var(--g-tileh,rgba(255,255,255,.75))}
 #pRow .pav{flex:none;position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#0F4C52;color:#fff;font-weight:700;font-size:15px;overflow:visible}
 #pRow .pav img{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}
@@ -33,6 +33,7 @@ html[data-theme="dark"] .memcard.found .ml{color:#e9c983}
 #fbTop{width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--g-ink,#0F4C52);transition:background-color .2s,transform .2s}
 #fbTop:hover{background:var(--g-tileh,rgba(255,255,255,.6));transform:scale(1.06)}
 #fbTop svg{width:20px;height:20px}
+@media (max-width:820px){body>#wsBtn{padding-left:162px!important}}
 #fbTop.floatfb{position:fixed;z-index:12;top:max(12px,env(safe-area-inset-top));background:var(--g-tile,rgba(255,255,255,.8));box-shadow:0 4px 14px rgba(0,0,0,.12)}
 /* 4. thank-you note */
 #fbThanks{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,30,32,.28);opacity:0;transition:opacity .25s ease}
@@ -44,16 +45,18 @@ html[data-theme="dark"] #fbThanks .tk{background:#15282c;color:#eaf4f2}
 #fbThanks .tki svg{width:30px;height:30px;animation:tkbeat 1.6s ease-in-out 2}
 @keyframes tkbeat{30%{transform:scale(1.14)}60%{transform:scale(.98)}}
 #fbThanks h2{margin:0 0 10px;font-size:22px}
+#fbThanks .tk h2,#fbThanks .tk p{color:#0F4C52!important}html[data-theme="dark"] #fbThanks .tk h2,html[data-theme="dark"] #fbThanks .tk p{color:#eaf4f2!important}
 #fbThanks p{margin:0 0 20px;font-size:15px;line-height:1.55;opacity:.9}
 @media (prefers-reduced-motion:reduce){#fbThanks,#fbThanks .tk{transition:none}#fbThanks .tki svg{animation:none}}
-/* 5. collapse button: coral circle on the panel's right edge, near the top */
+/* 5. collapse button: coral circle on the panel's right edge, near the top (two ids so the glass look's own button style yields) */
 @media (min-width:821px){
-  #rvCol{top:96px!important;transform:none!important;left:calc(var(--rvw,410px) + 18px - 17px)!important;width:34px!important;height:34px!important;border-radius:50%!important;background:#EE6A50!important;color:#fff!important;box-shadow:0 6px 18px rgba(238,106,80,.38)!important;z-index:8!important;transition:left .28s ease,transform .2s ease,background-color .2s}
-  #rvCol:hover{transform:scale(1.08)!important;background:#e25a40!important}
-  #rvCol svg{width:16px!important;height:16px!important}
-  body.rvcol #rvCol{left:61px!important}
-  html.glass body.rvcol #rvCol{display:grid!important}
+  html body #panel ~ #rvCol{top:96px!important;transform:none!important;left:calc(var(--rvw,410px) + 18px - 17px)!important;width:34px!important;height:34px!important;border-radius:50%!important;background:#EE6A50!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#fff!important;box-shadow:0 6px 18px rgba(238,106,80,.38)!important;z-index:8!important;transition:left .28s ease,transform .2s ease,background-color .2s}
+  html body #panel ~ #rvCol:hover{transform:scale(1.08)!important;background:#e25a40!important}
+  html body #panel ~ #rvCol svg{width:16px!important;height:16px!important;stroke:#fff!important}
+  html body.rvcol #panel ~ #rvCol{left:86px!important}   /* just outside the rail, clear of its icons */
+  html.glass body.rvcol #panel ~ #rvCol{display:grid!important}
   html.glass body.rvcol #gRail .gOpen{display:none}
+  html.glass body.rvcol #gRail{top:18px;transform:none}   /* the rail starts where the panel starts, so the coral button sits on its edge */
 }
 """
 
@@ -87,7 +90,7 @@ JS = r"""
     b.onclick = () => (typeof openFeedback === 'function' ? openFeedback() : document.getElementById('fbOpen')?.click());
     g.before(b);
     const place = () => { const gg = document.getElementById('gear'); if (!gg) return;
-      if (gg.classList.contains('floatgear')) { if (b.parentElement !== document.body) document.body.appendChild(b); b.classList.add('floatfb'); const r = gg.getBoundingClientRect(); b.style.left = (r.right + 54) + 'px'; }
+      if (gg.classList.contains('floatgear')) { if (b.parentElement !== document.body) document.body.appendChild(b); b.classList.add('floatfb'); const ak = document.getElementById('askTop'), r = (ak && ak.classList.contains('floatask') ? ak : gg).getBoundingClientRect(); b.style.left = (r.right + 8) + 'px'; }
       else if (b.classList.contains('floatfb') || b.nextElementSibling !== gg) { gg.before(b); b.classList.remove('floatfb'); b.style.left = ''; } };
     if (typeof placeTabs === 'function') { const pt = placeTabs; placeTabs = function () { pt.apply(this, arguments); place(); }; }
     place(); addEventListener('resize', place);

@@ -3552,7 +3552,7 @@ function openBookings() {
 const CHATGPT_APP_URL = '';   // fill in when OpenAI publishes the Amova app (in review since 13 Dec 2026)
 async function renderApps() {   // apps connected to this account through the Amova connector (Claude, ChatGPT); remove one to end its access
   const box = $('#appsBox'); if (!box || !cloudSess() || window.AMOVA_EMBED) return;
-  let g = []; try { const r = await apiFetch('/oauth/grants'); if (!r.ok) return; g = (await r.json()).grants || []; } catch (e) { return; }
+  let g = []; try { const r = await apiFetch('/oauth/grants'); if (r.ok) g = (await r.json()).grants || []; } catch (e) {}
   const G = {}; g.forEach(x => { const k = (x.app || '') + '|' + (x.host || ''); (G[k] = G[k] || { ...x, ids: [] }).ids.push(x.id); if (x.at < G[k].at) G[k].at = x.at; });   // one row per app: reconnecting creates another grant
   const L = Object.values(G), has = re => L.some(x => re.test((x.app || '') + ' ' + (x.host || '')));
   // apps not connected yet: a button that opens Amova's listing there (ChatGPT's appears once OpenAI publishes the app)

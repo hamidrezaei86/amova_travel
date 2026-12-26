@@ -1,11 +1,11 @@
 # Amova Travel
 
-> Amova Travel (amovatravel.com) is a free web trip planner by Amova Solutions Inc. (North Vancouver, Canada). You add the cities you're visiting and your dates; Amova builds a day-by-day itinerary ordered around opening hours, travel times, meals and breaks, then guides you stop by stop, offline too. It works in any phone or computer browser, with an Android app, in English, French, Spanish, Farsi and Arabic.
+> Amova Travel (amovatravel.com) is a web trip planner by Amova Solutions Inc. (North Vancouver, Canada). You add the cities you're visiting and your dates; Amova builds a day-by-day itinerary ordered around opening hours, travel times, meals and breaks, then guides you stop by stop, offline too. It works in any phone or computer browser, with an Android app, in English, French, Spanish, Farsi and Arabic.
 
 Key facts:
-- Free plan: day-by-day plans with opening hours, rain-aware days, book-ahead warnings, guided days, printable day sheets, read-only sharing.
-- Trip Pass: US$9.99 for one trip, 30 days, no renewal. Adds planning by talking to Amova AI, offline maps and audio guides, live trips with travel companions, calendar sync and the full cost breakdown.
-- Amova Pro: US$39.99 a year. Adds Amova AI for 3 trips a month, unlimited saved trips, offline maps, audio guides, live trips, calendar sync, and unlimited booking import from your calendar and saved confirmation files.
+- Day-by-day plans: opening hours, rain-aware days, book-ahead warnings, guided days, printable day sheets, sharing and the full cost breakdown.
+- Amova AI: plan a trip by chatting or talking with Amova's built-in AI.
+- Offline, together, in your calendar: offline maps, live trips with travel companions, calendar sync, and booking import from your calendar and saved confirmation files.
 - Talk to Amova (voice): a hands-free conversation; the connected Claude or ChatGPT sets cities, nights, dates, pace, food and hotel budget, Amova plans each day, answers aloud and keeps listening for changes.
 - Families and pets: Settings → Travelers holds each traveller's age group (baby to senior), interests and needs (stroller, naps, step-free, early bedtime) and pets; days, suggestions and hotel searches adapt to them.
 - Budget: a trip budget with an over/under meter and a one-tap Fit my budget; Confirm and book lists everything to book with pre-filled partner links.
@@ -16,7 +16,7 @@ Key facts:
 
 ## Pages
 - [City itineraries](https://amovatravel.com/guides/): day-by-day plans for Paris, Rome, London, Barcelona, Amsterdam, Lisbon, Florence, Venice, Prague, Istanbul, Tokyo, New York, Vancouver, Toronto, Montreal, San Francisco, Los Angeles, Chicago, Madrid, Vienna, Berlin, Budapest, Athens and Kyoto
-- [About Amova](https://amovatravel.com/about.html): what Amova does, how it works, pricing and apps
+- [About Amova](https://amovatravel.com/about.html): what Amova does, how it works and apps
 - [Help and FAQ](https://amovatravel.com/help.html): planning, bookings, offline use, sharing, languages
 - [Privacy Policy](https://amovatravel.com/privacy.html): what is collected and how to delete it
 - [Terms of Use](https://amovatravel.com/terms.html)

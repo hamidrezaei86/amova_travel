@@ -198,6 +198,10 @@ async function githubBackupJob(req) {
     return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, unb64u(sg), enc.encode(h + '.' + p));
   } catch (e) { return false; }
 }
+// ---- FREE_NOW (owner, Dec 26 2026): no charge for now. Every signed-in account gets Amova AI and narrated guides with a fair daily share,
+// and the whole service has a daily stop so the AI bill can't run away. Checkout is switched off; the pricing and Stripe code stays for later.
+// Each new account records when it joined and when its first six months end (freeUntil). Nothing about this is shown to travellers.
+const FREE_NOW = true, FREE_AI_ACCOUNT_DAY = 25, FREE_AI_ALL_DAY = 300, FREE_VOICE_ACCOUNT_DAY = 15, FREE_MONTHS_MS = 182 * 864e5;
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
 const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
@@ -307,9 +311,11 @@ export default {
         if ((FB_N[fk] = (FB_N[fk] || 0) + 1) > 5) return json(req, { error: 'too many messages, try again later' }, 429);
         if (Object.keys(FB_N).length > 5000) FB_N = {};
         const b = await req.text(); if (b.length > 5000) return json(req, { error: 'too long' }, 413);
-        const j = JSON.parse(b), m = String(j.m || '').trim().slice(0, 2000); if (m.length < 3) return json(req, { error: 'empty' }, 400);
+        let j; try { j = JSON.parse(b); } catch (x) { return json(req, { error: 'bad request' }, 400); }
+        const m = String(j.m || '').trim().slice(0, 2000); if (m.length < 3) return json(req, { error: 'empty' }, 400);
         const rec = { m, mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.mail || '') ? String(j.mail).slice(0, 120) : '', v: String(j.v || '').slice(0, 40), step: String(j.step || '').slice(0, 12), cities: +j.cities || 0, ua: String(req.headers.get('User-Agent') || '').slice(0, 160), at: Date.now() };
         await env.AMOVA.put('fb:' + (9e15 - Date.now()) + ':' + Math.random().toString(36).slice(2, 7), JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 365 });
+        later(Promise.resolve(sendMail(env, 'support@amovatravel.com', M.feedbackIn({ m: rec.m, mail: rec.mail, where: rec.step, v: rec.v }))).catch(() => {}));   // each note also reaches the support inbox the owner reads (Dec 26 2026)
         USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/waitlist' && req.method === 'POST') {   // "Get notified": store the sign-up with its consent, then email a confirmation link (double opt-in)
@@ -525,7 +531,7 @@ export default {
         if (overCap(req, 'auth')) return tooMany(req, 'auth');
         const { provider, token, id_token, from } = await req.json(); const u = await verify(provider, token, id_token); if (!u) return json(req, { error: 'sign-in could not be verified' }, 401);
         const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90, uid = encodeURIComponent(u.id), sess = uid + '.' + exp + '.' + await hmac(await skey(env), uid + '.' + exp);
-        const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'); if (!prev || Date.now() - (prev.last || 0) > 86400000) await env.AMOVA.put('user:' + u.id, JSON.stringify({ ...u, since: prev?.since || Date.now(), last: Date.now() }));
+        const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'); if (!prev || Date.now() - (prev.last || 0) > 86400000) await env.AMOVA.put('user:' + u.id, JSON.stringify({ ...u, since: prev?.since || Date.now(), last: Date.now(), ...(prev?.freeUntil || FREE_NOW ? { freeUntil: prev?.freeUntil || Date.now() + FREE_MONTHS_MS } : {}), ...(prev?.founding || FREE_NOW ? { founding: true } : {}) }));   // founding: made before paid plans start, kept as a badge later   // freeUntil: end of the first six months, set once (accounts from before Dec 26 2026 count from their next sign-in)
         if (!prev && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email
         if (!prev && from) { const s = 'signup:' + String(from).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); EV[s] = (EV[s] || 0) + 1; }   // new accounts per day by where the visitor came from (sent only when the browser allows usage counts; nothing about the person)
         return json(req, { session: sess, user: u, new: !prev });
@@ -573,7 +579,7 @@ export default {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (!env.ELEVENLABS_KEY) return json(req, { enabled: false });
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in', pro: false }, 401);
-        const og = await orgOf(env, uid); if (!(await proOf(env, uid)) && !(og && (await bizPlan(env, og)).active)) return json(req, { error: 'Trip Pass or Pro', pro: false }, 402);
+        if (!FREE_NOW) { const og = await orgOf(env, uid); if (!(await proOf(env, uid)) && !(og && (await bizPlan(env, og)).active)) return json(req, { error: 'Trip Pass or Pro', pro: false }, 402); }
         const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 3400).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
         // Hamid's own voices are Amova's brand voice and never narrate guides (his rule, 23 Dec 2026). Each kind of place has its own narrator and tone.
         const v = GUIDE_VOICES[b.mood] || (b.lang === 'en' || !b.lang ? GUIDE_VOICES.default : null);
@@ -581,19 +587,23 @@ export default {
         const voice = v.voice, model = GUIDE_VOICES[b.mood] ? 'eleven_v4' : 'eleven_multilingual_v2', ak = 'gaud:' + await sha(voice + '|' + model + '|' + text);
         const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });
         const hit = await env.AMOVA.get(ak, 'arrayBuffer'); if (hit) return audioOut(hit);
+        let vk = '', vn = 0;   // FREE_NOW: new recordings only (saved ones above are free), a fair share per account a day, counted once recorded
+        if (FREE_NOW) { vk = 'vuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid); vn = +(await env.AMOVA.get(vk) || 0);
+          if (vn >= FREE_VOICE_ACCOUNT_DAY) { EV['guide:voice-daycap'] = (EV['guide:voice-daycap'] || 0) + 1; return json(req, { error: 'narration paused', limit: true }, 429); } }
         if (Date.now() < GUIDE_RECORD_FROM) { EV['guide:voice-paused'] = (EV['guide:voice-paused'] || 0) + 1; return json(req, { error: 'narration paused', paused: true }, 503); }
         // never go past the ElevenLabs plan: below the reserve, guides fall back to the phone voice and the hourly check emails support@
         const left = await voiceCreditsLeft(env); if (left != null && left < text.length + GUIDE_CREDIT_RESERVE) { EV['guide:voice-low'] = (EV['guide:voice-low'] || 0) + 1; later(env.AMOVA.put('el:low', String(Date.now()), { expirationTtl: 60 * 60 * 24 * 40 })); return json(req, { error: 'narration paused', low: true }, 503); }
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text, model_id: model }) });
         if (!r.ok) { EV['guide:voice-fail'] = (EV['guide:voice-fail'] || 0) + 1; return json(req, { error: 'voice ' + r.status }, 502); }
         const buf = await r.arrayBuffer(); EV['guide:voiced'] = (EV['guide:voiced'] || 0) + 1; EV['guide:chars'] = (EV['guide:chars'] || 0) + text.length; later(env.AMOVA.delete('el:credits'));
+        if (vk) later(env.AMOVA.put(vk, String(vn + 1), { expirationTtl: 60 * 60 * 36 }));
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
         if (req.method === 'GET') {   // plus, for a signed-in Pro account, how many AI trips are used in this period and which ones
           const out = { enabled: !!env.ANTHROPIC_KEY }, uid = await session(req, env); if (!uid) return json(req, out);
-          const pr = await proOf(env, uid); if (!pr) return json(req, out);
-          const pass = pr.plan === 'pass', lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7)), ids = JSON.parse(await env.AMOVA.get(lk) || '[]');
+          const pr = await proOf(env, uid); if (!pr && !FREE_NOW) return json(req, out);
+          const pass = pr?.plan === 'pass', lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7)), ids = JSON.parse(await env.AMOVA.get(lk) || '[]');
           return json(req, { ...out, trips: { used: ids.length, cap: pass ? 1 : (+env.AI_TRIPS_MONTH || 3), pass, ids } });
         }
         if (req.method !== 'POST') return json(req, { error: 'not found' }, 404);
@@ -608,12 +618,19 @@ export default {
         if (!OK.some(x => sys.startsWith(x)) || !msgs.length || msgs[msgs.length - 1].role !== 'user') return json(req, { error: 'not an Amova request' }, 400);
         // Amova AI is a Pro feature (yearly or Trip Pass; free plans plan by hand, or with their own key in the app).
         // Allowance: AI_TRIP requests (default 100) per named trip, plus a quiet daily safety ceiling per account (AI_DAILY, default 300) against runaway use
-        const uid = await session(req, env), pr = await proOf(env, uid), pro = !!pr;
-        if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
+        const uid = await session(req, env), pr = uid ? await proOf(env, uid) : null, pro = !!pr;
+        if (FREE_NOW) {   // open to every signed-in account; a daily share per account and a daily stop for the whole service
+          if (!uid) return json(req, { error: 'Sign in to plan with Amova AI.', signin: true }, 401);
+          const day = new Date().toISOString().slice(0, 10), gk = 'aiall:' + day, gn = +(await env.AMOVA.get(gk) || 0);
+          if (gn >= FREE_AI_ALL_DAY) { EV['ai:daystop'] = (EV['ai:daystop'] || 0) + 1; return json(req, { error: 'Amova AI is resting for today. Keep planning by hand, and it will be ready again tomorrow.', limit: true }, 429); }
+          const fk = 'aiuse:' + day + ':' + await sha('u:' + uid), fn = +(await env.AMOVA.get(fk) || 0);
+          if (fn >= FREE_AI_ACCOUNT_DAY && !pro) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
+          later(env.AMOVA.put(gk, String(gn + 1), { expirationTtl: 60 * 60 * 36 }));
+        } else if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
         const tid = String(b.trip?.id || ''); if (!/^[\w-]{3,40}$/.test(tid)) return json(req, { error: 'Name your trip first, so Amova can keep its planning together.', needTrip: true }, 400);
         const cap = +env.AI_TRIP || 100, tk = 'aitrip:' + uid + ':' + tid, dcap = +env.AI_DAILY || 300, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid);
         // AI trips: a Trip Pass covers 1 trip; Pro (yearly, Business) covers AI_TRIPS_MONTH trips a calendar month (default 3)
-        const pass = pr.plan === 'pass', tcap = pass ? 1 : (+env.AI_TRIPS_MONTH || 3), lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7));
+        const pass = pr?.plan === 'pass', tcap = pass ? 1 : (+env.AI_TRIPS_MONTH || 3), lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7));
         const tl = JSON.parse(await env.AMOVA.get(lk) || '[]');
         if (!tl.includes(tid)) { if (tl.length >= tcap) return json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
           tl.push(tid); await env.AMOVA.put(lk, JSON.stringify(tl), { expirationTtl: 60 * 60 * 24 * 400 }); }
@@ -692,6 +709,7 @@ export default {
         const { whsec, ...shown } = c; return json(req, { ok: true, log, cfg: shown });
       }
       if (p === '/pay/checkout' && req.method === 'POST') {   // a Amova-branded Stripe checkout for the signed-in user (payment links can't carry Amova's look)
+        if (FREE_NOW) return json(req, { enabled: false, error: 'not offered right now' }, 403);   // nothing is sold for now (owner, Dec 26 2026)
         if (overCap(req, 'checkout')) return tooMany(req, 'checkout');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (!sk(env)) return json(req, { enabled: false });   // no key yet: the app falls back to the plain payment links

@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { offline, open } = require('./helpers');
 const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''), 'staging-only feature (not published yet)');
 // the live page gets this release after the staging check; until then these checks run on staging only
-const releaseOne = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || '') && !process.env.AMOVA_FREE_LIVE, 'live after the staging check');
+const releaseOne = () => {};   // live since the second release (Dec 26 2026)
 
 const noMoney = /Amova Pro|Trip Pass|Upgrade|\$\d|pricing|Free plan/i;
 
