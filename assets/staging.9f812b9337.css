@@ -1766,7 +1766,7 @@ html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal .wsec{back
 html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal :is(.wline,.wcount,.wcash small,.wload){color:rgba(234,244,242,.78)!important}
 html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal :is(ol,h3,.wback){color:#eaf4f2!important}
 html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal :is(.wlink,.wbtn.sec,.wprog,.wcash .wci,.wsoon){background:rgba(92,198,189,.16)!important;color:#eaf4f2!important}
-html.glass body:not(#_):not(#__) .wal :is(.wlink,.wbtn.sec,.wprog,.wcash .wci,.wsoon){background:var(--g-tileh,rgba(255,255,255,.5))!important;color:var(--g-ink,#0F4C52)}
+html.glass body:not(#_):not(#__) .wal :is(.wlink,.wbtn.sec,.wprog,.wcash .wci,.wsoon){background:rgba(27,156,148,.12)!important;color:var(--g-ink,#0F4C52)}
 html.glass body:not(#_):not(#__) .wal :is(.wline,.wcount,.wcash small,.wload){color:var(--g-sub,#28585c)!important}
 html.glass body:not(#_):not(#__) .wal :is(ol,h3,.wback){color:var(--g-ink,#0F4C52)!important}
 html.glass body:not(#_):not(#__) .wal .wbtn.pri{background:#EE6A50!important;color:#fff!important}
