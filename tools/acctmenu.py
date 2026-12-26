@@ -82,7 +82,8 @@ html body:not(#_):not(#__) #acMenu [aria-checked="true"] .sw,html[data-theme] bo
 html body:not(#_):not(#__) #acMenu .sw::after{background:#fff!important}
 html body:not(#_):not(#__) #langPop .lx{background:#fff!important;color:#0F4C52!important}
 html[data-theme] body:not(#_):not(#__):not(.nodark) #langPop .lb.on{background:#0F4C52!important;color:#fff!important}
-html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #langPop .lb.on{background:#5CC6BD!important;color:#0b2427!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #langPop .lb.on,html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #langPop .lb.on b{background:#5CC6BD!important;color:#0b2427!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #langPop .lb.on b{background:none!important}
 html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){#acMenu,#langPop{transition:none}}
 /* AI assistants: a clean chat icon in place of the link icon, with room for a real logo later */
