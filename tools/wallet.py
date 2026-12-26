@@ -126,7 +126,7 @@ JS = r"""
       + `<div class="wsec"><h3>${offer ? 'Invite friends' : 'Share Amova'}</h3>` + note
       + `<div class="wlink"><span>${esc(d.link)}</span></div>`
       + `<div class="wbtns"><button class="wbtn pri" type="button" data-walcopy>Copy link</button>${share ? '<button class="wbtn sec" type="button" data-walshare>Share</button>' : ''}</div>`
-      + (offer ? `<div class="wprog" role="progressbar" aria-label="Invites rewarded" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${got}"><i style="width:${pct}%"></i></div><span class="wcount">${got} of ${max} invites rewarded</span>` : (got ? `<span class="wcount">${got} invites rewarded</span>` : ''))
+      + (offer ? `<div class="wprog" role="progressbar" aria-label="Invites rewarded" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${got}"><i style="width:${pct}%"></i></div><span class="wcount">${got} of ${max} invites rewarded</span>` : (got ? `<span class="wcount" style="display:block;margin-top:10px">${got} invites rewarded</span>` : ''))
       + `</div>`
       + `<div class="wsec wcash" aria-disabled="true"><span class="wci">${IC_CASH}</span><span class="wct"><b>Cash out</b><small>Planned, not open yet</small></span><span class="wsoon">Planned</span></div>`
       + (offer ? `<div class="wsec"><h3>How it works</h3><ol><li>Share your link with a friend.</li><li>They sign up with Google or Microsoft and save a trip.</li><li>${esc(each)} goes to your wallet, for up to ${max} friends.</li><li>We plan to let you cash out or use your balance for your travels.</li></ol></div>`
