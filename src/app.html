@@ -5164,7 +5164,7 @@ function renderAccount() {
   box.innerHTML = a ? `<div class="links">${ls.filter(main).map(row).join('')}</div>
       <div class="note" id="acctNote" style="display:none;font-size:13px;margin:8px 0"></div>
       <small style="display:block;color:var(--soft);font-size:12px;margin:10px 2px 0">${cloudSess() ? 'Your trip syncs between your devices.' : 'Your trip is saved on this device.'}</small>
-      <div class="acctfoot"><span><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></span><a href="#" id="delAcct">Delete account</a></div>`
+      <div class="acctfoot"><span><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></span></div>`
     : `<div class="signin"><b>Sign in to Amova</b><small>Sign in to keep your trips with your account, add your plan to your calendar and find bookings already on it.</small>${signBtns()}<small class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></div>`;
 }
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };

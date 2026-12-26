@@ -1698,6 +1698,10 @@ html[data-theme="dark"] #planOut .addbox>b.mbtn{background:rgba(43,211,192,.14);
 #planOut .svnudge span{flex:1}#planOut .svnudge .svb{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;white-space:nowrap;transition:scale .15s}#planOut .svnudge .svb:hover{scale:1.04}
 #planOut .svnudge .svx{border:0;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.6;padding:4px}
 html[data-theme="dark"] #planOut .svnudge{background:rgba(43,211,192,.14);color:#EAF4F2}
+/* the save and invite sheets are solid, so the page never shows through the text (light and dark) */
+html body:not(#_):not(#__) #welSheet>.in:has(.svsheet){background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #welSheet>.in:has(.svsheet){background:rgba(12,30,33,.97)!important}
+html body:not(#_):not(#__) #welSheet .svsheet h2{color:#0F4C52}html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #welSheet .svsheet h2{color:#EAF4F2}
 
 /* 1. founding card */
 .memcard.found{background:linear-gradient(135deg,#fbf1dc,#f3e3c0)!important;border:0!important}
@@ -1809,3 +1813,20 @@ html.glass body:not(#_):not(#__) .wal :is(.wline,.wcount,.wcash small,.wload){co
 html.glass body:not(#_):not(#__) .wal :is(ol,h3,.wback){color:var(--g-ink,#0F4C52)!important}
 html.glass body:not(#_):not(#__) .wal .wbtn.pri{background:#EE6A50!important;color:#fff!important}
 
+
+#fbCard{position:fixed;z-index:40;right:24px;bottom:24px;width:min(360px,calc(100vw - 24px));padding:16px 16px 14px;border-radius:22px;background:rgba(251,246,237,.97);color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.22);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+#fbCard.on{transform:none;opacity:1}
+html[data-theme="dark"] body:not(.nodark) #fbCard{background:rgba(16,34,38,.97);color:#EAF4F2;box-shadow:0 18px 48px rgba(0,0,0,.45)}
+#fbCard .fch{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+#fbCard .fch b{flex:1;font-size:16px}
+#fbCard .fcx{border:0;background:none;color:inherit;font-size:20px;line-height:1;opacity:.55;cursor:pointer;padding:4px 6px;border-radius:50%;transition:opacity .2s,background-color .2s}
+#fbCard .fcx:hover{opacity:.9;background:rgba(15,76,82,.08)}
+#fbCard textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14.5px;background:rgba(27,156,148,.10);color:inherit;outline:none}
+#fbCard textarea:focus{background:rgba(27,156,148,.16)}
+html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,198,189,.14)}
+#fbCard .fcb{display:flex;justify-content:flex-end;margin-top:10px}
+#fbCard .fcsend{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:transform .15s}
+#fbCard .fcsend:hover{transform:scale(1.04)}
+#fbCard .fcsend:disabled{opacity:.6;cursor:default;transform:none}
+@media (max-width:820px){#fbCard{right:12px;left:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 92px)}}
+@media (prefers-reduced-motion:reduce){#fbCard{transition:none}}

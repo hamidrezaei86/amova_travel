@@ -101,7 +101,7 @@ JS = r"""
   const sheet = document.getElementById('setSheet'), acct = document.getElementById('acctBox');
   if (!sheet || !acct || document.getElementById('walOpen')) return;
   const row = document.createElement('button'); row.type = 'button'; row.className = 'hrow'; row.id = 'walOpen'; row.hidden = true;
-  row.innerHTML = `<span class="hi">${IC_WAL}</span><span class="ht"><b>Wallet</b><small>Invite friends to Amova</small></span><span class="ha">›</span>`;
+  row.innerHTML = `<span class="hi">${IC_WAL}</span><span class="ht"><b>Wallet</b><small>Your credit and invite link</small></span><span class="ha">›</span>`;
   acct.after(row);
   const showRow = () => { const h = !signedIn(); if (row.hidden !== h) row.hidden = h; if (h && sheet.classList.contains('walon')) sheet.classList.remove('walon'); };
   showRow(); setInterval(showRow, 4000); addEventListener('storage', showRow);
@@ -116,21 +116,16 @@ JS = r"""
   function paint() {
     if (!data) { view.innerHTML = head + '<div class="wload">Loading your wallet…</div>'; return; }
     if (data.error) { view.innerHTML = head + '<div class="wsec"><p class="wline">Your wallet could not load right now. Please try again in a moment.</p><div class="wbtns"><button class="wbtn sec" type="button" data-walretry>Try again</button></div></div><button class="cta" type="button" data-close>Done</button>'; return; }
-    const d = data, each = (+d.each || 0) % 100 ? money(d.each) : '$' + (+d.each || 0) / 100, max = +d.max || 10, got = Math.min(+d.rewarded || 0, max), pct = Math.round(got / max * 100), share = !!navigator.share;
-    const ended = !!d.paused, full = !ended && got >= max, offer = !ended && !full;
-    const note = ended ? '<p class="wline">Rewards for invites have ended. You can still share Amova with friends, and what you earned stays in your wallet.</p>'
-      : full ? `<p class="wline">You have reached ${max} rewarded invites. Thank you! You can still share Amova with friends.</p>`
-      : `<p class="wline">You get ${esc(each)} for each friend who signs up and saves a trip, for up to ${max} friends.</p>`;
+    const d = data, each = (+d.each || 0) % 100 ? money(d.each) : '$' + (+d.each || 0) / 100, got = +d.rewarded || 0, share = !!navigator.share;
     view.innerHTML = head
-      + `<div class="wbal"><small>Balance</small><b>${money(d.cents)}</b><small>US dollars</small></div>`
-      + `<div class="wsec"><h3>${offer ? 'Invite friends' : 'Share Amova'}</h3>` + note
+      + `<div class="wbal"><small>Credit</small><b>${money(d.cents)}</b><small>US dollars, to use in Amova</small></div>`
+      + `<div class="wsec"><h3>Invite friends</h3><p class="wline">You get ${esc(each)} of credit for each friend who signs up with your link.</p>`
       + `<div class="wlink"><span>${esc(d.link)}</span></div>`
       + `<div class="wbtns"><button class="wbtn pri" type="button" data-walcopy>Copy link</button>${share ? '<button class="wbtn sec" type="button" data-walshare>Share</button>' : ''}</div>`
-      + (offer ? `<div class="wprog" role="progressbar" aria-label="Invites rewarded" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${got}"><i style="width:${pct}%"></i></div><span class="wcount">${got} of ${max} invites rewarded</span>` : (got ? `<span class="wcount" style="display:block;margin-top:10px">${got} invites rewarded</span>` : ''))
+      + (got ? `<span class="wcount" style="display:block;margin-top:10px">${got} ${got === 1 ? 'friend has' : 'friends have'} joined with your link</span>` : '')
       + `</div>`
-      + `<div class="wsec wcash" aria-disabled="true"><span class="wci">${IC_CASH}</span><span class="wct"><b>Cash out</b><small>Planned, not open yet</small></span><span class="wsoon">Planned</span></div>`
-      + (offer ? `<div class="wsec"><h3>How it works</h3><ol><li>Share your link with a friend.</li><li>They sign up with Google or Microsoft and save a trip.</li><li>${esc(each)} goes to your wallet, for up to ${max} friends.</li><li>We plan to let you cash out or use your balance for your travels.</li></ol></div>`
-        : `<div class="wsec"><h3>Your balance</h3><p class="wline" style="margin:0">We plan to let you cash out or use your balance for your travels.</p></div>`)
+      + `<div class="wsec wcash" aria-disabled="true"><span class="wci">${IC_CASH}</span><span class="wct"><b>Cash out</b><small>Not open yet</small></span><span class="wsoon">Later</span></div>`
+      + `<div class="wsec"><h3>How it works</h3><ol><li>Share your link with a friend.</li><li>They sign up with Google or Microsoft.</li><li>${esc(each)} of credit goes to your wallet.</li><li>You'll be able to use your credit in Amova later.</li></ol></div>`
       + '<button class="cta" type="button" data-close>Done</button>';
   }
   async function load() {

@@ -12,6 +12,10 @@ CSS = r"""
 #planOut .svnudge span{flex:1}#planOut .svnudge .svb{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;white-space:nowrap;transition:scale .15s}#planOut .svnudge .svb:hover{scale:1.04}
 #planOut .svnudge .svx{border:0;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.6;padding:4px}
 html[data-theme="dark"] #planOut .svnudge{background:rgba(43,211,192,.14);color:#EAF4F2}
+/* the save and invite sheets are solid, so the page never shows through the text (light and dark) */
+html body:not(#_):not(#__) #welSheet>.in:has(.svsheet){background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #welSheet>.in:has(.svsheet){background:rgba(12,30,33,.97)!important}
+html body:not(#_):not(#__) #welSheet .svsheet h2{color:#0F4C52}html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #welSheet .svsheet h2{color:#EAF4F2}
 """
 
 JS = r"""
