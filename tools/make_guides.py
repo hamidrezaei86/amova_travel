@@ -97,8 +97,8 @@ for g in GUIDES:
     fn = f"{g['slug']}-{n}-day-itinerary.html"; url = BASE + 'guides/' + fn
     title = f"{city} Itinerary: {n} Days, Day by Day ({YEAR}) | Amova"
     areas = [t for t, _ in g['plan']]
-    desc = f"A free {n}-day {city} itinerary by area: {', '.join(areas)}. Local tips, plus a free planner that sets it to your dates."
-    if len(desc) > 158: desc = f"A free {n}-day {city} itinerary by area, with local tips and a free planner that sets each day to your dates and hotel."
+    desc = f"A {n}-day {city} itinerary by area: {', '.join(areas)}. Local tips, plus a planner that sets it to your dates."
+    if len(desc) > 158: desc = f"A {n}-day {city} itinerary by area, with local tips and a planner that sets each day to your dates and hotel."
     link = amova_link(g)
     src = 'guide-' + g['slug']; link = link.replace('/#', f'/?from={src}#', 1) if '/#' in link else link + f'?from={src}'
     print(city, 'ok')
@@ -126,7 +126,7 @@ for g in GUIDES:
 <h2 class="s">Before you go</h2><ul class="tips">{tips}</ul>
 <h2 class="s">Make it your own</h2>
 <p>Open the plan in Amova and change the first day to your dates. Amova then orders each day around opening hours and travel times, fits in lunch, dinner and breaks, warns you about sights to book ahead, and guides you stop by stop on the day, offline too. Add or remove places, pick your hotel, and compare hotels, tours and rental cars from the same screen.</p>
-<p><a class="cta" href="{e(link)}">Plan {e(city)} in Amova, free</a></p>
+<p><a class="cta" href="{e(link)}">Plan {e(city)} in Amova</a></p>
 <section class="join" id="notify"><h2>Not planning yet?</h2><p>Leave your email and we'll tell you when Amova Travel launches on 5 January, with the occasional city tip.</p>
 <form class="wl" data-src="{src}" novalidate><label class="vh" for="wlEmail">Email address</label><div class="row"><input id="wlEmail" type="email" autocomplete="email" placeholder="you@example.com" required><button type="submit">Get notified</button></div>
 <label class="ok"><input type="checkbox"> <span>Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.</span></label>
@@ -141,7 +141,7 @@ ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "CollectionPag
       "mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": f"{n} days in {c}", "url": u} for i, (c, _, n, _, u) in enumerate(index_items)]}}]}
 cards = ''.join(f'<li><a href="{fn}">{thumb(fn)}<b>{e(c)}</b><small>{n}-day itinerary · {e(co)}</small></a></li>' for c, co, n, fn, _ in index_items)
 (OUT / 'index.html').write_text(head("City itineraries: day-by-day plans for popular cities | Amova Travel",
-    "Free day-by-day itineraries for Paris, Rome, London, Barcelona, Tokyo, New York and more, grouped by area. Open any of them in Amova to plan your own dates.",
+    "Day-by-day itineraries for Paris, Rome, London, Barcelona, Tokyo, New York and more, grouped by area. Open any of them in Amova to plan your own dates.",
     BASE + 'guides/', ld) + f"""
 <h1>City itineraries</h1><p class="lead">Day-by-day plans for popular cities, grouped by area so you walk more and ride less. Open any of them in Amova to set your dates, hotel and pace.</p>
 <ul class="cards">{cards}</ul>""" + FOOT, encoding='utf-8')

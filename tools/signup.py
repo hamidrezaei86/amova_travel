@@ -1,6 +1,6 @@
 """Sign-up round (staging until the owner says live; Dec 25 goal: 50 users by the end of January).
-- A shared plan (Hamid's ready-made plans, the city guides) opens with "Save this plan, free": it becomes the visitor's own trip,
-  then a short sheet offers a free account so it stays on every device; right after signing in, "Invite your travel companions".
+- A shared plan (Hamid's ready-made plans, the city guides) opens with "Save this plan": it becomes the visitor's own trip,
+  then a short sheet offers an account so it stays on every device; right after signing in, "Invite your travel companions".
 - On Plan, someone who isn't signed in sees one quiet line offering the same, which they can close for that trip.
 Nothing here asks for anything new: the sign-in buttons, the trip copy and the share link are the app's own.
 """
@@ -21,7 +21,7 @@ JS = r"""
   function saveSheet() {
     if (signed() || !sheet() || typeof signBtns !== 'function') return;
     try { sessionStorage.setItem(IK, '1'); } catch (e) {}
-    inn().innerHTML = `<div class="wel svsheet"><img src="icons/amova-192.png" alt="" class="welic"><h2>Keep this plan</h2><p>Sign in free and it stays on your phone and every device. You can invite the people you're travelling with next.</p>${signBtns()}<button class="linkbtn" id="svLater">Not now</button></div>`;
+    inn().innerHTML = `<div class="wel svsheet"><img src="icons/amova-192.png" alt="" class="welic"><h2>Keep this plan</h2><p>Sign in and it stays on your phone and every device. You can invite the people you're travelling with next.</p>${signBtns()}<button class="linkbtn" id="svLater">Not now</button></div>`;
     sheet().classList.add('on'); track('save:sheet');
     document.getElementById('svLater').onclick = () => { sheet().classList.remove('on'); try { sessionStorage.removeItem(IK); } catch (e) {} };
   }
@@ -36,14 +36,14 @@ JS = r"""
       track('invite:share'); sheet().classList.remove('on'); };
   }
   if (typeof afterSignIn === 'function') { const a = afterSignIn; afterSignIn = function () { const r = a.apply(this, arguments); let go = false; try { go = sessionStorage.getItem(IK) === '1'; sessionStorage.removeItem(IK); } catch (e) {} if (go) setTimeout(inviteSheet, 1500); return r; }; }
-  // shared plan: "Save this plan, free"
-  const relabel = () => { const b = document.getElementById('roCopy'); if (!b || b.dataset.sv) return; b.dataset.sv = '1'; b.textContent = 'Save this plan, free'; b.classList.add('teal');
+  // shared plan: "Save this plan"
+  const relabel = () => { const b = document.getElementById('roCopy'); if (!b || b.dataset.sv) return; b.dataset.sv = '1'; b.textContent = 'Save this plan'; b.classList.add('teal');
     b.addEventListener('click', () => setTimeout(() => { if (!document.body.classList.contains('ro')) saveSheet(); }, 300)); };
   // Plan: one quiet line for someone not signed in, closable for that trip
   const out = document.getElementById('planOut');
   const nudge = () => { if (!out || signed() || out.querySelector('.svnudge') || document.body.classList.contains('ro')) return; const hero = out.querySelector('.hero'); if (!hero) return;
     let off = false; try { off = localStorage.getItem('amova.svoff') === (S.tripId || cities().map(c => c.id).join()); } catch (e) {} if (off) return;
-    const d = document.createElement('div'); d.className = 'svnudge'; d.innerHTML = '<span>Save this plan free to open it on your phone</span><button type="button" class="svb">Save free</button><button type="button" class="svx" aria-label="Close">×</button>';
+    const d = document.createElement('div'); d.className = 'svnudge'; d.innerHTML = '<span>Save this plan to open it on your phone</span><button type="button" class="svb">Save</button><button type="button" class="svx" aria-label="Close">×</button>';
     hero.after(d); d.querySelector('.svb').onclick = () => { try { tbSave(); } catch (e) {} saveSheet(); };
     d.querySelector('.svx').onclick = () => { try { localStorage.setItem('amova.svoff', S.tripId || cities().map(c => c.id).join()); } catch (e) {} d.remove(); }; };
   new MutationObserver(() => { relabel(); nudge(); }).observe(document.body, { childList: true, subtree: true }); relabel(); nudge();

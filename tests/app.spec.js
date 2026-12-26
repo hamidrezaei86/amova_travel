@@ -345,6 +345,7 @@ test('travel day says "to the centre" until a hotel is picked in the next city',
   expect(errors).toEqual([]);
 });
 test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { localStorage.removeItem('amova_tltold'); localStorage.removeItem(PRO_KEY); PAY.year = PAY.year || 'price_test';
     S.cities = [{ id: 'cX', name: 'Lisbon', nights: 2, lat: 38.72, lng: -9.14 }]; delete S.sample; TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c';
@@ -625,6 +626,7 @@ test('book-ahead warnings link timed-ticket sights to their official sites', asy
 });
 
 test('Trip costs: total and per day for everyone; breakdown, ways to save and CSV with Pro', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   stagingOnly();
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
@@ -732,6 +734,7 @@ test('leave-time reminders: the phone gets "Leave in 10 min for …" at the righ
 });
 
 test('Amova Pro: free until payments are switched on; then Pro features open the paywall and buying goes to Stripe for this account', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   stagingOnly();
   const errors = await offline(page); await open(page); await demoTrip(page);
   const links = await page.evaluate(() => ({ ...PAY })); expect(links.year).toMatch(/^https:\/\/buy\.stripe\.com\//); expect(links.portal).toMatch(/^https:\/\/billing\.stripe\.com\//);
@@ -759,6 +762,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
 });
 
 test('Amova Pro: a paid account unlocks the features and Settings shows the plan', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   stagingOnly();
   const errors = await offline(page);
   await page.route('**/api.amovatravel.com/me/pro', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ pro: true, plan: 'year', until: Date.now() + 300 * 864e5 }) }));
@@ -965,6 +969,7 @@ test('Amova Business: the owner adds a traveller, sees reports and downloads the
   expect(errors).toEqual([]);
 });
 test('Plans: Free, Trip Pass and Pro side by side; the plan badge sits in Account; no company plan', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await open(page); await skipWelcome(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:1') + '.9999999999.sig'); renderPro(); });
   await page.click('#gear'); await expect(page.locator('#stab-account #proBox')).toContainText('Amova Free'); await expect(page.locator('#proBox')).not.toContainText('Business');
@@ -993,6 +998,7 @@ test('partner codes from the server turn plain links into commission links', asy
 });
 
 test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partners and recommends them with partner links', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page, { api: 200 }); const asks = [];
   await page.route('**/api.amovatravel.com/ai', r => { if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }); const b = JSON.parse(r.request().postData()); asks.push(b);
     const text = /Pick the 2-3/.test(b.system) ? JSON.stringify({ reply: 'Hotel Artemide is the best base: central and refundable.', picks: [{ id: 'h0', why: 'Central, refundable, near your sights' }, { id: 't2', why: 'Skip the line at the Colosseum' }] })
@@ -1057,6 +1063,7 @@ test('Travelers: a family with a toddler gets gentler days, nap time, kid-friend
 });
 
 test('Budget: the meter turns red when over, Fit my budget brings it back, and hotels show whether they fit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
     const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#budBar .budbar.unset')).toContainText('Set a trip budget', { timeout: 20000 });
   await page.click('#budBar .budbar'); await expect(page.locator('#costSheet')).toHaveClass(/\bon\b/);
@@ -1188,6 +1195,7 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
 });
 
 test('Voice conversation: speak the trip, the connected AI sets it up, Amova plans and answers out loud, then a spoken change updates the plan', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); const asks = [];
   await page.addInitScript(() => {
     const said = ['Three relaxed days in Rome in May, we love local food, hotel under 200 dollars', 'make Rome four nights', 'thanks, that is all'];
@@ -1217,6 +1225,7 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
 });
 
 test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio guide ask for Pro; Pro gets them', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
@@ -1251,6 +1260,7 @@ test('Checklist: built from the trip and travelers, ticked items stay ticked, ow
 });
 
 test('Welcome interview, currency and saved trips: answers set up travelers and memory; prices follow the currency; trips can be reopened', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await open(page); await skipWelcome(page);
   await page.evaluate(() => openInterview(true)); await expect(page.locator('#ivSheet')).toHaveClass(/\bon\b/);
   expect(await axeViolations(page), 'interview').toEqual([]);
@@ -1265,6 +1275,7 @@ test('Welcome interview, currency and saved trips: answers set up travelers and 
 });
 
 test('Trips: Amova creates and names a trip when the first destination is added, tells the person once, and the same destinations reopen it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); window.AITRIPS = { used: 1, cap: 3, pass: false }; TLIB = []; S.tripId = ''; S.created = 0; tlKeep(); });
   await expect(page.locator('#toast')).toContainText('New trip created');
@@ -1509,7 +1520,7 @@ test('sign-up source: ?from= is kept on the device and sent as the account sourc
   expect(errors).toEqual([]);
 });
 
-test('sign-up round (staging): a shared plan offers "Save this plan, free", then a free account; Plan shows one closable save line', async ({ page }) => {
+test('sign-up round (staging): a shared plan offers "Save this plan", then an account; Plan shows one closable save line', async ({ page }) => {
   stagingOnly();
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
@@ -1518,7 +1529,7 @@ test('sign-up round (staging): a shared plan offers "Save this plan, free", then
   await page.evaluate(() => refresh && refresh(false)).catch(() => {}); await page.waitForTimeout(300); await expect(page.locator('#planOut .svnudge')).toHaveCount(0);
   const link = await page.evaluate(() => shareLink('view'));
   await page.goto(link.replace('#trip=', '?test=1#trip='));
-  const b = page.locator('#roCopy'); await expect(b).toHaveText('Save this plan, free');
+  const b = page.locator('#roCopy'); await expect(b).toHaveText('Save this plan');
   await b.click(); await expect(page.locator('#welSheet.on h2')).toHaveText('Keep this plan');
   await expect(page.locator('#welSheet [data-sign="google"]')).toBeVisible();
   await page.click('#svLater'); await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
