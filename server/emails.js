@@ -185,9 +185,9 @@ export const waitlistConfirm = ({ confirm, unsub }) => mail('Please confirm your
   lines: ['Thanks for signing up for Amova Travel launch news. Please confirm this is your email address, so we know it was you.', 'If you did not sign up, ignore this email. Nothing happens unless you confirm, and we forget unconfirmed sign-ups after 14 days.'],
   cta: 'Yes, keep me posted', link: confirm, why: WHY_LIST(unsub) }, 'waitlist-confirm');
 export const launch = ({ unsub }) => mail('Amova Travel is here', {
-  pre: 'Plan day-by-day trips around real life. Free to start.', eyebrow: 'We are live', title: 'Amova Travel is here',
+  pre: 'Plan day-by-day trips around real life.', eyebrow: 'We are live', title: 'Amova Travel is here',
   lines: ['You asked us to tell you when Amova Travel launched. Today is the day.', 'Add the cities you are visiting and the places you love. Amova turns them into day-by-day plans ordered around opening hours, travel times, meals and breaks, then guides you stop by stop.'],
-  rows: [['Plan', 'Multi-city trips, day by day'], ['Go', 'Walking, transit and Uber, stop by stop'], ['Ask', 'Talk to Amova to change any day'], ['Price', 'Free to plan; Pro for offline maps and more']],
+  rows: [['Plan', 'Multi-city trips, day by day'], ['Go', 'Walking, transit and Uber, stop by stop'], ['Ask', 'Talk to Amova to change any day']],
   cta: 'Plan your first trip', link: SITE + '/?src=launch', after: ['It works on any phone or computer, and you can add it to your home screen like an app. Questions? Just reply to this email.'], why: WHY_LIST(unsub) }, 'launch');
 
 // Every template with sample data: used for previews and test sends (never with real people's data)
@@ -217,3 +217,10 @@ export const SAMPLES = {
 export const reviewerCode = ({ code }) => mail(`Your Amova reviewer code: ${code}`, {
   pre: 'Your one-time code to sign in to the Amova Travel demo account', title: 'Your reviewer sign-in code',
   lines: [`Enter <b style="font-size:22px;letter-spacing:3px">${esc(code)}</b> on the Amova sign-in page to connect the Amova Travel demo account.`, 'The code works once and expires in 15 minutes.'] }, 'reviewer-code');
+
+// a traveller's note from Send feedback, to the support inbox the owner reads (the person's own words, escaped; their email only if they gave it)
+export const feedbackIn = ({ m, mail: from, where, v }) => ({
+  subject: 'Amova feedback' + (where ? ' from ' + where : '') + ': ' + String(m).replace(/\s+/g, ' ').slice(0, 60),
+  html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')} · Reply to: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
+  text: `${m}\n\nScreen: ${where || 'unknown'} · Reply to: ${from || 'not given'} · Version ${v || '?'}`,
+});

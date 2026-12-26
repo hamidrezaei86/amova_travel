@@ -44,6 +44,7 @@ html[data-theme="dark"] #fbThanks .tk{background:#15282c;color:#eaf4f2}
 #fbThanks .tki svg{width:30px;height:30px;animation:tkbeat 1.6s ease-in-out 2}
 @keyframes tkbeat{30%{transform:scale(1.14)}60%{transform:scale(.98)}}
 #fbThanks h2{margin:0 0 10px;font-size:22px}
+#fbThanks .tk h2,#fbThanks .tk p{color:#0F4C52!important}html[data-theme="dark"] #fbThanks .tk h2,html[data-theme="dark"] #fbThanks .tk p{color:#eaf4f2!important}
 #fbThanks p{margin:0 0 20px;font-size:15px;line-height:1.55;opacity:.9}
 @media (prefers-reduced-motion:reduce){#fbThanks,#fbThanks .tk{transition:none}#fbThanks .tki svg{animation:none}}
 /* 5. collapse button: coral circle on the panel's right edge, near the top (two ids so the glass look's own button style yields) */
@@ -54,6 +55,7 @@ html[data-theme="dark"] #fbThanks .tk{background:#15282c;color:#eaf4f2}
   html body.rvcol #panel ~ #rvCol{left:61px!important}
   html.glass body.rvcol #panel ~ #rvCol{display:grid!important}
   html.glass body.rvcol #gRail .gOpen{display:none}
+  html.glass body.rvcol #gRail{top:18px;transform:none}   /* the rail starts where the panel starts, so the coral button sits on its edge */
 }
 """
 
@@ -87,7 +89,7 @@ JS = r"""
     b.onclick = () => (typeof openFeedback === 'function' ? openFeedback() : document.getElementById('fbOpen')?.click());
     g.before(b);
     const place = () => { const gg = document.getElementById('gear'); if (!gg) return;
-      if (gg.classList.contains('floatgear')) { if (b.parentElement !== document.body) document.body.appendChild(b); b.classList.add('floatfb'); const r = gg.getBoundingClientRect(); b.style.left = (r.right + 54) + 'px'; }
+      if (gg.classList.contains('floatgear')) { if (b.parentElement !== document.body) document.body.appendChild(b); b.classList.add('floatfb'); const ak = document.getElementById('askTop'), r = (ak && ak.classList.contains('floatask') ? ak : gg).getBoundingClientRect(); b.style.left = (r.right + 8) + 'px'; }
       else if (b.classList.contains('floatfb') || b.nextElementSibling !== gg) { gg.before(b); b.classList.remove('floatfb'); b.style.left = ''; } };
     if (typeof placeTabs === 'function') { const pt = placeTabs; placeTabs = function () { pt.apply(this, arguments); place(); }; }
     place(); addEventListener('resize', place);

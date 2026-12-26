@@ -36,7 +36,7 @@ async function start() {
   if (!sess()) {
     try { sessionStorage.setItem('amova.connect', id); localStorage.setItem('amova.connect', JSON.stringify({ id, at: Date.now() })); } catch (e) {}
     return show(`<h1>Sign in to connect ${app}</h1><p><b>${app}</b> (${host}) wants to use your Amova Travel account. Sign in to Amova first; you'll come back here to allow it.</p>
-      <div class="btns"><a class="b go" href="/?connect=${encodeURIComponent(id)}">Sign in to Amova</a></div><p class="small">New to Amova? Signing in creates your free account.</p>
+      <div class="btns"><a class="b go" href="/?connect=${encodeURIComponent(id)}">Sign in to Amova</a></div><p class="small">New to Amova? Signing in creates your account.</p>
       <details class="small rev"><summary>App reviewer sign-in</summary><p class="small">For app-directory review teams. Enter your review email and we'll send a one-time code.</p>
       <input id="rm" type="email" autocomplete="email" placeholder="Review email"><div class="btns"><button class="no" id="rsend">Send code</button></div>
       <input id="rc" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" style="margin-top:10px">
