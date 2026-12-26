@@ -1858,8 +1858,9 @@ html[data-theme="dark"] body:not(.nodark) #acMenu button:hover{background:rgba(9
 #acMenu .mx{margin-left:auto;font-size:13px;font-weight:600;opacity:.6}
 #acMenu hr{border:0;height:1px;margin:6px 10px;background:rgba(15,76,82,.08)}
 html[data-theme="dark"] body:not(.nodark) #acMenu hr{background:rgba(234,244,242,.08)}
-#acMenu .msign{background:#C2503A;color:#fff;margin-bottom:4px}
-#acMenu .msign:hover{background:#b0462f!important}
+#acMenu button.msign{background:#C2503A!important;color:#fff!important;margin-bottom:4px}
+#acMenu button.msign:hover,#acMenu button.msign:focus-visible{background:#b0462f!important}
+#acRow #pRow.out::after{content:"";flex:none;width:7px;height:7px;margin-right:6px;border-right:2.2px solid currentColor;border-top:2.2px solid currentColor;transform:rotate(-45deg);opacity:.55}
 #acMenu .sw{margin-left:auto;width:42px;height:24px;border-radius:999px;background:rgba(15,76,82,.18);position:relative;flex:none;transition:background-color .2s}
 #acMenu .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 #acMenu [aria-checked="true"] .sw{background:#1B9C94}
@@ -1884,6 +1885,15 @@ html[data-theme="dark"] body:not(.nodark) #langPop .lb{background:rgba(92,198,18
 #langPop .lb.on{background:#0F4C52;color:#fff}
 html[data-theme="dark"] body:not(.nodark) #langPop .lb.on{background:#5CC6BD;color:#0b2427}
 #langPop .lb.on::after{content:"✓";position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;background:#EE6A50;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+html body:not(#_):not(#__) #acMenu button:is(:focus,:focus-visible),html body:not(#_):not(#__) #langPop button:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
+html body:not(#_):not(#__) #acMenu .sw{background:rgba(15,76,82,.18)!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #acMenu .sw{background:rgba(234,244,242,.22)!important}
+html body:not(#_):not(#__) #acMenu [aria-checked="true"] .sw,html[data-theme] body:not(#_):not(#__):not(.nodark) #acMenu [aria-checked="true"] .sw{background:#1B9C94!important}
+html body:not(#_):not(#__) #acMenu .sw::after{background:#fff!important}
+html body:not(#_):not(#__) #langPop .lx{background:#fff!important;color:#0F4C52!important}
+html[data-theme] body:not(#_):not(#__):not(.nodark) #langPop .lb.on{background:#0F4C52!important;color:#fff!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #langPop .lb.on{background:#5CC6BD!important;color:#0b2427!important}
+html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){#acMenu,#langPop{transition:none}}
 /* AI assistants: a clean chat icon in place of the link icon, with room for a real logo later */
 #appsBox .prow .pic.aiic{display:grid;place-items:center;color:#1B9C94}

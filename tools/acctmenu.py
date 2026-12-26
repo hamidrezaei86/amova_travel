@@ -18,7 +18,7 @@ FLAG = {
  'gb': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#C8102E" stroke-width="3.4"/></svg>',
  'es': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>',
  'fr': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>',
- 'ir': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#239F40"/><rect y="13.33" width="30" height="6.67" fill="#DA0000"/><g fill="#D4A017"><circle cx="17.3" cy="7.7" r="1.9"/><g stroke="#D4A017" stroke-width=".45"><path d="M17.3 5.1v-.9M19.2 5.9l.6-.6M19.9 7.7h.9M15.4 5.9l-.6-.6M14.7 7.7h-.9"/></g><path d="M11.6 12.3c.2-1.2 1-1.9 2.2-2.1l2.6-.2c.5-.6 1.1-1 1.8-.9.7.1 1.1.7 1 1.4l-.3.6.6 1.2h-.8l-.5-.8-.9.2.2.6h-.8l-.2-.7-2.4.1-.4.6h-.8l.2-.7c-.6.1-1.1.4-1.5.7z"/><path d="M12.3 10.2l-1.1-1.2" stroke="#D4A017" stroke-width=".5" fill="none"/></g><path d="M18.3 9.4l2.4-3.4" stroke="#8a6d10" stroke-width=".45"/></svg>',
+ 'ir': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#239F40"/><rect y="13.33" width="30" height="6.67" fill="#DA0000"/><g stroke="#E0A40A" stroke-width=".55" stroke-linecap="round"><path d="M17.6 4.6v-1M19.6 5.3l.7-.7M20.4 7.3h1M15.6 5.3l-.7-.7M14.8 7.3h-1M19.6 9.3l.7.7"/></g><circle cx="17.6" cy="7.3" r="2.2" fill="#F2B705"/><path fill="#C98A00" d="M10.6 13c.1-1.6 1.1-2.6 2.6-2.8l3-.3c.5-.8 1.3-1.3 2.2-1.2.9.1 1.4.8 1.3 1.7l-.4.8.8 1.8h-1l-.6-1.1-1.1.3.3.8h-1l-.3-.9-2.8.1-.5.8h-1l.3-.9c-.7.2-1.3.5-1.8 1z"/><path d="M11.4 10.6l-1.4-1.5" stroke="#C98A00" stroke-width=".7" stroke-linecap="round"/><path d="M19.1 9.6l2.9-4.4" stroke="#6b5a2a" stroke-width=".55" stroke-linecap="round"/></svg>',
  'ae': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#00732F"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#000"/><rect width="7.5" height="20" fill="#FF0000"/></svg>',
  'eg': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#CE1126"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#000"/><path fill="#C09300" d="M15 7.5c.6 0 1 .4 1 .9l1.6-.4-.6 1.2.6 1.3-1.6-.2v1.2h-2v-1.2l-1.6.2.6-1.3-.6-1.2 1.6.4c0-.5.4-.9 1-.9z"/></svg>',
  'ma': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><path d="M15 5.6l2.6 8-6.8-4.9h8.4l-6.8 4.9z" fill="none" stroke="#006233" stroke-width=".9" stroke-linejoin="round"/></svg>',
@@ -48,8 +48,9 @@ html[data-theme="dark"] body:not(.nodark) #acMenu button:hover{background:rgba(9
 #acMenu .mx{margin-left:auto;font-size:13px;font-weight:600;opacity:.6}
 #acMenu hr{border:0;height:1px;margin:6px 10px;background:rgba(15,76,82,.08)}
 html[data-theme="dark"] body:not(.nodark) #acMenu hr{background:rgba(234,244,242,.08)}
-#acMenu .msign{background:#C2503A;color:#fff;margin-bottom:4px}
-#acMenu .msign:hover{background:#b0462f!important}
+#acMenu button.msign{background:#C2503A!important;color:#fff!important;margin-bottom:4px}
+#acMenu button.msign:hover,#acMenu button.msign:focus-visible{background:#b0462f!important}
+#acRow #pRow.out::after{content:"";flex:none;width:7px;height:7px;margin-right:6px;border-right:2.2px solid currentColor;border-top:2.2px solid currentColor;transform:rotate(-45deg);opacity:.55}
 #acMenu .sw{margin-left:auto;width:42px;height:24px;border-radius:999px;background:rgba(15,76,82,.18);position:relative;flex:none;transition:background-color .2s}
 #acMenu .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 #acMenu [aria-checked="true"] .sw{background:#1B9C94}
@@ -74,6 +75,15 @@ html[data-theme="dark"] body:not(.nodark) #langPop .lb{background:rgba(92,198,18
 #langPop .lb.on{background:#0F4C52;color:#fff}
 html[data-theme="dark"] body:not(.nodark) #langPop .lb.on{background:#5CC6BD;color:#0b2427}
 #langPop .lb.on::after{content:"✓";position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;background:#EE6A50;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+html body:not(#_):not(#__) #acMenu button:is(:focus,:focus-visible),html body:not(#_):not(#__) #langPop button:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
+html body:not(#_):not(#__) #acMenu .sw{background:rgba(15,76,82,.18)!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #acMenu .sw{background:rgba(234,244,242,.22)!important}
+html body:not(#_):not(#__) #acMenu [aria-checked="true"] .sw,html[data-theme] body:not(#_):not(#__):not(.nodark) #acMenu [aria-checked="true"] .sw{background:#1B9C94!important}
+html body:not(#_):not(#__) #acMenu .sw::after{background:#fff!important}
+html body:not(#_):not(#__) #langPop .lx{background:#fff!important;color:#0F4C52!important}
+html[data-theme] body:not(#_):not(#__):not(.nodark) #langPop .lb.on{background:#0F4C52!important;color:#fff!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #langPop .lb.on{background:#5CC6BD!important;color:#0b2427!important}
+html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){#acMenu,#langPop{transition:none}}
 /* AI assistants: a clean chat icon in place of the link icon, with room for a real logo later */
 #appsBox .prow .pic.aiic{display:grid;place-items:center;color:#1B9C94}
