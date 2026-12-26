@@ -632,7 +632,7 @@ export default {
         // AI trips: a Trip Pass covers 1 trip; Pro (yearly, Business) covers AI_TRIPS_MONTH trips a calendar month (default 3)
         const pass = pr?.plan === 'pass', tcap = pass ? 1 : (+env.AI_TRIPS_MONTH || 3), lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7));
         const tl = JSON.parse(await env.AMOVA.get(lk) || '[]');
-        if (!tl.includes(tid)) { if (tl.length >= tcap) return json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
+        if (!tl.includes(tid)) { if (tl.length >= tcap && !FREE_NOW) return   /* while FREE_NOW, no monthly trip count: the daily shares are the only limit */ json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
           tl.push(tid); await env.AMOVA.put(lk, JSON.stringify(tl), { expirationTtl: 60 * 60 * 24 * 400 }); }
         const [used, dused] = await Promise.all([env.AMOVA.get(tk), env.AMOVA.get(dk)]).then(a => a.map(x => +(x || 0)));
         if (used >= cap) return json(req, { error: `This trip has used its ${cap} Amova AI requests. Keep planning by hand, or start a new trip.`, limit: true, left: 0 }, 429);
