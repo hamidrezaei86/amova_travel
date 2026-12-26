@@ -1586,3 +1586,11 @@ test('filming fixes: closed or members-only spots are never offered; wording for
   expect(r.same).toBe(true); expect(r.diff).toBe(false); expect(r.tram).toBe('tram or train'); expect(r.metro).toBe('metro');
   expect(errors).toEqual([]);
 });
+test('a meal or break whose stop is gone (the plan changed under it) does not crash the food spots', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(async () => { S.places = [{ id: 'p', name: 'X', lat: 41.14, lng: -8.61, city: 'c' }];
+    const gone = { type: 'lunch', at: 7, start: 750 }, here = { type: 'lunch', at: -1, start: 750 };
+    return [JSON.stringify(spotsFor(gone, {})), JSON.stringify(spotsFor(here, { replan: null })), atPos(gone, {}), await loadSpots([gone, here], {})]; });
+  expect(r).toEqual(['[]', '[]', null, false]);
+  expect(errors).toEqual([]);
+});
