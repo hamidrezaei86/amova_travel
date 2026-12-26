@@ -51,7 +51,8 @@ const Core = (() => {
       }
       if (S.breakEvery > 0 && S.breakDur > 0 && since > 0 &&
           (since >= S.breakEvery || (since + leg + st.dur > S.breakEvery * 1.25 && since >= S.breakEvery * 0.5))) {
-        ev.push({ type: 'break', start: t, end: t + S.breakDur, at: loc }); t += S.breakDur; since = 0;
+        if (!day.skipBrk?.includes(loc)) { ev.push({ type: 'break', start: t, end: t + S.breakDur, at: loc }); t += S.breakDur; }   // a break the traveller skipped here is left out, and the next one comes a full stretch later
+        since = 0;
       }
       const arrive = t + leg, H = (day.di != null && st.byDay?.[day.di]) || st;
       if (day.di != null && st.closed?.includes(day.di)) return { ok: false, why: 'closed' };

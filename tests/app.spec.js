@@ -1552,3 +1552,38 @@ test('account menu (staging): the bottom account button opens Settings, Language
   await page.locator('#pRow').click(); await page.locator('#acMenu [data-a="int"]').click(); await expect(page.locator('#setSheet')).toHaveClass(/\bon\b/);
   expect(errors).toEqual([]);
 });
+
+test('filming fixes: a trip with a flight between cities builds its days; a skipped coffee break leaves the day', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => {
+    S.settings.startDate = '2027-02-10'; S.cities = [{ id: 'cB', name: 'Barcelona', nights: 3, lat: 41.3874, lng: 2.1686 }, { id: 'cL', name: 'Lisbon', nights: 2, lat: 38.7223, lng: -9.1393 }]; S.legs = {};
+    S.places = [{ id: 'bB', type: 'base', city: 'cB', name: 'Hotel B', lat: 41.3874, lng: 2.1686 }, { id: 'bL', type: 'base', city: 'cL', name: 'Hotel L', lat: 38.7139, lng: -9.1393 },
+      { id: 'p1', city: 'cB', name: 'Sagrada Família', lat: 41.4036, lng: 2.1744, duration: 90 }, { id: 'p2', city: 'cB', name: 'Park Güell', lat: 41.4145, lng: 2.1527, duration: 90 },
+      { id: 'p3', city: 'cB', name: 'Casa Batlló', lat: 41.3917, lng: 2.1649, duration: 60 }, { id: 'p4', city: 'cB', name: 'Picasso Museum', lat: 41.3852, lng: 2.1810, duration: 90 }];
+    const L = legFor(S.cities[1]); const days = buildDays();
+    const sim = (dd, seq) => Core.simulateDay(buildCtx(), dd, seq);
+    const ctx = buildCtx(), seq = ['p1', 'p2', 'p3', 'p4'].map(id => kOf(ctx, id)), d0 = { ...days[0], start: 540, end: 1300 };
+    const before = sim(d0, seq).ev.filter(e => e.type === 'break' && !e.rest), at = before[0] ? S.places[before[0].at].id : null;
+    if (at) S.picks['0:break@' + at] = 'none';
+    const allAfter = Core.simulateDay(buildCtx(), { ...buildDays()[0], start: 540, end: 1300 }, seq).ev.filter(e => e.type === 'break' && !e.rest), after = allAfter.filter(e => S.places[e.at].id === at);
+    return { mode: L.mode, dep: L.dep, days: days.length, travel: !!days[3].travel, hadBreak: before.length > 0, after: after.length, fewer: allAfter.length < before.length };
+  });
+  expect(r.mode).toBe('flight'); expect(r.dep).toBe('10:30'); expect(r.days).toBe(5); expect(r.travel).toBe(true);
+  expect(r.hadBreak).toBe(true); expect(r.after).toBe(0); expect(r.fewer).toBe(true);
+  expect(errors).toEqual([]);
+});
+test('filming fixes: closed or members-only spots are never offered; wording for plugs, entry permits, food kinds and London', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => ({
+    met: spotLive({ name: 'Met Dining Room', amenity: 'restaurant' }), petrie: spotLive({ name: 'Petrie Court Café', amenity: 'cafe' }),
+    off: spotLive({ name: 'Café X', opening_hours: 'closed' }), priv: spotLive({ name: 'Staff Bar', access: 'private' }), ended: spotLive({ name: 'Old Bistro', end_date: '2024-05-01' }),
+    uk: entryWord('United Kingdom'), ca: entryWord('Canada'), es: entryWord('Spain'), jp: entryWord('Japan'), cap: capFirst('french'),
+    same: sameSight({ name: 'Jerónimos Monastery', lat: 38.6979, lng: -9.2068 }, { name: 'Mosteiro dos Jerónimos', lat: 38.6976, lng: -9.2061 }),
+    diff: sameSight({ name: 'Belém Tower', lat: 38.6916, lng: -9.2160 }, { name: 'Jerónimos Monastery', lat: 38.6979, lng: -9.2068 }),
+    tram: trWord('metro', { lat: 38.7139, lng: -9.1335 }, { lat: 38.6916, lng: -9.2160 }), metro: trWord('metro', { lat: 38.7139, lng: -9.1335 }, { lat: 38.7223, lng: -9.1393 })
+  }));
+  expect(r.met).toBe(false); expect(r.petrie).toBe(true); expect(r.off).toBe(false); expect(r.priv).toBe(false); expect(r.ended).toBe(false);
+  expect(r.uk).toBe('visa or ETA'); expect(r.ca).toBe('visa or eTA'); expect(r.es).toBe('visa or ETIAS'); expect(r.jp).toBe('visa'); expect(r.cap).toBe('French');
+  expect(r.same).toBe(true); expect(r.diff).toBe(false); expect(r.tram).toBe('tram or train'); expect(r.metro).toBe('metro');
+  expect(errors).toEqual([]);
+});

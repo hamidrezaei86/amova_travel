@@ -24,7 +24,7 @@ const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toI
 export async function geocode(q, near, extra = '') {
   const key = 'https://cache.amova/geo?' + new URLSearchParams({ q, n: near ? near.lat.toFixed(2) + ',' + near.lng.toFixed(2) : '', x: extra });
   const C = typeof caches !== 'undefined' ? caches.default : null;
-  if (C) { try { const hit = await C.match(key); if (hit) return await hit.json(); } catch (e) {} }
+  if (C) { try { const hit = await C.match(key); if (hit) { const h = await hit.json(); if (h?.name) h.name = String(h.name).replace(/^Greater (London|Manchester)$/, '$1'); return h; } } catch (e) {} }
   let out = null, photonOk = false;
   try { const j = await get(`https://photon.komoot.io/api/?lang=en&limit=1&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lng}` : ''}${extra}`, 6000); photonOk = true;
     const f = j.features?.[0]; if (f) { const p = f.properties; out = { name: p.name || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.state, p.country].filter(Boolean).join(', '), extent: p.extent || null, country: p.country || '' }; } } catch (e) {}
@@ -32,6 +32,7 @@ export async function geocode(q, near, extra = '') {
     const j = await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}${/osm_tag=place/.test(extra) ? '&featureType=settlement' : ''}`, 8000);
     const r = j?.[0]; if (r) { const a = r.address || {}, b = (r.boundingbox || []).map(Number);
       out = { name: r.name || String(r.display_name || q).split(',')[0], lat: +r.lat, lng: +r.lon, sub: [a.state, a.country].filter(Boolean).join(', '), extent: b.length === 4 ? [b[2], b[1], b[3], b[0]] : null, country: a.country || '' }; } }
+  if (out) out.name = String(out.name).replace(/^Greater (London|Manchester)$/, '$1');   // the county's name, not the city's
   if (out && C) { try { await C.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })); } catch (e) {} }
   return out;
 }
