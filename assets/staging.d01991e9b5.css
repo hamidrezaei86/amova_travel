@@ -1835,3 +1835,59 @@ html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,19
 #fbCard .fcsend:disabled{opacity:.6;cursor:default;transform:none}
 @media (max-width:820px){#fbCard{right:12px;left:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 92px)}}
 @media (prefers-reduced-motion:reduce){#fbCard{transition:none}}
+
+/* top Settings and feedback buttons, and their rail copies, give way to the account menu */
+#gear,#fbTop,body>#fbTop,#askTop,body>#askTop{display:none!important}
+#gRail [data-set],#gRail [data-fb]{display:none!important}
+/* the bottom row: account button and Ask Amova */
+#acRow{order:6;display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:10px 12px 12px;flex:none}
+#acRow #pRow{order:0;flex:1;width:auto;margin:0;min-height:56px}
+#acRow #pRow .ptx small,#pRow .pstar,#gRail .gMe .pstar{display:none!important}
+#acRow #pRow .pgo{transform:rotate(-90deg);transition:transform .2s}
+#acRow #pRow[aria-expanded="true"] .pgo{transform:rotate(90deg)}
+#acAsk{flex:none;width:56px;height:56px;border:0;border-radius:18px;display:grid;place-items:center;cursor:pointer;background:var(--g-tile,rgba(255,255,255,.55));transition:transform .2s,background-color .2s}
+#acAsk:hover{transform:scale(1.05);background:var(--g-tileh,rgba(255,255,255,.75))}
+/* the menu */
+#acMenu{position:fixed;z-index:70;min-width:240px;padding:8px;border-radius:20px;background:rgba(251,246,237,.98);color:#0F4C52;box-shadow:0 18px 50px rgba(10,30,32,.24);transform:translateY(8px) scale(.98);opacity:0;transform-origin:bottom left;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .18s}
+#acMenu.on{transform:none;opacity:1}
+html[data-theme="dark"] body:not(.nodark) #acMenu{background:rgba(16,34,38,.98);color:#EAF4F2;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#acMenu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;text-align:left;padding:10px 12px;border-radius:14px;cursor:pointer;transition:background-color .15s}
+#acMenu button:hover,#acMenu button:focus-visible{background:rgba(27,156,148,.10);outline:none}
+html[data-theme="dark"] body:not(.nodark) #acMenu button:hover{background:rgba(92,198,189,.14)}
+#acMenu svg.mi{width:20px;height:20px;flex:none;opacity:.85}
+#acMenu .mx{margin-left:auto;font-size:13px;font-weight:600;opacity:.6}
+#acMenu hr{border:0;height:1px;margin:6px 10px;background:rgba(15,76,82,.08)}
+html[data-theme="dark"] body:not(.nodark) #acMenu hr{background:rgba(234,244,242,.08)}
+#acMenu .msign{background:#C2503A;color:#fff;margin-bottom:4px}
+#acMenu .msign:hover{background:#b0462f!important}
+#acMenu .sw{margin-left:auto;width:42px;height:24px;border-radius:999px;background:rgba(15,76,82,.18);position:relative;flex:none;transition:background-color .2s}
+#acMenu .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+#acMenu [aria-checked="true"] .sw{background:#1B9C94}
+#acMenu [aria-checked="true"] .sw::after{transform:translateX(18px)}
+/* the language pop-up */
+#langPop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,30,32,.32);opacity:0;transition:opacity .2s}
+#langPop.on{opacity:1}
+#langPop .lp{position:relative;width:min(460px,calc(100vw - 28px));padding:22px 20px 20px;border-radius:26px;background:#fffaf2;color:#0F4C52;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+html[data-theme="dark"] body:not(.nodark) #langPop .lp{background:#13282c;color:#EAF4F2}
+#langPop h2{margin:0 0 4px;font-size:21px}#langPop p{margin:0 0 16px;font-size:14px;opacity:.72}
+#langPop .lx{position:absolute;top:14px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:#fff;color:#0F4C52;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .2s}
+#langPop .lx:hover{transform:scale(1.08)}
+#langPop .lg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:420px){#langPop .lg{grid-template-columns:repeat(2,1fr)}}
+#langPop .lb{position:relative;aspect-ratio:1;border:0;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(27,156,148,.08);color:inherit;font:inherit;cursor:pointer;transition:transform .18s,background-color .18s}
+html[data-theme="dark"] body:not(.nodark) #langPop .lb{background:rgba(92,198,189,.10)}
+#langPop .lb:hover{transform:scale(1.04)}
+#langPop .lb .fl{display:flex;gap:5px;justify-content:center}
+#langPop .lb .fl svg{width:34px;height:23px;border-radius:5px;display:block;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+#langPop .lb.many .fl svg{width:28px;height:19px}
+#langPop .lb b{font-size:15.5px;font-weight:700}
+#langPop .lb.on{background:#0F4C52;color:#fff}
+html[data-theme="dark"] body:not(.nodark) #langPop .lb.on{background:#5CC6BD;color:#0b2427}
+#langPop .lb.on::after{content:"✓";position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;background:#EE6A50;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){#acMenu,#langPop{transition:none}}
+/* AI assistants: a clean chat icon in place of the link icon, with room for a real logo later */
+#appsBox .prow .pic.aiic{display:grid;place-items:center;color:#1B9C94}
+#appsBox .prow .pic.aiic svg{width:20px;height:20px}
+/* the Settings sheet is solid, so nothing behind it shows through */
+html body:not(#_):not(#__) #setSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{background:rgba(12,30,33,.97)!important}
