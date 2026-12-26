@@ -233,10 +233,9 @@ test('learned tastes reorder Explore but the must-sees stay on top', async ({ pa
     const r = rankSugg(L).map(x => x.name); Object.assign(MEM.sig, JSON.parse(old)); return r.slice(0, 2).sort(); })).toEqual(['Livraria Lello', 'Serralves']);
   expect(errors).toEqual([]);
 });
-test('the travel-day "To station" button opens the map app chosen in Settings', async ({ page }) => {
+test('the travel-day "To station" button builds a directions link; the map app is picked at the tap', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
-  expect(await page.evaluate(() => { const was = S.settings.nav, h = { lat: 41.1456, lng: -8.6103 };
-    S.settings.nav = 'google'; const g = navTo(h); S.settings.nav = 'apple'; const a = navTo(h); S.settings.nav = was; return [g.startsWith('https://www.google.com/maps/dir/'), g.includes('41.1456,-8.6103'), a.startsWith('https://maps.apple.com/')]; })).toEqual([true, true, true]);
+  expect(await page.evaluate(() => { const h = { lat: 41.1456, lng: -8.6103 }; const g = navTo(h); return [g.startsWith('https://www.google.com/maps/dir/'), g.includes('41.1456,-8.6103'), !!document.querySelector('select[data-s="nav"]')]; })).toEqual([true, true, false]);
   expect(errors).toEqual([]);
 });
 test('Settings and the car card use the same clock as the day plan', async ({ page }) => {
@@ -1188,7 +1187,7 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   if (fam) { await page.click('#stb-family'); await expect(page.locator('#famBox')).toBeVisible(); }
   await page.locator('#stb-prefs').focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#stb-int')).toBeFocused(); await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible();
-  await page.click('#stb-int'); await expect(page.locator('select[data-s="nav"]')).toBeVisible(); await page.click('#stb-help'); await expect(page.locator('#stab-help')).toContainText('Contact us');
+  await page.click('#stb-int'); await expect(page.locator('#intApps')).toBeVisible(); await expect(page.locator('select[data-s="nav"]')).toHaveCount(0); await page.click('#stb-help'); await expect(page.locator('#stab-help')).toContainText('Contact us');
   await expect(page.locator('#stb-pay')).toHaveCount(0);   // no Payment tab: the plan lives in the membership card
   await page.click('#stb-account'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toHaveCount(0);   // business trips stay, the company plan is gone
   await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
