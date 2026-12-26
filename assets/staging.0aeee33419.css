@@ -1684,6 +1684,11 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 #planOut .agplan{display:none}
 #planOut .wxline{display:none}
 #planOut .hstats span.mwx{white-space:nowrap}
+/* the day card's chips line up: the Tighten this day button is the same height and look as the other chips (white on the photo), in light and dark */
+html body:not(#_):not(#__) #planOut .hero .hstats{align-items:center}
+html body:not(#_):not(#__) #planOut .hero .hstats span{white-space:nowrap}
+html body:not(#_):not(#__) #planOut .hero .hstats .mini{margin:0!important;padding:4px 10px!important;min-height:0!important;height:auto!important;line-height:17px!important;font-size:12px!important;font-weight:700!important;border:0!important;border-radius:999px!important;background:rgba(238,106,80,.85)!important;color:#fff!important;white-space:nowrap;box-shadow:none!important}
+
 #planOut .addbox:not(.mopen)>.chips,#planOut .addbox:not(.mopen)>.field{display:none}
 #planOut .addbox:not(.mopen){background:none!important;box-shadow:none!important;padding:4px 0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #planOut .addbox>b.mbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:9px 16px;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;font-weight:700;transition:scale .15s}

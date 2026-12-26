@@ -50,8 +50,8 @@ JS = r"""
     if (busy()) { if (tries > 0) setTimeout(() => later(tries - 1), 1500); return; }
     setTimeout(() => { if (!busy()) show(); else later(tries - 1); }, 900);
   }
-  if (typeof tbSave === 'function') { const t = tbSave; tbSave = function () { const was = typeof tbSaved === 'function' && tbSaved(); const r = t.apply(this, arguments);
-    try { if (!was && tbSaved() && !done()) setTimeout(() => later(120), 1200); } catch (e) {} return r; }; }
+  if (typeof tbSave === 'function') { const t = tbSave; tbSave = function () { const r = t.apply(this, arguments);
+    try { if (tbSaved() && !done()) setTimeout(() => later(120), 1200); } catch (e) {} return r; }; }   // the first save this person makes (the card itself is once per person)
   window.fbCardShow = show;   // for checks
 })();
 """
