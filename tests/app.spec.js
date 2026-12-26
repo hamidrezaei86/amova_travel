@@ -1505,7 +1505,7 @@ test('sign-up source: ?from= is kept on the device and sent as the account sourc
   const errors = await offline(page); await openWho(page, '&from=guide-lisbon');
   await page.waitForFunction(() => typeof signupFrom === 'function');
   expect(await page.evaluate(() => signupFrom())).toBe('guide-lisbon');
-  expect(await page.evaluate(() => { sessionStorage.setItem('amova.connect', 'x'); const v = signupFrom(); sessionStorage.removeItem('amova.connect'); localStorage.removeItem('amova_from'); return [v, signupFrom()]; })).toEqual(['connector', 'direct']);
+  expect(await page.evaluate(() => { sessionStorage.setItem('amova.connect', 'x'); const v = signupFrom(); sessionStorage.removeItem('amova.connect'); localStorage.removeItem('amova_from'); history.replaceState(null, '', location.pathname + '?test=1'); return [v, signupFrom()]; })).toEqual(['connector', 'direct']);
   expect(errors).toEqual([]);
 });
 
