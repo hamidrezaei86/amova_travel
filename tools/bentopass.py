@@ -171,7 +171,7 @@ function bpFields() { const F = [], st = S.settings, ds = tripDates();
   try { const P = famParty(), H = humans(P), pets = P.filter(isPet).length; let t = '';
     if (H.length) { const k = H.filter(m => KIDA.includes(m.age)).length, a = H.length - k; t = [a ? bpPl(a, 'adult') : '', k ? bpPl(k, 'kid') : ''].filter(Boolean).join(', '); }
     else if (+st.guests) t = bpPl(+st.guests, 'traveller');
-    if (pets) t += (t ? ', ' : '') + bpPl(pets, 'pet'); add('Travellers', t); } catch (e) {}
+    if (pets) t += (t ? ', ' : '') + bpPl(pets, 'pet'); add('Travelers', t); } catch (e) {}
   try { add('Pace', st.pace ? bpCap(st.pace) : ''); } catch (e) {}
   try { let I = [...new Set(famParty().flatMap(m => m.int || []))].map(k => FINT.find(f => f[0] === k)?.[2]).filter(Boolean);
     if (!I.length) I = (st.foods || []).map(f => bpCap(String(f).replace(/_/g, ' ')));
@@ -221,7 +221,7 @@ document.addEventListener('click', e => {
 });
 function bpPlan() { try { const el = $('#planOut'); if (!el) return; const t = el.querySelector('.tl .ti[data-focus]:not(.done)'); if (!t) return; const bx = t.querySelector('.bx'), p = pById(t.dataset.focus); if (!bx || !p) return;
   const tm = t.querySelector('.tm')?.textContent || '', now = todayIdx() === planDay; t.classList.add('bp-now'); bx.dataset.bpwhen = `${typeof window.t === 'function' ? window.t(now ? 'NOW' : 'NEXT UP') : now ? 'NOW' : 'NEXT UP'}${tm ? ' · ' + tm : ''}`;
-  const ch = [p.duration ? 'About ' + fmtDur(p.duration) : '', hoursChecked(p) ? 'Hours checked' : '', p.fixed ? 'Timed ticket ' + p.fixed : '', bookInfo(p) ? 'Book ahead' : ''].filter(Boolean);
+  const ch = [p.duration ? 'About ' + fmtDur(p.duration) : '', hoursChecked(p) ? 'Hours checked' : '', p.fixed ? 'Timed ticket ' + p.fixed : ''].filter(Boolean);   // "Book ahead" already shows beside the stop's name
   bx.insertAdjacentHTML('beforeend', `<div class="bp-perf" aria-hidden="true"><i></i></div>${ch.length ? `<div class="bp-tchips">${ch.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}`); } catch (e) {} }
 function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) return; const card = L.querySelector('.hcard.sel:not(.abase)') || L.querySelector('.hcard[data-h]'); if (!card) return;
   const i = +card.dataset.h, x = i >= 0 ? HB()?.list?.[i] : basesC().filter(b => !b.temp)[0], sel = card.classList.contains('sel'), n = nightsOf(c), hb = card.querySelector('.hb'); if (!hb) return;
@@ -360,7 +360,7 @@ window.BP_R2 = true;
 // round 2: the step a screen shows, for the stylesheet; the folded trip details on Where
 document.documentElement.dataset.bpstep = (typeof S !== 'undefined' && S.step) || 'who';
 function bpEditTiles() { const cs = cities(), n = cs.reduce((a, c) => a + nightsOf(c), 0);
-  return `<div class="bp-edit"><button class="bp-etile" data-bpedit="1"><span>Trip details</span><b>Edit cities and dates</b></button><button class="bp-etile" data-bpgo="who" data-bpc=""><span>Who's coming</span><b>Travellers</b></button>
+  return `<div class="bp-edit"><button class="bp-etile" data-bpedit="1"><span>Trip details</span><b>Edit cities and dates</b></button><button class="bp-etile" data-bpgo="who" data-bpc=""><span>Who's coming</span><b>Travelers</b></button>
     <button class="bp-etile wide" data-bpedit="1"><span>${bpPl(cs.length, 'city')} · ${bpPl(n, 'night')}</span><b>Pace, getting around, arrival</b></button></div>`.replace(/citys/g, 'cities'); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-bpedit]'); if (!t) return; const v = document.getElementById('v-where'); v.classList.toggle('bp-open'); if (v.classList.contains('bp-open')) setTimeout(() => v.querySelector('h1')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); });
 // round 3: a teal header strip on the checklist; three tiles under the stay pass
@@ -425,7 +425,7 @@ PREVIEW_JS = [
     ("const T = []; if (x && (x.walk != null || x.lat != null))", "const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class=\"bp-tile\"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && (x.walk != null || x.lat != null))"),
     ("if (bs && bs.b) {", "if (bs && !bs.b) T.push(`<div class=\"bp-tile\"><span>Trip budget</span><b>Not set</b><span>Set one above</span></div>`); if (bs && bs.b) {"),
     # travellers: say so even when no family is set up
-    ("else if (+st.guests) t = bpPl(+st.guests, 'traveller');", "else t = bpPl(+st.guests || 1, 'traveller');"),
+    ("else if (+st.guests) t = bpPl(+st.guests, 'traveller');", "else t = bpPl(+st.guests || 1, 'traveler');"),
 ]
 
 

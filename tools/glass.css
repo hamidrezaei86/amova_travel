@@ -9,6 +9,7 @@ html.glass body #panel :is(.tripbar,.tbname,.segc,.wcard,.budbar,.bp-pass,.bp-ca
 html.glass body #panel :is(.card,.hcard,.dcard,.wcard,.bp-card,.bp-etile,.citycard){border-radius:20px!important;transition:background-color .2s ease-out,scale .2s cubic-bezier(.2,.7,.3,1)}
 @media (hover:hover){html.glass body #panel :is(.card,.hcard,.dcard,.wcard,.bp-card,.bp-etile,.citycard,.opt):hover{background-color:var(--g-tileh)!important}}
 html.glass body #panel :is(.card.on,.wcard.on,.opt.on,.hcard.on){background-color:var(--g-sel)!important}
+html.glass body #panel .opt.on{color:var(--g-ink)!important}
 html.glass body #panel .dcard{border-top:0!important;box-shadow:inset 0 3px 0 var(--c,#1B9C94)!important}
 /* the trip pass header keeps its lagoon colour, as tinted glass */
 html.glass body #panel .bp-pass{overflow:hidden;border-radius:22px!important}

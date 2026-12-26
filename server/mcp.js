@@ -32,6 +32,7 @@ export async function geocode(q, near, extra = '') {
     const j = await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}${/osm_tag=place/.test(extra) ? '&featureType=settlement' : ''}`, 8000);
     const r = j?.[0]; if (r) { const a = r.address || {}, b = (r.boundingbox || []).map(Number);
       out = { name: r.name || String(r.display_name || q).split(',')[0], lat: +r.lat, lng: +r.lon, sub: [a.state, a.country].filter(Boolean).join(', '), extent: b.length === 4 ? [b[2], b[1], b[3], b[0]] : null, country: a.country || '' }; } }
+  if (out) out.name = String(out.name).replace(/^Greater (London|Manchester)$/, '$1');   // the county's name, not the city's
   if (out && C) { try { await C.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })); } catch (e) {} }
   return out;
 }

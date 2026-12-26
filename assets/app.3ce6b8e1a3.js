@@ -49,7 +49,7 @@ const Core = (() => {
           if (S.restDur > 0) { ev.push({ type: 'break', rest: true, start: t, end: t + S.restDur, at: loc }); t += S.restDur; }   // nap or quiet time for young children, right after lunch
         }
       }
-      if (S.breakEvery > 0 && S.breakDur > 0 && since > 0 &&
+      if (S.breakEvery > 0 && S.breakDur > 0 && since > 0 && !day.skipBrk?.includes(loc) &&   // a break the traveller skipped at this stop is left out
           (since >= S.breakEvery || (since + leg + st.dur > S.breakEvery * 1.25 && since >= S.breakEvery * 0.5))) {
         ev.push({ type: 'break', start: t, end: t + S.breakDur, at: loc }); t += S.breakDur; since = 0;
       }
