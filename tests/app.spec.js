@@ -345,6 +345,7 @@ test('travel day says "to the centre" until a hotel is picked in the next city',
   expect(errors).toEqual([]);
 });
 test('the 2-trip notice shows at most once a day, not on every visit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { localStorage.removeItem('amova_tltold'); localStorage.removeItem(PRO_KEY); PAY.year = PAY.year || 'price_test';
     S.cities = [{ id: 'cX', name: 'Lisbon', nights: 2, lat: 38.72, lng: -9.14 }]; delete S.sample; TLIB = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]; S.tripId = 'c';
@@ -997,6 +998,7 @@ test('partner codes from the server turn plain links into commission links', asy
 });
 
 test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partners and recommends them with partner links', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page, { api: 200 }); const asks = [];
   await page.route('**/api.amovatravel.com/ai', r => { if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }); const b = JSON.parse(r.request().postData()); asks.push(b);
     const text = /Pick the 2-3/.test(b.system) ? JSON.stringify({ reply: 'Hotel Artemide is the best base: central and refundable.', picks: [{ id: 'h0', why: 'Central, refundable, near your sights' }, { id: 't2', why: 'Skip the line at the Colosseum' }] })
@@ -1193,6 +1195,7 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
 });
 
 test('Voice conversation: speak the trip, the connected AI sets it up, Amova plans and answers out loud, then a spoken change updates the plan', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); const asks = [];
   await page.addInitScript(() => {
     const said = ['Three relaxed days in Rome in May, we love local food, hotel under 200 dollars', 'make Rome four nights', 'thanks, that is all'];
@@ -1272,6 +1275,7 @@ test('Welcome interview, currency and saved trips: answers set up travelers and 
 });
 
 test('Trips: Amova creates and names a trip when the first destination is added, tells the person once, and the same destinations reopen it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.evaluate(() => { localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); window.AITRIPS = { used: 1, cap: 3, pass: false }; TLIB = []; S.tripId = ''; S.created = 0; tlKeep(); });
   await expect(page.locator('#toast')).toContainText('New trip created');

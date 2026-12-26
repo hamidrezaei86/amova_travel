@@ -67,7 +67,7 @@ JS = r"""
   const signedIn = () => { try { return !!cloudSess(); } catch (e) { return false; } };
   const me = () => (typeof S !== 'undefined' && S.account) || {};
   const av = (cls) => { const a = me(), n = String(a.name || a.email || '?').trim(), ini = (n[0] || '?').toUpperCase();
-    return `<span class="pav ${cls || ''}">${a.picture ? `<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer">` : esc(ini)}<span class="pstar">${STAR}</span></span>`; };
+    return `<span class="pav ${cls || ''}" aria-hidden="true">${a.picture ? `<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer">` : esc(ini)}<span class="pstar">${STAR}</span></span>`; };
   // 2. profile row
   const P = document.getElementById('panel');
   const row = document.createElement('button'); row.id = 'pRow'; row.type = 'button';
@@ -75,8 +75,8 @@ JS = r"""
     row.classList.toggle('out', !on);
     if (on) { const name = String(a.name || '').trim() || String(a.email || '').split('@')[0] || 'Your account';
       row.innerHTML = av() + `<span class="ptx"><b>${esc(name)}</b><small>${esc(a.email || 'Settings')}</small></span><svg class="pgo" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-      row.setAttribute('aria-label', 'Your account and settings: ' + name); }
-    else { row.innerHTML = `<span class="pav">+</span><span class="ptx"><b>Sign up</b><small>Keep your trips on every device</small></span>`; row.setAttribute('aria-label', 'Sign up'); }
+      row.removeAttribute('aria-label'); row.title = 'Your account and settings'; }
+    else { row.innerHTML = `<span class="pav" aria-hidden="true">+</span><span class="ptx"><b>Sign up</b><small>Keep your trips on every device</small></span>`; row.removeAttribute('aria-label'); row.title = ''; }
     const g = document.querySelector('#gRail .gMe'); if (g) g.innerHTML = on ? av() : '<span class="pav" style="background:#EE6A50">+</span>'; };
   row.onclick = () => { if (signedIn()) document.getElementById('gear')?.click(); else if (typeof signInSheet === 'function') signInSheet('account'); else document.getElementById('gear')?.click(); };
   if (P) { P.appendChild(row); paint(); setInterval(paint, 4000); addEventListener('storage', paint); }
