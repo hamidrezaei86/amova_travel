@@ -18,6 +18,7 @@ import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
 import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (live Dec 25, 2026)
 import signup      # sign-up round, Dec 25 (staging until the owner says live)
 import round26     # design round Dec 26: founding card, profile row, feedback button and thank-you note, coral collapse button (staging until the owner says live)
+import wallet      # wallet in Settings and one invitation link per account, Dec 26 (staging until the owner says live)
 import minimal     # minimal pass on the Plan screen, Dec 25 (staging until the owner says live)
 import glass       # Amova Glass look from Hamid's Dec 24 reference (live Dec 25, 2026: "Yes, with icon A"; staging keeps the compare switch)
 import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon A, paper checklist (live Dec 25, 2026)
@@ -58,6 +59,7 @@ def stage(s):
     s = minimal.convert(s)   # minimal pass on the Plan screen (staging until the owner says live)
     s = signup.convert(s)   # sign-up round: save a shared plan, invite companions, quiet save line on Plan (staging until the owner says live)
     s = round26.convert(s)   # design round Dec 26 (staging until the owner says live)
+    s = wallet.convert(s)   # wallet and invitation link (staging until the owner says live)
     def sub(old, new):
         nonlocal s
         if old not in s:

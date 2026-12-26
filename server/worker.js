@@ -19,6 +19,7 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 // - /admin/export, /admin/import: weekly off-site backup and restore (admin keys only)
 // - /pay/checkout, /pay/portal, /pay/webhook, /me/pro: Amova Pro and Business through Stripe (branded checkout, the customer's own billing
 //   page, Stripe-signed webhooks that grant, renew, cancel and refund plans and email the customer) and the signed-in user's Pro status
+// - /me/invite, /me/ref: the account's invitation link and wallet, and which link brought a new account (credit only once WALLET_ON is true)
 // - every busy route has an hourly cap per address (see CAPS) so one bad actor can't use up the free plan
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
 const ORIGINS = ['https://amovatravel.com', 'https://www.amovatravel.com', 'capacitor://localhost', 'http://localhost', 'http://localhost:8080'];
@@ -202,8 +203,31 @@ async function githubBackupJob(req) {
 // and the whole service has a daily stop so the AI bill can't run away. Checkout is switched off; the pricing and Stripe code stays for later.
 // Each new account records when it joined and when its first six months end (freeUntil). Nothing about this is shown to travellers.
 const FREE_NOW = true, FREE_AI_ACCOUNT_DAY = 25, FREE_AI_ALL_DAY = 300, FREE_VOICE_ACCOUNT_DAY = 15, FREE_MONTHS_MS = 182 * 864e5;
+// ---- Wallet and invitations (Dec 26 2026, staging only): one invitation link per account. When a new account made from that link signs in
+// and saves a trip, the person who invited them gets REF_CENTS in their Amova wallet. No real money moves anywhere: no Stripe, no cash-out yet.
+// WALLET_ON stays false until the owner says yes. While it is false the links, counts and referrals still work and are recorded, but no credit is ever written.
+const WALLET_ON = false;
+const REF_CENTS = 500, REF_MAX_PER_USER = 10, REF_TOTAL_CAP_CENTS = 50000, REF_NEW_MS = 7 * 864e5;   // US cents per rewarded invite; rewarded invites per person; total across everyone; how new an account must be to count as invited
+const REF_LINK = 'https://amovatravel.com/?inv=';   // its own parameter, so invite links stay apart from creator codes (?ref=)
+const refCodeOf = async (uid, n = 8) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('inv:' + uid)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, n);
+const walOf = async (env, uid) => ({ cents: 0, rewarded: 0, invited: 0, log: [], ...(JSON.parse(await env.AMOVA.get('wal:' + uid) || 'null') || {}) });
+async function myRefCode(env, uid) {   // the account's invitation code, kept as refcode:<code> -> uid (12 characters in the rare case the first 8 are taken)
+  for (const n of [8, 12]) { const c = await refCodeOf(uid, n), had = await env.AMOVA.get('refcode:' + c);
+    if (had === uid) return c; if (!had) { await env.AMOVA.put('refcode:' + c, uid); return c; } }
+  return refCodeOf(uid, 12); }
+async function refSaved(env, uid) {   // a trip was saved: if this account was invited and not yet rewarded, reward the person who invited it (only while WALLET_ON)
+  try {
+    const r = JSON.parse(await env.AMOVA.get('ref:' + uid) || 'null'); if (!r || !r.by || await env.AMOVA.get('refdone:' + uid)) return;
+    const pend = () => env.AMOVA.get('refpend:' + uid).then(x => x ? null : env.AMOVA.put('refpend:' + uid, JSON.stringify({ by: r.by, at: Date.now() })));   // kept so a later turn-on could pay it
+    if (!WALLET_ON) return await pend();
+    const w = await walOf(env, r.by), all = +(await env.AMOVA.get('walall') || 0);
+    if (w.rewarded >= REF_MAX_PER_USER || all + REF_CENTS > REF_TOTAL_CAP_CENTS) return await pend();
+    w.cents += REF_CENTS; w.rewarded++; w.log = [{ t: Date.now(), kind: 'invite', cents: REF_CENTS }, ...w.log].slice(0, 50);
+    await env.AMOVA.put('wal:' + r.by, JSON.stringify(w)); await env.AMOVA.put('walall', String(all + REF_CENTS));
+    await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
+  } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -547,7 +571,9 @@ export default {
           const old = await env.AMOVA.get(WP + 'trip:' + uid);
           if (old && JSON.stringify(JSON.parse(old).trip) === JSON.stringify(j.trip)) return json(req, { ok: true, same: true });   // nothing changed: no storage write (free plan: 1,000 writes a day)
           if (old) { const o = JSON.parse(old), was = o.trip?.cities?.length || 0, now = j.trip.cities.length; if ((was && !now) || Date.now() - (o.saved || 0) > 1800000) await env.AMOVA.put(WP + 'trip-prev:' + uid, old); if (was && !now && !j.clear) return json(req, { ok: true, kept: true }); }
-          await env.AMOVA.put(WP + 'trip:' + uid, JSON.stringify({ trip: j.trip, updated: +j.updated || Date.now(), saved: Date.now() })); return json(req, { ok: true });
+          await env.AMOVA.put(WP + 'trip:' + uid, JSON.stringify({ trip: j.trip, updated: +j.updated || Date.now(), saved: Date.now() }));
+          if (j.trip.cities.length) await refSaved(env, uid);   // invitations: a saved trip completes an invited sign-up (never changes this answer)
+          return json(req, { ok: true });
         }
       }
       if (p === '/guide' && req.method === 'POST') {   // the audio guide's words for a place: from Wikipedia, written up by Claude when ANTHROPIC_KEY is set; kept once per place, language and kind
@@ -652,7 +678,9 @@ export default {
           const b = await req.text(); if (b.length > 4000000) return json(req, { error: 'too many trips to keep; delete some old ones' }, 413);
           const j = JSON.parse(b); if (!Array.isArray(j.trips) || j.trips.length > 40 || !j.trips.every(x => x && typeof x.id === 'string' && x.id.length < 40 && okTrip(x.trip))) return json(req, { error: 'not Amova trips' }, 400);
           const prevT = await env.AMOVA.get(TK); if (prevT && JSON.stringify(JSON.parse(prevT).trips) === JSON.stringify(j.trips)) return json(req, { ok: true, same: true });   // unchanged: no write
-          await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() })); return json(req, { ok: true });
+          await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() }));
+          if (j.trips.some(x => x.trip.cities.length)) await refSaved(env, uid);   // invitations: a saved trip completes an invited sign-up (never changes this answer)
+          return json(req, { ok: true });
         }
       }
       if (p === '/me/memory') {   // the signed-in traveller's travel memory (notes they keep, preferences learned from their choices), so it follows them between devices
@@ -1012,6 +1040,29 @@ export default {
         if (req.method === 'DELETE') { await env.AMOVA.delete('invans:' + uid); return json(req, { ok: true }); }
         return json(req, { error: 'not found' }, 404);
       }
+      if (p === '/me/invite' && req.method === 'GET') {   // the signed-in account's invitation link and wallet (shown on staging only; credit waits for WALLET_ON)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        const [code, w, all] = await Promise.all([myRefCode(env, uid), walOf(env, uid), env.AMOVA.get('walall')]);
+        return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: REF_MAX_PER_USER, paused: +(all || 0) + REF_CENTS > REF_TOTAL_CAP_CENTS, cashout: false, on: WALLET_ON });
+      }
+      if (p === '/me/ref' && req.method === 'POST') {   // a new account tells which invitation link brought it (the app sends it once, right after sign-in); recorded once, never credited here
+        if (overCap(req, 'ref')) return tooMany(req, 'ref');
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        const b = await req.json().catch(() => ({})), code = String(b.code || '').toLowerCase();
+        if (!/^[0-9a-f]{8}([0-9a-f]{4})?$/.test(code)) return json(req, { ok: false, why: 'bad code' });
+        const by = await env.AMOVA.get('refcode:' + code); if (!by) return json(req, { ok: false, why: 'unknown' });
+        if (by === uid) return json(req, { ok: false, why: 'self' });
+        const had = JSON.parse(await env.AMOVA.get('ref:' + uid) || 'null'); if (had) return json(req, had.by === by ? { ok: true, already: true } : { ok: false, why: 'already' });
+        const u = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null'), t = JSON.parse(await env.AMOVA.get('trip:' + uid) || 'null');
+        // only a new account counts: first sign-in within REF_NEW_MS, and no trip kept on the account from before it (older accounts got `since` on a later sign-in)
+        if (!u || !(Date.now() - (u.since || 0) <= REF_NEW_MS) || (t?.saved && t.saved < (u.since || 0) - 60000)) return json(req, { ok: false, why: 'not new' });
+        const back = JSON.parse(await env.AMOVA.get('ref:' + by) || 'null'); if (back && back.by === uid) return json(req, { ok: false, why: 'loop' });
+        await env.AMOVA.put('ref:' + uid, JSON.stringify({ by, at: Date.now() }));
+        const w = await walOf(env, by); w.invited++; await env.AMOVA.put('wal:' + by, JSON.stringify(w));
+        if (t?.trip?.cities?.length) await refSaved(env, uid);   // the trip was saved before this call
+        return json(req, { ok: true });
+      }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
@@ -1024,7 +1075,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }
