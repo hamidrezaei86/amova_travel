@@ -33,6 +33,7 @@ html[data-theme="dark"] .memcard.found .ml{color:#e9c983}
 #fbTop{width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--g-ink,#0F4C52);transition:background-color .2s,transform .2s}
 #fbTop:hover{background:var(--g-tileh,rgba(255,255,255,.6));transform:scale(1.06)}
 #fbTop svg{width:20px;height:20px}
+@media (max-width:820px){body>#wsBtn{padding-left:162px!important}}
 #fbTop.floatfb{position:fixed;z-index:12;top:max(12px,env(safe-area-inset-top));background:var(--g-tile,rgba(255,255,255,.8));box-shadow:0 4px 14px rgba(0,0,0,.12)}
 /* 4. thank-you note */
 #fbThanks{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,30,32,.28);opacity:0;transition:opacity .25s ease}
@@ -52,7 +53,7 @@ html[data-theme="dark"] #fbThanks .tk{background:#15282c;color:#eaf4f2}
   html body #panel ~ #rvCol{top:96px!important;transform:none!important;left:calc(var(--rvw,410px) + 18px - 17px)!important;width:34px!important;height:34px!important;border-radius:50%!important;background:#EE6A50!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#fff!important;box-shadow:0 6px 18px rgba(238,106,80,.38)!important;z-index:8!important;transition:left .28s ease,transform .2s ease,background-color .2s}
   html body #panel ~ #rvCol:hover{transform:scale(1.08)!important;background:#e25a40!important}
   html body #panel ~ #rvCol svg{width:16px!important;height:16px!important;stroke:#fff!important}
-  html body.rvcol #panel ~ #rvCol{left:61px!important}
+  html body.rvcol #panel ~ #rvCol{left:86px!important}   /* just outside the rail, clear of its icons */
   html.glass body.rvcol #panel ~ #rvCol{display:grid!important}
   html.glass body.rvcol #gRail .gOpen{display:none}
   html.glass body.rvcol #gRail{top:18px;transform:none}   /* the rail starts where the panel starts, so the coral button sits on its edge */
