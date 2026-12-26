@@ -262,8 +262,8 @@ html[data-theme="dark"] .fbbox textarea,html[data-theme="dark"] .fbf .fbmail{bac
 html:not([data-theme="dark"]) .fbbox textarea,html:not([data-theme="dark"]) .fbf .fbmail{background:#fff!important}
 /* text boxes in sheets are solid enough to read, over the see-through glass (owner, Dec 26 2026) */
 html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.88)!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.9)!important}
-html.glass body:not(#_):not(#__) .sheet :is(textarea,.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea,.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
+html.glass body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
 html.glass[data-theme] body .sheet .fbbox textarea:focus,html.glass[data-theme] body .sheet .fbf .fbmail:focus{box-shadow:0 0 0 3px rgba(15,122,116,.22)!important}
 .fbmic{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--n-act-t,#e6f2f0);color:var(--n-act,#0F7A74);transition:transform .2s,background .2s}
 .fbmic:hover{transform:scale(1.06)}.fbmic.on{background:#e0684b;color:#fff;animation:fbpulse 1.3s ease-in-out infinite}
@@ -1200,7 +1200,7 @@ html body:not(#_):not(#__) .sbtn:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4
 .askbar .aorb{margin:-2px 0}
 .wsseg .wstag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--n-surface2);color:var(--n-text);border:1px solid var(--n-line)}.wsseg .wstag::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--n-act)}.wsseg .wstag.biz::before{background:#d9a441}
 .themeseg{margin:0;width:auto}.themeseg .pill{padding:7px 14px;font-size:13.5px}
-.soonpill{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:rgba(238,106,80,.14);color:#c94f37;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:2px}html[data-theme="dark"] body:not(.nodark) .soonpill{background:rgba(238,106,80,.22);color:#ffb3a3}</style>
+.soonpill{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:rgba(238,106,80,.14);color:#c94f37;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:2px}html[data-theme="dark"] body:not(.nodark) .soonpill{background:rgba(238,106,80,.22);color:#ffb3a3}html.glass body:not(#_):not(#__) .sheet .askbox{background:rgba(255,255,255,.94)!important;backdrop-filter:none!important}html.glass body:not(#_):not(#__) .sheet .askbox #askQ{background:transparent!important;box-shadow:none!important}html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .sheet .askbox{background:rgba(16,34,38,.94)!important}</style>
 <style id="amova-brand">body{font-family:Manrope,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}h1,h2,h3{font-family:Manrope,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#0F4C52}a{color:#0F7A74}.btn.p,.btn.n,.cta,.cta.teal,a.open,.open-app{background:#C2503A!important;color:#fff!important;box-shadow:0 10px 24px rgba(238,106,80,.26)!important;border-color:#C2503A!important}footer a{display:inline-block}</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
