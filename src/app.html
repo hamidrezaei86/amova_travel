@@ -262,8 +262,8 @@ html[data-theme="dark"] .fbbox textarea,html[data-theme="dark"] .fbf .fbmail{bac
 html:not([data-theme="dark"]) .fbbox textarea,html:not([data-theme="dark"]) .fbf .fbmail{background:#fff!important}
 /* text boxes in sheets are solid enough to read, over the see-through glass (owner, Dec 26 2026) */
 html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.88)!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.9)!important}
-html.glass body:not(#_):not(#__) .sheet :is(textarea,.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea,.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
+html.glass body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
 html.glass[data-theme] body .sheet .fbbox textarea:focus,html.glass[data-theme] body .sheet .fbf .fbmail:focus{box-shadow:0 0 0 3px rgba(15,122,116,.22)!important}
 .fbmic{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--n-act-t,#e6f2f0);color:var(--n-act,#0F7A74);transition:transform .2s,background .2s}
 .fbmic:hover{transform:scale(1.06)}.fbmic.on{background:#e0684b;color:#fff;animation:fbpulse 1.3s ease-in-out infinite}
