@@ -58,8 +58,16 @@ html[data-theme="dark"] body:not(.nodark) .wal :is(.wlink,.wbtn.sec,.wprog,.wcas
 html[data-theme="dark"] body:not(.nodark) .wal ol{color:#eaf4f2}
 html[data-theme="dark"] body:not(.nodark) .wal .wback{color:#8fdcd4}
 /* glass: fills that show over the frosted sheet */
-html.glass body:not(#_):not(#__) .wal .wsec{background:var(--g-tile2,var(--g-tile,rgba(255,255,255,.4)))!important;color:var(--g-ink,#0F4C52)}
-html.glass body:not(#_):not(#__) .wal :is(.wlink,.wbtn.sec,.wprog,.wcash .wci,.wsoon){background:var(--g-tileh,rgba(255,255,255,.5))!important;color:var(--g-ink,#0F4C52)}
+html.glass body:not(#_):not(#__) .wal .wsec{background:rgba(255,255,255,.92)!important;color:var(--g-ink,#0F4C52)}
+html body:not(#_):not(#__) .wal .wbal :is(small,b){color:#fff!important;opacity:1}
+html body:not(#_):not(#__) .wal .wbal small{color:rgba(255,255,255,.9)!important}
+html.glass body:not(#_):not(#__) #setSheet.walon>.in{background:rgba(251,246,237,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet.walon>.in{background:rgba(12,30,33,.95)!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal .wsec{background:rgba(255,255,255,.07)!important;color:#eaf4f2!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal :is(.wline,.wcount,.wcash small,.wload){color:rgba(234,244,242,.78)!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal :is(ol,h3,.wback){color:#eaf4f2!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .wal :is(.wlink,.wbtn.sec,.wprog,.wcash .wci,.wsoon){background:rgba(92,198,189,.16)!important;color:#eaf4f2!important}
+html.glass body:not(#_):not(#__) .wal :is(.wlink,.wbtn.sec,.wprog,.wcash .wci,.wsoon){background:rgba(27,156,148,.12)!important;color:var(--g-ink,#0F4C52)}
 html.glass body:not(#_):not(#__) .wal :is(.wline,.wcount,.wcash small,.wload){color:var(--g-sub,#28585c)!important}
 html.glass body:not(#_):not(#__) .wal :is(ol,h3,.wback){color:var(--g-ink,#0F4C52)!important}
 html.glass body:not(#_):not(#__) .wal .wbtn.pri{background:#EE6A50!important;color:#fff!important}
@@ -109,16 +117,20 @@ JS = r"""
     if (!data) { view.innerHTML = head + '<div class="wload">Loading your wallet…</div>'; return; }
     if (data.error) { view.innerHTML = head + '<div class="wsec"><p class="wline">Your wallet could not load right now. Please try again in a moment.</p><div class="wbtns"><button class="wbtn sec" type="button" data-walretry>Try again</button></div></div><button class="cta" type="button" data-close>Done</button>'; return; }
     const d = data, each = (+d.each || 0) % 100 ? money(d.each) : '$' + (+d.each || 0) / 100, max = +d.max || 10, got = Math.min(+d.rewarded || 0, max), pct = Math.round(got / max * 100), share = !!navigator.share;
+    const ended = !!d.paused, full = !ended && got >= max, offer = !ended && !full;
+    const note = ended ? '<p class="wline">Rewards for invites have ended. You can still share Amova with friends, and what you earned stays in your wallet.</p>'
+      : full ? `<p class="wline">You have reached ${max} rewarded invites. Thank you! You can still share Amova with friends.</p>`
+      : `<p class="wline">You get ${esc(each)} for each friend who signs up and saves a trip, for up to ${max} friends.</p>`;
     view.innerHTML = head
       + `<div class="wbal"><small>Balance</small><b>${money(d.cents)}</b><small>US dollars</small></div>`
-      + `<div class="wsec"><h3>Invite friends</h3>`
-      + (d.paused ? '<p class="wline">Invites are paused for now</p>' : `<p class="wline">You get ${esc(each)} for each friend who signs up and saves a trip</p>`)
+      + `<div class="wsec"><h3>${offer ? 'Invite friends' : 'Share Amova'}</h3>` + note
       + `<div class="wlink"><span>${esc(d.link)}</span></div>`
       + `<div class="wbtns"><button class="wbtn pri" type="button" data-walcopy>Copy link</button>${share ? '<button class="wbtn sec" type="button" data-walshare>Share</button>' : ''}</div>`
-      + `<div class="wprog" role="progressbar" aria-label="Invites rewarded" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${got}"><i style="width:${pct}%"></i></div>`
-      + `<span class="wcount">${got} of ${max} invites rewarded</span></div>`
-      + `<div class="wsec wcash" aria-disabled="true"><span class="wci">${IC_CASH}</span><span class="wct"><b>Cash out</b><small>Not open yet</small></span><span class="wsoon">Soon</span></div>`
-      + `<div class="wsec"><h3>How it works</h3><ol><li>Share your link with a friend.</li><li>They sign up with Google or Microsoft and save a trip.</li><li>${d.paused ? 'Rewards go' : esc(each) + ' goes'} to your wallet. Later you can cash out or use it for your travels.</li></ol></div>`
+      + (offer ? `<div class="wprog" role="progressbar" aria-label="Invites rewarded" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${got}"><i style="width:${pct}%"></i></div><span class="wcount">${got} of ${max} invites rewarded</span>` : (got ? `<span class="wcount" style="display:block;margin-top:10px">${got} invites rewarded</span>` : ''))
+      + `</div>`
+      + `<div class="wsec wcash" aria-disabled="true"><span class="wci">${IC_CASH}</span><span class="wct"><b>Cash out</b><small>Planned, not open yet</small></span><span class="wsoon">Planned</span></div>`
+      + (offer ? `<div class="wsec"><h3>How it works</h3><ol><li>Share your link with a friend.</li><li>They sign up with Google or Microsoft and save a trip.</li><li>${esc(each)} goes to your wallet, for up to ${max} friends.</li><li>We plan to let you cash out or use your balance for your travels.</li></ol></div>`
+        : `<div class="wsec"><h3>Your balance</h3><p class="wline" style="margin:0">We plan to let you cash out or use your balance for your travels.</p></div>`)
       + '<button class="cta" type="button" data-close>Done</button>';
   }
   async function load() {
