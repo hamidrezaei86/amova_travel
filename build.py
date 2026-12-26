@@ -17,7 +17,7 @@ sys.path.insert(0, str(root / 'tools'))
 import darkmode   # dark theme made from the stylesheet (Settings > Appearance)
 import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware suggestions (live Dec 25, 2026)
 import signup      # sign-up round, Dec 25 (staging until the owner says live)
-import round26     # design round Dec 26: founding card, profile row, feedback button and thank-you note, coral collapse button (staging until the owner says live)
+import round26     # design round Dec 26: founding card, profile row, feedback button and thank-you note, coral collapse button (live Dec 26, 2026: owner said "Yes, right now.")
 import wallet      # wallet in Settings and one invitation link per account, Dec 26 (staging until the owner says live)
 import minimal     # minimal pass on the Plan screen, Dec 25 (staging until the owner says live)
 import glass       # Amova Glass look from Hamid's Dec 24 reference (live Dec 25, 2026: "Yes, with icon A"; staging keeps the compare switch)
@@ -27,7 +27,7 @@ import askicons    # Ask Amova icon Peak, light and dark versions (staging until
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = glass.convert(askbtn.convert(review23.convert(pincards.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True))))), live=True)), live=True)   # Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23
+src = round26.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True))))), live=True)), live=True))   # Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -60,7 +60,7 @@ def stage(s):
     s = glass.convert(s)   # Amova Glass look, switchable (staging only)
     s = minimal.convert(s)   # minimal pass on the Plan screen (staging until the owner says live)
     s = signup.convert(s)   # sign-up round: save a shared plan, invite companions, quiet save line on Plan (staging until the owner says live)
-    s = round26.convert(s)   # design round Dec 26 (staging until the owner says live)
+    s = round26.convert(s)   # design round Dec 26 (live too)
     s = wallet.convert(s)   # wallet and invitation link (staging until the owner says live)
     def sub(old, new):
         nonlocal s
