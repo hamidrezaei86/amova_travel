@@ -23,6 +23,7 @@ import minimal     # minimal pass on the Plan screen, Dec 25 (staging until the 
 import glass       # Amova Glass look from Hamid's Dec 24 reference (live Dec 25, 2026: "Yes, with icon A"; staging keeps the compare switch)
 import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon A, paper checklist (live Dec 25, 2026)
 import aiorb       # Lagoon Aurora AI orb colours (live Dec 26, 2026: owner said "I say yes, put it live")
+import askicons    # Ask Amova icon Peak, light and dark versions (staging until the owner says live)
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
@@ -52,6 +53,7 @@ def split(s, prefix):
 def stage(s):
     s = bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(s, preview=True), player=True, moods=True)))   # live design plus the next round under review (CSS2/JS2) and the Audio Guide (player=True: chapters, progress bar, natural voice under review)
     s = aiorb.lagoon(s)   # Lagoon Aurora orb under review
+    s = askicons.convert(s)   # Ask Amova icon: Peak, light and dark (staging only until the owner says live)
     s = pincards.convert(s)   # map pin cards (live too)
     s = review23.convert(s)   # Dec 23 review round (staging only)
     s = askbtn.convert(s)   # Ask Amova button (staging only)
