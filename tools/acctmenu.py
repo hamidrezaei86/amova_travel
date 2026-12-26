@@ -95,7 +95,10 @@ html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{backgro
 """
 
 JS = r"""
-(function () {   // account button and menu (staging)
+(function () {   // account button and menu
+  if (typeof I18N === 'object') Object.assign(I18N, { 'Sign up or sign in': ["S'inscrire ou se connecter", 'Regístrate o inicia sesión', 'ثبت‌نام یا ورود', 'أنشئ حسابًا أو سجّل الدخول'],
+    'Sign up': ["S'inscrire", 'Regístrate', 'ثبت‌نام', 'إنشاء حساب'], 'Dark mode': ['Mode sombre', 'Modo oscuro', 'حالت تاریک', 'الوضع الداكن'],
+    'Amova changes to the language you pick.': ['Amova passe à la langue choisie.', 'Amova cambia al idioma que elijas.', 'Amova به زبانی که انتخاب کنید تغییر می‌کند.', 'يتحول Amova إلى اللغة التي تختارها.'] });
   const FL = __FLAGS__, LG = __LANGS__;
   const L = d => `<svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = { set: L('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
