@@ -1536,8 +1536,7 @@ test('sign-up round (staging): a shared plan offers "Save this plan", then an ac
   expect(errors).toEqual([]);
 });
 
-test('account menu (staging): the bottom account button opens Settings, Language with flags, Integrations, Help, feedback and a dark mode switch that agrees with Appearance', async ({ page }) => {
-  stagingOnly();
+test('account menu: the bottom account button opens Settings, Language with flags, Integrations, Help, feedback and a dark mode switch that agrees with Appearance', async ({ page }) => {
   const errors = await offline(page); await open(page);
   await expect(page.locator('#gear')).toBeHidden(); await expect(page.locator('#acRow #pRow')).toBeVisible(); await expect(page.locator('#acAsk')).toBeVisible();
   await page.locator('#pRow').click(); const m = page.locator('#acMenu');
