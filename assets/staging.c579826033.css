@@ -1457,6 +1457,43 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 .agpack .agtier{display:inline-block;vertical-align:2px;margin-left:4px;padding:3px 7px;border-radius:999px;background:#FDEBE6;color:#C2492F;font:800 10.5px/1 Manrope,system-ui,sans-serif;letter-spacing:.02em}
 #guideBar .agleft{text-align:center;font:600 11.5px/1.3 Manrope,system-ui,sans-serif;color:#5d7477;margin:2px 0 4px}
 
+/* ===== Ask Amova icon: Peak, light and dark (staging) ===== */
+#askTop .aorb .tile{display:none}
+html:not([data-theme="dark"]) #askTop::after{background:#FBF5EC!important}
+html:not([data-theme="dark"]) #askTop{box-shadow:0 0 14px rgba(238,106,80,.28)}
+.pk-tile{fill:#FBF5EC}
+.pkl0{stop-color:#0F4C52}.pkl1{stop-color:#1B9C94}
+.pkr0{stop-color:#D9543B}.pkr1{stop-color:#F29A72}
+.pkov{fill:#F6DC98}
+.pkc{fill:#EE6A50}
+.pkg0{stop-color:#EE6A50;stop-opacity:.55}.pkg1{stop-color:#EE6A50;stop-opacity:.22}.pkg2{stop-color:#EE6A50;stop-opacity:0}
+html[data-theme="dark"] .pk-tile{fill:#0F4C52}
+html[data-theme="dark"] .pkl0{stop-color:#0E6166}html[data-theme="dark"] .pkl1{stop-color:#5CC6BD}
+html[data-theme="dark"] .pkr0{stop-color:#EE6A50}html[data-theme="dark"] .pkr1{stop-color:#F6DC98}
+html[data-theme="dark"] .pkov{fill:#FFF1DA}
+html[data-theme="dark"] .pkc{fill:#FFF4E0}
+html[data-theme="dark"] .pkg0{stop-color:#FFF4E0;stop-opacity:1}html[data-theme="dark"] .pkg1{stop-color:#F6A07F;stop-opacity:1}html[data-theme="dark"] .pkg2{stop-color:#EE6A50;stop-opacity:0}
+.apeak .pko{transform-origin:200px 190px}
+.apeak .pks{transform-origin:200px 65px;animation:pk-breathe 3.2s ease-in-out infinite}
+.apeak .pkl,.apeak .pkr{transition:translate .3s}
+.apeak .pkov{transition:opacity .3s}
+.apeak[data-state="listen"] .pkl{animation:pk-openl .55s ease-in-out infinite alternate}
+.apeak[data-state="listen"] .pkr{animation:pk-openr .55s ease-in-out infinite alternate}
+.apeak[data-state="listen"] .pkov{opacity:0}
+.apeak[data-state="listen"] .pks{animation:pk-breathe .55s ease-in-out infinite alternate}
+.apeak[data-state="think"] .pko{animation:pk-orbit 1.6s linear infinite}
+.apeak[data-state="think"] .pks{animation:none;scale:.8}
+.apeak[data-state="speak"] .pks{animation:pk-pulse .42s ease-in-out infinite alternate}
+.apeak[data-state="speak"] .pkl,.apeak[data-state="speak"] .pkr{animation:pk-shim .42s ease-in-out infinite alternate}
+.apeak[data-state="speak"] .pkr{animation-delay:-.21s}
+@keyframes pk-breathe{0%,100%{scale:1}50%{scale:1.14}}
+@keyframes pk-openl{to{translate:-10px 4px}}
+@keyframes pk-openr{to{translate:10px 4px}}
+@keyframes pk-orbit{to{rotate:360deg}}
+@keyframes pk-pulse{from{scale:1}to{scale:1.45}}
+@keyframes pk-shim{from{opacity:1}to{opacity:.72}}
+@media (prefers-reduced-motion:reduce){.apeak *{animation:none!important;transition:none!important}.apeak[data-state="listen"] .pkov{opacity:1}}
+
 /* ===== Map card actions and the larger card (tools/pincards.py) ===== */
 .pprev.ppx{cursor:pointer}
 .pprev.ppx:focus-visible{outline:3px solid #1B9C94;outline-offset:-3px;border-radius:18px}
