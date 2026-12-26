@@ -3354,7 +3354,7 @@ const brkKey = (di, e) => `${di}:${e.rest ? 'rest' : e.type}@${e.at === -1 ? 'he
 const isMeal = t => t === 'lunch' || t === 'dinner';
 const brkTitle = e => e.type === 'lunch' ? 'Lunch' : e.type === 'dinner' ? 'Dinner' : e.rest ? 'Rest and nap time' : 'Coffee break';
 function spotsFor(e, pd) { const p = atPos(e, pd), L = spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)]; if (!L || e.start == null) return L;
-  const date = tripDates()[PL()?.days?.indexOf(pd)]; return L.filter(x => { const h = ohDay(x.hours, date); return !h || (!h.closed && e.start >= h.open && e.start + 30 <= h.close); }); }   // a spot closed that day or at that time is not offered
+  const date = S.plans ? tripDates()[PL()?.days?.indexOf(pd)] : null; if (!date) return L; return L.filter(x => { const h = ohDay(x.hours, date); return !h || (!h.closed && e.start >= h.open && e.start + 30 <= h.close); }); }   // a spot closed that day or at that time is not offered
 // fast fallback: places of a given OSM type around a point via Photon (≈1 s)
 // a club's or a school's own bar is not a coffee or meal stop for visitors
 const NOT_SPOT = /\b(clube|club|desportivo|deportivo|sportiv[oa]|futebol|f[úu]tbol|associa[çc][ãa]o|asociaci[óo]n|escola|escuela|school|cantina|refeit[óo]rio|staff)\b/i;
