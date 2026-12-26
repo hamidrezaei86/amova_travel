@@ -153,6 +153,8 @@ def _prefix(sel):
         s = s.strip()
         if not s or s.startswith('@') or s.startswith('from') or s.startswith('to') or re.match(r'^\d+%', s):
             return None
+        if ':not(.nodark)' in s:   # a rule already written for the dark theme by hand: leave it as it is
+            return None
         if s.startswith(':root'):
             parts.append('html[data-theme="dark"]' + s[5:])
         elif re.match(r'^html\b', s):
