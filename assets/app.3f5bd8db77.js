@@ -1761,11 +1761,12 @@ async function nameDays() {
 }
 // food & break spots ---------------------------------------------------
 const spotCache = {};
-const atPos = (e, pd) => e.at === -1 ? pd.replan.pos : S.places[e.at];
+const atPos = (e, pd) => (e?.at === -1 ? pd?.replan?.pos : S.places[e?.at]) || null;   // null when the stop or the re-plan point is gone (the plan changed under it)
+const spotKey = (e, p) => e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4);
 const brkKey = (di, e) => `${di}:${e.rest ? 'rest' : e.type}@${e.at === -1 ? 'here' : S.places[e.at]?.id}`;
 const isMeal = t => t === 'lunch' || t === 'dinner';
 const brkTitle = e => e.type === 'lunch' ? 'Lunch' : e.type === 'dinner' ? 'Dinner' : e.rest ? 'Rest and nap time' : 'Coffee break';
-function spotsFor(e, pd) { const p = atPos(e, pd), L = spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)]; if (!L || e.start == null) return L;
+function spotsFor(e, pd) { const p = atPos(e, pd); if (!p) return []; const L = spotCache[spotKey(e, p)]; if (!L || e.start == null) return L;
   const date = S.plans ? tripDates()[PL()?.days?.indexOf(pd)] : null; if (!date) return L; return L.filter(x => { const h = ohDay(x.hours, date); return !h || (!h.closed && e.start >= h.open && e.start + 30 <= h.close); }); }   // a spot closed that day or at that time is not offered
 // fast fallback: places of a given OSM type around a point via Photon (≈1 s)
 // a club's or a school's own bar is not a coffee or meal stop for visitors
@@ -1785,7 +1786,7 @@ const spotLive = t => !!t && !SPOT_GONE.test((t.name || '').trim()) && !/\b(clos
   && !t.disused && !t['disused:amenity'] && !/^(closed|off)$/i.test((t.opening_hours || '').trim()) && !/^(private|no|members)$/i.test(t.access || '')
   && !(t.end_date && t.end_date.slice(0, 10) <= new Date().toISOString().slice(0, 10));
 async function loadSpots(evs, pd) {
-  const need = evs.filter(e => (e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd)); if (!need.length) return false;
+  const need = evs.filter(e => (e.type === 'break' || isMeal(e.type)) && atPos(e, pd) && !spotsFor(e, pd)); if (!need.length) return false;
   const q = '[out:json][timeout:25];(' + need.map(e => { const p = atPos(e, pd); return isMeal(e.type)
     ? `nwr["amenity"~"^(restaurant|cafe)$"]["name"](around:1000,${p.lat},${p.lng});` : `nwr["amenity"~"^(cafe|ice_cream|bakery)$"]["name"](around:1000,${p.lat},${p.lng});nwr["shop"~"^(bakery|pastry)$"]["name"](around:600,${p.lat},${p.lng});`; }).join('') + ');out center tags 900;';
   let el = []; try { el = await overpassFast(q, 25000); } catch (err) { el = []; }   // a fresh day's café and lunch lookup takes 10–15 s on Overpass (measured 22 Dec 2026); 6 s gave "no spots found" on new trips
@@ -1929,7 +1930,7 @@ async function renderPlan(fitIt = true) {
     if (aiOn()) { openAsk(`Add to day ${di + 1}: ${v}`); askSend(); } else findAdds(di, null, v); });
   setData('track', trackFeatures(di)); drawExtras(di);
   drawPlanMap(fitIt);
-  const spotsT = setTimeout(() => { if (S.step === 'plan' && planDay === di && sim.ev.some(e => (e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd))) { sim.ev.forEach(e => { if ((e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd)) { const p = atPos(e, pd); spotCache[e.type + '|' + p.lat.toFixed(4) + ',' + p.lng.toFixed(4)] = []; } }); renderPlan(false); } }, 26000);   // AT-11: 'finding spots…' never hangs; just past loadSpots' 25 s wait, because a fresh lookup takes 10–15 s and 10 s showed "no spots found" before the answer came (22 Dec 2026)
+  const spotsT = setTimeout(() => { if (S.step === 'plan' && planDay === di && sim.ev.some(e => (e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd))) { sim.ev.forEach(e => { if ((e.type === 'break' || isMeal(e.type)) && !spotsFor(e, pd)) { const p = atPos(e, pd); if (p) spotCache[spotKey(e, p)] = []; } }); renderPlan(false); } }, 26000);   // AT-11: 'finding spots…' never hangs; just past loadSpots' 25 s wait, because a fresh lookup takes 10–15 s and 10 s showed "no spots found" before the answer came (22 Dec 2026)
   if (await loadSpots(sim.ev, pd)) { clearTimeout(spotsT); if (S.step === 'plan' && planDay === di) renderPlan(false); }
 }
 function travelBlock(T, col) {
@@ -4102,8 +4103,8 @@ async function aiApply(actions) {
       else if (a.type === 'set_meal') { const di = (+a.day || 1) - 1; if (!S.plans || !PL().days[di]) continue; const ctx = buildCtx(), want = a.meal === 'coffee' ? 'break' : a.meal;
         const e = (daySim(ctx, buildDays(), di).sim.ev || []).find(x => x.type === want); if (!e) { done.push(`⚠️ No ${a.meal} slot on day ${a.day}`); continue; }
         const g = await geoNear(a.name, a.city || dayCity(di).name); if (!g) { done.push(`⚠️ Couldn't find ${a.name}`); continue; }
-        const at = atPos(e, PL().days[di]), list = spotsFor(e, PL().days[di]) || []; const item = { name: a.name, lat: g.lat, lng: g.lng, kind: a.meal === 'coffee' ? 'cafe' : 'restaurant', cuisine: '', d: Core.hav(at, g), like: 0 };
-        spotCache[e.type + '|' + at.lat.toFixed(4) + ',' + at.lng.toFixed(4)] = [item, ...list.filter(x => x.name !== a.name)]; S.picks[brkKey(di, e)] = a.name; done.push(`🍽️ ${a.meal} → ${a.name}`); }
+        const at = atPos(e, PL().days[di]), list = spotsFor(e, PL().days[di]) || []; const item = { name: a.name, lat: g.lat, lng: g.lng, kind: a.meal === 'coffee' ? 'cafe' : 'restaurant', cuisine: '', d: at ? Core.hav(at, g) : 0, like: 0 };
+        if (at) spotCache[spotKey(e, at)] = [item, ...list.filter(x => x.name !== a.name)]; S.picks[brkKey(di, e)] = a.name; done.push(`🍽️ ${a.meal} → ${a.name}`); }
       else if (a.type === 'set_preference') { const map0 = { dayStarts: 'dayStart', dayEnds: 'dayEnd' }, k = map0[a.key] || a.key;
         if (k === 'pace' && PACE[a.value]) { S.settings.pace = a.value; Object.assign(S.settings, PACE[a.value]); famLimits(); } else if (k === 'stamina' && STAMINA[a.value]) S.settings.stamina = a.value; else if ((k === 'dayStart' || k === 'dayEnd') && /^\d{1,2}:\d{2}$/.test(a.value)) S.settings[k] = a.value.padStart(5, '0'); else continue;
         rebuild = true; done.push(`⚙️ ${a.key} → ${a.value}`); }
@@ -4539,7 +4540,7 @@ async function renderSpot() {
   const key = spotView, di = +key.split(':')[0], ctx = buildCtx(), days = buildDays(), pd = PL().days[di];
   const e = (daySim(ctx, days, di).sim.ev || []).find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key); if (!e) { spotView = null; return renderPlan(false); }
   spotAt = (() => { const d = new Date((days[di]?.date || new Date().toLocaleDateString('en-CA')) + 'T00:00:00'); d.setMinutes(Math.round(e.start)); return d; })();
-  const at = atPos(e, pd), meal = isMeal(e.type), title = brkTitle(e), pk = pickFor(di, e, pd);
+  const at = atPos(e, pd), meal = isMeal(e.type), title = brkTitle(e), pk = pickFor(di, e, pd); if (!at) { spotView = null; return renderPlan(false); }
   $('#planOut').innerHTML = `<button class="back" id="spBack">‹ Day ${di + 1}</button><h2>${title} · ${Core.fmt(e.start)}</h2><p class="note" style="margin-top:-6px">Near ${esc(e.at === -1 ? 'your location' : S.places[e.at]?.name)} · ${Math.round(e.end - e.start)} min</p>
     <div id="spList">${'<div class="skel" style="height:120px;margin-bottom:10px"></div>'.repeat(3)}</div>`;
   $('#spBack').onclick = () => { spotView = null; clearMk('alt'); renderPlan(false); };
@@ -4607,7 +4608,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-spi]'); if (!b || !spotView) return;
   const key = spotView, di = +key.split(':')[0], pd = PL().days[di], ctx = buildCtx(), ev = (daySim(ctx, buildDays(), di).sim.ev || []).find(x => (x.type === 'break' || isMeal(x.type)) && brkKey(di, x) === key);
   if (b.dataset.spi === 'none') { S.picks[key] = 'none'; toast('Skipped'); }
-  else { const x = spotList[+b.dataset.spi], at = atPos(ev, pd), ck = ev.type + '|' + at.lat.toFixed(4) + ',' + at.lng.toFixed(4);
+  else { const x = spotList[+b.dataset.spi], at = ev && atPos(ev, pd); if (!x || !at) { spotView = null; return renderPlan(false); } const ck = spotKey(ev, at);
     spotCache[ck] = [x, ...(spotCache[ck] || []).filter(y => !sameName(y.name, x.name))]; S.picks[key] = x.name; toast(`${x.name} chosen`); }
   save(); spotView = null; clearMk('alt'); renderPlan(false);
 });
