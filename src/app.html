@@ -624,8 +624,8 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 .tsignbox{margin-top:14px;padding:14px;border-radius:16px;background:rgba(15,122,116,.07)}.tsignbox p{margin:0 0 10px;font-size:14px}
 .planbadge{margin-top:12px}
 .memcard{display:flex;align-items:center;gap:12px;border-radius:20px;padding:14px 16px;margin:2px 0 14px}
-.memcard.pro{background:linear-gradient(135deg,#fbf4e4,#f6ecd6);border:1px solid #ecdcb8}
-.memcard.free{background:#eef6f4;border:1px solid #d3e8e3}
+.memcard.pro{background:linear-gradient(135deg,#fbf4e4,#f6ecd6);border:0}
+.memcard.free{background:#eef6f4;border:0}
 .memcard .mi{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#a77a22}
 .memcard.free .mi{color:#0F7A74}
 .memcard .mt{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1621,6 +1621,14 @@ const Core = (() => {
 // ================= state =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 9);
+// FREE_NOW (owner, Dec 26 2026): no charge for now and nothing on screen about price, plans or upgrades. Every feature is open; the ones that
+// cost per use (Ask Amova, narrated guides) need an account so each person has a fair daily share. The pricing and Stripe code stays, switched off.
+const FREE_NOW = (() => { try { return localStorage.getItem('amova.paidtest') !== '1'; } catch (e) { return true; } })();   // tests of the switched-off paid screens set amova.paidtest
+const paidNow = () => (proState().until || 0) > Date.now();
+// someone who really bought a plan keeps their card as it was, with its date and Billing link (owner, Dec 26 2026)
+const boughtNow = () => { const st = proState(); return paidNow() && ['year', 'pass', 'business'].includes(st.plan); };
+// the card every early account sees while there is no charge; the name is the owner's pick (one setting). null = not shown yet (staging sets it)
+let FOUNDING = null;   // e.g. { top: 'Founding traveler', title: 'Amova Pro', line: 'One of the first to travel with Amova' }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAYCOL = ['#1d5f70', '#0f9d7a', '#6e56cf', '#d9534f', '#c98a12', '#0891b2', '#475569', '#2563eb', '#059669', '#7c3aed', '#b45309', '#0284c7', '#4d7c0f', '#9f1239'];
 const isoDay = d => d.toISOString().slice(0, 10);
@@ -2222,7 +2230,7 @@ function openFeedback() {
   $('#fbSend').onclick = async () => { const m = $('#fbMsg').value.trim(); if (m.length < 3) return toast('Write a few words first');
     $('#fbSend').disabled = true;
     try { const r = await fetchT(API + '/feedback', 15000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m, mail: $('#fbMail').value.trim().slice(0, 120), v: window.AMOVA_V, step: S.step, cities: cities().length }) });
-      if (!r.ok) throw 0; $('#fbSheet').classList.remove('on'); toast('Thanks — feedback sent'); }
+      if (!r.ok) throw 0; $('#fbSheet').classList.remove('on'); if (typeof window.fbThanks === 'function') window.fbThanks(); else toast('Thanks — feedback sent'); }
     catch (e) { $('#fbSend').disabled = false; toast('Could not send. Check your connection and try again.'); } };
   $('#fbSheet').classList.add('on'); setTimeout(() => $('#fbMsg')?.focus(), 80);
 }
@@ -6192,18 +6200,10 @@ function renderPrefs() {
 // Until the payment links are filled in, every feature stays free (PAY.year empty = payments off).
 const PLAN_PRICE = { year: '$39.99', pass: '$9.99', month: '$3.33' };   // 6 Dec 2026
 const PAY = { year: 'https://buy.stripe.com/9B6aEXc7Ig1Ca1B3sc97G00', pass: 'https://buy.stripe.com/bJefZh0p0cPqgpZgeY97G01', portal: 'https://billing.stripe.com/p/login/9B6aEXc7Ig1Ca1B3sc97G00' };   // Amova Travel's own Stripe account (12 Dec 2026)
-// FREE_NOW (owner, Dec 26 2026): no charge for now and nothing on screen about price, plans or upgrades. Every feature is open; the ones that
-// cost per use (Ask Amova, narrated guides) need an account so each person has a fair daily share. The pricing and Stripe code stays, switched off.
-const FREE_NOW = (() => { try { return localStorage.getItem('amova.paidtest') !== '1'; } catch (e) { return true; } })();   // tests of the switched-off paid screens set amova.paidtest
 const payOn = () => !FREE_NOW && !!PAY.year && !isNative();   // the iPhone app can't sell through Stripe (Apple's rules); a Pro account still unlocks there
 const PRO_KEY = SKEY + '_pro', PRO_FEATS = { ai: 'Planning with Amova AI', trips: 'Keeping more than two trips', budfit: 'Fit my budget', checkai: 'The entry-rules check', guide: 'Unlimited audio guides', offline: 'Offline maps', live: 'Live editing together', calendar: 'Calendar sync', import: 'Unlimited booking import', costs: 'Trip cost breakdown and ways to save' };
 function proState() { try { return JSON.parse(localStorage.getItem(PRO_KEY) || 'null') || {}; } catch (e) { return {}; } }
-const isPro = () => FREE_NOW || !PAY.year || isNative() || (proState().until || 0) > Date.now();
-const paidNow = () => (proState().until || 0) > Date.now();
-// someone who really bought a plan keeps their card as it was, with its date and Billing link (owner, Dec 26 2026)
-const boughtNow = () => { const st = proState(); return paidNow() && ['year', 'pass', 'business'].includes(st.plan); };
-// the card every early account sees while there is no charge; the name is the owner's pick (one setting). null = not shown yet (staging sets it)
-let FOUNDING = null;   // e.g. { top: 'Founding traveler', title: 'Amova Pro', line: 'One of the first to travel with Amova' }   // no paywall inside the iPhone app until App Store purchases exist (#14)
+const isPro = () => FREE_NOW || !PAY.year || isNative() || (proState().until || 0) > Date.now();   // no paywall inside the iPhone app until App Store purchases exist (#14)
 async function refreshPro() { if (!cloudSess()) return proState(); try { const r = await apiFetch('/me/pro', {}, 10000); if (r.status === 401) return proState(); if (!r.ok) return proState(); const j = await r.json(); localStorage.setItem(PRO_KEY, JSON.stringify({ ...j, at: Date.now() })); renderPro(); return j; } catch (e) { return proState(); } }
 // Google's app reviewers must be able to test Calendar writing without paying: amovatravel.com/?review=<code> (code is in the verification reply; only its SHA-256 is here) unlocks calendar sync on that browser.
 const REVIEW_KEY = SKEY + '_review', REVIEW_HASH = '232365fdcb79269f0f6a65f8c026d16070717242d1ded5e284e433f93b949496';
@@ -6265,7 +6265,7 @@ document.addEventListener('click', async e => { const a = e.target.closest('a[da
 const BIZ_KEY = 'amova.biz', BIZ0 = { on: false, company: '', address: '', country: '', taxId: '', costCentre: '', employeeId: '', purpose: '', approver: '', currency: '', cards: [] };
 let BIZ = (() => { try { return { ...BIZ0, ...JSON.parse(localStorage.getItem(BIZ_KEY) || '{}') }; } catch (e) { return { ...BIZ0 }; } })();
 function saveBiz() { try { localStorage.setItem(BIZ_KEY, JSON.stringify(BIZ)); } catch (e) {} renderBizSum(); }
-function renderBizSum() { try { renderWS(); } catch (e) {} const po = $('#payOpen'); if (po) po.hidden = true;   // company cards live in Business now (owner, Dec 26 2026) const a = $('#bizSum'), b = $('#paySum'), sb = $('#bizSub'); if (a) a.textContent = BIZ.on || BIZ.company.trim() ? (BIZ.company.trim() || 'Add your company') : 'Add your company'; if (sb) sb.textContent = [BIZ.address.trim().split(',').slice(-3).join(',').trim(), BIZ.taxId.trim() ? 'Tax no. ' + BIZ.taxId.trim() : ''].filter(Boolean).join(' · ') || 'Company, address, tax number and expense details';
+function renderBizSum() { try { renderWS(); } catch (e) {} const po = $('#payOpen'); if (po) po.hidden = true; /* company cards live in Business now (owner, Dec 26 2026) */ const a = $('#bizSum'), b = $('#paySum'), sb = $('#bizSub'); if (a) a.textContent = BIZ.on || BIZ.company.trim() ? (BIZ.company.trim() || 'Add your company') : 'Add your company'; if (sb) sb.textContent = [BIZ.address.trim().split(',').slice(-3).join(',').trim(), BIZ.taxId.trim() ? 'Tax no. ' + BIZ.taxId.trim() : ''].filter(Boolean).join(' · ') || 'Company, address, tax number and expense details';
   const st = proState(), on = (st.until || 0) > Date.now(); if (b) b.textContent = BIZ.cards.length ? BIZ.cards.map(c => c.name || (CARD_KIND.find(k => k[0] === c.kind)?.[1] || 'Card') + (c.last ? ' •••• ' + c.last : '')).slice(0, 3).join(' · ') : 'Name the cards you pay trips with';
   const pn = $('#planName'), ps = $('#planSub'); if (pn) pn.textContent = on ? 'Amova Pro' : 'Free plan'; if (ps) ps.textContent = on ? (st.until ? 'Renews or ends ' + new Date(st.until).toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Billing and invoices' : 'Billing and invoices') : 'See Amova Pro and Trip Pass'; }
 const CARD_KIND = [['visa', 'Visa'], ['mc', 'Mastercard'], ['amex', 'Amex'], ['other', 'Other']];
@@ -6290,7 +6290,8 @@ function renderBiz() { let h = '';   // each opens on its own from Settings (Bus
     h += `<button class="linkbtn" data-btab="biz" style="margin:0 0 6px">‹ Business</button><h2>${FREE_NOW && !boughtNow() ? 'Company cards' : 'Payment information'}</h2>`;
     if (!FREE_NOW || boughtNow()) h += `<div class="pf"><span class="pl">Your plan</span><div class="pcard"><span style="font-size:20px">${on ? '⭐' : '🧭'}</span><div class="pn"><b>${on ? 'Amova Pro' : 'Amova Free'}</b><small>${on ? (st.plan === 'year' ? (st.canceled ? `Ends ${until}` : `Renews ${until} · ${PLAN_PRICE.year} a year`) : (st.plan === 'pass' ? `Trip Pass until ${until}` : `Pro until ${until}`)) : (PAY.year ? 'Upgrade any time' : 'Every feature is free for now')}</small></div>${on && st.plan !== 'team' && PAY.portal ? `<a class="mini" data-portal href="${esc(PAY.portal)}" target="_blank" rel="noopener">Manage billing</a>` : (!on && PAY.year ? '<button class="mini teal" data-pro>See Pro</button>' : '')}</div>
       <small class="h">${on && PAY.portal ? 'Manage billing opens Stripe, where you can change your card, download invoices and receipts, or cancel.' : 'Amova Pro is paid through Stripe. Amova never sees or stores your card number.'}</small></div>
-      <div class="pf"><span class="pl">Card names for expense reports</span><small class="h" style="margin:-2px 0 8px">Not a payment card: just a name and the last 4 digits, kept on this device, so expense reports show which card paid.</small>
+`;
+    h += `<div class="pf"><span class="pl">Card names for expense reports</span><small class="h" style="margin:-2px 0 8px">Not a payment card: just a name and the last 4 digits, kept on this device, so expense reports show which card paid.</small>
       ${BIZ.cards.map((c, i) => `<div class="pcard"><span style="font-size:20px">💳</span><div class="pn"><b>${esc(c.label)}</b><small>${esc((CARD_KIND.find(k => k[0] === c.kind) || CARD_KIND[3])[1])} ···· ${esc(c.last4)}${c.corp ? ' · Company card' : ''}</small></div>${c.dflt ? '<span class="dflt">Default</span>' : `<button class="mini" data-cdef="${i}">Make default</button>`}<button class="mini" data-xcdel="${i}" aria-label="Remove ${esc(c.label)}">Remove</button></div>`).join('') || '<p style="color:var(--soft);font-size:13.5px;margin:0 0 8px">No card names yet.</p>'}
       ${cardDraft ? `<div class="pcard" style="display:block"><div class="pf grid2" style="margin-bottom:8px"><div><label for="cdLabel">Name</label><input class="input" id="cdLabel" placeholder="e.g. Work Visa" value="${esc(cardDraft.label)}"></div><div><label for="cdLast">Last 4 digits</label><input class="input" id="cdLast" inputmode="numeric" maxlength="4" placeholder="1234" value="${esc(cardDraft.last4)}" autocomplete="off"></div></div>
         <div class="seg" style="margin-bottom:8px">${CARD_KIND.map(([k, n]) => `<button class="pill sm ${cardDraft.kind === k ? 'on' : ''}" data-ckind="${k}">${n}</button>`).join('')}</div>
