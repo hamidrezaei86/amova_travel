@@ -208,7 +208,7 @@ const FREE_NOW = true, FREE_AI_ACCOUNT_DAY = 25, FREE_AI_ALL_DAY = 300, FREE_VOI
 // WALLET_ON stays false until the owner says yes. While it is false the links, counts and referrals still work and are recorded, but no credit is ever written.
 const WALLET_ON = false;
 const REF_CENTS = 500, REF_MAX_PER_USER = 10, REF_TOTAL_CAP_CENTS = 50000, REF_NEW_MS = 7 * 864e5;   // US cents per rewarded invite; rewarded invites per person; total across everyone; how new an account must be to count as invited
-const REF_LINK = 'https://amovatravel.com/?ref=';
+const REF_LINK = 'https://amovatravel.com/?inv=';   // its own parameter, so invite links stay apart from creator codes (?ref=)
 const refCodeOf = async (uid, n = 8) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('inv:' + uid)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, n);
 const walOf = async (env, uid) => ({ cents: 0, rewarded: 0, invited: 0, log: [], ...(JSON.parse(await env.AMOVA.get('wal:' + uid) || 'null') || {}) });
 async function myRefCode(env, uid) {   // the account's invitation code, kept as refcode:<code> -> uid (12 characters in the rare case the first 8 are taken)

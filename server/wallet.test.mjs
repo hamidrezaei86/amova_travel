@@ -29,7 +29,7 @@ assert.equal(s, 401);
 [s, j] = await call('GET', '/me/invite', A);
 assert.equal(s, 200);
 assert.match(j.code, /^[0-9a-f]{8}$/);
-assert.equal(j.link, 'https://amovatravel.com/?ref=' + j.code);
+assert.equal(j.link, 'https://amovatravel.com/?inv=' + j.code);
 assert.deepEqual([j.invited, j.rewarded, j.cents, j.max, j.paused, j.cashout, j.on], [0, 0, 0, 10, false, false, false]);
 assert.equal(j.each, 500);
 assert.equal(kv.get('refcode:' + j.code), A);

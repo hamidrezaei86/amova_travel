@@ -3,7 +3,7 @@
 Owner's words (Dec 25): "wallet in Settings and one invitation link per user. Every referred user that signed up into the platform,
 the referee will receive $5 in their wallet. In the future, they will have the option of either cashing out or use it for their travel purposes."
 
-1. A visit with ?ref=<code> (8 or 12 hex characters) keeps the code on the device (localStorage amova.ref, never overwritten).
+1. A visit with ?inv=<code> (8 or 12 hex characters) keeps the code on the device (localStorage amova.ref, never overwritten).
    After a sign-in the app tells the server once (POST /me/ref) and forgets the code.
 2. Settings > Account gets a Wallet row (signed in only). It opens the Wallet view in the Settings sheet: balance, the person's
    invitation link with Copy and Share, invites rewarded so far, a Cash out row that is not open yet, and How it works.
@@ -70,7 +70,7 @@ JS = r"""
 (function () {
   const RK = 'amova.ref', CODE = /^[0-9a-f]{8}([0-9a-f]{4})?$/;
   /* 1. keep an invitation code from the link (never overwrite one already kept) */
-  try { const m = /[?&]ref=([0-9a-fA-F]{8}(?:[0-9a-fA-F]{4})?)(?:&|#|$)/.exec(location.search); if (m && !localStorage.getItem(RK)) localStorage.setItem(RK, m[1].toLowerCase()); } catch (e) {}
+  try { const m = /[?&]inv=([0-9a-fA-F]{8}(?:[0-9a-fA-F]{4})?)(?:&|#|$)/.exec(location.search); if (m && !localStorage.getItem(RK)) localStorage.setItem(RK, m[1].toLowerCase()); } catch (e) {}
   const signedIn = () => { try { return !!cloudSess(); } catch (e) { return false; } };
   let sending = false, tries = 0;
   async function sendRef() {
