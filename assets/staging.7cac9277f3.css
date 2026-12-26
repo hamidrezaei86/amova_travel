@@ -1462,17 +1462,18 @@ html[data-bpstep="who"] #budBar,html[data-bpstep="explore"] #budBar,html[data-bp
 html:not([data-theme="dark"]) #askTop::after{background:#FBF5EC!important}
 html:not([data-theme="dark"]) #askTop{box-shadow:0 0 14px rgba(238,106,80,.28)}
 .pk-tile{fill:#FBF5EC}
-.pkl0{stop-color:#0F4C52}.pkl1{stop-color:#1B9C94}
-.pkr0{stop-color:#D9543B}.pkr1{stop-color:#F29A72}
-.pkov{fill:#F6DC98}
+.pkl0{stop-color:#0A3A3F}.pklm{stop-color:#178F89}.pkl1{stop-color:#7FD3CB}
+.pkr0{stop-color:#C2412C}.pkrm{stop-color:#EE6A50}.pkr1{stop-color:#F8C99A}
+.pkov{fill:#FFF4E0}
 .pkc{fill:#EE6A50}
-.pkg0{stop-color:#EE6A50;stop-opacity:.55}.pkg1{stop-color:#EE6A50;stop-opacity:.22}.pkg2{stop-color:#EE6A50;stop-opacity:0}
+.pkh{fill:url(#pkGL)}
 html[data-theme="dark"] .pk-tile{fill:#0F4C52}
-html[data-theme="dark"] .pkl0{stop-color:#0E6166}html[data-theme="dark"] .pkl1{stop-color:#5CC6BD}
-html[data-theme="dark"] .pkr0{stop-color:#EE6A50}html[data-theme="dark"] .pkr1{stop-color:#F6DC98}
+html[data-theme="dark"] .pkw{display:none}
+html[data-theme="dark"] .pkl0{stop-color:#0E6166}html[data-theme="dark"] .pklm{stop-color:#45A8A3}html[data-theme="dark"] .pkl1{stop-color:#5CC6BD}
+html[data-theme="dark"] .pkr0{stop-color:#EE6A50}html[data-theme="dark"] .pkrm{stop-color:#F3B47F}html[data-theme="dark"] .pkr1{stop-color:#F6DC98}
 html[data-theme="dark"] .pkov{fill:#FFF1DA}
 html[data-theme="dark"] .pkc{fill:#FFF4E0}
-html[data-theme="dark"] .pkg0{stop-color:#FFF4E0;stop-opacity:1}html[data-theme="dark"] .pkg1{stop-color:#F6A07F;stop-opacity:1}html[data-theme="dark"] .pkg2{stop-color:#EE6A50;stop-opacity:0}
+html[data-theme="dark"] .pkh{fill:url(#pkG)}
 .apeak .pko{transform-origin:200px 190px}
 .apeak .pks{transform-origin:200px 65px;animation:pk-breathe 3.2s ease-in-out infinite}
 .apeak .pkl,.apeak .pkr{transition:translate .3s}
