@@ -203,11 +203,12 @@ async function githubBackupJob(req) {
 // and the whole service has a daily stop so the AI bill can't run away. Checkout is switched off; the pricing and Stripe code stays for later.
 // Each new account records when it joined and when its first six months end (freeUntil). Nothing about this is shown to travellers.
 const FREE_NOW = true, FREE_AI_ACCOUNT_DAY = 25, FREE_AI_ALL_DAY = 300, FREE_VOICE_ACCOUNT_DAY = 15, FREE_MONTHS_MS = 182 * 864e5;
-// ---- Wallet and invitations (Dec 26 2026, staging only): one invitation link per account. When a new account made from that link signs in
-// and saves a trip, the person who invited them gets REF_CENTS in their Amova wallet. No real money moves anywhere: no Stripe, no cash-out yet.
-// WALLET_ON stays false until the owner says yes. While it is false the links, counts and referrals still work and are recorded, but no credit is ever written.
-const WALLET_ON = false;
-const REF_CENTS = 500, REF_MAX_PER_USER = 10, REF_TOTAL_CAP_CENTS = 50000, REF_NEW_MS = 7 * 864e5;   // US cents per rewarded invite; rewarded invites per person; total across everyone; how new an account must be to count as invited
+// ---- Wallet and invitations (Dec 26 2026, owner on the call: "Yes. Make everything live."): one invitation link per account, made at its first
+// sign-in. When a new account made from that link signs up, the person who invited them gets REF_CENTS of credit in their Amova wallet, with no cap
+// (owner: "Right now, I don't want to put a cap"). It is in-app credit only: no real money moves anywhere, no Stripe, no cash-out yet.
+// With WALLET_ON false the links, counts and referrals are still recorded, but no credit is written.
+const WALLET_ON = true;
+const REF_CENTS = 500, REF_NEW_MS = 7 * 864e5;   // US cents of credit per invited friend who signs up; how new an account must be to count as invited
 const REF_LINK = 'https://amovatravel.com/?inv=';   // its own parameter, so invite links stay apart from creator codes (?ref=)
 const refCodeOf = async (uid, n = 8) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('inv:' + uid)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, n);
 const walOf = async (env, uid) => ({ cents: 0, rewarded: 0, invited: 0, log: [], ...(JSON.parse(await env.AMOVA.get('wal:' + uid) || 'null') || {}) });
@@ -215,13 +216,12 @@ async function myRefCode(env, uid) {   // the account's invitation code, kept as
   for (const n of [8, 12]) { const c = await refCodeOf(uid, n), had = await env.AMOVA.get('refcode:' + c);
     if (had === uid) return c; if (!had) { await env.AMOVA.put('refcode:' + c, uid); return c; } }
   return refCodeOf(uid, 12); }
-async function refSaved(env, uid) {   // a trip was saved: if this account was invited and not yet rewarded, reward the person who invited it (only while WALLET_ON)
+async function refSaved(env, uid) {   // an invited account signed up (or saved a trip): if it was not yet rewarded, credit the person who invited it (only while WALLET_ON)
   try {
     const r = JSON.parse(await env.AMOVA.get('ref:' + uid) || 'null'); if (!r || !r.by || await env.AMOVA.get('refdone:' + uid)) return;
     const pend = () => env.AMOVA.get('refpend:' + uid).then(x => x ? null : env.AMOVA.put('refpend:' + uid, JSON.stringify({ by: r.by, at: Date.now() })));   // kept so a later turn-on could pay it
     if (!WALLET_ON) return await pend();
-    const w = await walOf(env, r.by), all = +(await env.AMOVA.get('walall') || 0);
-    if (w.rewarded >= REF_MAX_PER_USER || all + REF_CENTS > REF_TOTAL_CAP_CENTS) return await pend();
+    const w = await walOf(env, r.by), all = +(await env.AMOVA.get('walall') || 0);   // walall: total credit given, for the owner's records (no cap)
     w.cents += REF_CENTS; w.rewarded++; w.log = [{ t: Date.now(), kind: 'invite', cents: REF_CENTS }, ...w.log].slice(0, 50);
     await env.AMOVA.put('wal:' + r.by, JSON.stringify(w)); await env.AMOVA.put('walall', String(all + REF_CENTS));
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
@@ -557,6 +557,7 @@ export default {
         const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90, uid = encodeURIComponent(u.id), sess = uid + '.' + exp + '.' + await hmac(await skey(env), uid + '.' + exp);
         const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'); if (!prev || Date.now() - (prev.last || 0) > 86400000) await env.AMOVA.put('user:' + u.id, JSON.stringify({ ...u, since: prev?.since || Date.now(), last: Date.now(), ...(prev?.freeUntil || FREE_NOW ? { freeUntil: prev?.freeUntil || Date.now() + FREE_MONTHS_MS } : {}), ...(prev?.founding || FREE_NOW ? { founding: true } : {}) }));   // founding: made before paid plans start, kept as a badge later   // freeUntil: end of the first six months, set once (accounts from before Dec 26 2026 count from their next sign-in)
         if (!prev && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email
+        if (!prev) later(myRefCode(env, u.id));   // every new account gets its own invitation link when its profile is made
         if (!prev && from) { const s = 'signup:' + String(from).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); EV[s] = (EV[s] || 0) + 1; }   // new accounts per day by where the visitor came from (sent only when the browser allows usage counts; nothing about the person)
         return json(req, { session: sess, user: u, new: !prev });
       }
@@ -1043,7 +1044,7 @@ export default {
       if (p === '/me/invite' && req.method === 'GET') {   // the signed-in account's invitation link and wallet (shown on staging only; credit waits for WALLET_ON)
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const [code, w, all] = await Promise.all([myRefCode(env, uid), walOf(env, uid), env.AMOVA.get('walall')]);
-        return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: REF_MAX_PER_USER, paused: +(all || 0) + REF_CENTS > REF_TOTAL_CAP_CENTS, cashout: false, on: WALLET_ON });
+        return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: 0, paused: false, cashout: false, on: WALLET_ON });   // max 0: no cap
       }
       if (p === '/me/ref' && req.method === 'POST') {   // a new account tells which invitation link brought it (the app sends it once, right after sign-in); recorded once, never credited here
         if (overCap(req, 'ref')) return tooMany(req, 'ref');
@@ -1060,7 +1061,7 @@ export default {
         const back = JSON.parse(await env.AMOVA.get('ref:' + by) || 'null'); if (back && back.by === uid) return json(req, { ok: false, why: 'loop' });
         await env.AMOVA.put('ref:' + uid, JSON.stringify({ by, at: Date.now() }));
         const w = await walOf(env, by); w.invited++; await env.AMOVA.put('wal:' + by, JSON.stringify(w));
-        if (t?.trip?.cities?.length) await refSaved(env, uid);   // the trip was saved before this call
+        await refSaved(env, uid);   // signed up from the link: the person who invited them gets the credit now (once; refdone guards repeats)
         return json(req, { ok: true });
       }
       if (p === '/me/pro') {
