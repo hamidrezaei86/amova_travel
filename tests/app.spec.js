@@ -1500,3 +1500,27 @@ test('minimal pass (staging): Plan folds the Audio Guide hint, weather line, add
   await expect(seg.locator('#shareB')).toBeVisible(); await expect(seg.locator('#ics')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('sign-up source: ?from= is kept on the device and sent as the account source; a connector sign-in counts as connector', async ({ page }) => {
+  const errors = await offline(page); await openWho(page, '&from=guide-lisbon');
+  await page.waitForFunction(() => typeof signupFrom === 'function');
+  expect(await page.evaluate(() => signupFrom())).toBe('guide-lisbon');
+  expect(await page.evaluate(() => { sessionStorage.setItem('amova.connect', 'x'); const v = signupFrom(); sessionStorage.removeItem('amova.connect'); localStorage.removeItem('amova_from'); return [v, signupFrom()]; })).toEqual(['connector', 'direct']);
+  expect(errors).toEqual([]);
+});
+
+test('sign-up round (staging): a shared plan offers "Save this plan, free", then a free account; Plan shows one closable save line', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const nud = page.locator('#planOut .svnudge'); await expect(nud).toBeVisible();
+  await nud.locator('.svx').click(); await expect(nud).toHaveCount(0);
+  await page.evaluate(() => refresh && refresh(false)).catch(() => {}); await page.waitForTimeout(300); await expect(page.locator('#planOut .svnudge')).toHaveCount(0);
+  const link = await page.evaluate(() => shareLink('view'));
+  await page.goto(link.replace('#trip=', '?test=1#trip='));
+  const b = page.locator('#roCopy'); await expect(b).toHaveText('Save this plan, free');
+  await b.click(); await expect(page.locator('#welSheet.on h2')).toHaveText('Keep this plan');
+  await expect(page.locator('#welSheet [data-sign="google"]')).toBeVisible();
+  await page.click('#svLater'); await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
+  expect(errors).toEqual([]);
+});

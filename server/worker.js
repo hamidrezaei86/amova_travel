@@ -326,7 +326,8 @@ export default {
         await env.AMOVA.put('wl:' + id, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 14 });   // unconfirmed sign-ups are forgotten after 14 days
         const L = await wlLinks(env, url.origin, id);
         await sendMail(env, email, M.waitlistConfirm({ confirm: L.confirm, unsub: L.unsub }), 'wl-confirm:' + id + ':' + Math.floor(Date.now() / 36e5));
-        EV['waitlist:signup'] = (EV['waitlist:signup'] || 0) + 1; return json(req, { ok: true });
+        EV['waitlist:signup'] = (EV['waitlist:signup'] || 0) + 1; const ws = 'waitlist:from:' + rec.src.toLowerCase(); EV[ws] = (EV[ws] || 0) + 1;   // daily totals by the page it came from (guide-lisbon, about...)
+        return json(req, { ok: true });
       }
       if ((p === '/waitlist/confirm' || p === '/waitlist/unsub') && (req.method === 'GET' || req.method === 'POST')) {   // links in the emails (POST = one-click unsubscribe from the mail app)
         const id = String(url.searchParams.get('id') || '').slice(0, 40), t = String(url.searchParams.get('t') || ''), unsub = p.endsWith('unsub');
@@ -335,7 +336,7 @@ export default {
         if (unsub) { if (rec) await env.AMOVA.delete('wl:' + id); EV['waitlist:unsub'] = (EV['waitlist:unsub'] || 0) + 1;
           return req.method === 'POST' ? new Response('ok', { headers: cors(req) }) : wlPage('You are unsubscribed', '<p>We removed your email address from the Amova Travel list. You will not get any more emails from it.</p>'); }
         if (!rec) return wlPage('This link has expired', '<p>Confirmation links last 14 days. Please sign up again on amovatravel.com.</p>');
-        if (!rec.confirmed) { rec.confirmed = true; rec.confirmedAt = Date.now(); await env.AMOVA.put('wl:' + id, JSON.stringify(rec)); EV['waitlist:confirm'] = (EV['waitlist:confirm'] || 0) + 1; }
+        if (!rec.confirmed) { rec.confirmed = true; rec.confirmedAt = Date.now(); await env.AMOVA.put('wl:' + id, JSON.stringify(rec)); EV['waitlist:confirm'] = (EV['waitlist:confirm'] || 0) + 1; const wc = 'waitlist:confirm:' + String(rec.src || 'site').toLowerCase(); EV[wc] = (EV[wc] || 0) + 1; }
         return wlPage("You're on the list", '<p>Thanks for confirming. We will email you when Amova Travel launches. Every email has a link to unsubscribe.</p>');
       }
       if (p === '/admin/waitlist') {   // owner dashboard: count and list, and the launch email (test to support@ first; the real send needs send: "all")
@@ -522,11 +523,12 @@ export default {
       }
       if (p === '/auth' && req.method === 'POST') {
         if (overCap(req, 'auth')) return tooMany(req, 'auth');
-        const { provider, token, id_token } = await req.json(); const u = await verify(provider, token, id_token); if (!u) return json(req, { error: 'sign-in could not be verified' }, 401);
+        const { provider, token, id_token, from } = await req.json(); const u = await verify(provider, token, id_token); if (!u) return json(req, { error: 'sign-in could not be verified' }, 401);
         const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90, uid = encodeURIComponent(u.id), sess = uid + '.' + exp + '.' + await hmac(await skey(env), uid + '.' + exp);
         const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'); if (!prev || Date.now() - (prev.last || 0) > 86400000) await env.AMOVA.put('user:' + u.id, JSON.stringify({ ...u, since: prev?.since || Date.now(), last: Date.now() }));
         if (!prev && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email
-        return json(req, { session: sess, user: u });
+        if (!prev && from) { const s = 'signup:' + String(from).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); EV[s] = (EV[s] || 0) + 1; }   // new accounts per day by where the visitor came from (sent only when the browser allows usage counts; nothing about the person)
+        return json(req, { session: sess, user: u, new: !prev });
       }
       if (p === '/me/trip' || p === '/me/trip/previous') {   // ?ws=biz is the Business section of the account; without it, the Personal one
         const WP = url.searchParams.get('ws') === 'biz' ? 'b' : '';

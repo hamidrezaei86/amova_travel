@@ -1632,3 +1632,10 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 html[data-theme="dark"] #planOut .addbox>b.mbtn{background:rgba(43,211,192,.14);color:#EAF4F2}
 #planOut .seg:not(.mmore)>button:nth-child(n+3):not(.mtog){display:none}
 #planOut .seg .mtog{order:99}
+
+.svsheet h2{margin:4px 0 6px}.svsheet p{margin:0 0 14px;color:var(--soft,#5B7176)}.svsheet .linkbtn{margin-top:10px}
+.svsheet .svgo{display:block;width:100%;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:scale .15s}.svsheet .svgo:hover{scale:1.03}
+#planOut .svnudge{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;font-size:14px}
+#planOut .svnudge span{flex:1}#planOut .svnudge .svb{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;white-space:nowrap;transition:scale .15s}#planOut .svnudge .svb:hover{scale:1.04}
+#planOut .svnudge .svx{border:0;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.6;padding:4px}
+html[data-theme="dark"] #planOut .svnudge{background:rgba(43,211,192,.14);color:#EAF4F2}
