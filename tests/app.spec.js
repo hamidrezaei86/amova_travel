@@ -1565,11 +1565,11 @@ test('filming fixes: a trip with a flight between cities builds its days; a skip
     const ctx = buildCtx(), seq = ['p1', 'p2', 'p3', 'p4'].map(id => kOf(ctx, id)), d0 = { ...days[0], start: 540, end: 1300 };
     const before = sim(d0, seq).ev.filter(e => e.type === 'break' && !e.rest), at = before[0] ? S.places[before[0].at].id : null;
     if (at) S.picks['0:break@' + at] = 'none';
-    const after = Core.simulateDay(buildCtx(), { ...buildDays()[0], start: 540, end: 1300 }, seq).ev.filter(e => e.type === 'break' && !e.rest && S.places[e.at].id === at);
-    return { mode: L.mode, dep: L.dep, days: days.length, travel: !!days[3].travel, hadBreak: before.length > 0, after: after.length };
+    const allAfter = Core.simulateDay(buildCtx(), { ...buildDays()[0], start: 540, end: 1300 }, seq).ev.filter(e => e.type === 'break' && !e.rest), after = allAfter.filter(e => S.places[e.at].id === at);
+    return { mode: L.mode, dep: L.dep, days: days.length, travel: !!days[3].travel, hadBreak: before.length > 0, after: after.length, fewer: allAfter.length < before.length };
   });
   expect(r.mode).toBe('flight'); expect(r.dep).toBe('10:30'); expect(r.days).toBe(5); expect(r.travel).toBe(true);
-  expect(r.hadBreak).toBe(true); expect(r.after).toBe(0);
+  expect(r.hadBreak).toBe(true); expect(r.after).toBe(0); expect(r.fewer).toBe(true);
   expect(errors).toEqual([]);
 });
 test('filming fixes: closed or members-only spots are never offered; wording for plugs, entry permits, food kinds and London', async ({ page }) => {

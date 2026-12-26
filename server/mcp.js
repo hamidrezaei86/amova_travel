@@ -24,7 +24,7 @@ const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toI
 export async function geocode(q, near, extra = '') {
   const key = 'https://cache.amova/geo?' + new URLSearchParams({ q, n: near ? near.lat.toFixed(2) + ',' + near.lng.toFixed(2) : '', x: extra });
   const C = typeof caches !== 'undefined' ? caches.default : null;
-  if (C) { try { const hit = await C.match(key); if (hit) return await hit.json(); } catch (e) {} }
+  if (C) { try { const hit = await C.match(key); if (hit) { const h = await hit.json(); if (h?.name) h.name = String(h.name).replace(/^Greater (London|Manchester)$/, '$1'); return h; } } catch (e) {} }
   let out = null, photonOk = false;
   try { const j = await get(`https://photon.komoot.io/api/?lang=en&limit=1&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lng}` : ''}${extra}`, 6000); photonOk = true;
     const f = j.features?.[0]; if (f) { const p = f.properties; out = { name: p.name || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.state, p.country].filter(Boolean).join(', '), extent: p.extent || null, country: p.country || '' }; } } catch (e) {}
