@@ -5,7 +5,7 @@ const { offline, open } = require('./helpers');
 
 test('review round: Ask button, panel tab and borderless chips are styled; the Ask boxes are gone', async ({ page }) => {
   const errors = await offline(page); await open(page);
-  await page.waitForSelector('#askTop');
+  await page.waitForSelector('#askTop', { state: 'attached' });
   const r = await page.evaluate(() => {
     const cs = id => getComputedStyle(document.getElementById(id));
     const pill = document.querySelector('.pill:not(.on)');

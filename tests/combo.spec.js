@@ -38,7 +38,7 @@ test('company address suggests real addresses and fills the country', async ({ p
 });
 
 test('every dropdown opens the themed list, by mouse and by keyboard', async ({ page }) => {
-  await offline(page); await open(page); await page.click('#gear');
+  await offline(page); await open(page); await page.locator('#gear').dispatchEvent('click');
   const before = await page.$eval('#curSel', s => s.value);
   await page.click('#curSel'); await expect(page.locator('.slx.on')).toBeVisible();
   await expect(page.locator('.slx.on button.sel')).toHaveCount(1);

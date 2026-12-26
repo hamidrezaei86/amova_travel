@@ -142,7 +142,7 @@ test('Spanish uses Aprox. for durations and translates cuisine words', async ({ 
 });
 test('settings tabs show a fade when more tabs are off to the side', async ({ page }) => {
   const errors = await offline(page); await open(page);
-  await page.click('#gear'); await page.waitForTimeout(300);
+  await page.locator('#gear').dispatchEvent('click'); await page.waitForTimeout(300);
   const r = await page.evaluate(() => { const el = document.querySelector('.stabs'); return { over: el.scrollWidth > el.clientWidth + 4, more: el.classList.contains('more-r') }; });
   if (r.over) expect(r.more).toBe(true);
   await page.click('#stb-help'); await page.waitForTimeout(600);
@@ -180,7 +180,7 @@ test('French: trip pass and city card phrases are translated', async ({ page }) 
 test('Settings reopens on the remembered Trips tab with the trips drawn', async ({ page }) => {
   const errors = await offline(page);
   await page.addInitScript(() => { localStorage.setItem('amova_stab', 'trips'); localStorage.setItem('amova.trips', JSON.stringify([{ id: 'tA', name: 'Naples', updated: 1, trip: { cities: [{ name: 'Naples' }] } }])); });
-  await open(page); await page.click('#gear');
+  await open(page); await page.locator('#gear').dispatchEvent('click');
   await expect(page.locator('#tripsBox')).toContainText('Naples');
   expect(errors).toEqual([]);
 });
@@ -208,7 +208,7 @@ test('French tour rows say dès before the price', async ({ page }) => {
 test('Settings puts keyboard focus on the selected tab', async ({ page }) => {
   const errors = await offline(page);
   await page.addInitScript(() => localStorage.setItem('amova_stab', 'trips'));
-  await open(page); await page.click('#gear'); await page.waitForTimeout(300);
+  await open(page); await page.locator('#gear').dispatchEvent('click'); await page.waitForTimeout(300);
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('stb-trips');
   expect(errors).toEqual([]);
 });
@@ -410,14 +410,15 @@ test('share and export never include accounts or keys', async ({ page }) => {
 
 test('settings work as a dialog from the keyboard', async ({ page }) => {
   await offline(page); await open(page); await skipWelcome(page);
-  await page.focus('#gear'); await page.keyboard.press('Enter');
+  if (await page.locator('#gear').isVisible()) { await page.focus('#gear'); await page.keyboard.press('Enter'); }
+  else { await page.focus('#pRow'); await page.keyboard.press('Enter'); await page.focus('#acMenu [data-a="set"]'); await page.keyboard.press('Enter'); }   // staging: Settings opens from the account menu
   const sheet = page.locator('#setSheet'); await expect(sheet).toHaveClass(/\bon\b/);
   await expect(sheet).toHaveAttribute('role', 'dialog');
   await page.keyboard.press('Escape'); await expect(sheet).not.toHaveClass(/\bon\b/);
 });
 
 test('day rhythm can be changed with arrow keys', async ({ page }) => {
-  await offline(page); await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#stb-prefs');
+  await offline(page); await open(page); await skipWelcome(page); await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-prefs');
   const h = page.locator('#rhTrk [data-rh="start"]'); const before = await h.getAttribute('aria-valuenow');
   await h.focus(); await page.keyboard.press('ArrowRight');
   await expect(page.locator('#rhTrk [data-rh="start"]')).toHaveAttribute('aria-valuenow', String(+before + 15));
@@ -431,7 +432,7 @@ test('no serious accessibility problems on any screen', async ({ page }) => {
   expect(await axeViolations(page), 'empty trip').toEqual([]);
   await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load');
   for (const s of ['where', 'explore', 'stay', 'plan', 'go']) { await page.click(`.step[data-step="${s}"]`); await page.waitForTimeout(700); expect(await axeViolations(page), s).toEqual([]); }
-  await page.click('#gear'); expect(await axeViolations(page), 'settings').toEqual([]);
+  await page.locator('#gear').dispatchEvent('click'); expect(await axeViolations(page), 'settings').toEqual([]);
 });
 
 test('a crash is reported once to the Amova server, without trip data', async ({ page }) => {
@@ -474,7 +475,7 @@ test('map switches to the backup style when the main map service is down', async
 test('feedback form sends the message to the Amova server', async ({ page }) => {
   await offline(page); let body = null;
   await page.route('**/api.amovatravel.com/feedback', r => { body = JSON.parse(r.request().postData()); r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); });
-  await open(page); await skipWelcome(page); await page.click('#gear'); await page.click('#stb-help'); await page.click('#stab-help button.hrow');
+  await open(page); await skipWelcome(page); await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-help'); await page.click('#stab-help button.hrow');
   await expect(page.locator('#fbSheet')).toHaveClass(/\bon\b/);
   await page.fill('#fbMsg', 'Love the rental car option'); await page.click('#fbSend');
   await expect(page.locator('#fbSheet')).not.toHaveClass(/\bon\b/);
@@ -567,7 +568,7 @@ test('Farsi: the app switches language and reads right to left', async ({ page }
   const errors = await offline(page); await page.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('amova_lang', 'fa'); } });
   await open(page); await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#dest')).toHaveAttribute('placeholder', /\S/); await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
-  await page.click('#gear');
+  await page.locator('#gear').dispatchEvent('click');
   await expect(page.locator('#setSheet h2').first()).toHaveText('تنظیمات');
   await page.selectOption('#langSel', 'en'); await page.waitForLoadState('load');
   await expect(page.locator('html')).not.toHaveAttribute('dir', 'rtl');
@@ -723,7 +724,7 @@ test('leave-time reminders: the phone gets "Leave in 10 min for …" at the righ
     requestPermissions: async () => ({ display: 'granted' }), cancel: async () => ({}), schedule: async o => { window.__sched.push(...o.notifications); return {}; } } } };
     S.cities.forEach(c => c.tz = 'Europe/Rome'); const d = new Date(Date.now() + 3 * 864e5); S.settings.startDate = d.toISOString().slice(0, 10); save(); });
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
-  await page.click('#gear'); await page.click('#stb-prefs'); await page.click('[data-rem="10"]');
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-prefs'); await page.click('[data-rem="10"]');
   await expect.poll(() => page.evaluate(() => window.__sched.length)).toBeGreaterThan(2);
   const first = await page.evaluate(() => { const n = window.__sched[0], ctx = buildCtx(), days = buildDays(), leg = daySim(ctx, days, 0).sim.ev.find(e => e.type === 'leg' && e.min >= 3 && S.places[e.to]?.type !== 'base');
     return { title: n.title, at: +new Date(n.schedule.at), want: zonedMs(days[0].date, Math.round(leg.start - 10), 'Europe/Rome'), name: S.places[leg.to].name }; });
@@ -768,7 +769,7 @@ test('Amova Pro: a paid account unlocks the features and Settings shows the plan
   await open(page); await demoTrip(page);
   await page.evaluate(async () => { PAY.year = 'https://buy.stripe.com/test_year'; localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); await refreshPro(); });
   expect(await page.evaluate(() => isPro())).toBe(true);
-  await page.click('#gear'); await expect(page.locator('#proBox')).toContainText('Amova Pro'); await expect(page.locator('#proBox')).toContainText('Renews');
+  await page.locator('#gear').dispatchEvent('click'); await expect(page.locator('#proBox')).toContainText('Amova Pro'); await expect(page.locator('#proBox')).toContainText('Renews');
   expect(errors).toEqual([]);
 });
 
@@ -971,7 +972,7 @@ test('Plans: Free, Trip Pass and Pro side by side; the plan badge sits in Accoun
   await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page); await open(page); await skipWelcome(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:1') + '.9999999999.sig'); renderPro(); });
-  await page.click('#gear'); await expect(page.locator('#stab-account #proBox')).toContainText('Amova Free'); await expect(page.locator('#proBox')).not.toContainText('Business');
+  await page.locator('#gear').dispatchEvent('click'); await expect(page.locator('#stab-account #proBox')).toContainText('Amova Free'); await expect(page.locator('#proBox')).not.toContainText('Business');
   await page.evaluate(() => { document.querySelectorAll('.sheet.on').forEach(x => x.classList.remove('on')); openPaywall(); });
   const tiers = page.locator('#proIn .tier'); await expect(tiers).toHaveCount(3);
   await expect(tiers.nth(0)).toContainText('Free'); await expect(tiers.nth(1)).toContainText('$9.99'); await expect(tiers.nth(2)).toContainText('$39.99'); await expect(tiers.nth(2)).toContainText('Best value');
@@ -1029,7 +1030,7 @@ test('Ask Amova: the AI finds hotels, tours and rental cars from Amova\'s partne
 
 test('Travelers: a family with a toddler gets gentler days, nap time, kid-friendly picks and the right hotel search, with no names or gender in the trip', async ({ page }) => {
     const errors = await offline(page); await open(page); await demoTrip(page);
-  await page.click('#gear'); await page.click('#stb-family');
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-family');
   await expect(page.locator('#famBox')).toContainText('Everyone you travel with');
   await expect(page.locator('#famBox .fmem')).toHaveCount(1);   // the person using Amova is always the first traveler
   await page.click('[data-fedit="me"]'); await expect(page.locator('#famSheet')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn')).toContainText('About you');
@@ -1096,7 +1097,7 @@ test('Confirm and book: one list of what to book, each item filled in, ticked of
 
 test('Memory: notes can be added, imported and forgotten; picks teach Amova and go to the AI with every request', async ({ page }) => {
     const errors = await offline(page); await open(page); await demoTrip(page);
-  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText("Amova's memory of you");
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-memory'); await expect(page.locator('#memBox')).toContainText("Amova's memory of you");
   await page.fill('#memAdd', 'We avoid early flights'); await page.click('#memAddB');
   await expect(page.locator('#memBox')).toContainText('Avoids early flights');   // saved in Amova's short form
   await page.fill('#memPaste', '- Loves food markets\n- Prefers boutique hotels'); await page.click('#memImp');
@@ -1127,13 +1128,13 @@ test('Memory: notes can be added, imported and forgotten; picks teach Amova and 
   await page.click('.ivcard[data-ivset="style"]'); await page.click('[data-ivo="train"]'); await page.evaluate(() => { IV.i = IVQ.length - 1; renderInterview(); }); await page.click('[data-iv="next"]');
   await expect(page.locator('#ivIn')).toContainText("You're all set"); await page.click('[data-iv="close"]');
   expect(await page.evaluate(() => MEM.notes.some(n => /Gets around by: trains between cities/.test(n.text)))).toBe(true);
-  await page.click('#gear'); await page.click('#stb-memory'); await expect(page.locator('.ivcard[data-ivset="style"]')).toHaveClass(/done/);
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-memory'); await expect(page.locator('.ivcard[data-ivset="style"]')).toHaveClass(/done/);
   expect(errors).toEqual([]);
 });
 
 test('Pets and pictures: a dog changes hotel search, outdoor picks and flags museums; travelers get an icon or photo', async ({ page }) => {
     const errors = await offline(page); await open(page); await demoTrip(page);
-  await page.click('#gear'); await page.click('#stb-family');
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-family');
   await page.click('[data-fedit="new"]'); await page.click('#famIn [data-frole="pet"]');
   await expect(page.locator('#famIn')).toContainText('8 kg'); await page.click('#famIn [data-ffly="cabin"]'); await expect(page.locator('#famIn [data-ffly="cabin"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#famIn [data-fage="dog"]')).toHaveClass(/\bon\b/); await expect(page.locator('#famIn [data-fint]')).toHaveCount(0);
@@ -1177,7 +1178,7 @@ test('Preferences (each traveler): night owl moves the day, avoiding crowds lowe
 });
 
 test('Settings: sections are tabs with keyboard support, and the last tab is remembered', async ({ page }) => {
-  await open(page); await skipWelcome(page); await page.click('#gear');
+  await open(page); await skipWelcome(page); await page.locator('#gear').dispatchEvent('click');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = true;   // Travelers and Memory are live
   await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Days/, /Integrations/, /Help/]);
@@ -1190,7 +1191,7 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await page.click('#stb-int'); await expect(page.locator('#intApps')).toBeVisible(); await expect(page.locator('select[data-s="nav"]')).toHaveCount(0); await page.click('#stb-help'); await expect(page.locator('#stab-help')).toContainText('Contact us');
   await expect(page.locator('#stb-pay')).toHaveCount(0);   // no Payment tab: the plan lives in the membership card
   await page.click('#stb-account'); await expect(page.locator('#bizOpen')).toBeVisible(); await expect(page.locator('#teamOpen')).toHaveCount(0);   // business trips stay, the company plan is gone
-  await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.click('#gear'); await expect(page.locator('#bizOpen')).toBeVisible();
+  await page.reload(); await page.waitForLoadState('load'); if (await page.locator('#welSheet.on').count()) await skipWelcome(page); await page.locator('#gear').dispatchEvent('click'); await expect(page.locator('#bizOpen')).toBeVisible();
 });
 
 test('Voice conversation: speak the trip, the connected AI sets it up, Amova plans and answers out loud, then a spoken change updates the plan', async ({ page }) => {
@@ -1211,7 +1212,7 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
   await open(page); await skipWelcome(page);
   await page.evaluate(() => { SRV_AI = true; localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); save(); });
   if (await page.locator('#voiceOpen').isVisible()) await page.click('#voiceOpen');
-  else { await page.click('#askTop'); await page.click('#askTalk'); }   // staging: voice starts from the Ask Amova button's sheet (Dec 23 round)
+  else { await page.locator('#askTop').dispatchEvent('click'); await page.click('#askTalk'); }   // staging: voice starts from the Ask Amova button's sheet (Dec 23 round)
   await expect(page.locator('#voiceSheet')).toHaveClass(/\bon\b/);
   await page.click('#vMic');
   await expect(page.locator('#vLog')).toContainText('Enjoy Rome!', { timeout: 20000 });
@@ -1268,7 +1269,7 @@ test('Welcome interview, currency and saved trips: answers set up travelers and 
   expect(st.roles).toContain('me'); expect(st.roles).toContain('partner'); expect(st.roles).toContain('child'); expect(st.mem).toBeGreaterThan(0);
   await page.evaluate(() => { localStorage.setItem('amova.currency', 'EUR'); }); expect(await page.evaluate(() => myCurrency())).toBe('EUR');
   await page.evaluate(() => $$('.sheet.on').forEach(x => x.classList.remove('on')));
-  await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load'); await page.click('#gear'); await page.click('#stb-trips'); await expect(page.locator('#tripsBox')).toContainText(/Rom/);
+  await page.click('[data-tbmenu]'); await page.click('[data-tbdemo]'); await page.waitForLoadState('load'); await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-trips'); await expect(page.locator('#tripsBox')).toContainText(/Rom/);
   await page.click('#stb-account'); await expect(page.locator('#proBox [data-pro]')).toHaveText('Upgrade');
   expect(errors).toEqual([]);
 });
@@ -1294,7 +1295,7 @@ test('Special dates and invites: a date per traveler goes to the server as month
   await page.route('**/api.amovatravel.com/me/invites', r => r.fulfill({ contentType: 'application/json', body: r.request().method() === 'GET' ? JSON.stringify({ answers: !serve ? [] : [{ mid: 'pt1', ans: { int: ['art'], foods: ['vegan'], walk: 'easy', md: '06-21', needs: [] }, at: Date.now() }] }) : '{"ok":true}' }));
   await open(page); await demoTrip(page);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, 'test-session'); FAM.members.push({ id: 'pt1', role: 'partner', age: 'adult', int: [], foods: [], needs: [], walk: '' }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
-  await page.click('#gear'); await page.click('#stb-family'); await page.click('[data-fedit="pt1"]');
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-family'); await page.click('[data-fedit="pt1"]');
   const rows = page.locator('#famIn .fdate'); await expect(rows).toHaveCount(3);   // a partner: anniversary and birthday, plus one open row
   await expect(rows.nth(0)).toContainText('Anniversary'); await expect(rows.nth(1)).toContainText('Birthday'); await expect(page.locator('#famIn')).toContainText('Let them add their own preferences');
   await rows.nth(0).locator('[data-fdm]').selectOption('03'); await rows.nth(0).locator('[data-fdd]').selectOption('14');
@@ -1325,7 +1326,7 @@ test('Invite page: the invited traveler answers a few questions without an accou
 test('Special dates follow who the traveler is: a child gets a birthday, a pet the day it joined, each with its own list', async ({ page }) => {
   const errors = await offline(page); await open(page); await skipWelcome(page);
   await page.evaluate(() => { FAM.members.push({ id: 'k1', role: 'child', age: 'kid', int: [], needs: [] }, { id: 'p1', role: 'pet', age: 'dog', int: [], needs: [] }); localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); });
-  await page.click('#gear'); await page.click('#stb-family');
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-family');
   await page.click('[data-fedit="k1"]'); let rows = page.locator('#famIn .fdate'); await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText('Birthday');
   expect(await rows.nth(1).locator('select[data-fdt] option').allTextContents()).toEqual(['Add a date…', 'Birthday', 'Graduation', 'School break', 'Name day', 'Other special day']);
   await page.click('#famIn [data-fsave]');
@@ -1336,7 +1337,7 @@ test('Special dates follow who the traveler is: a child gets a birthday, a pet t
 
 test('Rows for you and the open trip are full rows, not the map dot', async ({ page }) => {
   await offline(page); await open(page); await demoTrip(page);
-  await page.click('#gear'); await page.click('#stb-family');
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-family');
   expect((await page.locator('#famBox .fmem').first().boundingBox()).width).toBeGreaterThan(250);
   await page.click('#stb-trips'); expect((await page.locator('#tripsBox .fmem').first().boundingBox()).width).toBeGreaterThan(250);
 });
@@ -1532,5 +1533,22 @@ test('sign-up round (staging): a shared plan offers "Save this plan", then an ac
   await b.click(); await expect(page.locator('#welSheet.on h2')).toHaveText('Keep this plan');
   await expect(page.locator('#welSheet [data-sign="google"]')).toBeVisible();
   await page.click('#svLater'); await expect(page.locator('#welSheet')).not.toHaveClass(/\bon\b/);
+  expect(errors).toEqual([]);
+});
+
+test('account menu (staging): the bottom account button opens Settings, Language with flags, Integrations, Help, feedback and a dark mode switch that agrees with Appearance', async ({ page }) => {
+  stagingOnly();
+  const errors = await offline(page); await open(page);
+  await expect(page.locator('#gear')).toBeHidden(); await expect(page.locator('#acRow #pRow')).toBeVisible(); await expect(page.locator('#acAsk')).toBeVisible();
+  await page.locator('#pRow').click(); const m = page.locator('#acMenu');
+  await expect(m).toBeVisible(); for (const a of ['set', 'lang', 'int', 'help', 'fb', 'dark']) await expect(m.locator(`[data-a="${a}"]`)).toHaveCount(1);
+  const was = await page.evaluate(() => document.documentElement.dataset.theme);
+  await m.locator('[data-a="dark"]').click(); await expect(m).toBeVisible();
+  const now = await page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('amova.theme'), document.querySelector('#themeSeg .on')?.dataset.themePick]);
+  expect(now[0]).not.toBe(was); expect(now[1]).toBe(now[0]); expect(now[2]).toBe(now[0]);
+  await m.locator('[data-a="lang"]').click(); const lp = page.locator('#langPop');
+  await expect(lp.locator('.lb')).toHaveCount(5); await expect(lp.locator('.lb[data-lang="en"] .fl svg')).toHaveCount(3); await expect(lp.locator('.lb[data-lang="ar"] .fl svg')).toHaveCount(3); await expect(lp.locator('.lb.on')).toHaveCount(1);
+  await lp.locator('.lx').click(); await expect(lp).toHaveCount(0);
+  await page.locator('#pRow').click(); await page.locator('#acMenu [data-a="int"]').click(); await expect(page.locator('#setSheet')).toHaveClass(/\bon\b/);
   expect(errors).toEqual([]);
 });
