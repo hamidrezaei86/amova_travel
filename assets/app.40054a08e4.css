@@ -1127,6 +1127,10 @@ textarea.addrbox{resize:none;min-height:64px;line-height:1.4;padding-left:16px!i
 .hrow .hi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--n-act-t);color:var(--n-act)}.hrow .ht{flex:1;min-width:0;display:flex;flex-direction:column}.hrow b{font-size:15px}.hrow small{color:var(--n-muted);font-size:12.5px}.hrow .ha{flex:none;color:var(--n-muted);font-size:20px}
 .intnote{display:block;color:var(--soft);font-size:12.5px;margin:8px 2px 4px;line-height:1.4}.tbfile{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
 .hrow.addrow{box-shadow:none;background:var(--n-act-t)}.hrow[hidden],.bizcard[hidden]{display:none!important}@media (max-width:820px){body>#wsBtn{padding-left:118px!important}}.bizcard,#setSheet .fmem,#setSheet .logo-ic{border:0!important}
+html body:not(#_):not(#__) .bizcard{border:0!important;box-shadow:0 10px 26px -14px rgba(15,76,82,.28)!important}html[data-theme="dark"] body:not(#_):not(#__) .bizcard{box-shadow:0 12px 28px -16px rgba(0,0,0,.6)!important}
+html body:not(#_):not(#__) .sbtn:not(.apple){border:0!important;background:#eef4f3!important;color:#1f1f1f!important;box-shadow:none!important}html body:not(#_):not(#__) .sbtn:not(.apple):hover{background:#e4eeec!important;box-shadow:none!important}
+html[data-theme="dark"] body:not(#_):not(#__) .sbtn:not(.apple){background:rgba(255,255,255,.09)!important;color:#e9f1f0!important;box-shadow:none!important}html[data-theme="dark"] body:not(#_):not(#__) .sbtn:not(.apple):hover{background:rgba(255,255,255,.14)!important}
+html body:not(#_):not(#__) .sbtn:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(15,122,116,.85)!important}
 .hi.brand svg{display:block}.hi.brand .tt{fill:#000}html.dark .hi.brand .tt{fill:#fff}.hrow.addrow .hi{font-size:20px;font-weight:600}.fmem.paycard{border-radius:18px}
 #askSheet .in{padding-top:16px}
 .askhead{display:flex;align-items:center;gap:12px;margin:0 0 4px}.askhead .askic{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:19px;background:linear-gradient(140deg,var(--n-act-t),rgba(238,106,80,.16));color:var(--n-act)}
@@ -1638,72 +1642,3 @@ html[data-theme="dark"] .pprev .ppmore{background:#1D3A3E!important;color:#EAF4F
 @media (hover:hover){.asktips.ctx .asktip:hover{scale:1.02}}
 .asktips.ctx .asktip.offer{background:var(--bp-coral-tint,#FDE7DF)!important}
 #askTalk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--bp-ink,#0F7A74);font:700 13px Manrope,sans-serif;cursor:pointer;padding:6px 2px;margin-top:6px}
-
-#planOut .agplan{display:none}
-#planOut .wxline{display:none}
-#planOut .hstats span.mwx{white-space:nowrap}
-#planOut .addbox:not(.mopen)>.chips,#planOut .addbox:not(.mopen)>.field{display:none}
-#planOut .addbox:not(.mopen){background:none!important;box-shadow:none!important;padding:4px 0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-#planOut .addbox>b.mbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:9px 16px;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;font-weight:700;transition:scale .15s}
-#planOut .addbox>b.mbtn:hover{scale:1.04}
-html[data-theme="dark"] #planOut .addbox>b.mbtn{background:rgba(43,211,192,.14);color:#EAF4F2}
-#planOut .seg:not(.mmore)>button:nth-child(n+3):not(.mtog){display:none}
-#planOut .seg .mtog{order:99}
-
-.svsheet h2{margin:4px 0 6px}.svsheet p{margin:0 0 14px;color:var(--soft,#5B7176)}.svsheet .linkbtn{margin-top:10px}
-.svsheet .svgo{display:block;width:100%;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:scale .15s}.svsheet .svgo:hover{scale:1.03}
-#planOut .svnudge{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;font-size:14px}
-#planOut .svnudge span{flex:1}#planOut .svnudge .svb{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;white-space:nowrap;transition:scale .15s}#planOut .svnudge .svb:hover{scale:1.04}
-#planOut .svnudge .svx{border:0;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.6;padding:4px}
-html[data-theme="dark"] #planOut .svnudge{background:rgba(43,211,192,.14);color:#EAF4F2}
-
-/* 1. founding card */
-.memcard.found{background:linear-gradient(135deg,#fbf1dc,#f3e3c0)!important;border:0!important}
-html[data-theme="dark"] .memcard.found{background:linear-gradient(135deg,rgba(214,170,80,.22),rgba(214,170,80,.12))!important}
-html[data-theme="dark"] .memcard.found .ml{color:#e9c983}
-.memcard.found .mi{color:#c9962c}
-/* 2. profile row */
-#pRow{order:6;display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:10px 12px 12px;padding:10px 12px;border:0;border-radius:18px;background:var(--g-tile,rgba(255,255,255,.55));color:var(--g-ink,#0F4C52);font:inherit;text-align:left;cursor:pointer;transition:background-color .2s,transform .2s;flex:none}
-#pRow:hover{background:var(--g-tileh,rgba(255,255,255,.75))}
-#pRow .pav{flex:none;position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#0F4C52;color:#fff;font-weight:700;font-size:15px;overflow:visible}
-#pRow .pav img{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}
-#pRow .pstar,#gRail .pstar{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.18)}
-#pRow .pstar svg,#gRail .pstar svg{width:11px;height:11px;fill:#d9a22e}
-#pRow .ptx{flex:1;min-width:0;display:flex;flex-direction:column}
-#pRow .ptx b,#pRow .ptx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pRow .ptx b{font-size:14.5px}#pRow .ptx small{font-size:12.5px;opacity:.75}
-#pRow .pgo{flex:none;opacity:.55}
-#pRow.out .pav{background:#EE6A50}
-#gRail .gMe{position:relative;width:40px;height:40px;opacity:1!important}
-#gRail .gMe .pav{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0F4C52;color:#fff;font-weight:700;font-size:13px;position:relative}
-#gRail .gMe img{width:34px;height:34px;border-radius:50%;object-fit:cover;display:block}
-/* 3. feedback button at the top: same size as Settings, quieter than Ask Amova */
-#fbTop{width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--g-ink,#0F4C52);transition:background-color .2s,transform .2s}
-#fbTop:hover{background:var(--g-tileh,rgba(255,255,255,.6));transform:scale(1.06)}
-#fbTop svg{width:20px;height:20px}
-@media (max-width:820px){body>#wsBtn{padding-left:162px!important}}
-#fbTop.floatfb{position:fixed;z-index:12;top:max(12px,env(safe-area-inset-top));background:var(--g-tile,rgba(255,255,255,.8));box-shadow:0 4px 14px rgba(0,0,0,.12)}
-/* 4. thank-you note */
-#fbThanks{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,30,32,.28);opacity:0;transition:opacity .25s ease}
-#fbThanks.on{opacity:1}
-#fbThanks .tk{width:min(380px,calc(100vw - 40px));padding:30px 26px 22px;border-radius:28px;background:#fffaf2;color:#0F4C52;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.25);transform:translateY(14px) scale(.97);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-html[data-theme="dark"] #fbThanks .tk{background:#15282c;color:#eaf4f2}
-#fbThanks.on .tk{transform:none}
-#fbThanks .tki{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd9a8,#EE6A50);color:#fff}
-#fbThanks .tki svg{width:30px;height:30px;animation:tkbeat 1.6s ease-in-out 2}
-@keyframes tkbeat{30%{transform:scale(1.14)}60%{transform:scale(.98)}}
-#fbThanks h2{margin:0 0 10px;font-size:22px}
-#fbThanks .tk h2,#fbThanks .tk p{color:#0F4C52!important}html[data-theme="dark"] #fbThanks .tk h2,html[data-theme="dark"] #fbThanks .tk p{color:#eaf4f2!important}
-#fbThanks p{margin:0 0 20px;font-size:15px;line-height:1.55;opacity:.9}
-@media (prefers-reduced-motion:reduce){#fbThanks,#fbThanks .tk{transition:none}#fbThanks .tki svg{animation:none}}
-/* 5. collapse button: coral circle on the panel's right edge, near the top (two ids so the glass look's own button style yields) */
-@media (min-width:821px){
-  html body #panel ~ #rvCol{top:96px!important;transform:none!important;left:calc(var(--rvw,410px) + 18px - 17px)!important;width:34px!important;height:34px!important;border-radius:50%!important;background:#EE6A50!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#fff!important;box-shadow:0 6px 18px rgba(238,106,80,.38)!important;z-index:8!important;transition:left .28s ease,transform .2s ease,background-color .2s}
-  html body #panel ~ #rvCol:hover{transform:scale(1.08)!important;background:#e25a40!important}
-  html body #panel ~ #rvCol svg{width:16px!important;height:16px!important;stroke:#fff!important}
-  html body.rvcol #panel ~ #rvCol{left:86px!important}   /* just outside the rail, clear of its icons */
-  html.glass body.rvcol #panel ~ #rvCol{display:grid!important}
-  html.glass body.rvcol #gRail .gOpen{display:none}
-  html.glass body.rvcol #gRail{top:18px;transform:none}   /* the rail starts where the panel starts, so the coral button sits on its edge */
-}
-
