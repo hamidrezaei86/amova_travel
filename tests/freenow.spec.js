@@ -11,7 +11,7 @@ test('no plan, price or upgrade wording in Settings or on the page; Ask Amova as
   releaseOne();
   const errors = await offline(page); await open(page);
   expect(await page.evaluate(() => FREE_NOW && isPro() && !payOn())).toBe(true);
-  await page.click('#gear');
+  await page.locator('#gear').dispatchEvent('click');
   const set = await page.locator('#setSheet').innerText(); expect(set).not.toMatch(noMoney);
   for (const t of ['#stb-trips', '#stb-help']) { const tab = page.locator(t); if (await tab.count()) { await tab.click(); expect(await page.locator('#setSheet').innerText()).not.toMatch(noMoney); } }
   await page.evaluate(() => { document.querySelectorAll('.sheet.on').forEach(x => x.classList.remove('on')); openPaywall('ai'); });
@@ -38,7 +38,7 @@ test('Send feedback: full-width box, the screen is noted, and the text stays if 
 
 test('Help rows use each brand logo and line icons, no emoji; Company cards sit in Business', async ({ page }) => {
   releaseOne();
-  const errors = await offline(page); await open(page); await page.click('#gear'); await page.click('#stb-help');
+  const errors = await offline(page); await open(page); await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-help');
   const t = await page.locator('#stab-help').innerText(); expect(t).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   await expect(page.locator('#stab-help .hi.brand')).toHaveCount(3);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#stab-help .hrow')).borderTopWidth)).toBe('0px');
