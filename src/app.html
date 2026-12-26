@@ -1794,6 +1794,12 @@ function track(e) { if (EV_SENT.has(e) || TEST || navigator.doNotTrack === '1' |
   try { navigator.sendBeacon?.(API + '/ev', new Blob([JSON.stringify({ e })], { type: 'text/plain' })); } catch (x) {}
   const r = refCode(); if (r && /^(buy|link|app|open):?/.test(e) && !/^ref/.test(e)) track('ref' + e.split(':')[0] + ':' + r); }
 // Creator links: amovatravel.com/?ref=name is remembered on this device and counted with visits, partner clicks, installs and purchases.
+// Where a visitor came from (amovatravel.com/?from=guide-lisbon, ?from=instagram): kept on this device like a creator code and only ever
+// counted as daily totals (a visit, and a new account on its first sign-in), so we can see which pages and channels bring people. Nothing about the person.
+const trackOk = () => !TEST && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl;
+function fromCode() { try { const m = /[?&]from=([a-z0-9-]{2,30})(&|$)/i.exec(location.search); if (m) localStorage.setItem('amova_from', m[1].toLowerCase()); return localStorage.getItem('amova_from') || ''; } catch (e) { return ''; } }
+function signupFrom() { let c = false; try { c = /[?&]connect=/.test(location.search) || !!sessionStorage.getItem('amova.connect'); } catch (e) {} return c ? 'connector' : fromCode() || (refCode() ? 'ref-' + refCode() : 'direct'); }
+setTimeout(() => { const m = /[?&]from=([a-z0-9-]{2,30})(&|$)/i.exec(location.search); if (m) { fromCode(); track('from:' + m[1].toLowerCase()); } }, 0);
 function refCode() { try { const m = /[?&]ref=([a-z0-9-]{2,30})(&|$)/i.exec(location.search); if (m) localStorage.setItem('amova_ref', m[1].toLowerCase()); return localStorage.getItem('amova_ref') || ''; } catch (e) { return ''; } }
 const SESS_KEY = SKEY + '_sess';
 const cloudSess = () => { try { return localStorage.getItem(SESS_KEY) || ''; } catch (e) { return ''; } };
@@ -1829,7 +1835,7 @@ async function cloudPull() {
 }
 async function cloudSignIn(prov, token, idt) { track("signin:" + prov);
   if (!token || (prov !== 'google' && prov !== 'microsoft') || (prov === 'microsoft' && !idt)) return;
-  try { const r = await fetchT(API + '/auth', 12000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: prov, token, id_token: idt || undefined }) }); if (!r.ok) return; const j = await r.json(); localStorage.setItem(SESS_KEY, j.session); S.syncHash = ''; S.syncedAt = 0; if (typeof connectGo === 'function' && connectGo()) return; await cloudPull(); } catch (e) {}
+  try { const r = await fetchT(API + '/auth', 12000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: prov, token, id_token: idt || undefined, from: trackOk() ? signupFrom() : undefined }) }); if (!r.ok) return; const j = await r.json(); localStorage.setItem(SESS_KEY, j.session); S.syncHash = ''; S.syncedAt = 0; if (typeof connectGo === 'function' && connectGo()) return; await cloudPull(); } catch (e) {}
 }
 async function cloudStart() {   // already signed in from before the server existed: connect quietly with a still-valid token
   if (cloudSess()) return cloudPull(); const a = S.account; if (!a || a.provider === 'apple') return;
