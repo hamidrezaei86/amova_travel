@@ -58,7 +58,7 @@ def brand(s):
 
 # Paper look (cream page, borderless white tiles) for About and the language pages. Staging copies get it
 # (staging/about.html) straight away; the live pages only once PAPER_LIVE is True (needs the owner's sign-off on the look).
-PAPER_LIVE = False
+PAPER_LIVE = True
 PAPER_PAGES = {'about.html', 'tools/about-soft.body.html', 'fr/index.html', 'es/index.html', 'fa/index.html', 'ar/index.html'}
 MANROPE = ('<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" '
            'rel="stylesheet" id="amova-manrope">')
