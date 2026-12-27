@@ -10,21 +10,22 @@ body{background:#FBF5EC!important}
 .chip{color:#0F7A74;background:#E2F3F1;border-color:transparent}
 .stage{background:linear-gradient(160deg,#E2F3F1 0%,#F3EEE4 100%);border-color:transparent}
 .stage .ph{border-color:#fff}
-.card,.mini,.demo,.plan{background:#fff;border-color:transparent}
+.card,.mini,.demo{background:#fff;border-color:transparent}
 .card.go{background:linear-gradient(160deg,#E2F3F1,#D3EEEA)}
-.t2{background:#FDEDE7;color:#C2503A}
+.t2{background:#FDEDE7;color:#A8432F}
 .t3{background:#E7EFEF;color:#0F4C52}
 .demo video{background:#E2F3F1}
 .fam{background:#F3ECE0;border-color:transparent}
 .ai{background:#E2F3F1;border-color:transparent}
 .ai code{border-color:transparent}
 .btn.s{background:#fff;border-color:transparent}
-.badge{background:#FDEDE7;color:#C2503A}
 .dim,h2 .dim{color:#1B9C94!important}
-.notify .nbox{border-color:transparent}
-.notify button.btn{border:0}
-.notify input[type=email]{border-color:#E4DCCF;background:#FBF5EC}
-.notify .ncon,.notify .nfine{color:#5B7176}
+/* the sign-up box: its own styles sit later in <body>, so these need more weight */
+html body .notify .nbox{border-color:transparent}
+html body .notify button.btn{border:0}
+html body .notify .nrow button{background:#C2503A;color:#fff;box-shadow:0 10px 24px rgba(238,106,80,.26)}
+html body .notify input[type=email]{border-color:#E4DCCF;background:#FBF5EC}
+html body .notify .ncon,html body .notify .nfine{color:#5B7176}
 /* language pages */
 .steps li{border-color:transparent}
 .phones img{border-color:transparent}

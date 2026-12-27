@@ -71,8 +71,8 @@ def paper(s, rel):
         return s
     css = re.sub(r'/\*.*?\*/', '', (ROOT / 'tools' / 'paper.css').read_text(encoding='utf-8'), flags=re.S)
     css = re.sub(r'\s*\n\s*', '', css)
-    if 'family=Manrope' not in s:
-        s = s.replace('</head>', MANROPE + '</head>', 1)
+    if 'family=Manrope' not in s:   # before the brand block, so later re-appended blocks never move it
+        s = s.replace('<style id="amova-brand">', MANROPE + '<style id="amova-brand">', 1) if 'id="amova-brand"' in s else s.replace('</head>', MANROPE + '</head>', 1)
     return s.replace('</head>', '<style id="amova-paper">' + css + '</style></head>', 1)
 
 
