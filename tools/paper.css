@@ -20,8 +20,9 @@ body{background:#FBF5EC!important}
 .ai code{border-color:transparent}
 .btn.s{background:#fff;border-color:transparent}
 .badge{background:#FDEDE7;color:#C2503A}
-.dim{color:#8A9A9D}
+.dim,h2 .dim{color:#1B9C94!important}
 .notify .nbox{border-color:transparent}
+.notify button.btn{border:0}
 .notify input[type=email]{border-color:#E4DCCF;background:#FBF5EC}
 .notify .ncon,.notify .nfine{color:#5B7176}
 /* language pages */
