@@ -56,6 +56,26 @@ def brand(s):
     return s
 
 
+# Paper look (cream page, borderless white tiles) for About and the language pages. Staging copies get it
+# (staging/about.html) straight away; the live pages only once PAPER_LIVE is True (needs the owner's sign-off on the look).
+PAPER_LIVE = False
+PAPER_PAGES = {'about.html', 'tools/about-soft.body.html', 'fr/index.html', 'es/index.html', 'fa/index.html', 'ar/index.html'}
+MANROPE = ('<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" '
+           'rel="stylesheet" id="amova-manrope">')
+
+
+def paper(s, rel):
+    s = re.sub(r'<style id="amova-paper">.*?</style>', '', s, flags=re.S)
+    on = rel == 'staging/about.html' or (PAPER_LIVE and rel in PAPER_PAGES)
+    if not on or '</head>' not in s:
+        return s
+    css = re.sub(r'/\*.*?\*/', '', (ROOT / 'tools' / 'paper.css').read_text(encoding='utf-8'), flags=re.S)
+    css = re.sub(r'\s*\n\s*', '', css)
+    if 'family=Manrope' not in s:
+        s = s.replace('</head>', MANROPE + '</head>', 1)
+    return s.replace('</head>', '<style id="amova-paper">' + css + '</style></head>', 1)
+
+
 def run():
     n = 0
     files = [p for p in ROOT.rglob('*.html') if '.git' not in p.parts and 'node_modules' not in p.parts and 'assets' not in p.parts]
@@ -65,7 +85,7 @@ def run():
         if rel in SKIP or not p.exists():
             continue
         s = p.read_text(encoding='utf-8')
-        t = brand(s)
+        t = paper(brand(s), rel)
         if t != s:
             p.write_text(t, encoding='utf-8'); n += 1
     return n
