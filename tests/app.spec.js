@@ -1614,6 +1614,7 @@ test('top picks: a small town's must-sees come from its centre, not from towns 2
       .map(([name, views, cat], i) => ({ wid: 'n' + i, name, views, cat, lat: 51.2085 + i * 0.0004, lng: 3.2268 }));
     const L = near.concat([{ wid: 'far', name: 'Fort Napoleon, Ostend', views: 5000, cat: 'landmark', lat: 51.2369, lng: 2.9304 }]);
     return rankSugg(L).map(x => x.name); });
+  expect(await page.evaluate(() => [EXCL.test('Zwijnaarde science park'), EXCL.test('Greenbridge science park'), EVT_T.test('Second Ostend Raid'), EXCL.test('Belfry of Ghent')])).toEqual([true, true, true, false]);
   expect(r.slice(0, 3)).toContain('Basilica of the Holy Blood');
   expect(r.indexOf('Fort Napoleon, Ostend')).toBeGreaterThanOrEqual(8);
   expect(errors).toEqual([]);
