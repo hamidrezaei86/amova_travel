@@ -2318,7 +2318,7 @@ function cityTabs(el, fn) { $(el).innerHTML = cities().length > 1 ? cities().map
 const goodDesc = d => { d = String(d || '').trim(); if (!d || /^welcome to\b/i.test(d) || /^wikimedia\b/i.test(d)) return ''; const w = d.split(/\s+/); return w.length <= 3 && w.every(x => /^[A-Z]/.test(x)) ? '' : d; };
 // ================= EXPLORE =================
 const CATS = [
-  { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b|natural history|dinosaur|discovery cent(re|er)|chocolate museum|miniature|\bmaze\b|adventure park|children'?s farm|city farm|cable car|funicular|magic fountain|wax museum|madame tussauds|cosmocaixa/i, d: 120 },
+  { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b|discovery cent(re|er)|\bmaze\b|adventure park|children'?s farm|city farm|magic fountain|wax museum|madame tussauds|cosmocaixa/i, d: 120 },
   { k: 'museum', e: '🏛️', n: 'Museums', re: /museum|gallery|galleria|musée|museo/i, d: 120 },
   { k: 'church', e: '⛪', n: 'Churches', re: /church|basilica|cathedral|chapel|abbey|mosque|synagogue|temple|monastery|shrine/i, d: 40 },
   { k: 'park', e: '🌳', n: 'Parks', re: /\bpark\b|garden|gardens|botanical|\bvilla\b|zoo|beach/i, d: 60 },

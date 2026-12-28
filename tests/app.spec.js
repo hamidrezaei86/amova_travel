@@ -1607,12 +1607,12 @@ test('a meal or break whose stop is gone (the plan changed under it) does not cr
   expect(r).toEqual(['[]', '[]', null, false]);
   expect(errors).toEqual([]);
 });
-test('small fixes: kids list takes in natural history and science places; a new traveler form opens at the top', async ({ page }) => {
+test('small fixes: kids list takes in more family places but museums stay museums; a new traveler form opens at the top', async ({ page }) => {
   const errors = await offline(page); await openWho(page); await page.waitForFunction(() => typeof openFamEd === 'function');
   const r = await page.evaluate(() => { const kids = CATS.find(c => c.k === 'kids').re;
-    openFamEd('new'); const box = document.querySelector('#famIn'); box.scrollTop = 400; document.querySelector('#famSheet').classList.remove('on'); openFamEd('new');
-    return { kids: ['Natural History Museum', 'CosmoCaixa', 'Magic Fountain of Montjuic', 'Sagrada Familia'].map(n => kids.test(n)), top: box.scrollTop }; });
-  expect(r.kids).toEqual([true, true, true, false]); expect(r.top).toBe(0);
+    openFamEd('new'); const box = document.querySelector('#famIn'); box.scrollTop = 400; const moved = box.scrollTop; document.querySelector('#famSheet').classList.remove('on'); openFamEd('new');
+    return { kids: ['Madame Tussauds', 'CosmoCaixa', 'Magic Fountain of Montjuic', 'Natural History Museum', 'Sagrada Familia'].map(n => kids.test(n)), moved, top: box.scrollTop }; });
+  expect(r.kids).toEqual([true, true, true, false, false]); expect(r.moved).toBeGreaterThan(0); expect(r.top).toBe(0);
   expect(errors).toEqual([]);
 });
 test('top picks: in a small town the must-sees come from its centre, not from towns 20 km away', async ({ page }) => {

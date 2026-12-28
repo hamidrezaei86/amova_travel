@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -730,7 +730,7 @@ function cityTabs(el, fn) { $(el).innerHTML = cities().length > 1 ? cities().map
 const goodDesc = d => { d = String(d || '').trim(); if (!d || /^welcome to\b/i.test(d) || /^wikimedia\b/i.test(d)) return ''; const w = d.split(/\s+/); return w.length <= 3 && w.every(x => /^[A-Z]/.test(x)) ? '' : d; };
 // ================= EXPLORE =================
 const CATS = [
-  { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b|natural history|dinosaur|discovery cent(re|er)|chocolate museum|miniature|\bmaze\b|adventure park|children'?s farm|city farm|cable car|funicular|magic fountain|wax museum|madame tussauds|cosmocaixa/i, d: 120 },
+  { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b|discovery cent(re|er)|\bmaze\b|adventure park|children'?s farm|city farm|magic fountain|wax museum|madame tussauds|cosmocaixa/i, d: 120 },
   { k: 'museum', e: '🏛️', n: 'Museums', re: /museum|gallery|galleria|musée|museo/i, d: 120 },
   { k: 'church', e: '⛪', n: 'Churches', re: /church|basilica|cathedral|chapel|abbey|mosque|synagogue|temple|monastery|shrine/i, d: 40 },
   { k: 'park', e: '🌳', n: 'Parks', re: /\bpark\b|garden|gardens|botanical|\bvilla\b|zoo|beach/i, d: 60 },
@@ -3039,7 +3039,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5235,7 +5236,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5793,6 +5794,18 @@ renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || 
   if (!GUIDE.busy) el.insertAdjacentHTML('beforeend', `<div class="agleft">${agFreeLeft()} of ${GUIDE_FREE} free guides left today</div>`); };
 window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
 window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
+
+// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
+// and the server picks the narrator. The words on screen and the phone voice keep the plain script.
+const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
+const _agText2 = guideText;
+guideText = async function (p) { const out = await _agText2(p); if (out && out.checked) { const e = agFind(p), g = e ? await agLoad(e) : null; if (g) { AG_TTS[out.text] = { tts: g.tts || '', mood: g.mood || '' }; if (GUIDE.id === p.id) GUIDE.agMood = g.mood || ''; } } else if (GUIDE.id === p?.id) GUIDE.agMood = ''; return out; };
+const _agApi = apiFetch;
+apiFetch = function (path, init, ms) { if (path === '/guide/audio' && init && typeof init.body === 'string') { try { const b = JSON.parse(init.body), x = AG_TTS[b.text]; if (x && x.mood) { if (x.tts) b.text = x.tts; b.mood = x.mood; init = { ...init, body: JSON.stringify(b) }; } } catch (e) {} } return _agApi(path, init, ms); };
+const _agRender4 = renderGuide;
+renderGuide = function () { _agRender4(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show) return;
+  if (GUIDE.voice === 'amova') el.querySelectorAll('.gmid small span').forEach(s => { if (s.textContent === 'Amova voice') s.textContent = 'Narrated by ' + (AG_NARR[GUIDE.agMood] || 'George'); else if (s.textContent === 'AI narration') s.textContent = 'AI voice'; });
+  const up = el.querySelector('.gup'); if (up) up.textContent = 'Hear it narrated with Trip Pass or Pro'; };
 
 // ===== Map card actions and the larger card (tools/pincards.py): Add to plan / Stay here on the map card, a larger card with history or guest reviews =====
 let PP = null;   // the card shown on the map now
