@@ -1267,7 +1267,7 @@ let famEd = null;
 function openFamEd(id, role) { const m = FAM.members.find(x => x.id === id);
   famEd = m ? { ...JSON.parse(JSON.stringify(m)), isNew: false } : { id: uid(), name: '', role: role || (FAM.members.some(x => x.role === 'partner') ? 'child' : 'partner'), age: '', int: [], foods: [], walk: '', needs: [], isNew: true };
   if (!famEd.age) { famEd.age = famEd.role === 'child' ? 'kid' : 'adult'; famEd.needs = famNeeds0(famEd.age); }
-  renderFamEd(); $('#setSheet').classList.remove('on'); $('#famIn').scrollTop = $('#famSheet').scrollTop = 0; $('#famSheet').classList.add('on'); }   // each traveler opens at the top, not where the last form was left
+  renderFamEd(); $('#setSheet').classList.remove('on'); $('#famSheet').classList.add('on'); $('#famIn').scrollTop = $('#famSheet').scrollTop = 0; }   // each traveler opens at the top, not where the last form was left (set once shown: a hidden sheet keeps its old scroll)
 // travel details for bookings: legal name, date of birth, address and passport. Kept on this device only: never uploaded, never sent to Amova AI, left out of exports.
 const famMe = () => FAM.members.find(x => x.role === 'me');
 function famPassWarn(m) { const e = m.doc?.passExp; if (!/^\d{4}-\d{2}-\d{2}$/.test(e || '')) return ''; const end = tripDates().slice(-1)[0], six = d => isoDay(new Date(new Date(d + 'T12:00:00Z').getTime() + 182 * 864e5));
