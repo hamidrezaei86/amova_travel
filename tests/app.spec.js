@@ -1607,6 +1607,17 @@ test('a meal or break whose stop is gone (the plan changed under it) does not cr
   expect(r).toEqual(['[]', '[]', null, false]);
   expect(errors).toEqual([]);
 });
+test('top picks: a small town's must-sees come from its centre, not from towns 20 km away', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 }; S.cities = [{ id: 'cB', name: 'Bruges', nights: 1, lat: 51.2085, lng: 3.2268 }]; S.cur = 'cB';
+    const near = [['Basilica of the Holy Blood', 1622, 'church'], ['Church of Our Lady', 805, 'church'], ['Groeningemuseum', 348, 'museum']].concat(Array.from({ length: 14 }, (_, i) => ['Square ' + i, 100 - i, 'landmark']))
+      .map(([name, views, cat], i) => ({ wid: 'n' + i, name, views, cat, lat: 51.2085 + i * 0.0004, lng: 3.2268 }));
+    const L = near.concat([{ wid: 'far', name: 'Fort Napoleon, Ostend', views: 5000, cat: 'landmark', lat: 51.2369, lng: 2.9304 }]);
+    return rankSugg(L).map(x => x.name); });
+  expect(r.slice(0, 3)).toContain('Basilica of the Holy Blood');
+  expect(r.indexOf('Fort Napoleon, Ostend')).toBeGreaterThanOrEqual(8);
+  expect(errors).toEqual([]);
+});
 test('top picks: in a city with no must-see list, a few landmark picks never push its best-known sights below little-known ones', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 };
