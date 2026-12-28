@@ -68,6 +68,19 @@ test('a hotel you booked yourself also gets the To your picks tile', async ({ pa
   expect(r).toContain('To your picks');
   expect(errors).toEqual([]);
 });
+test('a family with a toddler and a dog sees hotels that take pets before hostels and no-pet hotels', async ({ page }) => {
+  const errors = await offline(page); await openWho(page); await page.waitForFunction(() => typeof renderStay === 'function');
+  const names = async party => page.evaluate(party => { S.cities = [{ id: 'cB', name: 'Barcelona', nights: 2, lat: 41.3874, lng: 2.1686 }]; S.cur = 'cB';
+    S.places = [{ id: 'p1', city: 'cB', name: 'Casa Batllo', lat: 41.3916, lng: 2.1649 }]; S.settings.party = party;
+    const c = picksCentre(), h = (name, kind, pets, d) => ({ name, kind, pets, lat: c.lat + d, lng: c.lng, walk: 5 });
+    (S.hotelBy ||= {}).cB = { key: c.lat.toFixed(3) + c.lng.toFixed(3), list: [h('Jam Hostel', 'hostel', '', 0.001), h('Casa del Sol', 'hotel', 'no', 0.002), h('Hotel Dogs Ok', 'hotel', 'yes', 0.003), h('Hotel Plain', 'hotel', '', 0.004)] };
+    go('stay'); return [...document.querySelectorAll('#stayList .hcard[data-h]')].map(e => e.querySelector('h3, .hn, b')?.textContent || e.textContent).map(t => (t.match(/Jam Hostel|Casa del Sol|Hotel Dogs Ok|Hotel Plain/) || [''])[0]); }, party);
+  const fam = await names([{ age: 'adult' }, { age: 'toddler' }, { age: 'dog' }]);
+  expect(fam.slice(0, 2)).toEqual(['Hotel Dogs Ok', 'Hotel Plain']); expect(fam.indexOf('Jam Hostel')).toBeGreaterThan(1); expect(fam[fam.length - 1]).toBe('Casa del Sol');
+  const solo = await names([{ age: 'adult' }]);
+  expect(solo[0]).toBe('Jam Hostel');   // a solo adult keeps the order by location
+  expect(errors).toEqual([]);
+});
 test('the day hero second line names what else the day holds, not the title again', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const ps = [{ name: 'Belém Tower', priority: 'must', duration: 60 }, { name: 'Jerónimos Monastery', priority: 'must', duration: 90 }, { name: 'LX Factory', duration: 60 }, { name: 'MAAT', duration: 60 }, { name: 'Pastéis de Belém', duration: 30 }];
@@ -1592,5 +1605,31 @@ test('a meal or break whose stop is gone (the plan changed under it) does not cr
     const gone = { type: 'lunch', at: 7, start: 750 }, here = { type: 'lunch', at: -1, start: 750 };
     return [JSON.stringify(spotsFor(gone, {})), JSON.stringify(spotsFor(here, { replan: null })), atPos(gone, {}), await loadSpots([gone, here], {})]; });
   expect(r).toEqual(['[]', '[]', null, false]);
+  expect(errors).toEqual([]);
+});
+test('top picks: in a small town the must-sees come from its centre, not from towns 20 km away', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 }; S.cities = [{ id: 'cB', name: 'Bruges', nights: 1, lat: 51.2085, lng: 3.2268 }]; S.cur = 'cB';
+    const near = [['Basilica of the Holy Blood', 1622, 'church'], ['Church of Our Lady', 805, 'church'], ['Groeningemuseum', 348, 'museum']].concat(Array.from({ length: 14 }, (_, i) => ['Square ' + i, 100 - i, 'landmark']))
+      .map(([name, views, cat], i) => ({ wid: 'n' + i, name, views, cat, lat: 51.2085 + i * 0.0004, lng: 3.2268 }));
+    const L = near.concat([{ wid: 'far', name: 'Fort Napoleon, Ostend', views: 5000, cat: 'landmark', lat: 51.2369, lng: 2.9304 }]);
+    return rankSugg(L).map(x => x.name); });
+  expect(await page.evaluate(() => [EXCL.test('Zwijnaarde science park'), EXCL.test('Greenbridge science park'), EVT_T.test('Second Ostend Raid'), EXCL.test('Belfry of Ghent')])).toEqual([true, true, true, false]);
+  expect(r.slice(0, 3)).toContain('Basilica of the Holy Blood');
+  expect(r.indexOf('Fort Napoleon, Ostend')).toBeGreaterThan(r.indexOf('Groeningemuseum'));   // as a must-see (5,000 reads) it would have been first
+  expect(errors).toEqual([]);
+});
+test('top picks: in a city with no must-see list, a few landmark picks never push its best-known sights below little-known ones', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 };
+    const L = [['Kinkaku-ji', 16925, 'church'], ['Fushimi Inari-taisha', 4343, 'church'], ['Kiyomizu-dera', 3767, 'church'], ['Nijo Castle', 1669, 'landmark'], ['Ryoan-ji', 931, 'church'], ['Sanjusangen-do', 765, 'church'], ['To-ji', 704, 'church'], ['Ginkaku-ji', 633, 'church'], ['Tenryu-ji', 510, 'church'],
+      ['Conference Center', 300, 'landmark'], ['Gojo Bridge', 250, 'landmark'], ['Theatre', 200, 'landmark'], ['Canal', 280, 'landmark'], ['Guest House', 260, 'landmark'], ['Station Building', 240, 'landmark'], ['Shopping Street', 230, 'landmark']]
+      .map(([name, views, cat], i) => ({ wid: 'w' + i, name, views, cat, lat: 35, lng: 135.7 }));
+    const paris = [['Eiffel Tower', 54136, 'view'], ['Louvre', 12278, 'museum'], ['Notre-Dame de Paris', 17469, 'church'], ['Arc de Triomphe', 13098, 'landmark'], ['Champs-Elysees', 7072, 'landmark'],
+      ['Pantheon', 6800, 'landmark'], ['Palais Garnier', 4543, 'landmark'], ['Les Invalides', 6541, 'landmark']].map(([name, views, cat], i) => ({ wid: 'p' + i, name, views, cat, core: i + 1, lat: 48.86, lng: 2.34 }));
+    window.__paris = rankSugg(paris).slice(0, 4).map(x => x.name);
+    return rankSugg(L).slice(0, 5).map(x => x.name); });
+  expect(await page.evaluate(() => window.__paris)).toContain('Louvre');
+  expect(r).toContain('Kinkaku-ji'); expect(r).toContain('Fushimi Inari-taisha'); expect(r).toContain('Kiyomizu-dera'); expect(r).not.toContain('Conference Center');
   expect(errors).toEqual([]);
 });
