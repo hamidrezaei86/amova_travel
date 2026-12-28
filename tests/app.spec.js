@@ -1598,7 +1598,7 @@ test('top picks: in a city with no must-see list, a few landmark picks never pus
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 };
     const L = [['Kinkaku-ji', 16925, 'church'], ['Fushimi Inari-taisha', 4343, 'church'], ['Kiyomizu-dera', 3767, 'church'], ['Nijo Castle', 1669, 'landmark'], ['Ryoan-ji', 931, 'church'], ['Sanjusangen-do', 765, 'church'], ['To-ji', 704, 'church'], ['Ginkaku-ji', 633, 'church'], ['Tenryu-ji', 510, 'church'],
-      ['Conference Center', 300, 'landmark'], ['Gojo Bridge', 250, 'landmark'], ['Theatre', 200, 'landmark'], ['Canal', 280, 'landmark'], ['Guest House', 260, 'landmark']]
+      ['Conference Center', 300, 'landmark'], ['Gojo Bridge', 250, 'landmark'], ['Theatre', 200, 'landmark'], ['Canal', 280, 'landmark'], ['Guest House', 260, 'landmark'], ['Station Building', 240, 'landmark'], ['Shopping Street', 230, 'landmark']]
       .map(([name, views, cat], i) => ({ wid: 'w' + i, name, views, cat, lat: 35, lng: 135.7 }));
     const paris = [['Eiffel Tower', 54136, 'view'], ['Louvre', 12278, 'museum'], ['Notre-Dame de Paris', 17469, 'church'], ['Arc de Triomphe', 13098, 'landmark'], ['Champs-Elysees', 7072, 'landmark'],
       ['Pantheon', 6800, 'landmark'], ['Palais Garnier', 4543, 'landmark'], ['Les Invalides', 6541, 'landmark']].map(([name, views, cat], i) => ({ wid: 'p' + i, name, views, cat, core: i + 1, lat: 48.86, lng: 2.34 }));
