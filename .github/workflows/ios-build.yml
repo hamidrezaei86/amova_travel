@@ -4,7 +4,7 @@ name: iOS build
 on:
   push:
     branches: [main]
-    paths: ['ios-app/**', 'index.html', 'assets/**', '.github/workflows/ios-build.yml']
+    paths: ['ios-app/**']   # website changes no longer start a build: a private repository has 2,000 free minutes a month and Mac minutes count ten times. Build by hand: Actions → iOS build → Run workflow
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,4 +35,4 @@ jobs:
           ls "$APP/PlugIns" || true
           cd "$(dirname "$APP")" && ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/Amova-simulator.zip"
       - uses: actions/upload-artifact@v4
-        with: { name: Amova-iOS-simulator, path: Amova-simulator.zip, retention-days: 30 }
+        with: { name: Amova-iOS-simulator, path: Amova-simulator.zip, retention-days: 7 }

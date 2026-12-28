@@ -254,7 +254,7 @@ export async function watch(env, now = Date.now()) {
   const next = down.length ? JSON.stringify({ at: alert ? now : st.at || 0, since, mailed: alert ? due : still }) : null;
   if (next !== was) { if (next) await kv.put('watch:down', next); else await kv.delete('watch:down'); }
   if (clear) await sendMail(env, 'support@amovatravel.com', 'Amova: everything is working again', mailHtml({ title: 'Everything is working again', lines: ['The hourly check found the website and its services up again.'] }));
-  if (alert) await sendMail(env, 'support@amovatravel.com', 'Amova: ' + due.join(', ') + ' not responding', mailHtml({ title: 'Something is not responding', lines: ['The hourly check from Cloudflare could not reach:', due.map(escH).join('<br>'), 'If it is the website, check GitHub Pages (repository Settings → Pages). Outside services usually recover by themselves; the app falls back where it can.'] }));
+  if (alert) await sendMail(env, 'support@amovatravel.com', 'Amova: ' + due.join(', ') + ' not responding', mailHtml({ title: 'Something is not responding', lines: ['The hourly check from Cloudflare could not reach:', due.map(escH).join('<br>'), 'If it is the website, open Cloudflare → Workers &amp; Pages → amova-travel-website. Outside services usually recover by themselves; the app falls back where it can.'] }));
 }
 // ---- once a day (the 17:41 UTC run of the hourly cron, mid-morning in Vancouver): tell each Trip Pass holder when the pass has 3 days or less left
 // (the next day catches up if a run is missed).
