@@ -2,6 +2,7 @@
 name = "amova-travel-api"   # Cloudflare worker.
 main = "worker.js"
 compatibility_date = "2026-11-21"
+compatibility_flags = ["global_fetch_strictly_public"]   # the hourly watch and the favicons read amovatravel.com, which is a Worker on this same zone; without this the request skips it and goes to the old GitHub Pages address
 workers_dev = true
 account_id = "ebb451cce8a1ce4d745b22b6bc7f9898"
 keep_vars = true   # never wipe variables or secrets set in the dashboard (Stripe, LiteAPI)

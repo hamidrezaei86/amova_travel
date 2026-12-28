@@ -2,7 +2,7 @@
 
 Read this first if you are a Claude session starting on Amova Travel. It carries over everything from the old cloud project (memory, project files, the state of every thread from 1 Dec 2026), so nothing has to be asked again.
 
-**This repo is public** (GitHub Pages needs that). So this folder holds only what is safe to publish. The full private copy (all project memory word for word, business case and financial models, partner sign-up pack with contact details, email previews) is in Hamid's Google Drive, folder **"Amova Travel – Claude handoff (private)"**: https://drive.google.com/drive/folders/1nTpcXHmNkSFKeOK-1_4p07-QubBPLrwl. Read `amova-private-archive.md` there with the Google Drive connector. Never copy its personal or financial details into this repo.
+**This repo was public until 27 Dec 2026** and is being made private; its history has been read by anyone who looked, so this folder still holds only what is safe to publish. The full private copy (all project memory word for word, business case and financial models, partner sign-up pack with contact details, email previews) is in Hamid's Google Drive, folder **"Amova Travel – Claude handoff (private)"**: https://drive.google.com/drive/folders/1nTpcXHmNkSFKeOK-1_4p07-QubBPLrwl. Read `amova-private-archive.md` there with the Google Drive connector. Never copy its personal or financial details into this repo.
 
 Files in this folder:
 - `README.md` (this file): what Amova is, how Hamid wants you to work, where everything lives, status, open items.
@@ -31,7 +31,7 @@ Plans: Free; **Amova Pro** $29.99/yr or **Trip Pass** $6.99 for 30 days; **Amova
 
 | What | Where |
 |---|---|
-| Site | https://amovatravel.com (GitHub Pages from `main`; staging at /staging/) |
+| Site | https://amovatravel.com (Cloudflare Worker **amova-travel-website**, `wrangler.toml` at the root; Workers Builds deploys it from `main`. The address is a Worker route set in Cloudflare, `amovatravel.com/*`. Staging at /staging/, private link only) |
 | App source | `src/app.html` → `python3 build.py staging` (staging only) or `python3 build.py` (staging + live `index.html`) |
 | Server | Cloudflare Worker **amova-travel-api** (`server/worker.js`, `server/mcp.js`, `server/emails.js`, `server/partners.js`), URL api.amovatravel.com (also amova-travel-api.hamid-ebb.workers.dev). Workers Builds deploys it from `main`. KV binding `AMOVA` (namespace amova-travel-data). |
 | Old worker | **safar-api**: deleted 2 Dec 2026 (Hamid's go). Only amova-travel-api remains. |
