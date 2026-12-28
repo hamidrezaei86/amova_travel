@@ -1438,6 +1438,9 @@ function renderStay() {
   else if (!H.list.length) h += hotelsLoading ? '<div class="skel" style="height:220px;margin-bottom:12px"></div>'.repeat(2) : `<div class="warn">Hotel listings are busy right now. <a href="#" data-hretry>Try again</a> — or search your hotel above.</div>`;
   else {
     let L = H.list.map((x, i) => ({ x, i }));
+    // travelling with young children or a pet: hostels and hotels that say no pets go after the rest (a toddler and a dog had two hostels as best match in Barcelona)
+    if (hFilter === 'all') { const P = famParty(), kid = P.some(m => KIDA.includes(m.age)), pet = P.some(isPet);
+      if (kid || pet) { const pen = x => (/hostel/.test(x.kind || '') ? 2 : 0) + (pet && x.pets === 'no' ? 3 : 0) - (pet && x.pets === 'yes' ? 1 : 0); L = L.slice().sort((a, b) => pen(a.x) - pen(b.x)); } }
     if (hotelPrefSet() && hFilter === 'all') L = L.slice().sort((a, b) => hotelFits(b.x) - hotelFits(a.x));
     if (+S.settings.budget && hFilter === 'all') L = L.slice().sort((a, b) => (hotelBud(b.x)?.ok ? 1 : 0) - (hotelBud(a.x)?.ok ? 1 : 0)); if (hFilter === 'mine') L = L.filter(o => hotelFits(o.x)); if (hFilter === 'lux') L = L.filter(o => o.x.stars >= 4); if (hFilter === 'budget') L = L.filter(o => /hostel|guest_house|apartment/.test(o.x.kind) || (o.x.stars && o.x.stars <= 3)); if (hFilter === 'near') L = L.slice().sort((a, b) => a.x.walk - b.x.walk); if (hFilter === 'cheap') L = L.filter(o => o.x.rate?.night).sort((a, b) => a.x.rate.night - b.x.rate.night);
     h += L.length ? L.slice(0, 12).map(o => hotelCard(o.x, o.i, isBase(o.x))).join('') : '<p style="color:var(--soft)">Nothing matches — try another filter, or search above.</p>';

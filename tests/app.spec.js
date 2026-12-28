@@ -68,6 +68,19 @@ test('a hotel you booked yourself also gets the To your picks tile', async ({ pa
   expect(r).toContain('To your picks');
   expect(errors).toEqual([]);
 });
+test('a family with a toddler and a dog sees hotels that take pets before hostels and no-pet hotels', async ({ page }) => {
+  const errors = await offline(page); await openWho(page); await page.waitForFunction(() => typeof renderStay === 'function');
+  const names = async party => page.evaluate(party => { S.cities = [{ id: 'cB', name: 'Barcelona', nights: 2, lat: 41.3874, lng: 2.1686 }]; S.cur = 'cB';
+    S.places = [{ id: 'p1', city: 'cB', name: 'Casa Batllo', lat: 41.3916, lng: 2.1649 }]; S.settings.party = party;
+    const c = picksCentre(), h = (name, kind, pets, d) => ({ name, kind, pets, lat: c.lat + d, lng: c.lng, walk: 5 });
+    (S.hotelBy ||= {}).cB = { key: c.lat.toFixed(3) + c.lng.toFixed(3), list: [h('Jam Hostel', 'hostel', '', 0.001), h('Casa del Sol', 'hotel', 'no', 0.002), h('Hotel Dogs Ok', 'hotel', 'yes', 0.003), h('Hotel Plain', 'hotel', '', 0.004)] };
+    go('stay'); return [...document.querySelectorAll('#stayList .hcard[data-h]')].map(e => e.querySelector('h3, .hn, b')?.textContent || e.textContent).map(t => (t.match(/Jam Hostel|Casa del Sol|Hotel Dogs Ok|Hotel Plain/) || [''])[0]); }, party);
+  const fam = await names([{ age: 'adult' }, { age: 'toddler' }, { age: 'dog' }]);
+  expect(fam.slice(0, 2)).toEqual(['Hotel Dogs Ok', 'Hotel Plain']); expect(fam.indexOf('Jam Hostel')).toBeGreaterThan(1); expect(fam[fam.length - 1]).toBe('Casa del Sol');
+  const solo = await names([{ age: 'adult' }]);
+  expect(solo[0]).toBe('Jam Hostel');   // a solo adult keeps the order by location
+  expect(errors).toEqual([]);
+});
 test('the day hero second line names what else the day holds, not the title again', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const ps = [{ name: 'Belém Tower', priority: 'must', duration: 60 }, { name: 'Jerónimos Monastery', priority: 'must', duration: 90 }, { name: 'LX Factory', duration: 60 }, { name: 'MAAT', duration: 60 }, { name: 'Pastéis de Belém', duration: 30 }];
