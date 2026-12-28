@@ -1600,7 +1600,11 @@ test('top picks: in a city with no must-see list, a few landmark picks never pus
     const L = [['Kinkaku-ji', 16925, 'church'], ['Fushimi Inari-taisha', 4343, 'church'], ['Kiyomizu-dera', 3767, 'church'], ['Nijo Castle', 1669, 'landmark'], ['Ryoan-ji', 931, 'church'], ['Sanjusangen-do', 765, 'church'], ['To-ji', 704, 'church'], ['Ginkaku-ji', 633, 'church'], ['Tenryu-ji', 510, 'church'],
       ['Conference Center', 300, 'landmark'], ['Gojo Bridge', 250, 'landmark'], ['Theatre', 200, 'landmark'], ['Canal', 280, 'landmark'], ['Guest House', 260, 'landmark']]
       .map(([name, views, cat], i) => ({ wid: 'w' + i, name, views, cat, lat: 35, lng: 135.7 }));
+    const paris = [['Eiffel Tower', 54136, 'view'], ['Louvre', 12278, 'museum'], ['Notre-Dame de Paris', 17469, 'church'], ['Arc de Triomphe', 13098, 'landmark'], ['Champs-Elysees', 7072, 'landmark'],
+      ['Pantheon', 6800, 'landmark'], ['Palais Garnier', 4543, 'landmark'], ['Les Invalides', 6541, 'landmark']].map(([name, views, cat], i) => ({ wid: 'p' + i, name, views, cat, core: i + 1, lat: 48.86, lng: 2.34 }));
+    window.__paris = rankSugg(paris).slice(0, 4).map(x => x.name);
     return rankSugg(L).slice(0, 5).map(x => x.name); });
+  expect(await page.evaluate(() => window.__paris)).toContain('Louvre');
   expect(r).toContain('Kinkaku-ji'); expect(r).toContain('Fushimi Inari-taisha'); expect(r).toContain('Kiyomizu-dera'); expect(r).not.toContain('Conference Center');
   expect(errors).toEqual([]);
 });

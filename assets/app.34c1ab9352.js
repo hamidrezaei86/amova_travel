@@ -2504,7 +2504,8 @@ function rankSugg(L) { const P = S.settings.party?.length && S.settings.famAuto 
   const calm = S.settings.crowds === 'avoid'; if (!P.length && !learn && !calm) return L;
   // cities without a hand-made must-see list (Kyoto) use their eight most-read sights, so a few landmark picks never put a conference centre above Kinkaku-ji
   const must = L.some(x => x.core) ? null : new Set([...L].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 8));
-  const sc = new Map(L.map(x => [x, famScore(x, P) * memFactor(x) * (calm ? (x.views > 100000 ? .65 : x.views > 40000 ? .8 : 1.05) : 1) * memIntF(x) * (x.core || must?.has(x) ? 4 : 1)])); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }   // a city's must-sees stay near the top; what this traveller likes orders them and the rest
+  // picks the traveller made (taste learned from clicks) order everything after the must-sees, never the must-sees themselves: ten landmark taps had put the Louvre 12th in Paris
+  const sc = new Map(L.map(x => { const m = x.core || must?.has(x); return [x, famScore(x, P) * (m ? 1 : memFactor(x)) * (calm ? (x.views > 100000 ? .65 : x.views > 40000 ? .8 : 1.05) : 1) * memIntF(x) * (m ? 4 : 1)]; })); return [...L].sort((a, b) => sc.get(b) - sc.get(a)); }   // a city's must-sees stay near the top; what this traveller likes orders them and the rest
 // the living memory: one written page about the traveller, rebuilt from everything Amova knows (notes, choices, travelers, trips)
 // every time something changes, like Claude's or ChatGPT's memory. New things are marked for a few days.
 const memTripCities = x => (x.trip?.cities || []).map(c => c.name).join(' · ');
