@@ -1,0 +1,14 @@
+# amovatravel.com website (static files). Separate from the API, which lives in server/wrangler.toml.
+# Cloudflare Workers Builds deploys this from main. .assetsignore lists what must never be published.
+name = "amova-travel-website"
+main = "hosting/site-worker.js"
+compatibility_date = "2026-12-01"
+account_id = "ebb451cce8a1ce4d745b22b6bc7f9898"
+workers_dev = false      # no second public address: /staging/ is blocked only on amovatravel.com
+preview_urls = false
+
+[assets]
+directory = "."
+binding = "ASSETS"
+html_handling = "none"           # keep the exact .html addresses (auth.html is a sign-in address, sw.js expects them)
+run_worker_first = ["/directory/*.mp4", "/img/*.mp4"]   # video needs byte ranges (Safari); everything else is served without running code
