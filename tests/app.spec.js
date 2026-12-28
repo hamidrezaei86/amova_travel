@@ -1607,6 +1607,14 @@ test('a meal or break whose stop is gone (the plan changed under it) does not cr
   expect(r).toEqual(['[]', '[]', null, false]);
   expect(errors).toEqual([]);
 });
+test('small fixes: kids list takes in natural history and science places; a new traveler form opens at the top', async ({ page }) => {
+  const errors = await offline(page); await openWho(page); await page.waitForFunction(() => typeof openFamEd === 'function');
+  const r = await page.evaluate(() => { const kids = CATS.find(c => c.k === 'kids').re;
+    openFamEd('new'); const box = document.querySelector('#famIn'); box.scrollTop = 400; document.querySelector('#famSheet').classList.remove('on'); openFamEd('new');
+    return { kids: ['Natural History Museum', 'CosmoCaixa', 'Magic Fountain of Montjuic', 'Sagrada Familia'].map(n => kids.test(n)), top: box.scrollTop }; });
+  expect(r.kids).toEqual([true, true, true, false]); expect(r.top).toBe(0);
+  expect(errors).toEqual([]);
+});
 test('top picks: in a small town the must-sees come from its centre, not from towns 20 km away', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 }; S.cities = [{ id: 'cB', name: 'Bruges', nights: 1, lat: 51.2085, lng: 3.2268 }]; S.cur = 'cB';
