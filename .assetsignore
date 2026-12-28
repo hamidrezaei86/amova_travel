@@ -1,0 +1,21 @@
+# Never published on amovatravel.com: the code behind the site.
+/server/
+/src/
+/tests/
+/tools/
+/docs/
+/ios-app/
+/hosting/
+/CNAME
+/LICENSE
+/test-results/
+node_modules/
+__pycache__/
+/brand/render.js
+*.md
+*.py
+*.toml
+*.pem
+*.log
+*.map
+.*
