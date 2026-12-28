@@ -1616,7 +1616,7 @@ test('top picks: a small town's must-sees come from its centre, not from towns 2
     return rankSugg(L).map(x => x.name); });
   expect(await page.evaluate(() => [EXCL.test('Zwijnaarde science park'), EXCL.test('Greenbridge science park'), EVT_T.test('Second Ostend Raid'), EXCL.test('Belfry of Ghent')])).toEqual([true, true, true, false]);
   expect(r.slice(0, 3)).toContain('Basilica of the Holy Blood');
-  expect(r.indexOf('Fort Napoleon, Ostend')).toBeGreaterThanOrEqual(8);
+  expect(r.indexOf('Fort Napoleon, Ostend')).toBeGreaterThan(r.indexOf('Groeningemuseum'));   // as a must-see (5,000 reads) it would have been first
   expect(errors).toEqual([]);
 });
 test('top picks: in a city with no must-see list, a few landmark picks never push its best-known sights below little-known ones', async ({ page }) => {
