@@ -1594,3 +1594,13 @@ test('a meal or break whose stop is gone (the plan changed under it) does not cr
   expect(r).toEqual(['[]', '[]', null, false]);
   expect(errors).toEqual([]);
 });
+test('top picks: in a city with no must-see list, a few landmark picks never push its best-known sights below little-known ones', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { MEM.sig.pick = { landmark: 10 };
+    const L = [['Kinkaku-ji', 16925, 'church'], ['Fushimi Inari-taisha', 4343, 'church'], ['Kiyomizu-dera', 3767, 'church'], ['Nijo Castle', 1669, 'landmark'], ['Ryoan-ji', 931, 'church'], ['Sanjusangen-do', 765, 'church'], ['To-ji', 704, 'church'], ['Ginkaku-ji', 633, 'church'], ['Tenryu-ji', 510, 'church'],
+      ['Conference Center', 300, 'landmark'], ['Gojo Bridge', 250, 'landmark'], ['Theatre', 200, 'landmark'], ['Canal', 280, 'landmark'], ['Guest House', 260, 'landmark']]
+      .map(([name, views, cat], i) => ({ wid: 'w' + i, name, views, cat, lat: 35, lng: 135.7 }));
+    return rankSugg(L).slice(0, 5).map(x => x.name); });
+  expect(r).toContain('Kinkaku-ji'); expect(r).toContain('Fushimi Inari-taisha'); expect(r).toContain('Kiyomizu-dera'); expect(r).not.toContain('Conference Center');
+  expect(errors).toEqual([]);
+});
