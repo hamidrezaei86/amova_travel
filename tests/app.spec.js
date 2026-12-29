@@ -1713,6 +1713,7 @@ test('Ask Amova: a change to the plan can be undone, and later changes by hand a
   await open(page); await demoTrip(page); await page.click('.step[data-step="plan"]'); await expect(page.locator('.dcard').first()).toBeVisible();
   const plan = () => page.evaluate(() => JSON.stringify([cities().map(c => [c.name, nightsOf(c)]), stops().map(p => p.id).sort(), PL().days.map(d => d.seq), PL().unassigned, S.settings.pace, S.settings.startDate]));
   const ask = async a => { answer = a; await page.fill('#askQ', 'Change it'); await page.click('#askGo'); await expect(page.locator('#askLog .typing')).toHaveCount(0); };
+  const days = await page.evaluate(() => tripContext().days.length); expect(days).toBeGreaterThan(0);
   const [n1, n2] = await page.evaluate(() => stops().slice(0, 2).map(p => p.name)), before = await plan();
   await page.evaluate(() => { SRV_AI = true; localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); S.booked ||= {}; save(); openAsk(); });
   await ask({ reply: 'Nothing to change.', actions: [] }); await expect(page.locator('[data-askundo]')).toHaveCount(0);   // an answer that changed nothing has no Undo
@@ -1720,7 +1721,18 @@ test('Ask Amova: a change to the plan can be undone, and later changes by hand a
   expect(await plan()).not.toBe(before); await expect(page.locator('[data-askundo]')).toHaveCount(1);
   await page.evaluate(() => { S.booked.stay = 1; save(); });   // a booking ticked afterwards stays
   await page.click('[data-askundo]'); expect(await plan()).toBe(before); expect(await page.evaluate(() => S.booked.stay)).toBe(1);
+  await page.waitForFunction(() => S.matrix && S.planHash === planHash()); expect(await page.evaluate(() => tripContext().days.length)).toBe(days);   // with its travel times, not straight-line guesses
   await expect(page.locator('#askLog')).toContainText('Change undone'); await expect(page.locator('[data-askundo]')).toHaveCount(0);
+  // the app fills in things by itself after a change (a new leg between cities, suggested stops): that is not an edit by hand
+  await page.evaluate(() => { S.cities.push({ id: 'cFir', name: 'Firenze', sub: 'Toscana, Italy', lat: 43.77, lng: 11.25, nights: 2 }); save(); });
+  await ask({ reply: 'Longer.', actions: [{ type: 'set_nights', city: 'Firenze', nights: 3 }] });
+  await page.evaluate(() => { delete S.legs.cFir; S.places.push({ id: 'auto1', name: 'Suggested', lat: 43.77, lng: 11.25, city: 'cFir', type: 'sight', duration: 60, priority: 'want', auto: true }); legFor(cities()[1]); save(); });
+  await page.click('[data-askundo]'); expect(await page.evaluate(() => nightsOf(cities()[1]))).toBe(2);
+  await page.evaluate(() => { S.cities.pop(); save(); });
+  // a ticket time set by hand after it: said first
+  await ask({ reply: 'Done.', actions: [{ type: 'remove_place', name: n1 }] }); await page.evaluate(n => { findPlace(n).fixed = '10:00'; save(); }, n2);
+  await page.click('[data-askundo]'); await expect(page.locator('.askundo', { has: page.locator('button') })).toContainText('You changed the trip after this'); expect(await page.evaluate(n => findPlace(n).fixed, n2)).toBe('10:00');
+  await page.click('[data-askundo]'); await expect.poll(plan).toBe(before);
   // two changes: only the newest can be undone, then the one before it
   await ask({ reply: 'Relaxed.', actions: [{ type: 'set_nights', city: 'Roma', nights: 5 }] }); const five = await page.evaluate(() => nightsOf(cities()[0]));
   await ask({ reply: 'Done.', actions: [{ type: 'remove_place', name: n1 }] }); expect(five).toBe(5); await expect(page.locator('[data-askundo]')).toHaveCount(1);
@@ -1746,8 +1758,11 @@ test('a child added later also counts on trips saved before (site test 53)', asy
     FAM.members.push({ id: 'kid1', name: '', role: 'other', age: 'toddler' }); famSave(); out.other = guideKids();
     const past = JSON.parse(JSON.stringify(TLIB.find(x => x.id === first))); past.id = 'tpast'; past.trip.tripId = 'tpast'; past.trip.settings.startDate = '2020-01-05'; TLIB.push(past);
     tlOpen(first); out.kids = guideKids(); out.shown = famWho().some(m => m.age === 'toddler'); out.ages = kidAges(); out.fam = S.settings.famOn;
-    S.settings.who = [FAM.members[0].id]; famApply(); tlKeep(); tlOpen('tpast'); out.past = guideKids(); tlOpen(first); out.unticked = guideKids(); return out; });
-  expect(r).toMatchObject({ before: false, other: true, fam: true, kids: true, shown: true, ages: [2], past: false, unticked: false });
+    S.settings.who = [FAM.members[0].id]; famApply(); tlKeep(); tlOpen('tpast'); out.past = guideKids(); tlOpen(first); out.unticked = guideKids();
+    // another device whose list lacks the child, or knows the travelers under other ids: the trip keeps who is coming
+    const T = TLIB.find(x => x.id === first).trip.settings; delete T.who; T.party = [{ age: 'adult', int: [], walk: 'moderate', needs: [] }, { age: 'toddler', int: [], walk: 'easy', needs: [] }]; S = freshTrip(); S.tripId = 'tx'; FAM.members = [FAM.members[0], { id: 'p9', name: '', role: 'other', age: 'adult' }]; tlOpen(first); out.kept = guideKids();
+    T.who = ['me', 'gone']; S = freshTrip(); S.tripId = 'tx'; tlOpen(first); out.keptIds = guideKids(); return out; });
+  expect(r).toMatchObject({ kept: true, keptIds: true, before: false, other: true, fam: true, kids: true, shown: true, ages: [2], past: false, unticked: false });
 });
 
 test('dark theme: the estimated total in Confirm and book can be read (site test 54)', async ({ page }) => {

@@ -50,10 +50,11 @@ const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round
 const plain = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function tourPlace(url) { let u; try { u = new URL(url); } catch (e) { return ''; }
   const m = /(^|\.)viator\.com$/.test(u.hostname) ? /\/tours\/([^/]+)\//.exec(u.pathname) : /(^|\.)getyourguide\.\w+$/.test(u.hostname) ? /^\/(?:[a-z]{2}-[a-z]{2}\/)?([^/]+)-l\d+\//.exec(u.pathname) : null;
-  let d = ''; try { d = m ? decodeURIComponent(m[1]) : ''; } catch (e) {} return plain(d).replace(/ city$/, ''); }
-// When some tours run in the city that was asked for, the ones that run elsewhere go (a Porto food tour search also returned a Lisbon tour). With none there, the list stays as the partner gave it.
-export function inCity(tours, q) { const Q = ' ' + plain(q) + ' ', here = t => { const d = tourPlace(t.url); return !!d && Q.includes(' ' + d + ' '); };
-  return tours.some(here) ? tours.filter(t => here(t) || !tourPlace(t.url)) : tours; }
+  let d = ''; try { d = m ? decodeURIComponent(m[1]) : ''; } catch (e) {} d = plain(d); return d === 'vatican city' ? d : d.replace(/ city$/, ''); }
+// Tours that run in another city go (a Porto food tour search also returned a Lisbon tour), but only when most of the partner's list runs where the search asked: partners file some places under a bigger neighbour (Sintra under Lisbon),
+// so a single odd match must not empty the list. A tour that names the place in its title always stays.
+export function inCity(tours, q) { const Q = ' ' + plain(q) + ' ', known = tours.filter(t => tourPlace(t.url)), here = known.filter(t => Q.includes(' ' + tourPlace(t.url) + ' ')), names = [...new Set(here.map(t => tourPlace(t.url)))];
+  return here.length && here.length * 2 >= known.length ? tours.filter(t => !tourPlace(t.url) || here.includes(t) || names.some(n => (' ' + plain(t.title) + ' ').includes(' ' + n + ' '))) : tours; }
 export async function searchTours(env, P, q, cur = 'USD') {
   if (!env.VIATOR_KEY && !env.GYG_KEY) return { enabled: false, tours: [] };
   const errs = [];
@@ -73,7 +74,7 @@ export async function searchTours(env, P, q, cur = 'USD') {
   // AT-27: rank by a review-weighted rating (a 4.9 from 8 reviews doesn't beat a 4.7 from 20,000), no airport transfers, at least 100 reviews for the top three
   const NOT_TOUR = /\b(transfer|airport|shuttle|private car|chauffeur|limousine|taxi|pick-?up service|sim card|esim|luggage storage)\b/i;
   const bayes = t => (t.rating * t.reviews + 4.4 * 150) / (t.reviews + 150);
-  const pool = inCity(a.concat(b), q).filter(t => !NOT_TOUR.test(t.title)).sort((x, y) => bayes(y) - bayes(x));
+  const pool = inCity(a, q).concat(inCity(b, q)).filter(t => !NOT_TOUR.test(t.title)).sort((x, y) => bayes(y) - bayes(x));
   const top = pool.filter(t => t.reviews >= 100).slice(0, 3), tours = top.concat(pool.filter(t => !top.includes(t)));
   const by = [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean);
   return { enabled: true, tours, attribution: by.length ? 'Tours from ' + by.join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
