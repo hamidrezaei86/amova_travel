@@ -318,6 +318,32 @@ test('the flight home is searched for the morning after the last night', async (
   expect(await page.evaluate(() => [webUrl('www.ribeiradoportohotel.com'), webUrl('https://a.pt'), webUrl('javascript:x')])).toEqual(['https://www.ribeiradoportohotel.com', 'https://a.pt', '']);
   expect(errors).toEqual([]);
 });
+test('the flight home keeps the last full day: with only its time typed it goes on the leaving day, and that morning has no stop after leaving the hotel', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.settings.startDate = '2027-04-14'; S.cities = [{ id: 'cP', name: 'Porto', nights: 3, lat: 41.15, lng: -8.61 }];
+    S.outbound = { mode: 'flight', hub: { name: 'Porto Airport', code: 'OPO', lat: 41.248, lng: -8.681 }, dep: 660 };   // time typed, date left as offered
+    const a = { dates: tripDates(), days: buildDays(), car: carCfg().d2, out: bookItems().find(x => x.k === 'out')?.url || '' };
+    S.outbound.date = '2027-04-17'; renderWhere();   // the same date typed
+    return { ...a, dates2: tripDates(), d2: document.querySelector('#d2')?.textContent || '' }; });
+  expect(r.dates).toEqual(['2027-04-14', '2027-04-15', '2027-04-16', '2027-04-17']);
+  const [, , full, leave] = r.days;
+  expect(full.out).toBeFalsy(); expect(full.end).toBeGreaterThan(1000);   // the last full day keeps its whole day
+  expect(leave.out).toBeTruthy(); expect(leave.end).toBeLessThanOrEqual(leave.out.leave); expect(leave.start).toBeLessThanOrEqual(leave.end);   // nothing planned after leaving the hotel
+  expect(r.car).toBe('2027-04-17'); expect(r.out).toContain('2027-04-17');
+  expect(r.dates2).toEqual(r.dates); expect(r.d2).toContain('Apr 17'); expect(r.d2).toContain('3 nights');
+  expect(errors).toEqual([]);
+});
+test('Go on a trip day: the next-stop and day-complete cards stay readable in the light and dark looks', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const box = document.querySelector('#goOut'), out = {};
+    box.insertAdjacentHTML('beforeend', `<div id="qcGo"><div class="navcard"><div class="navtop"><div><small>Next stop</small><b>Livraria Lello</b></div></div><div class="navstats"><div><b>1 km</b><span>to go</span></div></div><div class="trcard"><b>Departures near you</b><div class="trrow"><span class="trto">Hospital<small>Aliados</small></span><span class="trt">3 min</span></div></div><div class="navbtns"><button class="mini">I'm here</button></div></div><div class="donecard"><b>Day 2 complete</b><div class="navstats"><div><b>3</b><span>places</span></div></div><div class="navbtns"><button class="mini">Tomorrow</button></div></div></div>`);
+    const light = c => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (m[0] + m[1] + m[2]) / 3 > 200; };
+    for (const th of ['light', 'dark']) { document.documentElement.dataset.theme = th;
+      out[th] = ['.navtop b', '.navstats b', '.navstats span', '.trcard b', '.trto', '.trt', '.navcard .mini', '.donecard > b', '.donecard .navstats span', '.donecard .mini'].filter(q => !light(getComputedStyle(document.querySelector('#qcGo ' + q)).color)); }
+    document.querySelector('#qcGo').remove(); return out; });
+  expect(r).toEqual({ light: [], dark: [] });   // every word is light on the dark cards
+  expect(errors).toEqual([]);
+});
 test('saved trips show the leaving day, matching the trip title', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => tlOut({ start: '2027-01-05', nights: 5, end: '2027-01-09' }))).toBe('2027-01-10');

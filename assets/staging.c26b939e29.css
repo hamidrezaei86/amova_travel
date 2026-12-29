@@ -545,6 +545,17 @@ body.ro .add,body.ro [data-del],body.ro .x,body.ro .xs,body.ro [data-drop],body.
 .gsteps{display:flex;flex-wrap:wrap;gap:6px}.gsteps button{border:0;border-radius:99px;padding:6px 10px;font:600 12.5px/1 inherit;background:rgba(255,255,255,.1);color:#f8efe1;cursor:pointer}.gsteps button.ok{background:rgba(47,199,182,.22);color:#9ff0e5}
 .glance small{display:block;margin-top:10px;color:#f7d58b}
 .donecard{background:linear-gradient(135deg,#0F4C52,#0F4C52);color:#fff;border-radius:22px;padding:20px 16px;text-align:center}.donecard>b{display:block;font-size:22px;margin-top:4px}.donecard>span{opacity:.7;font-size:14px}.dcbig{font-size:44px}.donecard .navstats{margin:14px 0 6px}.donecard .navbtns{justify-content:center}
+/* Go on a trip day: the next-stop and day-complete cards are dark in every theme, so their words stay light (the light theme's panel colours made them dark teal on near-black, and white on white tiles) */
+html body #panel #goOut :is(.navcard,.donecard) :is(b,strong,small,h1,h2,h3){color:#fff}
+html body #panel #goOut :is(.navcard,.donecard) small{opacity:.75}
+html body #panel #goOut :is(.navcard,.donecard) .navstats>div{background:rgba(255,255,255,.08);border-radius:12px;padding:6px 4px}
+html body #panel #goOut :is(.navcard,.donecard) .navstats span,html body #panel #goOut .navturn span{color:rgba(255,255,255,.8);opacity:1}
+html body #panel #goOut .navcard .navstats b.bad{color:#ffb4a8}
+html body #panel #goOut :is(.navcard,.donecard) .mini:not(.teal):not(.coral){color:#fff!important;background:rgba(255,255,255,.14)!important;border-color:transparent!important}
+html body #panel #goOut .navcard .trcard{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#fff}
+html body #panel #goOut .navcard .trrow{border-top-color:rgba(255,255,255,.1)}
+html body #panel #goOut .navcard .trto,html body #panel #goOut .navcard .trt{color:#fff}
+html body #panel #goOut .navcard .trto small,html body #panel #goOut .navcard .trby small{color:rgba(255,255,255,.7)}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200}
 .carcard{background:#fff;border-radius:18px;padding:12px 14px;margin:12px 0 4px;box-shadow:var(--sh1)}.carcard .x{background:none;border:0;font-size:20px;color:var(--soft);cursor:pointer;padding:0 4px}
 .carico{width:38px;height:38px;border-radius:12px;background:var(--coral2);color:var(--accent);display:grid;place-items:center;flex:none}

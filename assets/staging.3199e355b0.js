@@ -82,7 +82,10 @@ async function fetchT(url, ms, init) { const c = new AbortController(); const t 
 const cities = () => S.cities || [];
 const cur = () => cities().find(c => c.id === S.cur) || cities()[0] || null;
 const nightsOf = c => Math.max(1, +c.nights || 1);
-function tripDates() { const a = S.settings.startDate, n = cities().reduce((x, c) => x + nightsOf(c), 0); if (!a || !n) return []; const o = []; let d = new Date(a + 'T00:00:00Z'); for (let i = 0; i < Math.min(n, 30); i++) { o.push(isoDay(d)); d = new Date(d.getTime() + 864e5); } if (S.outbound?.date && S.outbound.date === isoDay(d) && S.outbound.mode !== 'car') o.push(isoDay(d)); return o; }
+function tripDates() { const a = S.settings.startDate, n = cities().reduce((x, c) => x + nightsOf(c), 0); if (!a || !n) return []; const o = []; let d = new Date(a + 'T00:00:00Z'); for (let i = 0; i < Math.min(n, 30); i++) { o.push(isoDay(d)); d = new Date(d.getTime() + 864e5); } const od = outDay(); if (od && od === isoDay(d) && S.outbound.mode !== 'car') o.push(isoDay(d)); return o; }
+// The day the traveller leaves for home: the date they typed, or, once a going-home time is set, the morning after the last night (the date the Going home card offers)
+function leaveDay() { const a = S.settings.startDate, n = Math.min(30, cities().reduce((x, c) => x + nightsOf(c), 0)); return a && n ? isoDay(new Date(Date.parse(a + 'T00:00:00Z') + n * 864e5)) : ''; }
+function outDay() { const O = S.outbound; if (!O?.hub || O.mode === 'car') return ''; return O.date || (O.dep != null ? leaveDay() : ''); }
 function dayCity(di) { let n = 0; for (const c of cities()) { n += nightsOf(c); if (di < n) return c; } return cities()[cities().length - 1]; }
 const cityIndex = id => cities().findIndex(c => c.id === id);
 const SG = () => { let L = (S.suggBy ||= {})[cur()?.id] || []; if (typeof EXCL !== 'undefined') L = L.filter(x => x.core || !(EXCL.test(x.desc || '') || EXCL.test(x.name || '')) || S.places.some(p => !p.auto && p.wid && p.wid === x.wid));   // lists saved before a filter change follow the current rules
@@ -524,7 +527,7 @@ function renderTripCards() { const el = $('#tripCards'); if (!el) return; let L 
 function renderWhere() {
   renderEnds(); $('#glance').innerHTML = bpGlance(); if (cities().length) setTimeout(() => { $('#resume').innerHTML = ''; }, 0); $('#v-where h1').style.display = cities().length ? 'none' : ''; placeDest(); renderTripCards();
   $('#d1').value = S.settings.startDate; const ds = tripDates();
-  $('#d2').textContent = ds.length ? new Date(Date.parse(ds[ds.length - 1] + 'T12:00:00Z') + 864e5).toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` · ${ds.length} night${ds.length > 1 ? 's' : ''}` : '—';   // the day you leave, as on the trip pass and the trip bar
+  { const ld = leaveDay(), nn = Math.min(30, cities().reduce((x, c) => x + nightsOf(c), 0)); $('#d2').textContent = ld ? new Date(ld + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` · ${nn} night${nn > 1 ? 's' : ''}` : '—'; }   // the day you leave, as on the trip pass and the trip bar
   $('#dest').value = ''; $('#dest').placeholder = cities().length ? 'Add another city' : 'Where are you going?';
   try { $('#voiceOpen')?.classList.toggle('needpro', !FREE_NOW && aiLocked()); } catch (e) {}   // AT-08: Pro features say so before the tap
   if ($('#samples')) $('#samples').hidden = !!cities().length;
@@ -681,7 +684,7 @@ function carSpots() { const L = []; if (S.inbound?.hub) L.push({ k: 'in', name: 
   return L; }
 function carCfg() { const ds = tripDates(), sp = carSpots(), C = S.car || {}, two = n => String(Math.floor(((n % 1440) + 1440) % 1440 / 60)).padStart(2, '0') + ':00';
   const from = sp.find(x => x.k === C.from) || sp[0], to = sp.find(x => x.k === C.to) || sp.find(x => x.k === 'out') || from;
-  return { ...C, from, to, d1: C.d1 || ds[0] || '', d2: C.d2 || ds[ds.length - 1] || '', t1: C.t1 || (S.inbound?.arr != null ? two(S.inbound.arr + 90) : '10:00'), t2: C.t2 || (S.outbound?.dep != null ? two(S.outbound.dep - 180) : '10:00') }; }
+  return { ...C, from, to, d1: C.d1 || ds[0] || '', d2: C.d2 || outDay() || leaveDay() || '', t1: C.t1 || (S.inbound?.arr != null ? two(S.inbound.arr + 90) : '10:00'), t2: C.t2 || (S.outbound?.dep != null ? two(S.outbound.dep - 180) : '10:00') }; }
 function carLinks(c) { if (!c.from) return []; const lk = x => x.code || (x.name + (x.sub ? ',' + x.sub.split(',').pop().trim() : '')).replace(/\s+/g, '-'), hh = t => String(+String(t).split(':')[0]).padStart(2, '0') + 'h';
   const oneWay = c.to && c.to.k !== c.from.k, us = d => d ? d.slice(5, 7) + '/' + d.slice(8, 10) + '/' + d.slice(0, 4) : '', at = t => { const h = +String(t).split(':')[0]; return (h % 12 || 12) + '00' + (h < 12 ? 'AM' : 'PM'); };
   return [
@@ -1595,9 +1598,9 @@ function travelFor(di) {
 function buildDays() { const dS = Core.toMin(S.settings.dayStart) ?? 540, dE = Core.toMin(S.settings.dayEnd) ?? 1200;
   return tripDates().map((ds, di) => { const c = dayCity(di), tv = travelFor(di); let start = dS; if (tv) start = Math.min(dE, Math.max(dS, tv.ready));
     let end = dE, out = null; const O = S.outbound;
-    if (di === tripDates().length - 1 && O?.hub && O.mode !== 'car' && O.dep != null && (!O.date || O.date === ds)) { const M = MODES[O.mode] || MODES.flight, B = baseOf(c?.id), car = B ? xferMin(B, O.hub) : 40;
+    if (di === tripDates().length - 1 && O?.hub && O.mode !== 'car' && O.dep != null && outDay() === ds) { const M = MODES[O.mode] || MODES.flight, B = baseOf(c?.id), car = B ? xferMin(B, O.hub) : 40;
       const leave = O.dep - M.before - car, far = Core.hav(B || c, O.hub) > 60000; if (leave < dS - 90 || far) out = { O, M, B, car, leave, far, impossible: leave < dS - 90 };
-      if (!out?.impossible) { end = Math.max(start + 60, Math.min(dE, leave - 15)); out = { O, M, B, car, leave, far }; } }
+      if (!out?.impossible) { end = Math.min(dE, leave - 15); if (end < start + 45) start = end = Math.max(0, Math.min(start, end)); out = { O, M, B, car, leave, far }; } }   // too little time before leaving for the flight: no sights that morning, never a stop after leaving the hotel
     const skipBrk = Object.keys(S.picks || {}).filter(k => S.picks[k] === 'none' && k.startsWith(di + ':break@')).map(k => S.places.findIndex(p => p.id === k.split('@')[1])).filter(i => i >= 0);
     return { date: ds, di, city: c?.id, baseIdx: S.places.findIndex(p => p.type === 'base' && p.city === c?.id), start, end, travel: tv, out, skipBrk }; }); }
 let planDay = 0;
@@ -2450,7 +2453,7 @@ function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d
     add('ins', '🛡️', 'Travel insurance', 'Medical and trip cover for these dates', INS_URL(iso[0], iso[iso.length - 1]), false);
     add('esim', '📶', 'eSIM for mobile data', 'Data plans in 190+ countries, set up before you fly', ESIM_URL(), false);
     S.places.filter(p => !p.skip && bookInfo(p)).forEach(p => add('tix:' + p.id, '🎟️', shortName(p.name), 'Timed tickets sell out', bookInfo(p).url, false));
-    const outIso = Ob?.date || (iso.length ? isoDay(new Date(Date.parse(iso[iso.length - 1] + 'T00:00:00Z') + 864e5)) : ''), outDs = outIso ? new Date(outIso + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';   // the day you fly home is the morning after the last night
+    const outIso = Ob?.date || leaveDay(), outDs = outIso ? new Date(outIso + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';   // the day you fly home is the morning after the last night
     add('out', Ob?.mode === 'train' ? '🚆' : '✈️', `Home from ${last.name}`, Ob?.no ? Ob.no : outDs, Ob?.no ? '' : gFlights(Ob?.hub?.code || Ob?.hub?.name || last.name, home || 'my home airport', outIso), !!Ob?.no); }
   return O; }
 function openBook() { if (!cities().length) return toast('Add a city first'); const L = bookItems(), left = L.filter(x => !x.done).length, s = budState(), m = v => money(Math.abs(Math.round(v)), s.T.cur);
