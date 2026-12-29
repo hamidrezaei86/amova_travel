@@ -426,7 +426,7 @@ b,small,.mid,.bx,.hb,.card .t,.dcard b,.hero h3,.hero>span,.opt,.hub,.pkrow,.dro
 .msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:5px}
 .msg.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
 .msg.typing{color:var(--soft)}
-.askundo{margin-top:8px}.askundo button{min-height:34px}.askundo small{color:var(--soft)}
+.askundo{margin-top:8px}.askundo .mini{min-height:34px;padding:6px 16px;background:rgba(15,122,116,.12)!important;color:#0F4C52!important}html[data-theme="dark"] .askundo .mini{background:rgba(220,240,240,.14)!important;color:#fff!important}.askundo small{color:var(--soft)}
 .aidone{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
 .aibook{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.aibook>b{display:block;margin-bottom:6px}.aibook>small{display:block;color:var(--soft);font-size:12px;margin-top:8px}.aibook .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .aiopt{padding:8px 0;border-bottom:1px dashed var(--line)}.aiopt:last-of-type{border-bottom:0}.aiopt>em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#0a7a52;margin-bottom:3px}.aiopt .hrate{margin:4px 0}.aiopt .ra{margin-top:4px}
