@@ -1775,3 +1775,15 @@ test('dark theme: the estimated total in Confirm and book can be read (site test
   const c = await page.evaluate(() => { openBook(); const e = document.querySelector('#bookIn .budstat'), lum = x => { const [r, g, b] = x.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 255000; }; return [lum(getComputedStyle(e).backgroundColor), lum(getComputedStyle(e.querySelector('b')).color)]; });
   expect(Math.abs(c[0] - c[1])).toBeGreaterThan(.5);
 });
+
+test('three app errors seen on Dec 29 no longer stop the page (missing plan day, day without a hotel, plan cleared while day names load)', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const r = await page.evaluate(async () => { const out = {};
+    try { out.a = dayPlaces(99).length; } catch (e) { out.a = 'ERR ' + e.message; }   // a day the plan does not have yet
+    try { const ctx = buildCtx(), days = buildDays().map(d => ({ ...d, baseIdx: -1 })); out.b = typeof daySim(ctx, days, 0).sim; } catch (e) { out.b = 'ERR ' + e.message; }   // a day whose city has no hotel or centre
+    const keep = S.plans; try { S.plans = null; await nameDays(); out.c = 'ok'; } catch (e) { out.c = 'ERR ' + e.message; } S.plans = keep;   // the plan is cleared while names load
+    return out; });
+  expect(r).toEqual({ a: 0, b: 'object', c: 'ok' });
+  expect(errors).toEqual([]);
+});
