@@ -1913,8 +1913,8 @@ const tripEmpty = t => !(t?.cities?.length);
 let pushT, pulling = false, pulled = false, lastPush = 0;
 async function pushNow() { if (!cloudSess() || pulling || !pulled || (typeof viewOnly !== 'undefined' && viewOnly)) return; const body = tripForCloud(), h = hashStr(JSON.stringify(body)); if (h === S.syncHash || tripEmpty(body)) return;
   const updated = Date.now(); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip: body, updated }) }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
-// at most one trip upload every 2 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
-function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 120000 - Date.now())); }
+// at most one trip upload every 5 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
+function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 300000 - Date.now())); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; lastPush = Date.now(); pushNow(); } });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
@@ -4595,8 +4595,8 @@ function tripSnap() { const t = tripForCloud(); (t.places || []).forEach(p => de
 const tlOut = x => x.start ? isoDay(new Date(new Date(x.start + 'T00:00:00Z').getTime() + Math.max(1, +x.nights || 1) * 864e5)) : x.end;
 function tripMeta(t) { const st = t.settings || {}, cs = t.cities || [], n = cs.reduce((x, c) => x + (+c.nights || 1), 0), start = st.startDate || '';
   const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: autoTripName(t) || 'New trip', start, end, nights: n }; }
-function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 120000 - Date.now())); } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(); } });   // library uploads: at most every 2 minutes, last change sent when the page is hidden
+function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 300000 - Date.now())); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(); } });   // library uploads: at most every 5 minutes, last change sent when the page is hidden
 const TL_FREE = 2, tlFull = () => !proNow() && TLIB.length >= TL_FREE;
 const tlSameAs = () => { const k = cities().map(c => c.name.toLowerCase()).sort().join('|'), d = S.settings.startDate || ''; return TLIB.find(x => x.id !== S.tripId && (x.trip?.cities || []).map(c => c.name.toLowerCase()).sort().join('|') === k && (!d || !x.start || x.start === d)); };
 function tlCreatedNote(name) { const T = window.AITRIPS; let extra = '';

@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -269,8 +269,8 @@ const tripEmpty = t => !(t?.cities?.length);
 let pushT, pulling = false, pulled = false, lastPush = 0;
 async function pushNow() { if (!cloudSess() || pulling || !pulled || (typeof viewOnly !== 'undefined' && viewOnly)) return; const body = tripForCloud(), h = hashStr(JSON.stringify(body)); if (h === S.syncHash || tripEmpty(body)) return;
   const updated = Date.now(); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip: body, updated }) }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
-// at most one trip upload every 2 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
-function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 120000 - Date.now())); }
+// at most one trip upload every 5 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
+function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 300000 - Date.now())); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; lastPush = Date.now(); pushNow(); } });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
@@ -2951,8 +2951,8 @@ function tripSnap() { const t = tripForCloud(); (t.places || []).forEach(p => de
 const tlOut = x => x.start ? isoDay(new Date(new Date(x.start + 'T00:00:00Z').getTime() + Math.max(1, +x.nights || 1) * 864e5)) : x.end;
 function tripMeta(t) { const st = t.settings || {}, cs = t.cities || [], n = cs.reduce((x, c) => x + (+c.nights || 1), 0), start = st.startDate || '';
   const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: autoTripName(t) || 'New trip', start, end, nights: n }; }
-function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 120000 - Date.now())); } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(); } });   // library uploads: at most every 2 minutes, last change sent when the page is hidden
+function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 300000 - Date.now())); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(); } });   // library uploads: at most every 5 minutes, last change sent when the page is hidden
 const TL_FREE = 2, tlFull = () => !proNow() && TLIB.length >= TL_FREE;
 const tlSameAs = () => { const k = cities().map(c => c.name.toLowerCase()).sort().join('|'), d = S.settings.startDate || ''; return TLIB.find(x => x.id !== S.tripId && (x.trip?.cities || []).map(c => c.name.toLowerCase()).sort().join('|') === k && (!d || !x.start || x.start === d)); };
 function tlCreatedNote(name) { const T = window.AITRIPS; let extra = '';
@@ -3102,7 +3102,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5327,7 +5328,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
