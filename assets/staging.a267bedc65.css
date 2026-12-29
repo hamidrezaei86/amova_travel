@@ -139,6 +139,7 @@ h2{font-family:Manrope,serif;font-size:22px;margin:6px 0 10px}
 .legcard{margin:6px 0 6px 26px;padding:10px 0 10px 18px;border-left:2.5px dashed #d9cff5}
 .legcard .seg{gap:6px}.legcard .pill.sm{padding:5px 10px;font-size:12px}
 .legrow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:12px;color:var(--soft);font-weight:600}
+.legnote{margin-top:6px;font-size:12px;color:var(--soft);font-weight:500;line-height:1.35}
 .legrow input{border:0;background:#fff;border-radius:10px;padding:5px 6px;width:auto;max-width:92px;box-shadow:var(--sh1);font-weight:600}
 .hubs{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}.hubs .arrow{color:var(--soft)}
 .hubwrap{display:inline-flex;gap:4px;flex-wrap:wrap}
@@ -426,6 +427,7 @@ b,small,.mid,.bx,.hb,.card .t,.dcard b,.hero h3,.hero>span,.opt,.hub,.pkrow,.dro
 .msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:5px}
 .msg.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
 .msg.typing{color:var(--soft)}
+.askundo{margin-top:8px}html body:not(#_):not(#__):not(#___) .askundo .mini{min-height:34px;padding:6px 16px;background:rgba(15,122,116,.12)!important;color:#0F4C52!important}html[data-theme="dark"] body:not(#_):not(#__):not(#___):not(#____):not(.nodark) .askundo .mini{background:rgba(220,240,240,.14)!important;color:#fff!important}.askundo small{color:var(--soft)}
 .aidone{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
 .aibook{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.aibook>b{display:block;margin-bottom:6px}.aibook>small{display:block;color:var(--soft);font-size:12px;margin-top:8px}.aibook .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .aiopt{padding:8px 0;border-bottom:1px dashed var(--line)}.aiopt:last-of-type{border-bottom:0}.aiopt>em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#0a7a52;margin-bottom:3px}.aiopt .hrate{margin:4px 0}.aiopt .ra{margin-top:4px}
@@ -557,11 +559,15 @@ html body #panel #goOut .navcard .trrow{border-top-color:rgba(255,255,255,.1)}
 html body #panel #goOut .navcard .trto,html body #panel #goOut .navcard .trt{color:#fff}
 html body #panel #goOut .navcard .trto small,html body #panel #goOut .navcard .trby small{color:rgba(255,255,255,.7)}
 /* site test look fixes */
+h1,h2,.hero h3,.hb > b,.addbox > b,.big b{font-family:Manrope,-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif}   /* hotel names and "+ Add to day" kept the old system font */
 #samples{display:block}#samples[hidden]{display:none}
 html.glass body #panel .bp-sband{color:var(--g-ink,#0F4C52)!important}html.glass body #panel .bp-sband span:first-child{color:var(--bp-deepteal,#0F7A74)}html[data-theme="dark"].glass body #panel .bp-sband span:first-child{color:#8fe3db}
 .legrow input[type=time]{max-width:none;min-width:7.2em}
 textarea.input{padding:12px 14px!important;text-indent:0!important}
 html.glass body :is(#panel,.sheet) textarea.input{background:rgba(255,255,255,.62)!important}html[data-theme="dark"].glass body :is(#panel,.sheet) textarea.input{background:rgba(220,240,240,.10)!important}
+/* text boxes with the input look get a soft teal fill, so you can see where to type on a white card (site test 42: Settings > Memory "Paste the answer"); no edge line */
+html.glass body:not(#_):not(#__) #panel textarea.input:not(#askQ),html.glass body:not(#_):not(#__) .sheet textarea.input:not(#askQ){background:rgba(226,240,238,.96)!important}
+html.glass[data-theme="dark"] body:not(#_):not(#__) #panel textarea.input:not(#askQ),html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet textarea.input:not(#askQ){background:rgba(46,74,78,.92)!important}
 :is(#panel,.sheet,.sheet .in){scrollbar-width:thin;scrollbar-color:rgba(15,76,82,.3) transparent}html[data-theme="dark"] :is(#panel,.sheet,.sheet .in){scrollbar-color:rgba(220,240,240,.25) transparent}
 /* no outlines (Dec 23 rule): station chips and interview answers show their state by fill alone */
 html body [data-hub].hub{border:0!important;background:rgba(15,76,82,.07)!important;padding:4.5px 10.5px}html body [data-hub].hub.on{background:rgba(27,156,148,.22)!important;color:#0F4C52!important}
@@ -571,6 +577,10 @@ html body #panel .agb:not(.on){background-color:rgba(255,255,255,.94)!important;
 html[data-theme="dark"] body .stb.on{background:rgba(92,198,189,.24)!important;color:#fff!important}   /* the open Settings tab stands out in dark mode */
 html body .memadd{border:0!important;background:rgba(15,122,116,.09)!important}html[data-theme="dark"] body .memadd{background:rgba(220,240,240,.08)!important}
 html body .pbgo.on{border:0!important;outline:0}
+/* no outlines, round 2 (site test 38): selected station chips, interview answers, "In your plan · Take out" and the Add photos box show their state by fill alone, in light and dark (focus rings for the keyboard stay) */
+html body:not(#_) [data-hub].hub,html body:not(#_) .ivc,html body:not(#_) .memadd{border-color:transparent!important}html body:not(#_) [data-hub].hub,html body:not(#_) .memadd{border-width:0!important}html body:not(#_) [data-hub].hub{box-shadow:none!important}
+html body:not(#_) .ppbig .pbgo.on,html body:not(#_) .pprev .ppbtn.on{box-shadow:none!important;background:#d3eeea!important;color:#0F7A74!important;outline:0}
+html[data-theme="dark"] body:not(#_) .ppbig .pbgo.on,html[data-theme="dark"] body:not(#_) .pprev .ppbtn.on{background:rgba(92,198,189,.26)!important;color:#fff!important}
 /* every pop-up sheet is solid like Settings, so the map never shows through its words (Business, Add a traveller, interview, Ask Amova on a phone) */
 html body:not(#_):not(#__) .sheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .sheet>.in{background:rgba(12,30,33,.97)!important}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200}
