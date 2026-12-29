@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -104,7 +104,8 @@ const basesC = () => bases().filter(p => p.city === cur()?.id);
 
 // ================= map =================
 const isMobile = () => matchMedia('(max-width:820px)').matches;
-const pad = () => isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 };
+const pad = () => document.documentElement.classList.contains('emb-side') ? { top: 56, left: Math.round($('#panel').getBoundingClientRect().right) + 16, right: 30, bottom: 24 }   // in a chat: the panel sits at the left
+  : isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 };
 let map = null, mapOK = false; const DATA = { route: fc([]), track: fc([]) };
 function fc(f) { return { type: 'FeatureCollection', features: f }; }
 const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] };
@@ -964,6 +965,12 @@ function parseLink(s) {
   if ((m = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(s))) return { lat: +m[1], lng: +m[2], name: nm() };
   const n = q('name') || q('q') || nameFromPath(u); return n ? { name: n } : null;
 }
+// inside ChatGPT or Claude this box is the way to ask Amova anything, so a request is done in the window, not in the chat
+const ASKLIKE = /\b(set|make|change|add|remove|drop|swap|move|budget|pace|relaxed|balanced|packed|nights?|days?|flights?|hotels?|cheaper|start|travell?ers?|people|kids?|plan|show me|find me|i want)\b/i;
+if (window.AMOVA_EMBED) { const qi = $('#q'); if (qi) qi.placeholder = 'Ask Amova, or search a place'; }
+$('#q').addEventListener('keydown', e => { const v0 = e.target.value.trim();
+  if (e.key === 'Enter' && window.AMOVA_EMBED && aiOn() && v0.split(/\s+/).length >= 3 && ASKLIKE.test(v0) && !/^https?:\/\//.test(v0)) { e.preventDefault(); e.stopImmediatePropagation(); e.target.value = ''; $('#qDrop').style.display = 'none'; openAsk(); $('#askQ').value = v0; askSend(); }
+}, true);
 $('#q').addEventListener('keydown', e => { const v = e.target.value.trim(); if (e.key === 'Enter' && v.length > 2 && !/^https?:\/\//.test(v)) memSearch(v); if (e.key === 'Enter' && aiOn() && v.length > 2 && !/^https?:\/\//.test(v)) { clearTimeout(qT); aiFind(v); } });
 let qT; $('#q').addEventListener('input', e => { clearTimeout(qT); const v = e.target.value.trim(); const D = $('#qDrop');
   if (/^https?:\/\//.test(v)) { const r = parseLink(v); D._r = r && r.lat != null ? [{ ...r, sub: 'from link' }] : []; D.innerHTML = r?.short ? '<div><small>Short links can\'t be read — open it and copy the full URL</small></div>' : r && r.lat != null ? `<div data-i="0">➕ <b>${esc(r.name)}</b> <small>from link</small></div>` : r?.name ? `<div><small>Searching “${esc(r.name)}”…</small></div>` : '<div><small>Couldn\'t read that link</small></div>'; D.style.display = 'block'; if (r?.name && r.lat == null) { e.target.value = r.name; e.target.dispatchEvent(new Event('input')); } return; }
@@ -3039,8 +3046,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4061,7 +4067,7 @@ Allowed actions (use real, currently operating places; use names a map search ca
 {"type":"remove_place","name":"..."}
 {"type":"move_place","name":"...","day":N}
 {"type":"set_meal","day":N,"meal":"lunch|dinner|coffee","name":"...","city":"..."}
-{"type":"set_preference","key":"pace|stamina|dayStarts|dayEnds","value":"relaxed|balanced|packed | easy|moderate|strong | HH:MM"}
+{"type":"set_preference","key":"pace|stamina|dayStarts|dayEnds|budget","value":"relaxed|balanced|packed | easy|moderate|strong | HH:MM | total trip budget like 10000 CAD (no currency: the trip currency)"}
 {"type":"remember","note":"a lasting travel preference the user just stated, max 15 words, no names or health details"}
 {"type":"set_nights","city":"...","nights":N}  (change how long the trip stays in a city)
 {"type":"add_city","name":"City, Country","nights":N,"after":"existing city"}  (add a city; or "before":"city" or "position":N; optional "places":["must-see"])
@@ -4115,7 +4121,11 @@ async function aiApply(actions) {
         const at = atPos(e, PL().days[di]), list = spotsFor(e, PL().days[di]) || []; const item = { name: a.name, lat: g.lat, lng: g.lng, kind: a.meal === 'coffee' ? 'cafe' : 'restaurant', cuisine: '', d: at ? Core.hav(at, g) : 0, like: 0 };
         if (at) spotCache[spotKey(e, at)] = [item, ...list.filter(x => x.name !== a.name)]; S.picks[brkKey(di, e)] = a.name; done.push(`🍽️ ${a.meal} → ${a.name}`); }
       else if (a.type === 'set_preference') { const map0 = { dayStarts: 'dayStart', dayEnds: 'dayEnd' }, k = map0[a.key] || a.key;
-        if (k === 'pace' && PACE[a.value]) { S.settings.pace = a.value; Object.assign(S.settings, PACE[a.value]); famLimits(); } else if (k === 'stamina' && STAMINA[a.value]) S.settings.stamina = a.value; else if ((k === 'dayStart' || k === 'dayEnd') && /^\d{1,2}:\d{2}$/.test(a.value)) S.settings[k] = a.value.padStart(5, '0'); else continue;
+        if (k === 'pace' && PACE[a.value]) { S.settings.pace = a.value; Object.assign(S.settings, PACE[a.value]); famLimits(); } else if (k === 'stamina' && STAMINA[a.value]) S.settings.stamina = a.value; else if ((k === 'dayStart' || k === 'dayEnd') && /^\d{1,2}:\d{2}$/.test(a.value)) S.settings[k] = a.value.padStart(5, '0');
+        else if (k === 'budget') { const raw = String(a.value || '').toLowerCase(), cc = (raw.match(/\b[a-z]{3}\b/g) || []).filter(w => FX[w.toUpperCase()]).pop(); let v = (parseFloat(raw.replace(/[^\d.]/g, '')) || 0) * (/\dk\b/.test(raw.replace(/\s/g, '')) ? 1000 : 1);
+          if (cc && cc.toUpperCase() !== myCurrency()) v = fxTo(v, cc.toUpperCase(), myCurrency()); S.settings.budget = Math.max(0, Math.round(v)); try { renderBud(); } catch (e) {}
+          done.push(`💰 Trip budget → ${S.settings.budget ? money(S.settings.budget, myCurrency()) : 'none'}`); continue; }   // a total for the whole trip, compared with the cost estimate; no re-plan
+        else continue;
         rebuild = true; done.push(`⚙️ ${a.key} → ${a.value}`); }
       else if (a.type === 'set_nights') { const c = cityByName(a.city) || (cities().length === 1 ? cities()[0] : null);
         if (!c || !(+a.nights >= 1)) continue; c.nights = Math.min(30, Math.round(+a.nights)); rebuild = true; done.push(`🌙 ${c.name}: ${c.nights} night${c.nights > 1 ? 's' : ''}`); }
@@ -5236,7 +5246,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
