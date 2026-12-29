@@ -1775,3 +1775,21 @@ test('dark theme: the estimated total in Confirm and book can be read (site test
   const c = await page.evaluate(() => { openBook(); const e = document.querySelector('#bookIn .budstat'), lum = x => { const [r, g, b] = x.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 255000; }; return [lum(getComputedStyle(e).backgroundColor), lum(getComputedStyle(e.querySelector('b')).color)]; });
   expect(Math.abs(c[0] - c[1])).toBeGreaterThan(.5);
 });
+
+test('switching Personal to Business never sends the Personal trip list to the Business section', async ({ page }) => {
+  await offline(page); const puts = [];
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { let ids = []; try { ids = (q.postDataJSON().trips || []).map(x => x.id); } catch (e) {} puts.push({ biz: /ws=biz/.test(u), ids }); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: '{"trips":[],"updated":0}' });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  const id = await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); BIZ.on = true; try { localStorage.setItem(BIZ_KEY, JSON.stringify(BIZ)); } catch (e) {}
+    S.account = { name: 'Roja', email: 'roja@amova.com' }; S.cities = [{ id: 'cP', name: 'Lisbon', lat: 38.7, lng: -9.1, nights: 2 }]; saveNow(); tlKeep(); return S.tripId; });
+  expect(id).toBeTruthy();
+  expect(await page.evaluate(() => !!tlT)).toBe(true);   // the Personal list upload is waiting (at least 5 s)
+  await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(400);
+  await page.$eval('#whoBox [data-ws="biz"]', e => e.click());
+  await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true);
+  await page.waitForTimeout(2000);
+  expect(puts.filter(p => p.biz && p.ids.includes(id))).toEqual([]);   // the Personal trip must never reach the Business list
+});
