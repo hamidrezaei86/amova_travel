@@ -1775,3 +1775,21 @@ test('dark theme: the estimated total in Confirm and book can be read (site test
   const c = await page.evaluate(() => { openBook(); const e = document.querySelector('#bookIn .budstat'), lum = x => { const [r, g, b] = x.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 255000; }; return [lum(getComputedStyle(e).backgroundColor), lum(getComputedStyle(e.querySelector('b')).color)]; });
   expect(Math.abs(c[0] - c[1])).toBeGreaterThan(.5);
 });
+
+test('switching Personal to Business never sends the Personal trip list to the Business section', async ({ page }) => {
+  await offline(page); const puts = [];
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { let ids = []; try { ids = (q.postDataJSON().trips || []).map(x => x.id); } catch (e) {} puts.push({ biz: /ws=biz/.test(u), ids }); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: '{"trips":[],"updated":0}' });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  const id = await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); BIZ.on = true;
+    S.account = { name: 'Roja', email: 'roja@amova.com' }; S.cities = [{ id: 'cP', name: 'Lisbon', lat: 38.7, lng: -9.1, nights: 2 }]; saveNow(); tlKeep(); return S.tripId; });
+  expect(id).toBeTruthy();
+  expect(await page.evaluate(() => !!tlT)).toBe(true);   // the Personal list upload is waiting (at least 5 s)
+  // what switchWS does just before its reload: WS becomes the new section, then the page is hidden and the waiting upload is sent
+  await page.evaluate(() => { WS = 'biz'; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
+  expect(puts.filter(p => p.biz && p.ids.includes(id))).toEqual([]);   // the Personal trip never reaches the Business list (the server replaces the whole list)
+  expect(puts.some(p => !p.biz && p.ids.includes(id))).toBe(true);    // it goes to the Personal list instead
+});
