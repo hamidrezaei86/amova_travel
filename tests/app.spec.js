@@ -1793,3 +1793,16 @@ test('switching Personal to Business never sends the Personal trip list to the B
   expect(puts.filter(p => p.biz && p.ids.includes(id))).toEqual([]);   // the Personal trip never reaches the Business list (the server replaces the whole list)
   expect(puts.some(p => !p.biz && p.ids.includes(id))).toBe(true);    // it goes to the Personal list instead
 });
+
+test('a trip-list edit whose upload was cut off is sent the next time the list is read from the server', async ({ page }) => {
+  await offline(page); const puts = [];
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { puts.push(q.postDataJSON()); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ trips: [{ id: 'tX', name: 'Lisbon', updated: 1000, trip: { v: 2, cities: [] } }], updated: 1000 }) });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  await page.evaluate(async () => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig');
+    TLIB = [{ id: 'tX', name: 'Lisbon and Porto', updated: 2000, trip: { v: 2, cities: [] } }]; tlSave(false); await tlPull(); });   // same trip, newer edit on this device than on the server
+  await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
+  expect(puts[0].trips.find(x => x.id === 'tX').name).toBe('Lisbon and Porto');
+});
