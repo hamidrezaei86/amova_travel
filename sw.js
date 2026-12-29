@@ -1,5 +1,5 @@
 // Amova service worker: the app opens without a connection, and always prefers the newest version when online.
-const CACHE = 'amova-shell-v10', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
+const CACHE = 'amova-shell-v11', OFFLINE = 'amova-offline-v1';   // OFFLINE holds maps the traveller saved; it is never cleared here
 const SHELL = ['./', 'manifest.json', 'icons/amova-192.png', 'icons/amova-512.png', 'icons/amova-32.png', 'airports.json'];
 // the map library itself, so pins and route lines still draw offline for everyone (tiles stay a Trip Pass/Pro download)
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css'];
@@ -15,7 +15,8 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('/auth.html')) return;
   if (url.pathname.includes('/staging/')) return;                                   // the staging copy is never cached
   if (req.mode === 'navigate') {                                                    // the app page: network first, saved copy when offline
-    e.respondWith(fetch(req).then(r => { if (r.ok && !url.search.includes('test=1')) { const c = r.clone(); caches.open(CACHE).then(x => x.put('./', c)); } return r; }).catch(() => caches.match('./')));
+    const app = new URL('./', self.registration.scope).pathname, isApp = url.pathname === app || url.pathname === app + 'index.html';   // only the app page itself is kept as the offline app (a visit to Help or a guide used to replace it)
+    e.respondWith(fetch(req).then(r => { if (r.ok && isApp && !url.search.includes('test=1')) { const c = r.clone(); caches.open(CACHE).then(x => x.put('./', c)); } return r; }).catch(() => isApp ? caches.match('./') : caches.match(req).then(hit => hit || caches.match('./'))));
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => { const net = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return r; }).catch(() => hit); return hit || net; }));

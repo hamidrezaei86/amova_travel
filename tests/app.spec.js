@@ -318,6 +318,51 @@ test('the flight home is searched for the morning after the last night', async (
   expect(await page.evaluate(() => [webUrl('www.ribeiradoportohotel.com'), webUrl('https://a.pt'), webUrl('javascript:x')])).toEqual(['https://www.ribeiradoportohotel.com', 'https://a.pt', '']);
   expect(errors).toEqual([]);
 });
+test('the flight home keeps the last full day: with only its time typed it goes on the leaving day, and that morning has no stop after leaving the hotel', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.settings.startDate = '2027-04-14'; S.cities = [{ id: 'cP', name: 'Porto', nights: 3, lat: 41.15, lng: -8.61 }];
+    S.outbound = { mode: 'flight', hub: { name: 'Porto Airport', code: 'OPO', lat: 41.248, lng: -8.681 }, dep: 660 };   // time typed, date left as offered
+    const box = document.createElement('div'); box.innerHTML = endCard('out');
+    const a = { dates: tripDates(), days: buildDays(), car: carCfg().d2, out: bookItems().find(x => x.k === 'out')?.url || '', offered: box.querySelector('[data-enddate]')?.value };
+    S.outbound.date = '2027-04-17'; renderWhere();   // the same date typed
+    return { ...a, dates2: tripDates(), d2: document.querySelector('#d2')?.textContent || '' }; });
+  expect(r.dates).toEqual(['2027-04-14', '2027-04-15', '2027-04-16', '2027-04-17']);
+  const [, , full, leave] = r.days;
+  expect(full.out).toBeFalsy(); expect(full.end).toBeGreaterThan(1000);   // the last full day keeps its whole day
+  expect(leave.out).toBeTruthy(); expect(leave.end).toBeLessThanOrEqual(leave.out.leave); expect(leave.start).toBeLessThanOrEqual(leave.end);   // nothing planned after leaving the hotel
+  expect(r.car).toBe('2027-04-17'); expect(r.out).toContain('2027-04-17'); expect(r.offered).toBe('2027-04-17');   // the date box offers the leaving day, not the day after
+  expect(r.dates2).toEqual(r.dates); expect(r.d2).toContain('Apr 17'); expect(r.d2).toContain('3 nights');
+  expect(errors).toEqual([]);
+});
+test('site test fixes: children reach every hotel site (and no empty Trip.com or Agoda link), one room for a couple with a toddler, slower trains where there are no fast lines, booked can be undone, own checklist items can be removed', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.settings.startDate = '2027-04-14';
+    S.cities = [{ id: 'cP', name: 'Porto', sub: 'Portugal', nights: 3, lat: 41.15, lng: -8.61 }, { id: 'cL', name: 'Lisbon', sub: 'Portugal', nights: 2, lat: 38.72, lng: -9.14 }];
+    S.settings.party = [{ id: 'a', age: 'adult' }, { id: 'b', age: 'adult' }, { id: 'c', age: 'toddler' }];
+    const links = compareLinks({ name: 'Hotel X', lat: 41.15, lng: -8.61 }).filter(([n]) => /expedia|hotels\.com|trip\.com|agoda/i.test(n)).map(([n, u]) => [n, /children=/.test(u)]);
+    const pt = MODES.train.dur(275, slowRail(S.cities[0], S.cities[1])), fr = MODES.train.dur(390, slowRail({ name: 'Paris', sub: 'France' }, { name: 'Lyon', sub: 'France' }));
+    openBook(); const k = document.querySelector('#bookIn [data-bdone]')?.dataset.bdone; document.querySelector(`#bookIn [data-bdone="${k}"]`).click(); const booked = !!S.booked?.[k];
+    document.querySelector(`#bookIn [data-bundo="${k}"]`).click(); const undone = !S.booked?.[k]; document.querySelector('#bookSheet')?.classList.remove('on');
+    S.checkMine = ['Pack the stroller', 'Call grandma']; S.checked = { mine1: 5 }; openCheck(); document.querySelector('#checkIn [data-ckrm="0"]').click();
+    return { links, rooms: roomCount(), pt, fr, booked, undone, mine: S.checkMine, checked: S.checked }; });
+  expect(r.links.length).toBe(2); expect(r.links.every(([, has]) => has)).toBe(true);
+  expect(r.rooms).toBe(1);
+  expect(r.pt).toBeGreaterThan(160); expect(r.fr).toBeLessThan(160);   // Porto to Lisbon about 3 hours; Paris to Lyon about 2
+  expect(r.booked).toBe(true); expect(r.undone).toBe(true);
+  expect(r.mine).toEqual(['Call grandma']); expect(r.checked.mine0).toBe(5); expect(r.checked.mine1).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+test('Go on a trip day: the next-stop and day-complete cards stay readable in the light and dark looks', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const box = document.querySelector('#goOut'), out = {};
+    box.insertAdjacentHTML('beforeend', `<div id="qcGo"><div class="navcard"><div class="navtop"><div><small>Next stop</small><b>Livraria Lello</b></div></div><div class="navstats"><div><b>1 km</b><span>to go</span></div></div><div class="trcard"><b>Departures near you</b><div class="trrow"><span class="trto">Hospital<small>Aliados</small></span><span class="trt">3 min</span></div></div><div class="navbtns"><button class="mini">I'm here</button></div></div><div class="donecard"><b>Day 2 complete</b><div class="navstats"><div><b>3</b><span>places</span></div></div><div class="navbtns"><button class="mini">Tomorrow</button></div></div></div>`);
+    const light = c => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (m[0] + m[1] + m[2]) / 3 > 200; };
+    for (const th of ['light', 'dark']) { document.documentElement.dataset.theme = th;
+      out[th] = ['.navtop b', '.navstats b', '.navstats span', '.trcard b', '.trto', '.trt', '.navcard .mini', '.donecard > b', '.donecard .navstats span', '.donecard .mini'].filter(q => !light(getComputedStyle(document.querySelector('#qcGo ' + q)).color)); }
+    document.querySelector('#qcGo').remove(); return out; });
+  expect(r).toEqual({ light: [], dark: [] });   // every word is light on the dark cards
+  expect(errors).toEqual([]);
+});
 test('saved trips show the leaving day, matching the trip title', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   expect(await page.evaluate(() => tlOut({ start: '2027-01-05', nights: 5, end: '2027-01-09' }))).toBe('2027-01-10');
@@ -688,7 +733,7 @@ test('hotel prices: live prices from the Amova server, compare links with trip d
   await expect(art.locator('.hrate b')).toContainText(String(Math.round(900 / n)));
   await art.locator('[data-cmp]').click();
   await expect(art.locator('.hcmp a', { hasText: 'Expedia' })).toHaveAttribute('href', new RegExp('startDate=' + ci + '&endDate=' + co));
-  await expect(art.locator('.hcmp a', { hasText: 'Agoda' })).toHaveAttribute('href', new RegExp('checkIn=' + ci));
+  await expect(art.locator('.hcmp a', { hasText: 'Agoda' })).toHaveCount(0); await expect(art.locator('.hcmp a', { hasText: 'Trip.com' })).toHaveCount(0);   // removed: their links opened empty (site test Dec 29)
   await page.screenshot({ path: 'test-results/hotel-prices.png' });
   await page.click('[data-hf="cheap"]');
   await expect(page.locator('.hcard').first()).toContainText('Hotel Centro Budget');
@@ -705,7 +750,7 @@ test('hotel prices stay hidden until the server has a price source; compare link
   await expect(art).toBeVisible(); await expect(art.locator('.hrate')).toHaveCount(0);
   await expect(page.locator('[data-hf="cheap"]')).toHaveCount(0);
   await art.locator('[data-cmp]').click();
-  await expect(art.locator('.hcmp a')).toHaveCount(6);
+  await expect(art.locator('.hcmp a')).toHaveCount(4);
   expect(errors).toEqual([]);
 });
 
