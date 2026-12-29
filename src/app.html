@@ -4615,7 +4615,7 @@ async function tlPull() { if (!cloudSess()) return; try { const r = await apiFet
   const by = new Map(TLIB.map(x => [x.id, x])), rby = new Map(R.map(x => [x.id, x]));
   const ahead = TLIB.some(x => { const y = rby.get(x.id); return !y || (+x.updated || 0) > (+y.updated || 0); });   // this device has a trip the server lacks or a newer edit (an upload cut off by a reload, a section switch or a closed page): send it now
   let changed = false; for (const x of R) { const mine = by.get(x.id); if (!mine || (+x.updated || 0) > (+mine.updated || 0)) { by.set(x.id, x); changed = true; } }
-  TLIB = [...by.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 40); tlSave(false);   // the server keeps at most 40 if (TLIB.length > R.length || changed || ahead) tlPush(); if (!$('#stab-trips')?.hidden) renderTrips(); } catch (e) {} }
+  TLIB = [...by.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 40); tlSave(false); if (TLIB.length > R.length || changed || ahead) tlPush(); if (!$('#stab-trips')?.hidden) renderTrips(); } catch (e) {} }
 function tlOpen(id) { const row = TLIB.find(x => x.id === id); if (!row) return; tlKeep();
   let t; try { t = cleanTrip(JSON.parse(JSON.stringify(row.trip))); } catch (e) { return toast('That trip could not be opened'); } dedupePlaces(t);
   const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai };
