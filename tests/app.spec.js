@@ -733,7 +733,7 @@ test('hotel prices: live prices from the Amova server, compare links with trip d
   await expect(art.locator('.hrate b')).toContainText(String(Math.round(900 / n)));
   await art.locator('[data-cmp]').click();
   await expect(art.locator('.hcmp a', { hasText: 'Expedia' })).toHaveAttribute('href', new RegExp('startDate=' + ci + '&endDate=' + co));
-  await expect(art.locator('.hcmp a', { hasText: 'Agoda' })).toHaveAttribute('href', new RegExp('checkIn=' + ci));
+  await expect(art.locator('.hcmp a', { hasText: 'Agoda' })).toHaveCount(0); await expect(art.locator('.hcmp a', { hasText: 'Trip.com' })).toHaveCount(0);   // removed: their links opened empty (site test Dec 29)
   await page.screenshot({ path: 'test-results/hotel-prices.png' });
   await page.click('[data-hf="cheap"]');
   await expect(page.locator('.hcard').first()).toContainText('Hotel Centro Budget');
@@ -750,7 +750,7 @@ test('hotel prices stay hidden until the server has a price source; compare link
   await expect(art).toBeVisible(); await expect(art.locator('.hrate')).toHaveCount(0);
   await expect(page.locator('[data-hf="cheap"]')).toHaveCount(0);
   await art.locator('[data-cmp]').click();
-  await expect(art.locator('.hcmp a')).toHaveCount(6);
+  await expect(art.locator('.hcmp a')).toHaveCount(4);
   expect(errors).toEqual([]);
 });
 
