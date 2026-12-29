@@ -1651,7 +1651,7 @@ test('top picks: in a city with no must-see list, a few landmark picks never pus
 test('inside ChatGPT or Claude: the panel sits at the side of a wide window and below the map in a narrow one, with smaller menus', async ({ page }) => {
   await page.addInitScript(() => { window.AMOVA_EMBED = 1; document.documentElement.classList.add('embed'); });
   await offline(page); await page.setViewportSize({ width: 768, height: 540 }); await open(page);
-  await page.evaluate(() => { document.documentElement.classList.add('emb-side'); go('explore'); });
+  await page.evaluate(() => { document.documentElement.classList.add('embed', 'emb-side'); go('explore'); });   // the chat app's page adds embed in its head; an init script runs before the html element exists
   const w = await page.evaluate(() => { const p = $('#panel').getBoundingClientRect(), st = $('.steps').getBoundingClientRect();
     return { pw: p.width, pl: p.left, sw: st.width, top: getComputedStyle($('.top')).display, ex: $('#exTitle') ? getComputedStyle($('#exTitle')).display : 'none', ac: $('#acRow') ? getComputedStyle($('#acRow')).display : 'none', padL: pad().left }; });
   expect(w.pw).toBeLessThanOrEqual(340); expect(w.pl).toBeLessThan(20); expect(w.sw).toBeLessThanOrEqual(340);
