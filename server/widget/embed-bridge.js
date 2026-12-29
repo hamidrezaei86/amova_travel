@@ -178,7 +178,7 @@
     return new Promise(function (res) { var id = ME + Math.random().toString(36).slice(2), busy = false, done = false;
       function on(e) { var m = e.data || {}; if (m.to !== ME || m.id !== id) return;
         if (m.t === 'busy') busy = true;
-        if (m.t === 'ans') { done = true; BC.removeEventListener('message', on); res(m.result); } }
+        if (m.t === 'ans') { done = true; BC.removeEventListener('message', on); if (m.trip) { try { adoptRemote(m.trip, m.updated || Date.now()); refit(); } catch (x) {} } res(m.result); } }   // this window shows the same trip afterwards
       BC.addEventListener('message', on); BC.postMessage({ t: 'ask', from: ME, id: id, name: name, args: args || {} });
       setTimeout(function () { if (!busy && !done) { BC.removeEventListener('message', on); res(null); } }, 400);
       setTimeout(function () { if (!done) { BC.removeEventListener('message', on); res({ content: [{ type: 'text', text: 'The Amova window opened larger did not answer in time; the change may still have happened there.' }], isError: true }); } }, 40000); });
@@ -186,7 +186,7 @@
   if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
     if (m.t !== 'ask' || m.from === ME || PASSIVE || !large() || !seen()) return;
     BC.postMessage({ t: 'busy', to: m.from, id: m.id });
-    call(m.name, m.args).then(function (r) { tellClaude(); BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: r }); },
+    call(m.name, m.args).then(function (r) { tellClaude(); BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: r, trip: cities().length ? tripForCloud() : null, updated: Date.now() }); },
       function (err) { BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true } }); });
   });
   if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
