@@ -665,9 +665,10 @@ export default {
         if (used >= cap) return json(req, { error: `This trip has used its ${cap} Amova AI requests. Keep planning by hand, or start a new trip.`, limit: true, left: 0 }, 429);
         if (dused >= dcap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
         later(Promise.all([env.AMOVA.put(tk, String(used + 1), { expirationTtl: 60 * 60 * 24 * 400 }), env.AMOVA.put(dk, String(dused + 1), { expirationTtl: 60 * 60 * 36 })]));
-        const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 1800, system: sys, messages: msgs }) });
+        const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 6000, system: sys, messages: msgs }) });   // the model thinks before it answers and that counts against max_tokens: at 1,800 the checklist's JSON was cut off mid-list (site test, Dec 29)
         const j = await r.json().catch(() => ({})); EV['ai:call'] = (EV['ai:call'] || 0) + 1;
         if (!r.ok) { EV['ai:fail'] = (EV['ai:fail'] || 0) + 1; return json(req, { error: 'Amova\'s AI is busy, try again in a moment' }, 502); }
+        if (j.stop_reason === 'max_tokens') EV['ai:cut'] = (EV['ai:cut'] || 0) + 1;
         return json(req, { text: (j.content || []).map(c => c.text || '').join(''), left: cap - used - 1, cap, trips: { used: tl.length, cap: tcap, pass } });
       }
       if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section

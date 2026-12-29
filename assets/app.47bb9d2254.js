@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -306,7 +306,7 @@ async function osrmGet(mode, path, ms) { const urls = [OSRM(mode) + path]; if (m
 // ================= WHERE =================
 const MODES = { train: { e: '🚆', n: 'Train', dep: '09:30', before: 20, after: 10, dur: (d, slow) => d >= 120 && !slow ? 15 + d / 170 * 60 : 25 + d / (slow ? 95 : 105) * 60 },   /* AT-29: long hops are mostly high-speed lines; not in countries without them (slowRail) */
   flight: { e: '✈️', n: 'Flight', dep: '10:30', before: 120, after: 40, dur: d => 50 + d / 750 * 60 },
-  bus: { e: '🚌', n: 'Bus', dep: '09:00', before: 15, after: 10, dur: d => 20 + d / 70 * 60 }, car: { e: '🚗', n: 'Drive', dep: '09:30', before: 0, after: 0, dur: d => d * 1.25 / 85 * 60 } };
+  bus: { e: '🚌', n: 'Bus', dep: '09:00', before: 15, after: 10, dur: d => 20 + d / 95 * 60 }, car: { e: '🚗', n: 'Drive', dep: '09:30', before: 0, after: 0, dur: d => d * 1.25 / 85 * 60 } };
 const r5 = m => Math.max(15, Math.round(m / 5) * 5);
 // Countries whose long-distance trains are mostly conventional (no 300 km/h lines between big cities): there a long hop takes far longer than in France, Spain or Italy (Porto to Lisbon is about 3 hours, not under 2)
 const SLOW_RAIL = /\b(portugal|greece|croatia|serbia|bosnia|montenegro|albania|north macedonia|romania|bulgaria|hungary|slovakia|slovenia|ireland|norway|finland|estonia|latvia|lithuania|poland|czechia|czech republic|morocco|tunisia|egypt|india|vietnam|thailand|malaysia|indonesia|mexico|argentina|chile|peru|brazil|canada|united states|usa|australia|new zealand|south africa)\b/i;
@@ -694,7 +694,7 @@ function carCfg() { const ds = tripDates(), sp = carSpots(), C = S.car || {}, tw
 function carLinks(c) { if (!c.from) return []; const lk = x => x.code || (x.name + (x.sub ? ',' + x.sub.split(',').pop().trim() : '')).replace(/\s+/g, '-'), hh = t => String(+String(t).split(':')[0]).padStart(2, '0') + 'h';
   const oneWay = c.to && c.to.k !== c.from.k, us = d => d ? d.slice(5, 7) + '/' + d.slice(8, 10) + '/' + d.slice(0, 4) : '', at = t => { const h = +String(t).split(':')[0]; return (h % 12 || 12) + '00' + (h < 12 ? 'AM' : 'PM'); };
   return [
-    ['Discover Cars', aff('dcars', `https://www.discovercars.com/search?location=${encodeURIComponent(c.from.code || c.from.name)}${oneWay ? '&dropoff=' + encodeURIComponent(c.to.code || c.to.name) : ''}&pickup_date=${c.d1}&pickup_time=${c.t1}&dropoff_date=${c.d2}&dropoff_time=${c.t2}`)],
+    ['Discover Cars', aff('dcars', 'https://www.discovercars.com/')],   // its search address needs Discover Cars' own place numbers, so a made-up search opened "Page not found"; the home page keeps the partner tag and they pick the place there
     ['KAYAK', `https://www.kayak.com/cars/${encodeURIComponent(lk(c.from))}${oneWay ? '/' + encodeURIComponent(lk(c.to)) : ''}/${c.d1}-${hh(c.t1)}/${c.d2}-${hh(c.t2)}`],
     ['Expedia', aff('expedia', `https://www.expedia.com/carsearch?locn=${encodeURIComponent(c.from.code || c.from.name)}${oneWay ? '&loc2=' + encodeURIComponent(c.to.code || c.to.name) : ''}&date1=${us(c.d1)}&date2=${us(c.d2)}&time1=${at(c.t1)}&time2=${at(c.t2)}`)],
     ['Turo', `https://turo.com/us/en/search?location=${encodeURIComponent(c.from.name)}&startDate=${us(c.d1)}&startTime=${c.t1}&endDate=${us(c.d2)}&endTime=${c.t2}`],
@@ -1119,7 +1119,7 @@ function hotelFits(x) {   // does a hotel in the list match the saved preference
 function flightPrefWords() { const F = { ...PREF.flight, stops: S.settings.fstops || 'any', time: S.settings.ftime || 'any' }, w = []; if (F.cabin !== 'economy') w.push(CABIN.find(x => x[0] === F.cabin)[1].toLowerCase() + ' class'); if (F.stops === '0') w.push('nonstop'); if (F.stops === '1') w.push('1 stop or fewer');
   if (F.airlines.trim()) w.push('on ' + F.airlines.trim()); if (F.avoid.trim()) w.push('not ' + F.avoid.trim()); if (F.alliance !== 'any') w.push(F.alliance + ' airlines');
   if (F.time === 'morning') w.push('departing in the morning'); if (F.time === 'afternoon') w.push('departing in the afternoon'); if (F.time === 'evening') w.push('departing in the evening'); if (F.time === 'noredeye') w.push('no red-eye flights');
-  if (F.bags !== '0') w.push('with ' + F.bags + ' checked bag' + (F.bags === '1' ? '' : 's')); return w.join(' '); }
+  return w.join(' '); }   // checked bags are left out: Google Flights can't read "with 1 checked bag" and opened an empty search for everyone (set bags on its own page)
 let prefTab = 'hotel';
 function openPrefs(tab) { prefTab = tab || prefTab; renderTravelPrefs(); $('#setSheet').classList.remove('on'); $('#prefSheet').classList.add('on'); }
 function renderTravelPrefs() { const H = PREF.hotel, F = PREF.flight, c = myCurrency();
@@ -1409,9 +1409,9 @@ function bookUrl(h) { const cid = h.city || cur()?.id, i0 = dayIndexOfCity(cid),
 // ---- hotel prices: dated links to compare sites (always), live prices from Amova's server (when its hotel-rates key is set) ----
 function stayOf(h) { const cid = h.city || cur()?.id, c = cities().find(x => x.id === cid) || cur(), ds = tripDates(), ci = ds[dayIndexOfCity(cid)] || S.settings.startDate, n = nightsOf(c) || 1;
   return { c, ci, co: ci ? isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + n * 864e5)) : '', n, ad: adultCount(), ka: kidAges() }; }
-function compareLinks(h) { const { c, ci, co, ad, ka } = stayOf(h), exK = ka.length ? '&children=' + encodeURIComponent(ka.map(a => '1_' + a).join(',')) : '', tpK = ka.length ? `&children=${ka.length}&ages=${ka.join(',')}` : '', agK = ka.length ? `&children=${ka.length}&childages=${ka.join(',')}` : '', q = encodeURIComponent(h.name + ', ' + (c?.name || '')), d = ci ? new Date(ci + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' to ' + new Date(co + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
-  return [['Booking.com', bookUrl(h)], ['Expedia', aff('expedia', `https://www.expedia.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}${exK}&rooms=1`)], ['Hotels.com', aff('hotels', `https://www.hotels.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}${exK}&rooms=1`)], ['Trip.com', aff('trip', `https://www.trip.com/hotels/list?keyword=${q}&checkin=${ci}&checkout=${co}&adult=${ad}${tpK}`)],
-    ['Agoda', `https://www.agoda.com/search?textToSearch=${q}&checkIn=${ci}&checkOut=${co}&adults=${ad}${agK}&rooms=1`], ['Google Hotels', `https://www.google.com/travel/search?q=${encodeURIComponent(h.name + ' ' + (c?.name || '') + (d ? ' ' + d : ''))}`]]; }
+function compareLinks(h) { /* Trip.com and Agoda are left out: their search pages need their own city numbers and opened empty (site test, Dec 29) */ const { c, ci, co, ad, ka } = stayOf(h), exK = ka.length ? '&children=' + encodeURIComponent(ka.map(a => '1_' + a).join(',')) : '', q = encodeURIComponent(h.name + ', ' + (c?.name || '')), d = ci ? new Date(ci + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' to ' + new Date(co + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  return [['Booking.com', bookUrl(h)], ['Expedia', aff('expedia', `https://www.expedia.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}${exK}&rooms=1`)], ['Hotels.com', aff('hotels', `https://www.hotels.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}${exK}&rooms=1`)],
+    ['Google Hotels', `https://www.google.com/travel/search?q=${encodeURIComponent(h.name + ' ' + (c?.name || '') + (d ? ' ' + d : ''))}`]]; }
 var CURR = { CA: 'CAD', US: 'USD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', CH: 'CHF', JP: 'JPY', IN: 'INR', AE: 'AED', SE: 'SEK', NO: 'NOK', DK: 'DKK', MX: 'MXN', TR: 'TRY' }; var EURO = /^(AT|BE|CY|DE|EE|ES|FI|FR|GR|HR|IE|IT|LT|LU|LV|MT|NL|PT|SI|SK)$/;
 function myCurrency() { try { const c = localStorage.getItem('amova.currency'); if (c && typeof FX !== 'undefined' && FX[c]) return c; } catch (e) {} if (S.settings.currency) return S.settings.currency; const r = (navigator.language || 'en-CA').split('-')[1]?.toUpperCase() || 'CA'; if (!CURR) return 'CAD'; return CURR[r] || (EURO.test(r) ? 'EUR' : 'USD'); }
 function money(v, c) { try { return new Intl.NumberFormat(typeof LOC !== 'undefined' ? LOC : undefined, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch (e) { return Math.round(v) + ' ' + c; } }   // function declaration: hoisted, so early callers (hotelPrefText at start-up) work
@@ -2442,7 +2442,7 @@ function budEditor(T) { const st = S.settings, s = budState(), m = v => money(Ma
 // the rental car, timed tickets). Each opens the partner already filled in with the dates, travellers, children's ages and budget.
 // Items tick off when marked booked or when a confirmation email is imported. (Booking and paying inside Amova needs partner booking APIs: not yet.)
 // Google Flights takes the whole search in words, so stops, times, cabin, bags and airlines all apply
-const gFlights = (a, b, d) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a} to ${b}${d ? ' on ' + d : ''} ${flightPrefWords()}`.trim())}`;
+const gFlights = (a, b, d) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a} to ${b}${d ? ' on ' + d : ''} ${flightPrefWords()}`.replace(/\s+/g, ' ').trim())}`;
 // Travel insurance: SafetyWing Nomad Insurance through Amova's Ambassador link (10% referral, joined 13 Dec 2026).
 // CJ applications (World Nomads, Heymondo, Travel Guard) are pending; Insurance is sold by the partner, never by Amova.
 // eSIM: Simbye through Awin (advertiser 107814, joined 15 Dec 2026; 15-20% commission, 30-day cookie, deep links).
@@ -3066,8 +3066,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3203,8 +3202,9 @@ $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPr
   if (e.target.closest('#ckAddB')) { const v = $('#ckAdd').value.trim(); if (v) { (S.checkMine ||= []).push(v.slice(0, 120)); save(); renderCheck(); } return; }
   const b = e.target.closest('#ckAI'); if (!b) return; if (!aiOn()) { openPaywall('checkai'); return; } b.disabled = true; b.textContent = 'Checking the rules…';
   try { const raw = await aiCall([{ role: 'user', content: JSON.stringify({ countries: tripCountries(), cities: cities().map(c => c.name), start: S.settings.startDate, nights: cities().reduce((n, c) => n + nightsOf(c), 0), passport: passport() || 'unknown', travellers: famForAI() || [{ age: 'adult' }] }) }], CHECK_SYS);
-    const j = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}'); S.checkAI = (j.items || []).slice(0, 12).map(x => ({ g: String(x.g || 'Entry rules').slice(0, 30), t: String(x.t || '').slice(0, 160), sub: String(x.sub || '').slice(0, 120), link: /^https:\/\/[\w.-]+\.(gov|gc\.ca|gov\.uk|europa\.eu|gouv\.fr|gob\.es|admin\.ch|govt\.nz|gov\.au)(\/|$)/.test(x.link || '') ? x.link : '' })).filter(x => x.t);
-    save(); track('check:ai'); } catch (x) { toast(String(x.message || 'Could not check the rules right now')); }
+    const body = raw.match(/\{[\s\S]*/)?.[0] || '{}'; let j; try { j = JSON.parse(body.match(/\{[\s\S]*\}/)?.[0] || '{}'); } catch (e) { const k = body.lastIndexOf('},'); j = k > 0 ? JSON.parse(body.slice(0, k + 1) + ']}') : { items: [] }; }   // a reply cut off mid-list keeps the items that came through whole
+    S.checkAI = (j.items || []).slice(0, 12).map(x => ({ g: String(x.g || 'Entry rules').slice(0, 30), t: String(x.t || '').slice(0, 160), sub: String(x.sub || '').slice(0, 120), link: /^https:\/\/[\w.-]+\.(gov|gc\.ca|gov\.uk|europa\.eu|gouv\.fr|gob\.es|admin\.ch|govt\.nz|gov\.au)(\/|$)/.test(x.link || '') ? x.link : '' })).filter(x => x.t);
+    save(); track('check:ai'); } catch (x) { const m = String(x?.message || ''); toast(!m || /JSON|Unexpected|Expected|position/i.test(m) ? 'Could not check the rules right now. Try again in a moment.' : m); }   // never show a code message
   renderCheck(); });
 $('#checkIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ckAdd') $('#ckAddB').click(); });
 // ================= saved cards (Settings → Payment) =================
@@ -4268,7 +4268,7 @@ function openVoice() {
     <div class="vlog" id="vLog" aria-live="polite"></div><div class="vlive" id="vLive"></div>
     <div class="askrow" style="margin-top:10px"><input class="input" id="vText" placeholder="Or type here" autocomplete="off" ${aiOn() ? '' : 'disabled'}><button class="cta" id="vGo" style="width:auto;padding:0 16px" ${aiOn() ? '' : 'disabled'}>Send</button></div>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="cta ghost" id="vClose">Close</button></div>
-    <small class="vpriv">${m === 'openai' ? 'ChatGPT turns your voice into text and plans with your own key.' : m === 'browser' ? `Your browser turns your voice into text; ${P} understands it and plans, with your own key.` : ''} ${aiOn() ? 'Amova\'s server never receives your voice or your words.' : ''}</small>`;
+    <small class="vpriv">${m === 'openai' ? 'ChatGPT turns your voice into text and plans with your own key.' : m === 'browser' ? (userAI() ? `Your browser turns your voice into text; ${P} understands it and plans, with your own key.` : 'Your browser turns your voice into text. Your words then go through Amova\'s server to its AI, which plans your trip.') : ''}</small>`;   // the old line said Amova's server never receives your words; with Amova's own AI it does
   $('#voiceSheet').classList.add('on'); vDrawLog();
   $('#vMic') && ($('#vMic').onclick = () => V.on ? (V.phase === 'speaking' ? (speechSynthesis.cancel(), V.audio?.pause(), vListen()) : voiceEnd('Paused. Tap to talk again.')) : voiceStart());
   const send = () => { const t = $('#vText').value.trim(); if (!t) return; $('#vText').value = ''; vTurn(t); };
@@ -4883,7 +4883,7 @@ function findLinks(b) { const d0 = (b.start || '').slice(0, 10), d1 = (b.end || 
   if (b.kind === 'hotel' && b.city) out.push(['Find a stay on Booking.com', aff('booking', `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(b.city)}${d0 ? '&checkin=' + d0 : ''}${d1 ? '&checkout=' + d1 : ''}&group_adults=1&no_rooms=1${bookingFilters()}`)], ['Expedia', aff('expedia', `https://www.expedia.com/Hotel-Search?destination=${encodeURIComponent(b.city)}${d0 ? '&startDate=' + d0 : ''}${d1 ? '&endDate=' + d1 : ''}&adults=1&rooms=1`)]);
   if ((b.kind === 'flight' || b.kind === 'train') && b.from && b.to) out.push([b.kind === 'flight' ? 'Compare flights' : 'Find trains', b.kind === 'flight' ? `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${b.from} to ${b.to}${d0 ? ' on ' + d0 : ''} ${flightPrefWords()}`)}` : `https://www.thetrainline.com/search/${encodeURIComponent(b.from)}/${encodeURIComponent(b.to)}${d0 ? '/' + d0 : ''}`]);
   if (b.kind === 'flight' && b.from && b.to) flightLinks({ name: b.from }, { name: b.to }, d0).forEach(x => out.push(x));
-  if (b.kind === 'car' && b.city) out.push(['Compare rental cars', aff('dcars', `https://www.discovercars.com/search?location=${encodeURIComponent(b.city)}${d0 ? '&pickup_date=' + d0 : ''}${d1 ? '&dropoff_date=' + d1 : ''}`)]);
+  if (b.kind === 'car' && b.city) out.push(['Compare rental cars', aff('dcars', 'https://www.discovercars.com/')]);
   return out.map(([n, u]) => `<a class="mini" href="${esc(u)}" target="_blank" rel="noopener sponsored">${n}</a>`).join(''); }
 function bookingForm() { const o = ORG.org, b = BKD, people = [{ name: (o.ownerName || 'Owner') + ' (owner)', email: o.ownerEmail }, ...(o.members || []).map(m => ({ name: m.name + (m.status === 'invited' ? ' (invited)' : ''), email: m.email }))].filter(p => p.email);
   const f = (k, label, ph, type = 'text') => `<div class="pf"><label for="bk_${k}">${label}</label><input class="input" id="bk_${k}" data-bk="${k}" type="${type}" placeholder="${esc(ph)}" value="${esc(b[k] || '')}"></div>`, trip = b.kind === 'flight' || b.kind === 'train';
@@ -5270,7 +5270,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

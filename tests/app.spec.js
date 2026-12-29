@@ -333,7 +333,7 @@ test('the flight home keeps the last full day: with only its time typed it goes 
   expect(r.dates2).toEqual(r.dates); expect(r.d2).toContain('Apr 17'); expect(r.d2).toContain('3 nights');
   expect(errors).toEqual([]);
 });
-test('site test fixes: children reach every hotel site, one room for a couple with a toddler, slower trains where there are no fast lines, booked can be undone, own checklist items can be removed', async ({ page }) => {
+test('site test fixes: children reach every hotel site (and no empty Trip.com or Agoda link), one room for a couple with a toddler, slower trains where there are no fast lines, booked can be undone, own checklist items can be removed', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { S.settings.startDate = '2027-04-14';
     S.cities = [{ id: 'cP', name: 'Porto', sub: 'Portugal', nights: 3, lat: 41.15, lng: -8.61 }, { id: 'cL', name: 'Lisbon', sub: 'Portugal', nights: 2, lat: 38.72, lng: -9.14 }];
@@ -344,7 +344,7 @@ test('site test fixes: children reach every hotel site, one room for a couple wi
     document.querySelector(`#bookIn [data-bundo="${k}"]`).click(); const undone = !S.booked?.[k]; document.querySelector('#bookSheet')?.classList.remove('on');
     S.checkMine = ['Pack the stroller', 'Call grandma']; S.checked = { mine1: 5 }; openCheck(); document.querySelector('#checkIn [data-ckrm="0"]').click();
     return { links, rooms: roomCount(), pt, fr, booked, undone, mine: S.checkMine, checked: S.checked }; });
-  expect(r.links.length).toBeGreaterThanOrEqual(3); expect(r.links.every(([, has]) => has)).toBe(true);
+  expect(r.links.length).toBe(2); expect(r.links.every(([, has]) => has)).toBe(true);
   expect(r.rooms).toBe(1);
   expect(r.pt).toBeGreaterThan(160); expect(r.fr).toBeLessThan(160);   // Porto to Lisbon about 3 hours; Paris to Lyon about 2
   expect(r.booked).toBe(true); expect(r.undone).toBe(true);
