@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -267,12 +267,12 @@ const hashStr = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.leng
 const tripHash = () => hashStr(JSON.stringify(tripForCloud()));
 const tripEmpty = t => !(t?.cities?.length);
 let pushT, pulling = false, pulled = false, lastPush = 0;
-async function pushNow() { if (!cloudSess() || pulling || !pulled || (typeof viewOnly !== 'undefined' && viewOnly)) return; const body = tripForCloud(), h = hashStr(JSON.stringify(body)); if (h === S.syncHash || tripEmpty(body)) return;
-  const updated = Date.now(); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip: body, updated }) }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
-// at most one trip upload every 2 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
-function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 120000 - Date.now())); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; lastPush = Date.now(); pushNow(); } });
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(); } });
+async function pushNow(ka) { if (!cloudSess() || pulling || !pulled || (typeof viewOnly !== 'undefined' && viewOnly)) return; const body = tripForCloud(), h = hashStr(JSON.stringify(body)); if (h === S.syncHash || tripEmpty(body)) return;
+  const updated = Date.now(), payload = JSON.stringify({ trip: body, updated }); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: !!ka && payload.length < 60000 }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
+// at most one trip upload every 5 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
+function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 300000 - Date.now())); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; lastPush = Date.now(); pushNow(true); } });   // keepalive only here, as the page closes
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(true); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
   pulling = true; S = { ...blank(), ...cleanTrip(remote), ...keep, updatedAt: updated, syncedAt: updated }; S.settings = { ...DEF, ...S.settings, gkey: gk }; S.track = { points: [], visited: {}, delays: {}, day: 0, ...S.track }; if (!S.track.points.length) S.track.points = pts;
   S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; try { famSync(); } catch (e) {} if (typeof go === 'function') go(cities().length ? (S.step || 'who') : 'who'); }
@@ -2951,8 +2951,8 @@ function tripSnap() { const t = tripForCloud(); (t.places || []).forEach(p => de
 const tlOut = x => x.start ? isoDay(new Date(new Date(x.start + 'T00:00:00Z').getTime() + Math.max(1, +x.nights || 1) * 864e5)) : x.end;
 function tripMeta(t) { const st = t.settings || {}, cs = t.cities || [], n = cs.reduce((x, c) => x + (+c.nights || 1), 0), start = st.startDate || '';
   const end = start ? isoDay(new Date(new Date(start + 'T00:00:00Z').getTime() + Math.max(0, n - 1) * 864e5)) : ''; return { name: autoTripName(t) || 'New trip', start, end, nights: n }; }
-function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 120000 - Date.now())); } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(); } });   // library uploads: at most every 2 minutes, last change sent when the page is hidden
+function tlSave(push = true) { try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (e) { TLIB = TLIB.slice(0, 10); try { localStorage.setItem(TL_KEY, JSON.stringify(TLIB)); } catch (x) {} } if (push && cloudSess()) { clearTimeout(tlT); tlT = setTimeout(() => { tlLast = Date.now(); tlT = null; tlPush(); }, Math.max(5000, tlLast + 300000 - Date.now())); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tlT) { clearTimeout(tlT); tlT = null; tlLast = Date.now(); tlPush(true); } });   // library uploads: at most every 5 minutes, last change sent when the page is hidden
 const TL_FREE = 2, tlFull = () => !proNow() && TLIB.length >= TL_FREE;
 const tlSameAs = () => { const k = cities().map(c => c.name.toLowerCase()).sort().join('|'), d = S.settings.startDate || ''; return TLIB.find(x => x.id !== S.tripId && (x.trip?.cities || []).map(c => c.name.toLowerCase()).sort().join('|') === k && (!d || !x.start || x.start === d)); };
 function tlCreatedNote(name) { const T = window.AITRIPS; let extra = '';
@@ -2966,7 +2966,7 @@ function tlKeep() { if (!cities().length) return; let isNew = false;
   if (!S.tripId || !TLIB.some(x => x.id === S.tripId)) { const same = tlSameAs(); if (same) { if (!S.tripId || S.tripId !== same.id) { S.tripId = same.id; toast('📂 Back to your trip: ' + same.name); } } else isNew = true; }
   if (!S.tripId) S.tripId = 't' + uid(); if (!S.created) S.created = Date.now(); if (!TLIB.some(x => x.id === S.tripId) && tlFull()) { if (!tlKeep.told && (() => { try { const d = new Date().toISOString().slice(0, 10); if (localStorage.getItem('amova_tltold') === d) return false; localStorage.setItem('amova_tltold', d); } catch (e) {} return true; })()) { tlKeep.told = 1; toast('The free plan keeps 2 trips. Delete one in Settings → Trips, or get Amova Pro to keep them all.'); } return; } const snap = tripSnap(), m = tripMeta(snap), i = TLIB.findIndex(x => x.id === S.tripId), row = { id: S.tripId, ...m, updated: Date.now(), trip: snap };
   if (i >= 0) TLIB[i] = row; else TLIB.unshift(row); TLIB = TLIB.slice(0, 40); tlSave(); if (isNew && i < 0) tlCreatedNote(m.name); }
-async function tlPush() { if (!cloudSess()) return; try { await apiFetch('/me/trips' + (WS === 'biz' ? '?ws=biz' : ''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trips: TLIB, updated: Date.now() }) }, 20000); } catch (e) {} }
+async function tlPush(ka) { if (!cloudSess()) return; const payload = JSON.stringify({ trips: TLIB, updated: Date.now() }); try { await apiFetch('/me/trips' + (WS === 'biz' ? '?ws=biz' : ''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: !!ka && payload.length < 60000 }, 20000); } catch (e) {} }
 async function tlPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/trips' + (WS === 'biz' ? '?ws=biz' : '')); if (!r.ok) return; const j = await r.json(); const R = Array.isArray(j.trips) ? j.trips : [];
   const by = new Map(TLIB.map(x => [x.id, x])); let changed = false; for (const x of R) { const mine = by.get(x.id); if (!mine || (+x.updated || 0) > (+mine.updated || 0)) { by.set(x.id, x); changed = true; } }
   TLIB = [...by.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0)); tlSave(false); if (TLIB.length > R.length || changed) tlPush(); if (!$('#stab-trips')?.hidden) renderTrips(); } catch (e) {} }
@@ -3102,8 +3102,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3581,7 +3580,8 @@ async function addAccount(prov, email) {
     toast(had ? `Full access for ${l.email}` : `${l.email} connected`); scanBookings([l]); }
   catch (e) { toast(e.message || 'Could not add the account'); }
 }
-function signOut(quiet) { try { localStorage.removeItem(SESS_KEY); } catch (e) {} links().forEach(l => { if (l.prov === 'google' && l.token && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(l.token); } catch (e) {} }); S.account = null; S.links = []; saveNow(); renderAccount(); if (quiet !== true) toast('Signed out'); }
+function signOut(quiet) { if (pushT) { clearTimeout(pushT); pushT = null; pushNow(); } if (tlT) { clearTimeout(tlT); tlT = null; tlPush(); }   // waiting saves go out (they read the session before the first await)
+  try { localStorage.removeItem(SESS_KEY); } catch (e) {} links().forEach(l => { if (l.prov === 'google' && l.token && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(l.token); } catch (e) {} }); S.account = null; S.links = []; saveNow(); renderAccount(); if (quiet !== true) toast('Signed out'); }
 async function linkToken(l, interactive) {
   if (l.exp > Date.now()) return l.token;
   if (l.refresh) { const t = l.prov === 'microsoft' && !isNative() ? await msToken(l.email, l.refresh, msScope(l)).catch(() => null) : isNative() ? await nativeRefresh(l.prov, l.refresh, l.prov === 'microsoft' ? msScope(l) : undefined) : null; if (t?.token) { Object.assign(l, t); saveNow(); return l.token; } }
@@ -5328,7 +5328,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
