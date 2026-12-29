@@ -1775,3 +1775,16 @@ test('dark theme: the estimated total in Confirm and book can be read (site test
   const c = await page.evaluate(() => { openBook(); const e = document.querySelector('#bookIn .budstat'), lum = x => { const [r, g, b] = x.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 255000; }; return [lum(getComputedStyle(e).backgroundColor), lum(getComputedStyle(e.querySelector('b')).color)]; });
   expect(Math.abs(c[0] - c[1])).toBeGreaterThan(.5);
 });
+
+test('a trip-list edit whose upload was cut off is sent the next time the list is read from the server', async ({ page }) => {
+  await offline(page); const puts = [];
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { puts.push(q.postDataJSON()); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ trips: [{ id: 'tX', name: 'Lisbon', updated: 1000, trip: { v: 2, cities: [] } }], updated: 1000 }) });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  await page.evaluate(async () => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig');
+    TLIB = [{ id: 'tX', name: 'Lisbon and Porto', updated: 2000, trip: { v: 2, cities: [] } }]; tlSave(false); await tlPull(); });   // same trip, newer edit on this device than on the server
+  await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
+  expect(puts[0].trips.find(x => x.id === 'tX').name).toBe('Lisbon and Porto');
+});
