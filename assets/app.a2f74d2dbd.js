@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -1641,6 +1641,8 @@ function travelFor(di) {
   const leave = dep - L.M.before - tA, arr = dep + L.dur, atHotel = arr + L.M.after + tB; L.no = S.legs[c.id]?.no;
   return { L, from: p, to: c, A, B, ha, hb, tA, tB, dep, arr, leave, atHotel, ready: atHotel + 20 };
 }
+// a day's start and end point: the city's hotel or temporary centre; if the base set changed and the plan isn't rebuilt yet, the city's first place, so nothing reads a missing base (was a crash in the day timing)
+function baseIdxFor(cid) { const b = S.places.findIndex(p => p.type === 'base' && p.city === cid); if (b >= 0) return b; const f = S.places.findIndex(p => p.city === cid); return f >= 0 ? f : (S.places.length ? 0 : -1); }
 function buildDays() { const dS = Core.toMin(S.settings.dayStart) ?? 540, dE = Core.toMin(S.settings.dayEnd) ?? 1200;
   return tripDates().map((ds, di) => { const c = dayCity(di), tv = travelFor(di); let start = dS; if (tv) start = Math.min(dE, Math.max(dS, tv.ready));
     let end = dE, out = null; const O = S.outbound;
@@ -1648,7 +1650,7 @@ function buildDays() { const dS = Core.toMin(S.settings.dayStart) ?? 540, dE = C
       const leave = O.dep - M.before - car, far = Core.hav(B || c, O.hub) > 60000; if (leave < dS - 90 || far) out = { O, M, B, car, leave, far, impossible: leave < dS - 90 };
       if (!out?.impossible) { end = Math.min(dE, leave - 15); if (end < start + 45) start = end = Math.max(0, Math.min(start, end)); out = { O, M, B, car, leave, far }; } }   // too little time before leaving for the flight: no sights that morning, never a stop after leaving the hotel
     const skipBrk = Object.keys(S.picks || {}).filter(k => S.picks[k] === 'none' && k.startsWith(di + ':break@')).map(k => S.places.findIndex(p => p.id === k.split('@')[1])).filter(i => i >= 0);
-    return { date: ds, di, city: c?.id, baseIdx: S.places.findIndex(p => p.type === 'base' && p.city === c?.id), start, end, travel: tv, out, skipBrk }; }); }
+    return { date: ds, di, city: c?.id, baseIdx: baseIdxFor(c?.id), start, end, travel: tv, out, skipBrk }; }); }
 let planDay = 0;
 const PL = () => S.plans[0];
 
@@ -1801,7 +1803,7 @@ function daySim(ctx, days, di) {
   return { sim: s.ok ? s : Core.simulateDay(ctx, { ...days[di], end: 1e6, di: null }, seq), late: !s.ok };
 }
 // day names: neighbourhood + highlights --------------------------------
-function dayPlaces(di) { const pd = PL().days[di]; return (pd.replan ? pd.replan.done.concat(pd.replan.seq) : pd.seq).map(pById).filter(Boolean); }
+function dayPlaces(di) { const pd = S.plans && PL().days[di]; if (!pd) return []; return (pd.replan ? pd.replan.done.concat(pd.replan.seq) : pd.seq).map(pById).filter(Boolean); }
 // the hero's second line: what else the day holds, so it doesn't repeat the title
 function highlights(di) { const ps = dayPlaces(di).filter(p => p.type !== 'base' && p.name), title = dayTitle(di).toLowerCase();
   const rest = ps.filter(p => !title.includes(shortName(p.name).toLowerCase())); if (!ps.length) return '';
@@ -1810,7 +1812,7 @@ function highlights(di) { const ps = dayPlaces(di).filter(p => p.type !== 'base'
 const shortName = n => (n || '').split(/[,(–—]/)[0].replace(/^(The|Basilica of|Church of|Museum of)\s+/i, '').trim();
 function dayTitle(di) { const a = dayPlaces(di).filter(p => p.type !== 'base' && !p.auto)   // AT-12: one stable title everywhere — the day's two biggest picks, never a suggestion
     .map((p, i) => ({ p, i, w: (p.priority === 'must' ? 1000 : 0) + (+p.duration || 60) })).sort((x, y) => y.w - x.w || x.i - y.i), top = a.slice(0, 2).map(o => shortName(o.p.name)).filter(Boolean);
-  if (top.length === 2 && (top[0] + top[1]).length > 30) top.length = 1; return top.join(' & ') || PL().days[di]?.area || (dayCity(di)?.name ?? 'Free day'); }
+  if (top.length === 2 && (top[0] + top[1]).length > 30) top.length = 1; return top.join(' & ') || S.plans?.[0]?.days[di]?.area || (dayCity(di)?.name ?? 'Free day'); }
 async function nameDays() {
   for (let di = 0; di < (S.plans ? PL().days.length : 0); di++) {
     const pd = PL().days[di], ps = dayPlaces(di); if (pd.area !== undefined || !ps.length) continue; pd.area = '';
@@ -1819,7 +1821,7 @@ async function nameDays() {
       const nm = p.district || p.locality || p.suburb || ''; if (nm && nm !== dayCity(di)?.name) pd.area = nm; } catch (e) {}
     save();
   }
-  if (S.step === 'plan') { const hs = $$('.dcard b'); PL().days.forEach((_, i) => { if (hs[i]) hs[i].textContent = dayTitle(i); }); const t = $('.hero h3'); if (t) t.textContent = dayTitle(planDay); }
+  if (S.step === 'plan' && S.plans) { const hs = $$('.dcard b'); PL().days.forEach((_, i) => { if (hs[i]) hs[i].textContent = dayTitle(i); }); const t = $('.hero h3'); if (t) t.textContent = dayTitle(planDay); }   // the plan can be cleared while names load
 }
 // food & break spots ---------------------------------------------------
 const spotCache = {};
@@ -3105,8 +3107,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5332,7 +5333,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
