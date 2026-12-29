@@ -4123,7 +4123,7 @@ async function aiApply(actions) {
         if (at) spotCache[spotKey(e, at)] = [item, ...list.filter(x => x.name !== a.name)]; S.picks[brkKey(di, e)] = a.name; done.push(`🍽️ ${a.meal} → ${a.name}`); }
       else if (a.type === 'set_preference') { const map0 = { dayStarts: 'dayStart', dayEnds: 'dayEnd' }, k = map0[a.key] || a.key;
         if (k === 'pace' && PACE[a.value]) { S.settings.pace = a.value; Object.assign(S.settings, PACE[a.value]); famLimits(); } else if (k === 'stamina' && STAMINA[a.value]) S.settings.stamina = a.value; else if ((k === 'dayStart' || k === 'dayEnd') && /^\d{1,2}:\d{2}$/.test(a.value)) S.settings[k] = a.value.padStart(5, '0');
-        else if (k === 'budget') { const raw = String(a.value || '').toLowerCase(), cc = (raw.match(/\b([a-z]{3})\b/) || [])[1]; let v = (parseFloat(raw.replace(/[^\d.]/g, '')) || 0) * (/\dk\b/.test(raw.replace(/\s/g, '')) ? 1000 : 1);
+        else if (k === 'budget') { const raw = String(a.value || '').toLowerCase(), cc = (raw.match(/\b[a-z]{3}\b/g) || []).filter(w => FX[w.toUpperCase()]).pop(); let v = (parseFloat(raw.replace(/[^\d.]/g, '')) || 0) * (/\dk\b/.test(raw.replace(/\s/g, '')) ? 1000 : 1);
           if (cc && cc.toUpperCase() !== myCurrency()) v = fxTo(v, cc.toUpperCase(), myCurrency()); S.settings.budget = Math.max(0, Math.round(v)); try { renderBud(); } catch (e) {}
           done.push(`💰 Trip budget → ${S.settings.budget ? money(S.settings.budget, myCurrency()) : 'none'}`); continue; }   // a total for the whole trip, compared with the cost estimate; no re-plan
         else continue;

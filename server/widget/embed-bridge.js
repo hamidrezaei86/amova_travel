@@ -141,7 +141,8 @@
     if (show === 'costs') setTimeout(function () { try { openCosts(); } catch (e) {} }, 500);
   }
   async function applyCall(sc) {   // a follow-up for the trip that is open here
-    if (!inPlace(sc)) { openTrip(sc); setTimeout(function () { extras(sc); tellClaude(); }, 1500); return; }
+    if (sc && sc.saved_trip) { try { adoptRemote(sc.saved_trip, sc.saved_updated || Date.now()); go('plan'); refit(); AUTO = true; savedHash = curHash(); } catch (e) {} bar(); tellClaude(); return; }
+    if (!inPlace(sc)) { AUTO = false; savedHash = ''; bar(); openTrip(sc); setTimeout(function () { extras(sc); tellClaude(); }, 1500); return; }   // another trip: it isn't the account's saved one
     var c = sc.amova_call, a = c.args || {}, st = S.settings || {}, acts = [];
     if (c.tool === 'plan_trip') (a.destinations || []).forEach(function (x, i) { if (+x.nights > 0 && +cities()[i].nights !== +x.nights) acts.push({ type: 'set_nights', city: cities()[i].name, nights: +x.nights }); });
     if (a.pace && st.pace !== a.pace) acts.push({ type: 'set_preference', key: 'pace', value: a.pace });
@@ -173,21 +174,27 @@
   }
   // Claude sends an app tool call to one window only, often the one in the chat while the person looks at the one opened larger.
   // A window in the chat passes the call to a live window opened larger, if there is one, so the change shows where they look.
+  function tripKey() { return cities().map(function (c) { return norm(c.name); }).join('|'); }
   function viaFront(name, args) {
-    if (!BC || large() || PASSIVE || !seen()) return Promise.resolve(null);
-    return new Promise(function (res) { var id = ME + Math.random().toString(36).slice(2), busy = false, done = false;
+    if (!BC || large() || !seen()) return Promise.resolve(null);
+    return new Promise(function (res) { var id = ME + Math.random().toString(36).slice(2), chosen = null, done = false;
+      function finish(r) { if (done) return; done = true; BC.removeEventListener('message', on); res(r); }
       function on(e) { var m = e.data || {}; if (m.to !== ME || m.id !== id) return;
-        if (m.t === 'busy') busy = true;
-        if (m.t === 'ans') { done = true; BC.removeEventListener('message', on); if (m.trip) { try { adoptRemote(m.trip, m.updated || Date.now()); refit(); } catch (x) {} } res(m.result); } }   // this window shows the same trip afterwards
-      BC.addEventListener('message', on); BC.postMessage({ t: 'ask', from: ME, id: id, name: name, args: args || {} });
-      setTimeout(function () { if (!busy && !done) { BC.removeEventListener('message', on); res(null); } }, 400);
-      setTimeout(function () { if (!done) { BC.removeEventListener('message', on); res({ content: [{ type: 'text', text: 'The Amova window opened larger did not answer in time; the change may still have happened there.' }], isError: true }); } }, 40000); });
+        if (m.t === 'busy' && !chosen && !done) { chosen = m.from; BC.postMessage({ t: 'run', id: id, to: m.from }); }   // only the first window that offers runs it
+        if (m.t === 'ans' && m.from === chosen) { if (m.trip) { try { adoptRemote(m.trip, m.updated || Date.now()); refit(); } catch (x) {} } finish(m.result); } }   // this window shows the same trip afterwards
+      BC.addEventListener('message', on);
+      BC.postMessage({ t: 'ask', from: ME, id: id, name: name, args: args || {}, passive: PASSIVE, key: tripKey() });
+      setTimeout(function () { if (!chosen) finish(null); }, 900);
+      setTimeout(function () { finish({ content: [{ type: 'text', text: 'The open Amova window did not answer in time; the change may still have happened there.' }], isError: true }); }, 40000); });
   }
+  var asks = {};
   if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
-    if (m.t !== 'ask' || m.from === ME || PASSIVE || !large() || !seen()) return;
-    BC.postMessage({ t: 'busy', to: m.from, id: m.id });
-    call(m.name, m.args).then(function (r) { tellClaude(); BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: r, trip: cities().length ? tripForCloud() : null, updated: Date.now() }); },
-      function (err) { BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true } }); });
+    if (m.t === 'ask') { if (m.from === ME || PASSIVE || !seen() || !(large() || m.passive)) return;
+      if (m.key && cities().length && m.key !== tripKey()) return;   // another trip: not this window's change
+      asks[m.id] = m; BC.postMessage({ t: 'busy', to: m.from, from: ME, id: m.id }); return; }
+    if (m.t === 'run' && m.to === ME) { var a = asks[m.id]; delete asks[m.id]; if (!a || PASSIVE) return;
+      call(a.name, a.args).then(function (r) { tellClaude(); BC.postMessage({ t: 'ans', to: a.from, from: ME, id: a.id, result: r, trip: cities().length ? tripForCloud() : null, updated: Date.now() }); },
+        function (err) { BC.postMessage({ t: 'ans', to: a.from, from: ME, id: a.id, result: { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true } }); }); }
   });
   if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
     if (m.t === 'go' && m.to === ME && offers[m.at]) { var o = offers[m.at]; delete offers[m.at]; if (PASSIVE) return;
@@ -196,7 +203,7 @@
     if (m.t !== 'new' || m.from === ME || PASSIVE || !myAt || !(m.at > myAt) || !cities().length || !seen()) return;
     if (Date.now() - m.at > FRESH) return;
     if (large()) { offers[m.at] = { kind: 'take', sc: m.sc }; BC.postMessage({ t: 'take', to: m.from, from: ME }); return; }
-    if (inPlace(m.sc)) { offers[m.at] = { kind: 'state' }; BC.postMessage({ t: 'state', to: m.from, from: ME, trip: tripForCloud(), updated: Date.now(), auto: AUTO }); return; }
+    if (inPlace(m.sc)) { if (Object.keys(offers).some(function (k) { return offers[k].kind === 'state'; })) return; offers[m.at] = { kind: 'state' }; setTimeout(function () { delete offers[m.at]; }, 3000); BC.postMessage({ t: 'state', to: m.from, from: ME, trip: tripForCloud(), updated: Date.now(), auto: AUTO }); return; }
     myAt = m.at; setTimeout(stepAside, 1000);   // a different trip: the new window opens it, this one steps aside
   });
 
@@ -205,12 +212,14 @@
     if (m.id != null && !m.method && pend[m.id]) { var p = pend[m.id]; delete pend[m.id]; m.error ? p.rej(new Error(m.error.message || 'error')) : p.res(m.result); return; }
     if (m.method === 'ui/notifications/tool-result') { var r = m.params || {}, am = r._meta && r._meta.amova, rsc = r.structuredContent || (r.result && r.result.structuredContent) || {};
       if (am && am.account) ACC = am.account.name || 'your';
-      if (am && am.trip) { try { adoptRemote(am.trip, am.updated || Date.now()); go('plan'); refit(); AUTO = true; savedHash = curHash(); } catch (e) {} bar(); return; }
+      if (am && am.trip) { var ssc = { amova_call: { at: Date.now(), seq: 0, tool: 'open_amova', args: { saved: true } }, saved_trip: am.trip, saved_updated: am.updated };
+        handoff(ssc, function () { try { adoptRemote(am.trip, am.updated || Date.now()); go('plan'); refit(); AUTO = true; savedHash = curHash(); } catch (e) {} bar(); }); return; }
       handoff(rsc, function () { openTrip(rsc); if (Date.now() - callAt(rsc) < FRESH) setTimeout(function () { extras(rsc); }, 1500); bar(); });
       return; }
     if (m.method === 'ui/notifications/host-context-changed') { hostCtx = Object.assign(hostCtx, m.params || {}); layout(); return; }
     if (m.method === 'tools/list') return reply(m.id, { tools: TOOLS });
-    if (m.method === 'tools/call' && PASSIVE) return reply(m.id, { content: [{ type: 'text', text: 'This Amova window was replaced by a newer one in the chat; use that one.' }], isError: true });
+    if (m.method === 'tools/call' && PASSIVE) { var pn = m.params && m.params.name, pa = m.params && m.params.arguments;   // a shrunk or stepped-aside window passes the call to the live one
+      viaFront(pn, pa).then(function (fr) { reply(m.id, fr || { content: [{ type: 'text', text: 'This Amova window was replaced by a newer one in the chat; use that one.' }], isError: true }); }); return; }
     if (m.method === 'tools/call') { var nm = m.params && m.params.name, ag = m.params && m.params.arguments;
       viaFront(nm, ag).then(function (fr) { return fr || call(nm, ag); }).then(function (r) { reply(m.id, r); tellClaude(); }, function (err) { reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true }); }); return; }
     if (m.method === 'ping') return reply(m.id, {});
