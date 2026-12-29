@@ -40,6 +40,11 @@ kv.set('guide2:en:k:222', JSON.stringify({ name: 'Casa da Música', lang: 'en', 
 r = await guide({ name: 'Cotroceni Palace', wid: '222', lang: 'en', kids: true, city: 'Bucharest' });
 assert.equal(r.status, 200); assert.equal(r.body.name, 'Cotroceni Palace'); assert.equal(calls, 1);
 
+// a near-miss name (another place sharing a word) can't put its own name on the guide kept for everyone: it is written and filed under the page's title
+kv.clear(); let asked = ''; { const f = globalThis.fetch; globalThis.fetch = async (url, init) => { if (String(url).includes('anthropic')) asked = JSON.parse(init.body).messages[0].content; return f(url, init); };
+  r = await guide({ name: 'Luis Bridge House', wid: '111', lang: 'en', city: 'Porto' }); globalThis.fetch = f; }
+assert.match(asked, /^Place: Dom Luís I Bridge, Porto/); assert.equal(r.status, 200); assert.equal(kept('guide2:en:a:111').name, 'Dom Luís I Bridge');
+
 // an error message or apology from the writing step is never kept as the guide
 kv.clear();
 claude.push({ text: "I'm sorry, but I can't write a guide from these notes.", stop: 'end_turn' });
