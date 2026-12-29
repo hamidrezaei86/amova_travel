@@ -67,7 +67,7 @@
         foods: { type: 'array', items: { type: 'string', enum: ['local', 'seafood', 'italian', 'asian', 'veg', 'vegan', 'halal', 'street', 'fine', 'sweet'] } },
         day_start: { type: 'string', description: 'HH:MM' }, day_end: { type: 'string', description: 'HH:MM' },
         hotel_max_per_night: { type: 'number' }, hotel_min_stars: { type: 'number' } } } },
-    { name: 'amova_change_trip', title: 'Change the open Amova trip', description: 'Applies changes to the open trip and re-plans: add, remove, move or swap cities (with nights and must-see places), add, remove or move places, set lunch or dinner, nights per city, start date, travellers, pace, stamina or day hours.',
+    { name: 'amova_change_trip', title: 'Change the open Amova trip', description: 'Applies changes to the open trip and re-plans: add, remove, move or swap cities (with nights and must-see places), add, remove or move places, set lunch or dinner, nights per city, start date, travellers, pace, stamina, day hours or the total trip budget (set_preference with key budget, value like "10000 CAD"). The window shows the result, so a short reply is enough.',
       inputSchema: { type: 'object', required: ['actions'], properties: { actions: { type: 'array', minItems: 1, maxItems: 20, items: ACT } } } },
     { name: 'amova_show', title: 'Show a screen in Amova', description: 'Switches the Amova view to a screen: where (cities and dates), explore (sights), stay (hotels), plan (day by day), go (today, step by step), flights (flights, trains, hotels and tickets to book) or costs (trip costs against the budget).',
       inputSchema: { type: 'object', required: ['screen'], properties: { screen: { type: 'string', enum: ['where', 'explore', 'stay', 'plan', 'go', 'flights', 'costs'] } } } },
@@ -83,9 +83,7 @@
       var sc = { where: 'where', explore: 'explore', stay: 'stay', plan: 'plan', go: 'go' }[a.screen]; if (!sc) return txt('Use one of: where, explore, stay, plan, go, flights, costs.'); if (sc !== 'where' && !cities().length) return txt('There is no trip yet. Set one up first.'); go(sc); return txt('Showing ' + sc + '. ' + summary()); }
     if (name === 'amova_change_trip') {
       if (!cities().length) return txt('There is no trip open yet. Use amova_set_up_trip first.');
-      var acts = (a.actions || []).slice(0, 20), bud = acts.filter(function (x) { return x && x.type === 'set_preference' && x.key === 'budget'; });
-      if (bud.length) { var raw = String(bud[bud.length - 1].value).toLowerCase(), v = Math.round((parseFloat(raw.replace(/[^\d.]/g, '')) || 0) * (/\dk\b/.test(raw.replace(/\s/g, '')) ? 1000 : 1)); (S.settings || (S.settings = {})).budget = Math.max(0, v); try { save(); renderBud(); } catch (e) {} }
-      var done = (await aiApply(acts.filter(function (x) { return bud.indexOf(x) < 0; }))).concat(bud.length ? ['trip budget set'] : []); redraw();
+      var done = await aiApply((a.actions || []).slice(0, 20)); redraw();
       return txt((done.length ? 'Done: ' + done.join('; ') : 'Nothing changed: check the place, city and day names.') + '\nTrip now: ' + summary());
     }
     if (name === 'amova_set_up_trip') {
@@ -173,6 +171,24 @@
     BC.postMessage({ t: 'new', from: ME, at: myAt, sc: sc });
     setTimeout(function () { if (settled) return; settled = true; BC.removeEventListener('message', on); open(); }, 900);
   }
+  // Claude sends an app tool call to one window only, often the one in the chat while the person looks at the one opened larger.
+  // A window in the chat passes the call to a live window opened larger, if there is one, so the change shows where they look.
+  function viaFront(name, args) {
+    if (!BC || large() || PASSIVE || !seen()) return Promise.resolve(null);
+    return new Promise(function (res) { var id = ME + Math.random().toString(36).slice(2), busy = false, done = false;
+      function on(e) { var m = e.data || {}; if (m.to !== ME || m.id !== id) return;
+        if (m.t === 'busy') busy = true;
+        if (m.t === 'ans') { done = true; BC.removeEventListener('message', on); res(m.result); } }
+      BC.addEventListener('message', on); BC.postMessage({ t: 'ask', from: ME, id: id, name: name, args: args || {} });
+      setTimeout(function () { if (!busy && !done) { BC.removeEventListener('message', on); res(null); } }, 400);
+      setTimeout(function () { if (!done) { BC.removeEventListener('message', on); res({ content: [{ type: 'text', text: 'The Amova window opened larger did not answer in time; the change may still have happened there.' }], isError: true }); } }, 40000); });
+  }
+  if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
+    if (m.t !== 'ask' || m.from === ME || PASSIVE || !large() || !seen()) return;
+    BC.postMessage({ t: 'busy', to: m.from, id: m.id });
+    call(m.name, m.args).then(function (r) { tellClaude(); BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: r }); },
+      function (err) { BC.postMessage({ t: 'ans', to: m.from, id: m.id, result: { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true } }); });
+  });
   if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
     if (m.t === 'go' && m.to === ME && offers[m.at]) { var o = offers[m.at]; delete offers[m.at]; if (PASSIVE) return;
       myAt = Math.max(myAt, m.at);
@@ -195,7 +211,8 @@
     if (m.method === 'ui/notifications/host-context-changed') { hostCtx = Object.assign(hostCtx, m.params || {}); layout(); return; }
     if (m.method === 'tools/list') return reply(m.id, { tools: TOOLS });
     if (m.method === 'tools/call' && PASSIVE) return reply(m.id, { content: [{ type: 'text', text: 'This Amova window was replaced by a newer one in the chat; use that one.' }], isError: true });
-    if (m.method === 'tools/call') { call(m.params && m.params.name, m.params && m.params.arguments).then(function (r) { reply(m.id, r); tellClaude(); }, function (err) { reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true }); }); return; }
+    if (m.method === 'tools/call') { var nm = m.params && m.params.name, ag = m.params && m.params.arguments;
+      viaFront(nm, ag).then(function (fr) { return fr || call(nm, ag); }).then(function (r) { reply(m.id, r); tellClaude(); }, function (err) { reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true }); }); return; }
     if (m.method === 'ping') return reply(m.id, {});
     if (m.id != null && m.method) post({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Method not found' } });
   });
