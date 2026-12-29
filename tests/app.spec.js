@@ -1781,7 +1781,7 @@ test('three app errors seen on Dec 29 no longer stop the page (missing plan day,
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
   const r = await page.evaluate(async () => { const out = {};
     try { out.a = dayPlaces(99).length; } catch (e) { out.a = 'ERR ' + e.message; }   // a day the plan does not have yet
-    try { const ctx = buildCtx(), days = buildDays().map(d => ({ ...d, baseIdx: -1 })); out.b = typeof daySim(ctx, days, 0).sim; } catch (e) { out.b = 'ERR ' + e.message; }   // a day whose city has no hotel or centre
+    const savedPlaces = S.places; try { S.places = S.places.filter(p => p.type !== 'base'); const ctx = buildCtx(), days = buildDays(); out.b = days[0].baseIdx >= 0 && typeof daySim(ctx, days, 0).sim; } catch (e) { out.b = 'ERR ' + e.message; } S.places = savedPlaces;   // the hotel or centre is gone and the old plan is drawn before it is rebuilt
     const keep = S.plans; try { S.plans = null; await nameDays(); out.c = 'ok'; } catch (e) { out.c = 'ERR ' + e.message; } S.plans = keep;   // the plan is cleared while names load
     return out; });
   expect(r).toEqual({ a: 0, b: 'object', c: 'ok' });
