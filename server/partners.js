@@ -50,7 +50,7 @@ const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round
 const plain = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function tourPlace(url) { let u; try { u = new URL(url); } catch (e) { return ''; }
   const m = /(^|\.)viator\.com$/.test(u.hostname) ? /\/tours\/([^/]+)\//.exec(u.pathname) : /(^|\.)getyourguide\.\w+$/.test(u.hostname) ? /^\/(?:[a-z]{2}-[a-z]{2}\/)?([^/]+)-l\d+\//.exec(u.pathname) : null;
-  let d = ''; try { d = m ? decodeURIComponent(m[1]) : ''; } catch (e) {} d = plain(d); return d === 'vatican city' ? d : d.replace(/ city$/, ''); }
+  let d = ''; try { d = m ? decodeURIComponent(m[1]) : ''; } catch (e) {} return plain(d).replace(/ city$/, ''); }
 // Tours that run in another city go (a Porto food tour search also returned a Lisbon tour), but only when most of the partner's list runs where the search asked: partners file some places under a bigger neighbour (Sintra under Lisbon),
 // so a single odd match must not empty the list. A tour that names the place in its title always stays.
 export function inCity(tours, q) { const Q = ' ' + plain(q) + ' ', known = tours.filter(t => tourPlace(t.url)), here = known.filter(t => Q.includes(' ' + tourPlace(t.url) + ' ')), names = [...new Set(here.map(t => tourPlace(t.url)))];

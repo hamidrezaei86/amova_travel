@@ -1729,6 +1729,10 @@ test('Ask Amova: a change to the plan can be undone, and later changes by hand a
   await page.evaluate(() => { delete S.legs.cFir; S.places.push({ id: 'auto1', name: 'Suggested', lat: 43.77, lng: 11.25, city: 'cFir', type: 'sight', duration: 60, priority: 'want', auto: true }); legFor(cities()[1]); save(); });
   await page.click('[data-askundo]'); expect(await page.evaluate(() => nightsOf(cities()[1]))).toBe(2);
   await page.evaluate(() => { S.cities.pop(); save(); });
+  // a stop Amova suggested itself: removing it can be undone too
+  await page.evaluate(n => { const p = findPlace(n); p.auto = true; S.planHash = planHash(); save(); }, n2);
+  await ask({ reply: 'Gone.', actions: [{ type: 'remove_place', name: n2 }] }); expect(await page.evaluate(n => findPlace(n)?.skip, n2)).toBe(true); await page.click('[data-askundo]'); expect(await page.evaluate(n => !!findPlace(n).skip, n2)).toBe(false);
+  await page.evaluate(n => { delete findPlace(n).auto; save(); }, n2); await expect.poll(plan).toBe(before);
   // a ticket time set by hand after it: said first
   await ask({ reply: 'Done.', actions: [{ type: 'remove_place', name: n1 }] }); await page.evaluate(n => { findPlace(n).fixed = '10:00'; save(); }, n2);
   await page.click('[data-askundo]'); await expect(page.locator('.askundo', { has: page.locator('button') })).toContainText('You changed the trip after this'); expect(await page.evaluate(n => findPlace(n).fixed, n2)).toBe('10:00');
@@ -1761,8 +1765,9 @@ test('a child added later also counts on trips saved before (site test 53)', asy
     S.settings.who = [FAM.members[0].id]; famApply(); tlKeep(); tlOpen('tpast'); out.past = guideKids(); tlOpen(first); out.unticked = guideKids();
     // another device whose list lacks the child, or knows the travelers under other ids: the trip keeps who is coming
     const T = TLIB.find(x => x.id === first).trip.settings; delete T.who; T.party = [{ age: 'adult', int: [], walk: 'moderate', needs: [] }, { age: 'toddler', int: [], walk: 'easy', needs: [] }]; S = freshTrip(); S.tripId = 'tx'; FAM.members = [FAM.members[0], { id: 'p9', name: '', role: 'other', age: 'adult' }]; tlOpen(first); out.kept = guideKids();
+    const P2 = T.party; T.party = []; T.guests = 4; S = freshTrip(); S.tripId = 'tx'; tlOpen(first); out.guests = S.settings.guests; T.party = P2;   // four people set by hand are never lowered
     T.who = ['me', 'gone']; S = freshTrip(); S.tripId = 'tx'; tlOpen(first); out.keptIds = guideKids(); return out; });
-  expect(r).toMatchObject({ kept: true, keptIds: true, before: false, other: true, fam: true, kids: true, shown: true, ages: [2], past: false, unticked: false });
+  expect(r).toMatchObject({ guests: 4, kept: true, keptIds: true, before: false, other: true, fam: true, kids: true, shown: true, ages: [2], past: false, unticked: false });
 });
 
 test('dark theme: the estimated total in Confirm and book can be read (site test 54)', async ({ page }) => {

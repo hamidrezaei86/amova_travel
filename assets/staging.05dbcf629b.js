@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -823,13 +823,13 @@ async function fillWithSuggestions() {
   S.places = S.places.filter(p => !(p.auto && p.skip && !p.dismissed));   // drop leftovers from an earlier fill (keep ones the user removed, so they don't come back)
   if (S.settings.autoFill === false) { S.places = S.places.filter(p => !(p.auto && p.type !== 'base' && !p.dismissed)); return; }
   const want = Math.min(DAY_TARGET[S.settings.pace] || 5, S.settings.famOn && +S.settings.famTarget || 9), ds = tripDates();
-  for (const c of cities()) {
+  const gen = planGen; for (const c of cities()) {
     const nDays = ds.filter((d, i) => dayCity(i)?.id === c.id).length, mine = S.places.filter(p => p.type !== 'base' && p.city === c.id && !p.skip), picks = mine.filter(p => !p.auto);
     if (S.settings.autoFill == null && picks.length >= 2 * nDays) continue;   // default: fill only when the traveller picked fewer than 2 places a day
     let need = nDays * want - mine.length; if (need <= 0) continue;
     if (coreStale(c)) delete S.suggBy[c.id];
     let list = S.suggBy?.[c.id] || [];
-    if (!list.length) { const keep = S.cur; S.cur = c.id; await loadSuggestions(); S.cur = keep; list = S.suggBy?.[c.id] || []; }
+    if (!list.length) { const keep = S.cur; S.cur = c.id; await loadSuggestions(); if (gen !== planGen) return; S.cur = keep; list = S.suggBy?.[c.id] || []; }
     const base = baseOf(c.id) || c, anchors = picks.length ? picks : [base], R = picks.length ? 1500 : 2500;
     const near = x => Math.min(...anchors.map(a => Core.hav(a, x)));
     // AT-04/05: only real sights, near what the traveller already picked (so days stay in one area), nothing that is part of a pick, nothing closed for good
@@ -1232,7 +1232,7 @@ function famApply() { const st = S.settings; st.party = famReal() ? famWho().map
 function famSync() { if (!famReal() || viewOnly || S.live) return false; const L = tripDates(), end = L[L.length - 1]; if (end && end < isoDay(new Date())) return false;
   // This list lives on the device, trips on the account: only ever add people here, or two devices with different lists would keep changing the same trip back and forth.
   const w = S.settings.who, ages = P => P.map(m => m.age), left = ages(famWho()); if (Array.isArray(w) && w.some(id => !FAM.members.some(m => m.id === id))) return false;
-  for (const a of ages(famParty())) { const i = left.indexOf(a); if (i < 0) return false; left.splice(i, 1); } if (!left.length) return false; famApply(); return true; }
+  for (const a of ages(famParty())) { const i = left.indexOf(a); if (i < 0) return false; left.splice(i, 1); } if (!left.length || (!famParty().length && +S.settings.guests > humans(famWho()).length)) return false; famApply(); return true; }
 function famSave() { try { localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); } catch (e) {} famApply(); }
 // what the family settings change, in short phrases (each its own line so it can be translated)
 function famSummary(st) { st = st || S.settings; if (!st.famOn) return []; const o = [`Days ${st.dayStart}–${st.dayEnd}`];
@@ -3078,7 +3078,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4148,8 +4149,8 @@ async function aiApply(actions) {
         const di = Math.max(0, Math.min(tripDates().length - 1, (+a.day || 1) - 1)), city = a.day ? dayCity(di) : g.city;
         addPlace({ name: a.name, lat: g.lat, lng: g.lng, duration: +a.minutes || 60, priority: 'must', emoji: CAT_EMO[a.category] || '📍', cat: a.category || '', open: a.opens || '', city: city.id });
         const p = S.places[S.places.length - 1]; if (a.day) { p.pin = di; touched.add(di); if (S.plans) PL().days[di].seq.push(p.id); } else rebuild = true; done.push(`➕ ${a.name}${a.day ? ' → day ' + a.day : ''}`); }
-      else if (a.type === 'remove_place') { const p = findPlace(a.name); if (!p) continue; p.skip = true; p.pin = ''; if (S.plans) PL().days.forEach(d => { d.seq = d.seq.filter(x => x !== p.id); if (d.replan) d.replan.seq = d.replan.seq.filter(x => x !== p.id); }); if (S.plans && !PL().unassigned.includes(p.id)) PL().unassigned.push(p.id); done.push(`➖ ${p.name}`); }
-      else if (a.type === 'move_place') { const p = findPlace(a.name), di = (+a.day || 1) - 1; if (!p || !S.plans || !PL().days[di]) continue; PL().days.forEach(d => d.seq = d.seq.filter(x => x !== p.id)); p.skip = false; p.pin = di; PL().days[di].seq.push(p.id); PL().unassigned = PL().unassigned.filter(x => x !== p.id); touched.add(di); done.push(`↪️ ${p.name} → day ${a.day}`); }
+      else if (a.type === 'remove_place') { const p = findPlace(a.name); if (!p) continue; p.skip = true; p.pin = ''; if (p.auto) p.dismissed = true; if (S.plans) PL().days.forEach(d => { d.seq = d.seq.filter(x => x !== p.id); if (d.replan) d.replan.seq = d.replan.seq.filter(x => x !== p.id); }); if (S.plans && !PL().unassigned.includes(p.id)) PL().unassigned.push(p.id); done.push(`➖ ${p.name}`); }
+      else if (a.type === 'move_place') { const p = findPlace(a.name), di = (+a.day || 1) - 1; if (!p || !S.plans || !PL().days[di]) continue; PL().days.forEach(d => d.seq = d.seq.filter(x => x !== p.id)); p.skip = false; delete p.dismissed; p.pin = di; PL().days[di].seq.push(p.id); PL().unassigned = PL().unassigned.filter(x => x !== p.id); touched.add(di); done.push(`↪️ ${p.name} → day ${a.day}`); }
       else if (a.type === 'set_meal') { const di = (+a.day || 1) - 1; if (!S.plans || !PL().days[di]) continue; const ctx = buildCtx(), want = a.meal === 'coffee' ? 'break' : a.meal;
         const e = (daySim(ctx, buildDays(), di).sim.ev || []).find(x => x.type === want); if (!e) { done.push(`⚠️ No ${a.meal} slot on day ${a.day}`); continue; }
         const g = await geoNear(a.name, a.city || dayCity(di).name); if (!g) { done.push(`⚠️ Couldn't find ${a.name}`); continue; }
@@ -4209,12 +4210,14 @@ let aiHist = [];
 // Undo under an answer that changed the plan. Only what the change could touch is put back (cities, places, days, settings), so bookings, ticks and the walked track stay.
 const UNDO_KEYS = ['cities', 'cur', 'places', 'legs', 'hubs', 'settings', 'dayCfg', 'plans', 'active', 'planHash', 'picks', 'inbound', 'outbound'], askUndos = [];
 // What the traveler chose, for spotting changes made after the AI's: things Amova fills in by itself (suggested stops, city-centre bases, opening hours, travel times) are left out, so a rebuild of the days doesn't look like an edit.
-const undoMark = () => { cities().forEach(c => legFor(c)); const { gkey, ...st } = S.settings; return JSON.stringify([S.tripId || '', cities().map(c => [c.id, nightsOf(c)]), S.places.filter(p => !p.temp && (!p.auto || p.dismissed)).map(p => [p.id, p.name, p.pin ?? '', !!p.skip, p.duration, p.priority, p.fixed || '']),
-  Object.entries(S.legs || {}).filter(([k]) => cities().some(c => c.id === k)).map(([k, { dur, _m, ...L }]) => [k, L]), S.picks, S.inbound || 0, S.outbound || 0, S.dayCfg, st, S.plans ? PL().days.reduce((n, d) => n + (d.replan?.done?.length || 0), 0) : 0]); };
+const undoMark = () => { const { gkey, ...st } = S.settings; return JSON.stringify([S.tripId || '', cities().map(c => [c.id, nightsOf(c)]), S.places.filter(p => !p.temp && (!p.auto || p.dismissed || p.priority === 'must' || (p.pin != null && p.pin !== ''))).map(p => [p.id, p.name, p.pin ?? '', p.auto ? !!p.dismissed : !!p.skip, p.duration, p.priority, p.fixed || '']),
+  cities().slice(1).map(c => { const { from, to, km, M, _m, dur, ...L } = legFor(c); return [c.id, L, dur === r5(M.dur(km, slowRail(from, to))) ? 0 : dur]; }),   // a travel time typed by hand counts, Amova's own estimate doesn't
+  S.picks, S.inbound || 0, S.outbound || 0, S.dayCfg, st, S.plans ? PL().days.reduce((n, d) => n + (d.replan?.done?.length || 0), 0) : 0]); };
 async function aiChange(acts) {   // apply the AI's changes and keep the plan as it was, for Undo
   if (!S.tripId && cities().length) tlKeep();   // the trip gets its id now, so Undo still knows it later
-  const before = JSON.stringify(UNDO_KEYS.map(k => S[k] ?? null)), trip = S.tripId || '', m0 = undoMark(), done = await aiApply(acts); let undo = '';
-  if (undoMark() !== m0) { undo = uid(); askUndos.push({ id: undo, trip, before, after: undoMark(), sure: false }); if (askUndos.length > 10) askUndos.shift(); }
+  cities().forEach(c => legFor(c)); const shot = () => JSON.stringify(UNDO_KEYS.map(k => k === 'hubs' ? 0 : k === 'planHash' ? !!S.planHash : S[k] ?? null));   // everything a change can touch, suggested stops and day lists too
+  const before = JSON.stringify(UNDO_KEYS.map(k => S[k] ?? null)), trip = S.tripId || '', was = shot(), done = await aiApply(acts); let undo = '';
+  if (acts.length && shot() !== was) { undo = uid(); askUndos.push({ id: undo, trip, before, after: undoMark(), sure: false }); if (askUndos.length > 10) askUndos.shift(); }
   return { done, undo }; }
 function undoHtml(m) { if (!m.undo) return ''; if (m.undone) return '<div class="askundo"><small>Change undone</small></div>'; const u = askUndos[askUndos.length - 1];
   return u && u.id === m.undo && u.trip === (S.tripId || '') ? `<div class="askundo">${u.sure ? '<small>You changed the trip after this. Undo takes those changes back too.</small><br>' : ''}<button type="button" class="mini" data-askundo="${u.id}">${u.sure ? 'Undo anyway' : 'Undo'}</button></div>` : ''; }
@@ -4222,9 +4225,9 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if (!u.sure && undoMark() !== u.after) { u.sure = true; openAskLog(); return; }   // later changes by hand: say so first
   askUndos.pop(); planGen++; const now = new Map(S.places.map(p => [p.id, p])); JSON.parse(u.before).forEach((v, i) => { const k = UNDO_KEYS[i]; if (v == null && !(k in blank())) delete S[k]; else S[k] = v; });
   const built = !!S.plans && S.planHash === planHash(); S.places.forEach(p => { const q = now.get(p.id); if (q) for (const k of ['oh', 'ohChk', 'open', 'close', 'img', 'addr']) if (q[k] !== undefined) p[k] = q[k]; });   // opening hours and pictures found since then stay
-  S.matrix = null; const m = aiHist.find(x => x.undo === u.id); if (m) m.undone = true;
-  saveNow(); openAskLog(); toast('Change undone'); if (built) { S.planHash = planHash(); try { await getMatrix(); } catch (x) {} saveNow(); }   // the restored days need their travel times back
-  if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); try { renderBud(); } catch (x) {} });
+  const m = aiHist.find(x => x.undo === u.id); if (m) m.undone = true;
+  if (built) S.planHash = planHash(); saveNow(); openAskLog(); toast('Change undone'); const draw = () => { if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); try { renderBud(); } catch (x) {} }, gen = planGen; S.matrix = null; draw();
+  if (built) { try { await getMatrix(); } catch (x) {} if (gen === planGen && S.planHash === planHash()) { save(); draw(); } } });   // the restored days show at once, then again with their travel times
 const ASK_TIPS = [['🛏️', 'Find us a well-located hotel'], ['🌿', 'Make day 2 more relaxed'], ['🎟️', 'Best tours to book here?'], ['🚗', 'We need a rental car'], ['🍷', 'A romantic dinner for our last night']];
 function openAsk(prefill) {
   const c = aiCfg(), started = aiHist.some(m => m.show);
@@ -5301,7 +5304,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

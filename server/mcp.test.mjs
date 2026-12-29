@@ -69,7 +69,7 @@ assert.deepEqual(names(inCity(T('Porto', 'Lisbon', 'Porto', ''), 'food tour Port
 assert.deepEqual(names(inCity(T('Sao-Paulo', 'Rio-de-Janeiro'), 'food tour São Paulo')), ['sao paulo']);
 assert.deepEqual(names(inCity(T('Rome', 'Florence'), 'Vatican Museums')), ['rome', 'florence']);   // no city named: nothing is dropped
 assert.equal(inCity(T('Lisbon', 'Lisbon', 'Lisbon', 'Sintra'), 'Sintra Pena Palace').length, 4);   // Sintra tours are filed under Lisbon: one odd match drops nothing
-assert.equal(inCity(T('Vatican-City', 'Rome', 'Rome'), 'Vatican Museums').length, 3);
+assert.equal(inCity(T('Vatican-City', 'Rome', 'Rome'), 'Vatican Museums').length, 3); assert.equal(inCity(T('Vatican-City', 'Rome', 'Rome'), 'Vatican Museums Rome').length, 3);
 assert.equal(inCity([...T('Porto', 'Porto'), { url: 'https://www.viator.com/tours/Lisbon/a/d1-1', title: 'Day trip to Porto from Lisbon' }], 'Porto').length, 3);   // it names the city, so it stays
 const real = globalThis.fetch;
 globalThis.fetch = async (url, init) => String(url).includes('api.viator.com') ? Response.json({ products: { results: ['Porto', 'Lisbon', 'Porto'].map((c, i) => ({ productCode: 'P' + i, title: 'Food tour ' + i, productUrl: `https://www.viator.com/tours/${c}/Food/d1-${i}`, reviews: { combinedAverageRating: 5 - i / 10, totalReviews: 900 }, pricing: { summary: { fromPrice: 50 } } })) } }) : String(url).includes('getyourguide') ? Response.json({ data: { tours: [] } }) : real(url, init);
