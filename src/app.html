@@ -2318,7 +2318,7 @@ function cityTabs(el, fn) { $(el).innerHTML = cities().length > 1 ? cities().map
 const goodDesc = d => { d = String(d || '').trim(); if (!d || /^welcome to\b/i.test(d) || /^wikimedia\b/i.test(d)) return ''; const w = d.split(/\s+/); return w.length <= 3 && w.every(x => /^[A-Z]/.test(x)) ? '' : d; };
 // ================= EXPLORE =================
 const CATS = [
-  { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b/i, d: 120 },
+  { k: 'kids', e: '🎠', n: 'For kids', re: /\bzoo\b|zoolog|aquarium|acquario|aquarium|playground|children'?s museum|museum for children|science (museum|cent(re|er))|planetarium|theme park|amusement park|water ?park|luna park|legoland|toy museum|puppet|carousel|petting|bioparco|explora\b|discovery cent(re|er)|\bmaze\b|adventure park|children'?s farm|city farm|magic fountain|wax museum|madame tussauds|cosmocaixa/i, d: 120 },
   { k: 'museum', e: '🏛️', n: 'Museums', re: /museum|gallery|galleria|musée|museo/i, d: 120 },
   { k: 'church', e: '⛪', n: 'Churches', re: /church|basilica|cathedral|chapel|abbey|mosque|synagogue|temple|monastery|shrine/i, d: 40 },
   { k: 'park', e: '🌳', n: 'Parks', re: /\bpark\b|garden|gardens|botanical|\bvilla\b|zoo|beach/i, d: 60 },
@@ -2594,6 +2594,7 @@ async function loadHotels(force) {
     const byName = new Map(res.map(h => [h.name.toLowerCase(), h]));
     el.forEach(x => { const t = x.tags, nm = (t['name:en'] || t.name || '').toLowerCase(); if (!nm) return; let h = byName.get(nm) || byName.get((t.name || '').toLowerCase());
       if (!h) { h = { name: t['name:en'] || t.name, lat: x.lat ?? x.center?.lat, lng: x.lon ?? x.center?.lon, kind: t.tourism }; if (!h.lat) return; res.push(h); byName.set(nm, h); }
+      else if (t['name:en'] && /[^\u0000-\u024F\u1E00-\u1EFF\s\d\p{P}\p{S}]/u.test(h.name)) h.name = t['name:en'];   // a name only in Japanese, Arabic, Cyrillic… takes the English one the map has (Kyoto hotels)
       Object.assign(h, { stars: parseFloat(t.stars) || h.stars || 0, web: t.website || t['contact:website'] || h.web || '', rooms: +t.rooms || 0, wifi: /yes|wlan|wifi/.test(t.internet_access || ''), access: t.wheelchair === 'yes', pets: /yes|leashed/.test(t.dog || t.pets || '') ? 'yes' : /^no/.test(t.dog || t.pets || '') ? 'no' : '',
         area: t['addr:suburb'] || h.area || t['addr:street'] || '', brand: t.brand || '', img: h.img || (t.image && /^https?:/.test(t.image) ? t.image : ''), commons: t.wikimedia_commons || '', wd: t.wikidata || '' }); });
   } catch (e) {}
@@ -2854,7 +2855,7 @@ let famEd = null;
 function openFamEd(id, role) { const m = FAM.members.find(x => x.id === id);
   famEd = m ? { ...JSON.parse(JSON.stringify(m)), isNew: false } : { id: uid(), name: '', role: role || (FAM.members.some(x => x.role === 'partner') ? 'child' : 'partner'), age: '', int: [], foods: [], walk: '', needs: [], isNew: true };
   if (!famEd.age) { famEd.age = famEd.role === 'child' ? 'kid' : 'adult'; famEd.needs = famNeeds0(famEd.age); }
-  renderFamEd(); $('#setSheet').classList.remove('on'); $('#famSheet').classList.add('on'); }
+  renderFamEd(); $('#setSheet').classList.remove('on'); $('#famSheet').classList.add('on'); $('#famIn').scrollTop = $('#famSheet').scrollTop = 0; }   // each traveler opens at the top, not where the last form was left (set once shown: a hidden sheet keeps its old scroll)
 // travel details for bookings: legal name, date of birth, address and passport. Kept on this device only: never uploaded, never sent to Amova AI, left out of exports.
 const famMe = () => FAM.members.find(x => x.role === 'me');
 function famPassWarn(m) { const e = m.doc?.passExp; if (!/^\d{4}-\d{2}-\d{2}$/.test(e || '')) return ''; const end = tripDates().slice(-1)[0], six = d => isoDay(new Date(new Date(d + 'T12:00:00Z').getTime() + 182 * 864e5));
