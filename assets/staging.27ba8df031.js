@@ -268,7 +268,7 @@ const tripHash = () => hashStr(JSON.stringify(tripForCloud()));
 const tripEmpty = t => !(t?.cities?.length);
 let pushT, pulling = false, pulled = false, lastPush = 0;
 async function pushNow() { if (!cloudSess() || pulling || !pulled || (typeof viewOnly !== 'undefined' && viewOnly)) return; const body = tripForCloud(), h = hashStr(JSON.stringify(body)); if (h === S.syncHash || tripEmpty(body)) return;
-  const updated = Date.now(); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip: body, updated }) }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
+  const updated = Date.now(), payload = JSON.stringify({ trip: body, updated }); try { const r = await apiFetch(tripPath(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: payload.length < 60000 }); if (r.ok) { S.syncHash = h; S.syncedAt = updated; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} } } catch (e) {} }
 // at most one trip upload every 5 minutes (the server's free plan allows 1,000 saves a day for everyone); the last change is sent when the page is hidden
 function cloudPush() { if (!cloudSess()) return; clearTimeout(pushT); pushT = setTimeout(() => { lastPush = Date.now(); pushNow(); }, Math.max(6000, lastPush + 300000 - Date.now())); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; lastPush = Date.now(); pushNow(); } });
@@ -2966,7 +2966,7 @@ function tlKeep() { if (!cities().length) return; let isNew = false;
   if (!S.tripId || !TLIB.some(x => x.id === S.tripId)) { const same = tlSameAs(); if (same) { if (!S.tripId || S.tripId !== same.id) { S.tripId = same.id; toast('📂 Back to your trip: ' + same.name); } } else isNew = true; }
   if (!S.tripId) S.tripId = 't' + uid(); if (!S.created) S.created = Date.now(); if (!TLIB.some(x => x.id === S.tripId) && tlFull()) { if (!tlKeep.told && (() => { try { const d = new Date().toISOString().slice(0, 10); if (localStorage.getItem('amova_tltold') === d) return false; localStorage.setItem('amova_tltold', d); } catch (e) {} return true; })()) { tlKeep.told = 1; toast('The free plan keeps 2 trips. Delete one in Settings → Trips, or get Amova Pro to keep them all.'); } return; } const snap = tripSnap(), m = tripMeta(snap), i = TLIB.findIndex(x => x.id === S.tripId), row = { id: S.tripId, ...m, updated: Date.now(), trip: snap };
   if (i >= 0) TLIB[i] = row; else TLIB.unshift(row); TLIB = TLIB.slice(0, 40); tlSave(); if (isNew && i < 0) tlCreatedNote(m.name); }
-async function tlPush() { if (!cloudSess()) return; try { await apiFetch('/me/trips' + (WS === 'biz' ? '?ws=biz' : ''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trips: TLIB, updated: Date.now() }) }, 20000); } catch (e) {} }
+async function tlPush() { if (!cloudSess()) return; const payload = JSON.stringify({ trips: TLIB, updated: Date.now() }); try { await apiFetch('/me/trips' + (WS === 'biz' ? '?ws=biz' : ''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: payload.length < 60000 }, 20000); } catch (e) {} }
 async function tlPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/trips' + (WS === 'biz' ? '?ws=biz' : '')); if (!r.ok) return; const j = await r.json(); const R = Array.isArray(j.trips) ? j.trips : [];
   const by = new Map(TLIB.map(x => [x.id, x])); let changed = false; for (const x of R) { const mine = by.get(x.id); if (!mine || (+x.updated || 0) > (+mine.updated || 0)) { by.set(x.id, x); changed = true; } }
   TLIB = [...by.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0)); tlSave(false); if (TLIB.length > R.length || changed) tlPush(); if (!$('#stab-trips')?.hidden) renderTrips(); } catch (e) {} }
@@ -3581,7 +3581,8 @@ async function addAccount(prov, email) {
     toast(had ? `Full access for ${l.email}` : `${l.email} connected`); scanBookings([l]); }
   catch (e) { toast(e.message || 'Could not add the account'); }
 }
-function signOut(quiet) { try { localStorage.removeItem(SESS_KEY); } catch (e) {} links().forEach(l => { if (l.prov === 'google' && l.token && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(l.token); } catch (e) {} }); S.account = null; S.links = []; saveNow(); renderAccount(); if (quiet !== true) toast('Signed out'); }
+function signOut(quiet) { if (pushT) { clearTimeout(pushT); pushT = null; pushNow(); } if (tlT) { clearTimeout(tlT); tlT = null; tlPush(); }   // waiting saves go out (they read the session before the first await)
+  try { localStorage.removeItem(SESS_KEY); } catch (e) {} links().forEach(l => { if (l.prov === 'google' && l.token && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(l.token); } catch (e) {} }); S.account = null; S.links = []; saveNow(); renderAccount(); if (quiet !== true) toast('Signed out'); }
 async function linkToken(l, interactive) {
   if (l.exp > Date.now()) return l.token;
   if (l.refresh) { const t = l.prov === 'microsoft' && !isNative() ? await msToken(l.email, l.refresh, msScope(l)).catch(() => null) : isNative() ? await nativeRefresh(l.prov, l.refresh, l.prov === 'microsoft' ? msScope(l) : undefined) : null; if (t?.token) { Object.assign(l, t); saveNow(); return l.token; } }
@@ -5111,7 +5112,7 @@ function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { retur
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
   // shows which kind of trip this is; it is chosen on Who when a trip starts
   const bz = WS === 'biz'; b.innerHTML = `<span class="wstag ${bz ? 'biz' : ''}" title="${bz ? 'Business trip, shared with your company' : 'Personal trip, private to you'}">${bz ? 'Business trip' : 'Personal trip'}</span>`; }
-async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); sessionStorage.setItem('amova.toWho', '1'); } catch (e) {}
+async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); pushT = null; const tlWaiting = !!tlT; clearTimeout(tlT); tlT = null; try { await pushNow(); } catch (e) {} if (tlWaiting) try { await tlPush(); } catch (e) {}   // send this section's waiting saves before WS changes try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); sessionStorage.setItem('amova.toWho', '1'); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
   try { localStorage.setItem(TKEY(), JSON.stringify(n && n.v === 2 ? { ...n, ...keep, settings: { ...DEF, ...n.settings, gkey: keep.settings?.gkey || '' } } : { ...blank(), ...keep })); } catch (e) {}
