@@ -322,14 +322,15 @@ test('the flight home keeps the last full day: with only its time typed it goes 
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { S.settings.startDate = '2027-04-14'; S.cities = [{ id: 'cP', name: 'Porto', nights: 3, lat: 41.15, lng: -8.61 }];
     S.outbound = { mode: 'flight', hub: { name: 'Porto Airport', code: 'OPO', lat: 41.248, lng: -8.681 }, dep: 660 };   // time typed, date left as offered
-    const a = { dates: tripDates(), days: buildDays(), car: carCfg().d2, out: bookItems().find(x => x.k === 'out')?.url || '' };
+    const box = document.createElement('div'); box.innerHTML = endCard('out');
+    const a = { dates: tripDates(), days: buildDays(), car: carCfg().d2, out: bookItems().find(x => x.k === 'out')?.url || '', offered: box.querySelector('[data-enddate]')?.value };
     S.outbound.date = '2027-04-17'; renderWhere();   // the same date typed
     return { ...a, dates2: tripDates(), d2: document.querySelector('#d2')?.textContent || '' }; });
   expect(r.dates).toEqual(['2027-04-14', '2027-04-15', '2027-04-16', '2027-04-17']);
   const [, , full, leave] = r.days;
   expect(full.out).toBeFalsy(); expect(full.end).toBeGreaterThan(1000);   // the last full day keeps its whole day
   expect(leave.out).toBeTruthy(); expect(leave.end).toBeLessThanOrEqual(leave.out.leave); expect(leave.start).toBeLessThanOrEqual(leave.end);   // nothing planned after leaving the hotel
-  expect(r.car).toBe('2027-04-17'); expect(r.out).toContain('2027-04-17');
+  expect(r.car).toBe('2027-04-17'); expect(r.out).toContain('2027-04-17'); expect(r.offered).toBe('2027-04-17');   // the date box offers the leaving day, not the day after
   expect(r.dates2).toEqual(r.dates); expect(r.d2).toContain('Apr 17'); expect(r.d2).toContain('3 nights');
   expect(errors).toEqual([]);
 });

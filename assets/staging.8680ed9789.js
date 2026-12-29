@@ -351,7 +351,7 @@ async function lookupFlight(no) {
 }
 const END_MODES = { flight: '✈️ Flight', train: '🚆 Train', bus: '🚌 Bus', car: '🚗 Car' };
 function endCard(kind) {
-  const E = kind === 'in' ? S.inbound : S.outbound, mode = E?.mode || 'flight', ds = tripDates(), dflt = kind === 'in' ? ds[0] : ds.length ? isoDay(new Date(Date.parse(ds[ds.length - 1] + 'T00:00:00Z') + 864e5)) : '';   // you fly home the morning after the last night
+  const E = kind === 'in' ? S.inbound : S.outbound, mode = E?.mode || 'flight', ds = tripDates(), dflt = kind === 'in' ? ds[0] : leaveDay();   // you fly home the morning after the last night
   const head = kind === 'in' ? 'Arriving' : 'Going home', tLab = kind === 'in' ? (mode === 'flight' ? 'Lands' : 'Arrives') : (mode === 'flight' ? 'Takes off' : 'Departs');
   const t = kind === 'in' ? E?.arr : E?.dep, hub = E?.hub;
   let sum = '';
@@ -2679,7 +2679,7 @@ async function playGuide(id) { const p = pById(id); if (!p || p.type === 'base')
 const guideAudioUrl = text => 'https://amova.offline/guide/' + hashStr(text) + '.mp3';
 // with the offline map: every planned place's guide text (and, with Pro, its recording) is kept on the phone
 async function saveGuidesOffline(onp) { const store = goff(), ps = S.places.filter(p => p.type !== 'base' && !p.skip).slice(0, 60); let n = 0, done = 0; const cache = 'caches' in window ? await caches.open(OFF_CACHE) : null;
-  for (const p of ps) { try { onp?.(++done, ps.length); } catch (e) {}   // shows "3 of 12" so a long save never looks stuck const k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'); let g = store[k], fetched = false;
+  for (const p of ps) { try { onp?.(++done, ps.length); } catch (e) {}   /* shows "3 of 12" so a long save never looks stuck */ const k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'); let g = store[k], fetched = false;
     if (!g) { g = await guideText(p).catch(() => null); if (g) { store[k] = { text: g.text, source: g.source || '' }; n++; fetched = true; } }
     if (g && cache && isPro() && cloudSess() && !(await cache.match(guideAudioUrl(g.text)))) { try { const r = await apiFetch('/guide/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: g.text, lang: LANG }) }, 60000); if (r.ok && /audio/.test(r.headers.get('Content-Type') || '')) await cache.put(guideAudioUrl(g.text), new Response(await r.blob(), { headers: { 'Content-Type': 'audio/mpeg' } })); } catch (e) {} }
     if (fetched) await sleep(150); }   // be gentle with the guide service only when it was actually asked
@@ -5107,8 +5107,8 @@ $('#setSheet').addEventListener('click', e => {
   if (e.target.closest('#impOpen')) { $('#setSheet').classList.remove('on'); openImport(); return; }
   const b = e.target.closest('[data-conn]'); if (!b) return; const k = b.dataset.conn, n = $('#aiNote'), ai = k === 'Claude' || k === 'ChatGPT';
   if (ai) { openAIConnect(k === 'Claude' ? 'claude' : 'openai'); return; }
-  n.style.display = 'block';
-  if (k === 'Uber') { const row = b.closest('.row'); let n = row?.nextElementSibling?.classList.contains('connote') ? row.nextElementSibling : null; if (!n && row) { n = document.createElement('div'); n.className = 'connote'; n.style.cssText = 'font-size:13px;color:var(--soft);margin:2px 0 10px 52px;line-height:1.45'; row.after(n); } n = n || $('#aiNote'); n.hidden = false; n.style.display = 'block'; n.innerHTML = `<b>Uber</b> — ${CONN_NOTE.Uber}<br>${modes().includes('uber') ? 'Uber is on in “Getting around”.' : '<a href="#" id="uberOn">Turn on Uber in “Getting around”</a>'}`; const u = $('#uberOn'); if (u) u.onclick = ev => { ev.preventDefault(); S.settings.modes = [...modes(), 'uber']; S.matrix = null; save(); u.replaceWith('Uber is on ✓'); }; return; }
+  if (k === 'Uber') { $('#aiNote').style.display = 'none'; const row = b.closest('.row'); let n = row?.nextElementSibling?.classList.contains('connote') ? row.nextElementSibling : null; if (!n && row) { n = document.createElement('div'); n.className = 'connote'; n.style.cssText = 'font-size:13px;color:var(--soft);margin:2px 0 10px 52px;line-height:1.45'; row.after(n); } n = n || $('#aiNote'); n.hidden = false; n.style.display = 'block'; n.innerHTML = `<b>Uber</b> — ${CONN_NOTE.Uber}<br>${modes().includes('uber') ? 'Uber is on in “Getting around”.' : '<a href="#" id="uberOn">Turn on Uber in “Getting around”</a>'}`; const u = $('#uberOn'); if (u) u.onclick = ev => { ev.preventDefault(); S.settings.modes = [...modes(), 'uber']; S.matrix = null; save(); u.replaceWith('Uber is on ✓'); }; return; }
+  n.hidden = false; n.style.display = 'block';
   n.innerHTML = `<b>${k}</b> — ${CONN_NOTE[k]} This sign-in goes live with the Amova server (next build step).<br>${ai ? `For now: <a href="#" id="aiCopy">copy your trip for ${k}</a> and paste it into a chat.` : `For now: <a href="#" id="impNow">import a confirmation email</a> — same result.`}`;
   if (ai) $('#aiCopy').onclick = ev => { ev.preventDefault(); navigator.clipboard.writeText(aiSummary()).then(() => toast('Trip copied — paste it into ' + k), () => toast('Copy blocked')); };
   else $('#impNow').onclick = ev => { ev.preventDefault(); $('#setSheet').classList.remove('on'); openImport(); };
