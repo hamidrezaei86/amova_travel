@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -3039,8 +3039,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3586,7 +3585,7 @@ function openBookings() {
   found = []; $('#impIn').innerHTML = `<h2>Your bookings</h2><p style="color:var(--soft);margin-top:-4px">Flights, trains and hotel stays from your calendar.</p><div id="bkLog"></div><div id="impOut"></div><div style="margin-top:14px"><button class="cta" data-close>Done</button></div>`;
   $('#setSheet').classList.remove('on'); $('#impSheet').classList.add('on');
 }
-const CHATGPT_APP_URL = '';   // fill in when OpenAI publishes the Amova app (in review since 13 Dec 2026)
+const CHATGPT_APP_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6b1f303cebd48191b7966859f2d6a4ff';   // published and listed by OpenAI on 28 Dec 2026
 async function renderApps() {   // apps connected to this account through the Amova connector (Claude, ChatGPT); remove one to end its access
   const box = $('#appsBox'); if (!box || !cloudSess() || window.AMOVA_EMBED) return;
   let g = []; try { const r = await apiFetch('/oauth/grants'); if (r.ok) g = (await r.json()).grants || []; } catch (e) {}
@@ -3594,7 +3593,7 @@ async function renderApps() {   // apps connected to this account through the Am
   const L = Object.values(G), has = re => L.some(x => re.test((x.app || '') + ' ' + (x.host || '')));
   // apps not connected yet: a button that opens Amova's listing there (ChatGPT's appears once OpenAI publishes the app)
   const ADD = [['Claude', /claude/i, 'https://claude.ai/directory/connectors/amova-travel'], ['ChatGPT', /chatgpt|openai/i, CHATGPT_APP_URL]].filter(([, re, u]) => u && !has(re));
-  box.innerHTML = `<small class="intnote" style="margin:0 2px 8px">Use Amova inside Claude: plan trips by chatting, with your saved trips and memory.</small>`
+  box.innerHTML = `<small class="intnote" style="margin:0 2px 8px">Use Amova inside Claude or ChatGPT: plan trips by chatting, with your saved trips and memory.</small>`
     + L.map(x => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${esc(x.app)}</b><small>Connected · since ${new Date(x.at).toLocaleDateString()}</small></div><button class="mini" style="white-space:nowrap;flex:none" data-ungrant="${esc(x.ids.join(','))}" aria-label="Remove ${esc(x.app)}">Remove</button></div>`).join('')
     + ADD.map(([n, , u]) => `<div class="prow"><span class="pic">🔗</span><div class="pmid"><b>${n}</b><small>Not connected · plan trips by chatting in ${n}</small></div><a class="mini teal" style="white-space:nowrap;flex:none" href="${u}" target="_blank" rel="noopener">Add to ${n}</a></div>`).join('')
     + (!CHATGPT_APP_URL && !has(/chatgpt|openai/i) ? `<div class="prow cgsoon"><span class="pic">🔗</span><div class="pmid"><b>ChatGPT <span class="soonpill">Coming soon</span></b><small>Plan trips by chatting in ChatGPT</small></div></div>` : '');
@@ -3611,7 +3610,7 @@ function renderAccount() {
   const addRow = `<div class="prow addr"><span class="addl">Add account</span><button class="mini addb" data-add="google" aria-label="Add a Google account">${ICON.google}</button><button class="mini addb" data-add="microsoft" aria-label="Add a Microsoft account">${ICON.microsoft}</button></div>`;
   const ia = $('#intAcct'), ip = $('#intApps');
   if (ia) ia.innerHTML = a ? `<div class="links">${ls.filter(l => !main(l)).map(row).join('')}${addRow}</div><small class="intnote">Amova adds your plans to these calendars and finds flights and hotel stays already on them. It never reads your email.</small>` : `<p class="lead">Sign in on the Account tab to connect Google or Microsoft calendars.</p>`;
-  if (ip) ip.innerHTML = a ? '<div id="appsBox"></div>' : '<p class="lead">Sign in on the Account tab to use Amova inside Claude.</p><p class="lead">ChatGPT <span class="soonpill">Coming soon</span></p>';
+  if (ip) ip.innerHTML = a ? '<div id="appsBox"></div>' : '<p class="lead">Sign in on the Account tab to use Amova inside Claude or ChatGPT.</p>';
   box.innerHTML = a ? `<div class="links">${ls.filter(main).map(row).join('')}</div>
       <div class="note" id="acctNote" style="display:none;font-size:13px;margin:8px 0"></div>
       <small style="display:block;color:var(--soft);font-size:12px;margin:10px 2px 0">${cloudSess() ? 'Your trip syncs between your devices.' : 'Your trip is saved on this device.'}</small>
@@ -5236,7 +5235,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5363,6 +5362,8 @@ Object.assign(I18N, { 'Your days': ['Vos journées', 'Tus días', 'روزهای 
   'Crowds': ['Foule', 'Multitudes', 'شلوغی', 'الزحام'], "Don't mind crowds": ['La foule ne me gêne pas', 'No me importan las multitudes', 'شلوغی برایم مهم نیست', 'لا يزعجني الزحام'], 'Avoid crowds': ['Éviter la foule', 'Evitar multitudes', 'دوری از شلوغی', 'تجنّب الزحام'],
   'Evenings': ['Soirées', 'Noches', 'شب‌ها', 'الأمسيات'], 'Nightlife': ['Vie nocturne', 'Vida nocturna', 'زندگی شبانه', 'الحياة الليلية'], 'Quiet evenings': ['Soirées calmes', 'Noches tranquilas', 'شب‌های آرام', 'أمسيات هادئة'],
   'A morning person': ['Du matin', 'Madrugador', 'سحرخیز', 'شخص صباحي'], 'A night owl': ['Couche-tard', 'Noctámbulo', 'شب‌زنده‌دار', 'شخص ليلي'], 'Prefers to avoid crowds': ['Préfère éviter la foule', 'Prefiere evitar multitudes', 'ترجیح می‌دهد از شلوغی دور باشد', 'يفضّل تجنّب الزحام'], 'Enjoys nightlife': ['Aime la vie nocturne', 'Disfruta la vida nocturna', 'زندگی شبانه را دوست دارد', 'يستمتع بالحياة الليلية'], 'Likes quiet evenings': ['Aime les soirées calmes', 'Le gustan las noches tranquilas', 'شب‌های آرام را دوست دارد', 'يحب الأمسيات الهادئة'] });
+// ChatGPT app published (Dec 28): the apps panel names both
+Object.assign(I18N, { 'Use Amova inside Claude or ChatGPT: plan trips by chatting, with your saved trips and memory.': ['Utilisez Amova dans Claude ou ChatGPT : planifiez vos voyages en discutant, avec vos voyages enregistrés et votre mémoire.', 'Usa Amova en Claude o ChatGPT: planifica viajes conversando, con tus viajes guardados y tu memoria.', 'از Amova داخل Claude یا ChatGPT استفاده کنید: با گفتگو سفر برنامه‌ریزی کنید، همراه با سفرهای ذخیره‌شده و حافظهٔ خودتان.', 'استخدم Amova داخل Claude أو ChatGPT: خطّط رحلاتك بالمحادثة، مع رحلاتك المحفوظة وذاكرتك.'], 'Sign in on the Account tab to use Amova inside Claude or ChatGPT.': ["Connectez-vous dans l'onglet Compte pour utiliser Amova dans Claude ou ChatGPT.", 'Inicia sesión en la pestaña Cuenta para usar Amova en Claude o ChatGPT.', 'برای استفاده از Amova داخل Claude یا ChatGPT در زبانهٔ «حساب» وارد شوید.', 'سجّل الدخول من تبويب «الحساب» لاستخدام Amova داخل Claude أو ChatGPT.'], 'Add to ChatGPT': ['Ajouter à ChatGPT', 'Añadir a ChatGPT', 'افزودن به ChatGPT', 'أضف إلى ChatGPT'], 'Not connected · plan trips by chatting in ChatGPT': ['Non connecté · planifiez vos voyages en discutant dans ChatGPT', 'No conectado · planifica viajes conversando en ChatGPT', 'متصل نیست · با گفتگو در ChatGPT سفر برنامه‌ریزی کنید', 'غير متصل · خطّط رحلاتك بالمحادثة في ChatGPT'] });
 // launch test (Dec 28): strings the Spanish walk-through still showed in English
 Object.assign(I18N, { 'Saved': ['Enregistré', 'Guardado', 'ذخیره‌شده', 'محفوظ'], 'Tap + to pick places': ['Touchez + pour choisir des lieux', 'Toca + para elegir lugares', 'برای انتخاب مکان‌ها + را بزنید', 'اضغط + لاختيار الأماكن'] });
 I18P.push([/^Saved (\d+)$/, ['Enregistrés $1', 'Guardados $1', 'ذخیره‌شده $1', 'المحفوظة $1']], [/^📂 Back to your trip: (.+)$/, ['📂 Retour à votre voyage : $1', '📂 De vuelta a tu viaje: $1', '📂 بازگشت به سفر شما: $1', '📂 العودة إلى رحلتك: $1']], [/^Pick places in (.+)$/, ['Choisissez des lieux à $1', 'Elige lugares en $1', 'مکان‌ها را در $1 انتخاب کنید', 'اختر أماكن في $1']]);
@@ -5794,18 +5795,6 @@ renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || 
   if (!GUIDE.busy) el.insertAdjacentHTML('beforeend', `<div class="agleft">${agFreeLeft()} of ${GUIDE_FREE} free guides left today</div>`); };
 window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
 window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
-
-// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
-// and the server picks the narrator. The words on screen and the phone voice keep the plain script.
-const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
-const _agText2 = guideText;
-guideText = async function (p) { const out = await _agText2(p); if (out && out.checked) { const e = agFind(p), g = e ? await agLoad(e) : null; if (g) { AG_TTS[out.text] = { tts: g.tts || '', mood: g.mood || '' }; if (GUIDE.id === p.id) GUIDE.agMood = g.mood || ''; } } else if (GUIDE.id === p?.id) GUIDE.agMood = ''; return out; };
-const _agApi = apiFetch;
-apiFetch = function (path, init, ms) { if (path === '/guide/audio' && init && typeof init.body === 'string') { try { const b = JSON.parse(init.body), x = AG_TTS[b.text]; if (x && x.mood) { if (x.tts) b.text = x.tts; b.mood = x.mood; init = { ...init, body: JSON.stringify(b) }; } } catch (e) {} } return _agApi(path, init, ms); };
-const _agRender4 = renderGuide;
-renderGuide = function () { _agRender4(); const el = $('#guideBar'); if (!el || el.hidden || !GUIDE.show) return;
-  if (GUIDE.voice === 'amova') el.querySelectorAll('.gmid small span').forEach(s => { if (s.textContent === 'Amova voice') s.textContent = 'Narrated by ' + (AG_NARR[GUIDE.agMood] || 'George'); else if (s.textContent === 'AI narration') s.textContent = 'AI voice'; });
-  const up = el.querySelector('.gup'); if (up) up.textContent = 'Hear it narrated with Trip Pass or Pro'; };
 
 // ===== Map card actions and the larger card (tools/pincards.py): Add to plan / Stay here on the map card, a larger card with history or guest reviews =====
 let PP = null;   // the card shown on the map now

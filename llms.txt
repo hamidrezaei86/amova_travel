@@ -12,7 +12,7 @@ Key facts:
 - Travel memory and audio guides: Amova remembers each traveller's preferences, and every planned stop has an audio guide.
 - Booking import: finds flights and hotel stays on the user's connected Google or Microsoft calendar, and reads confirmation files (.eml, .ics) or pasted text the user drops in, on the user's device. Amova never reads the user's mailbox and stores no email on its server.
 - Hotels, tours and rental cars link to partners (Expedia, Hotels.com, GetYourGuide, Viator, Discover Cars). Some are affiliate links.
-- AI assistants: Amova has a remote MCP connector at https://api.amovatravel.com/mcp (no sign-in) with tools plan_trip, find_hotels, find_tours, find_car_rentals, find_sights, search and fetch. It is listed in the Claude connector directory.
+- AI assistants: Amova has a remote MCP connector at https://api.amovatravel.com/mcp (no sign-in) with tools plan_trip, find_hotels, find_tours, find_car_rentals, find_sights, search and fetch. It is listed in the Claude connector directory, and as the Amova Travel app in ChatGPT: https://chatgpt.com/plugins/plugin_asdk_app_6b1f303cebd48191b7966859f2d6a4ff .
 
 ## Pages
 - [City itineraries](https://amovatravel.com/guides/): day-by-day plans for Paris, Rome, London, Barcelona, Amsterdam, Lisbon, Florence, Venice, Prague, Istanbul, Tokyo, New York, Vancouver, Toronto, Montreal, San Francisco, Los Angeles, Chicago, Madrid, Vienna, Berlin, Budapest, Athens and Kyoto
@@ -24,4 +24,4 @@ Key facts:
 ## Optional
 - [Open the planner](https://amovatravel.com/): the app itself (needs JavaScript)
 - Contact: support@amovatravel.com
-- ChatGPT app: coming soon.
+- [Amova Travel in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b1f303cebd48191b7966859f2d6a4ff): the ChatGPT app

@@ -1607,6 +1607,12 @@ test('a meal or break whose stop is gone (the plan changed under it) does not cr
   expect(r).toEqual(['[]', '[]', null, false]);
   expect(errors).toEqual([]);
 });
+test('ChatGPT day: the app links to the published ChatGPT app and no longer says coming soon', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => ({ url: CHATGPT_APP_URL, ld: document.querySelector('script[type="application/ld+json"]').textContent.includes('Plan in Claude or ChatGPT'), es: t('Sign in on the Account tab to use Amova inside Claude or ChatGPT.') }));
+  expect(r.url).toMatch(/^https:\/\/chatgpt\.com\/plugins\/plugin_/); expect(r.ld).toBe(true);
+  expect(errors).toEqual([]);
+});
 test('small fixes: kids list takes in more family places but museums stay museums; a new traveler form opens at the top', async ({ page }) => {
   const errors = await offline(page); await openWho(page); await page.waitForFunction(() => typeof openFamEd === 'function');
   const r = await page.evaluate(() => { const kids = CATS.find(c => c.k === 'kids').re;
