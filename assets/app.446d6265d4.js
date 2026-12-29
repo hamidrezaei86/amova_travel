@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -264,7 +264,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
   pulling = true; S = { ...blank(), ...cleanTrip(remote), ...keep, updatedAt: updated, syncedAt: updated }; S.settings = { ...DEF, ...S.settings, gkey: gk }; S.track = { points: [], visited: {}, delays: {}, day: 0, ...S.track }; if (!S.track.points.length) S.track.points = pts;
-  S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; if (typeof go === 'function') go(cities().length ? (S.step || 'who') : 'who'); }
+  S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; try { famSync(); } catch (e) {} if (typeof go === 'function') go(cities().length ? (S.step || 'who') : 'who'); }
 async function cloudPull() {
   if (!cloudSess()) return; let j; try { const r = await apiFetch(tripPath()); if (r.status === 401) { localStorage.removeItem(SESS_KEY); return; } if (!r.ok) return; j = await r.json(); } catch (e) { return; }
   pulled = true; const remote = j?.trip, ru = j?.updated || 0;
@@ -1227,6 +1227,10 @@ function famDays(list) { const H = humans(list); if (!H.length) return; const st
   const me = H.find(m => m.role === 'me'); if (me?.walk) st.stamina = me.walk; }
 function famApply() { const st = S.settings; st.party = famReal() ? famWho().map(famOf) : []; if (humans(st.party).length && famReal()) st.guests = humans(st.party).length; st.foods = famFoods(famWho()); try { famDays(famWho()); } catch (e) {}
   famLimits(); for (const k in spotCache) delete spotCache[k]; save(); }
+// Every trip shares one list of travelers but keeps who is coming in its own settings, so a child added later was shown as coming on earlier trips while their days, hotels and audio guides stayed for adults.
+// Opening such a trip brings it in line with the list, as unticking and ticking the child did. Past trips and trips you can only look at stay as they were.
+function famSync() { if (!famReal() || viewOnly || S.live) return false; const L = tripDates(), end = L[L.length - 1]; if (end && end < isoDay(new Date())) return false;
+  const k = P => P.map(m => m.age).sort().join(); if (k(famWho()) === k(famParty())) return false; famApply(); return true; }
 function famSave() { try { localStorage.setItem(FAM_KEY, JSON.stringify(FAM)); } catch (e) {} famApply(); }
 // what the family settings change, in short phrases (each its own line so it can be translated)
 function famSummary(st) { st = st || S.settings; if (!st.famOn) return []; const o = [`Days ${st.dayStart}–${st.dayEnd}`];
@@ -2480,7 +2484,7 @@ function bookItems() { const cs = cities(), ds = tripDates().map(d => new Date(d
 function openBook() { if (!cities().length) return toast('Add a city first'); const L = bookItems(), left = L.filter(x => !x.done).length, s = budState(), m = v => money(Math.abs(Math.round(v)), s.T.cur);
   track('book:open');
   $('#bookIn').innerHTML = `<h2>Confirm and book</h2><p style="color:var(--soft);margin-top:-4px">${left ? `<span>${left} to book</span> · ` : ''}<span>Each opens with your dates filled in where the site allows.</span></p>
-    ${s ? `<div class="budstat ${s.b ? (s.over ? 'over' : 'ok') : ''}" style="background:${s.b ? '' : '#fff'}"><b><span>Estimated total</span> ${m(s.T.total)}</b>${s.b ? `<small>${s.over ? `<span>${m(-s.left)} over budget</span>` : `<span>${m(s.left)} under budget</span>`}</small>` : ''}</div>` : ''}
+    ${s ? `<div class="budstat ${s.b ? (s.over ? 'over' : 'ok') : ''}" style="${s.b ? '' : 'background:var(--card,#fff)'}"><b><span>Estimated total</span> ${m(s.T.total)}</b>${s.b ? `<small>${s.over ? `<span>${m(-s.left)} over budget</span>` : `<span>${m(s.left)} under budget</span>`}</small>` : ''}</div>` : ''}
     <div class="lbl">Flight search for this trip</div><div class="fchips">${[['any', 'Any stops'], ['0', 'Nonstop only'], ['1', '1 stop max']].map(([k, n]) => `<button class="pill sm ${(S.settings.fstops || 'any') === k ? 'on' : ''}" data-fs="fstops:${k}">${n}</button>`).join('')}</div>
     <div class="fchips">${FTIME.map(([k, n]) => `<button class="pill sm ${(S.settings.ftime || 'any') === k ? 'on' : ''}" data-fs="ftime:${k}">${n}</button>`).join('')}</div>
     <div class="blist">${L.map(x => `<div class="bitem ${x.done ? 'done' : ''}"><span class="bico" aria-hidden="true">${x.done ? '✓' : x.ic}</span><div class="bmid"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div>
@@ -2941,7 +2945,7 @@ async function tlPull() { if (!cloudSess()) return; try { const r = await apiFet
 function tlOpen(id) { const row = TLIB.find(x => x.id === id); if (!row) return; tlKeep();
   let t; try { t = cleanTrip(JSON.parse(JSON.stringify(row.trip))); } catch (e) { return toast('That trip could not be opened'); } dedupePlaces(t);
   const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai };
-  S = { ...blank(), ...t, ...keep, tripId: row.id, settings: { ...DEF, ...t.settings, gkey: S.settings?.gkey || '' }, step: 'plan', planHash: null, syncHash: '' }; saveNow(); track('trips:open');
+  S = { ...blank(), ...t, ...keep, tripId: row.id, settings: { ...DEF, ...t.settings, gkey: S.settings?.gkey || '' }, step: 'plan', planHash: null, syncHash: '' }; famSync(); saveNow(); track('trips:open');
   $('#setSheet').classList.remove('on'); go(cities().length ? 'plan' : 'where'); toast('🧳 ' + row.name); }
 function tlNew() { tlKeep(); if (tlFull()) { toast('The free plan keeps 2 trips: delete one first, or get Amova Pro'); openPaywall('trips'); return; } S = freshTrip(); S.tripId = 't' + uid(); saveNow(); track('trips:new'); $('#setSheet').classList.remove('on'); go('who'); toast('A new trip: pick who is coming, then where'); }
 function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities().length) { const i = TLIB.findIndex(x => x.id === S.tripId); if (i < 0) tlKeep(); }
@@ -3070,8 +3074,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5288,7 +5291,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

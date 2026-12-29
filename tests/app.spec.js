@@ -1737,3 +1737,21 @@ test('hotel names and "Add to day" use the app\'s own font (site test 40)', asyn
   for (const [st, sel] of [['stay', '.hb > b'], ['plan', '.addbox > b']]) { await page.evaluate(s => go(s), st); await expect(page.locator(sel).first()).toBeAttached();
     await expect(page.locator(sel).first()).toHaveCSS('font-family', /^"?Manrope/); }
 });
+
+test('a child added later also counts on trips saved before (site test 53)', async ({ page }) => {
+  await offline(page); await open(page); await demoTrip(page);
+  const r = await page.evaluate(async () => { const out = {};
+    S.settings.startDate = isoDay(new Date(Date.now() + 30 * 864e5)); save(); tlKeep(); const first = S.tripId; out.before = guideKids();
+    S = freshTrip(); S.tripId = 't' + uid(); saveNow();   // another trip is open when the child is added
+    FAM.members.push({ id: 'kid1', name: '', role: 'other', age: 'toddler' }); famSave(); out.other = guideKids();
+    const past = JSON.parse(JSON.stringify(TLIB.find(x => x.id === first))); past.id = 'tpast'; past.trip.tripId = 'tpast'; past.trip.settings.startDate = '2020-01-05'; TLIB.push(past);
+    tlOpen(first); out.kids = guideKids(); out.shown = famWho().some(m => m.age === 'toddler'); out.ages = kidAges(); out.fam = S.settings.famOn;
+    S.settings.who = [FAM.members[0].id]; famApply(); tlKeep(); tlOpen('tpast'); out.past = guideKids(); tlOpen(first); out.unticked = guideKids(); return out; });
+  expect(r).toMatchObject({ before: false, other: true, fam: true, kids: true, shown: true, ages: [2], past: false, unticked: false });
+});
+
+test('dark theme: the estimated total in Confirm and book can be read (site test 54)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.theme', 'dark')); await offline(page); await open(page); await demoTrip(page);
+  const c = await page.evaluate(() => { openBook(); const e = document.querySelector('#bookIn .budstat'), lum = x => { const [r, g, b] = x.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 255000; }; return [lum(getComputedStyle(e).backgroundColor), lum(getComputedStyle(e.querySelector('b')).color)]; });
+  expect(Math.abs(c[0] - c[1])).toBeGreaterThan(.5);
+});
