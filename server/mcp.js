@@ -26,8 +26,9 @@ export async function geocode(q, near, extra = '') {
   const C = typeof caches !== 'undefined' ? caches.default : null;
   if (C) { try { const hit = await C.match(key); if (hit) { const h = await hit.json(); if (h?.name) h.name = String(h.name).replace(/^Greater (London|Manchester)$/, '$1'); return h; } } catch (e) {} }
   let out = null, photonOk = false;
-  try { const j = await get(`https://photon.komoot.io/api/?lang=en&limit=1&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lng}` : ''}${extra}`, 6000); photonOk = true;
-    const f = j.features?.[0]; if (f) { const p = f.properties; out = { name: p.name || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.state, p.country].filter(Boolean).join(', '), extent: p.extent || null, country: p.country || '' }; } } catch (e) {}
+  const town = /osm_tag=place/.test(extra);   // a city lookup: "place" also covers squares and quarters, and "Prague" once came back as Republic Square
+  try { const j = await get(`https://photon.komoot.io/api/?lang=en&limit=${town ? 5 : 1}&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lng}` : ''}${extra}`, 6000); photonOk = true;
+    const fs = j.features || [], f = town ? (fs.find(x => !/^(square|neighbourhood|quarter|locality|plot|city_block|farm|isolated_dwelling)$/.test(x.properties?.osm_value || '')) || fs[0]) : fs[0]; if (f) { const p = f.properties; out = { name: p.name || q, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], sub: [p.state, p.country].filter(Boolean).join(', '), extent: p.extent || null, country: p.country || '' }; } } catch (e) {}
   if (!out && !photonOk) {   // Photon failed (not just "no match"): ask Nominatim
     const j = await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}${/osm_tag=place/.test(extra) ? '&featureType=settlement' : ''}`, 8000);
     const r = j?.[0]; if (r) { const a = r.address || {}, b = (r.boundingbox || []).map(Number);

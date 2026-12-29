@@ -605,6 +605,9 @@ html body [data-hub].hub{border:0!important;background:rgba(15,76,82,.07)!import
 html[data-theme="dark"] body [data-hub].hub{background:rgba(220,240,240,.08)!important;color:var(--ink)!important}html[data-theme="dark"] body [data-hub].hub.on{background:rgba(92,198,189,.3)!important;color:#fff!important}
 html body .ivc,html body .ivc:hover{border-color:transparent!important}html body .ivc.on{box-shadow:0 8px 20px -10px rgba(15,122,116,.45)!important;background:#d9efec!important}html[data-theme="dark"] body .ivc.on{background:rgba(92,198,189,.28)!important;color:#fff!important}
 html body #panel .agb:not(.on){background-color:rgba(255,255,255,.94)!important;color:#0F4C52!important;box-shadow:0 2px 10px rgba(0,0,0,.35)!important}
+html[data-theme="dark"] body .stb.on{background:rgba(92,198,189,.24)!important;color:#fff!important}   /* the open Settings tab stands out in dark mode */
+html body .memadd{border:0!important;background:rgba(15,122,116,.09)!important}html[data-theme="dark"] body .memadd{background:rgba(220,240,240,.08)!important}
+html body .pbgo.on{border:0!important;outline:0}
 /* every pop-up sheet is solid like Settings, so the map never shows through its words (Business, Add a traveller, interview, Ask Amova on a phone) */
 html body:not(#_):not(#__) .sheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) .sheet>.in{background:rgba(12,30,33,.97)!important}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200}
@@ -4786,7 +4789,7 @@ const SCHENGEN = /^(austria|belgium|bulgaria|croatia|czechia|czech republic|denm
 const entryWord = c => { const k = String(c).toLowerCase(); return k === 'united kingdom' ? 'visa or ETA' : k === 'canada' ? 'visa or eTA' : k === 'united states' ? 'visa or ESTA' : k === 'australia' ? 'visa or ETA' : k === 'new zealand' ? 'visa or NZeTA' : SCHENGEN.test(k) ? 'visa or ETIAS' : 'visa'; };
 const ADVICE = { canada: c => `https://travel.gc.ca/destinations/${encodeURIComponent(c.toLowerCase().replace(/ /g, '-'))}`, 'united states': c => `https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/${encodeURIComponent(c.replace(/ /g, ''))}.html`, 'united kingdom': c => `https://www.gov.uk/foreign-travel-advice/${encodeURIComponent(c.toLowerCase().replace(/ /g, '-'))}`, australia: c => `https://www.smartraveller.gov.au/destinations` };
 const tripCountries = () => [...new Set(cities().map(c => (c.sub || '').split(',').pop().trim()).filter(Boolean))];
-const passport = () => { try { return (localStorage.getItem('amova.passport') || '').trim(); } catch (e) { return ''; } };
+const passport = () => { let p = ''; try { p = (localStorage.getItem('amova.passport') || '').trim(); } catch (e) {} if (!p) { const n = (MEM?.notes || []).find(x => /^passport:\s*\S/i.test(x.text || '')); if (n) p = n.text.replace(/^passport:\s*/i, '').trim().slice(0, 60); } return p; };   // also the one in Memory ("Passport: Canada"), so the checklist doesn't ask again
 function checkItems() { const P = famParty(), kids = P.filter(m => KIDA.includes(m.age)), pets = P.filter(isPet), cs = tripCountries(), pass = passport(), home = pass.toLowerCase(), O = [];
   const add = (g, k, t, link, sub) => O.push({ g, k, t, link: link || '', sub: sub || '' });
   const abroad = cs.filter(c => c.toLowerCase() !== home);
