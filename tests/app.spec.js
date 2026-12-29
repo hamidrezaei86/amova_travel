@@ -333,6 +333,24 @@ test('the flight home keeps the last full day: with only its time typed it goes 
   expect(r.dates2).toEqual(r.dates); expect(r.d2).toContain('Apr 17'); expect(r.d2).toContain('3 nights');
   expect(errors).toEqual([]);
 });
+test('site test fixes: children reach every hotel site, one room for a couple with a toddler, slower trains where there are no fast lines, booked can be undone, own checklist items can be removed', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { S.settings.startDate = '2027-04-14';
+    S.cities = [{ id: 'cP', name: 'Porto', sub: 'Portugal', nights: 3, lat: 41.15, lng: -8.61 }, { id: 'cL', name: 'Lisbon', sub: 'Portugal', nights: 2, lat: 38.72, lng: -9.14 }];
+    S.settings.party = [{ id: 'a', age: 'adult' }, { id: 'b', age: 'adult' }, { id: 'c', age: 'toddler' }];
+    const links = compareLinks({ name: 'Hotel X', lat: 41.15, lng: -8.61 }).filter(([n]) => /expedia|hotels\.com|trip\.com|agoda/i.test(n)).map(([n, u]) => [n, /children=/.test(u)]);
+    const pt = MODES.train.dur(275, slowRail(S.cities[0], S.cities[1])), fr = MODES.train.dur(390, slowRail({ name: 'Paris', sub: 'France' }, { name: 'Lyon', sub: 'France' }));
+    openBook(); const k = document.querySelector('#bookIn [data-bdone]')?.dataset.bdone; document.querySelector(`#bookIn [data-bdone="${k}"]`).click(); const booked = !!S.booked?.[k];
+    document.querySelector(`#bookIn [data-bundo="${k}"]`).click(); const undone = !S.booked?.[k]; document.querySelector('#bookSheet')?.classList.remove('on');
+    S.checkMine = ['Pack the stroller', 'Call grandma']; S.checked = { mine1: 5 }; openCheck(); document.querySelector('#checkIn [data-ckrm="0"]').click();
+    return { links, rooms: roomCount(), pt, fr, booked, undone, mine: S.checkMine, checked: S.checked }; });
+  expect(r.links.length).toBeGreaterThanOrEqual(3); expect(r.links.every(([, has]) => has)).toBe(true);
+  expect(r.rooms).toBe(1);
+  expect(r.pt).toBeGreaterThan(160); expect(r.fr).toBeLessThan(160);   // Porto to Lisbon about 3 hours; Paris to Lyon about 2
+  expect(r.booked).toBe(true); expect(r.undone).toBe(true);
+  expect(r.mine).toEqual(['Call grandma']); expect(r.checked.mine0).toBe(5); expect(r.checked.mine1).toBeUndefined();
+  expect(errors).toEqual([]);
+});
 test('Go on a trip day: the next-stop and day-complete cards stay readable in the light and dark looks', async ({ page }) => {
   const errors = await offline(page); await openWho(page);
   const r = await page.evaluate(() => { const box = document.querySelector('#goOut'), out = {};

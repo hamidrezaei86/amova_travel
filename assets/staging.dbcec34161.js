@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
 let S = (() => { try { const j = JSON.parse(localStorage.getItem(TKEY())); if (j && j.v === 2) { j.settings = { ...DEF, ...j.settings }; return j; } } catch (e) {} return blank(); })();
@@ -304,13 +304,16 @@ async function osrmGet(mode, path, ms) { const urls = [OSRM(mode) + path]; if (m
   let last; for (const u of urls) { try { const j = await (await fetchT(u, ms)).json(); if (j && j.code === 'Ok') return j; last = j; } catch (e) { last = e; } } if (last instanceof Error) throw last; return last || {}; }
 
 // ================= WHERE =================
-const MODES = { train: { e: '🚆', n: 'Train', dep: '09:30', before: 20, after: 10, dur: d => d >= 120 ? 15 + d / 170 * 60 : 25 + d / 105 * 60 },   /* AT-29: long hops are mostly high-speed lines */
+const MODES = { train: { e: '🚆', n: 'Train', dep: '09:30', before: 20, after: 10, dur: (d, slow) => d >= 120 && !slow ? 15 + d / 170 * 60 : 25 + d / (slow ? 95 : 105) * 60 },   /* AT-29: long hops are mostly high-speed lines; not in countries without them (slowRail) */
   flight: { e: '✈️', n: 'Flight', dep: '10:30', before: 120, after: 40, dur: d => 50 + d / 750 * 60 },
   bus: { e: '🚌', n: 'Bus', dep: '09:00', before: 15, after: 10, dur: d => 20 + d / 70 * 60 }, car: { e: '🚗', n: 'Drive', dep: '09:30', before: 0, after: 0, dur: d => d * 1.25 / 85 * 60 } };
 const r5 = m => Math.max(15, Math.round(m / 5) * 5);
+// Countries whose long-distance trains are mostly conventional (no 300 km/h lines between big cities): there a long hop takes far longer than in France, Spain or Italy (Porto to Lisbon is about 3 hours, not under 2)
+const SLOW_RAIL = /\b(portugal|greece|croatia|serbia|bosnia|montenegro|albania|north macedonia|romania|bulgaria|hungary|slovakia|slovenia|ireland|norway|finland|estonia|latvia|lithuania|poland|czechia|czech republic|morocco|tunisia|egypt|india|vietnam|thailand|malaysia|indonesia|mexico|argentina|chile|peru|brazil|canada|united states|usa|australia|new zealand|south africa)\b/i;
+const slowRail = (a, b) => [a, b].every(c => SLOW_RAIL.test([c?.sub, c?.country, c?.name].filter(Boolean).join(' ')));
 function legFor(c) { const i = cityIndex(c.id); if (i <= 0) return null; const a = cities()[i - 1], km = Core.hav(a, c) / 1000;
   const L = (S.legs ||= {})[c.id] ||= { mode: km > 700 ? 'flight' : 'train' };
-  if (!MODES[L.mode]) L.mode = km > 700 ? 'flight' : 'train'; const M = MODES[L.mode]; if (!L.dep) L.dep = M.dep; if (!L.dur || L._m !== L.mode) { L.dur = r5(M.dur(km)); L._m = L.mode; } return { ...L, from: a, to: c, km, M }; }
+  if (!MODES[L.mode]) L.mode = km > 700 ? 'flight' : 'train'; const M = MODES[L.mode]; if (!L.dep) L.dep = M.dep; if (!L.dur || L._m !== L.mode) { L.dur = r5(M.dur(km, slowRail(a, c))); L._m = L.mode; } return { ...L, from: a, to: c, km, M }; }
 // AT-29: the main station of big rail cities, so the plan says "taxi to Roma Termini", not "to Rome"
 const MAIN_STATION = { rome: ['Roma Termini', 41.9010, 12.5016], roma: ['Roma Termini', 41.9010, 12.5016], florence: ['Firenze Santa Maria Novella', 43.7764, 11.2480], firenze: ['Firenze Santa Maria Novella', 43.7764, 11.2480],
   venice: ['Venezia Santa Lucia', 45.4410, 12.3210], venezia: ['Venezia Santa Lucia', 45.4410, 12.3210], milan: ['Milano Centrale', 45.4862, 9.2047], milano: ['Milano Centrale', 45.4862, 9.2047], naples: ['Napoli Centrale', 40.8530, 14.2726], napoli: ['Napoli Centrale', 40.8530, 14.2726],
@@ -381,7 +384,7 @@ async function endFlight(kind, no) {
   if (!/^\s*[A-Z0-9]{2}\s?\d{1,4}[A-Z]?\s*$/i.test(no) || /^\s*[A-Z]{3}\s*$/i.test(no)) return endAirport(kind, no.trim());
   msg.innerHTML = '<div class="endsum"><span class="spin"></span> Finding your flight…</div>';
   const f = await lookupFlight(no);
-  if (!f) { msg.innerHTML = `<div class="endsum warnc">Couldn't find ${esc(no)}. Check the number (like AC 876) — or pick the ${kind === 'in' ? 'arrival' : 'departure'} airport in the next step.</div>`; setEnd(kind, { no: no.toUpperCase() }); return; }
+  if (!f) { msg.innerHTML = `<div class="endsum warnc">Couldn't find ${esc(no)}. Check the number (like AC 876) — or pick the ${kind === 'in' ? 'arrival' : 'departure'} airport in the next step.</div>`; setEnd(kind, { no: no.toUpperCase(), airline: '', hub: null, [kind === 'in' ? 'fromName' : 'toName']: '' }); renderEnds(); const m2 = $('#endmsg-' + kind); if (m2) m2.innerHTML = `<div class="endsum warnc">Couldn't find ${esc(no)}. Check the number (like AC 876) — or type the ${kind === 'in' ? 'arrival' : 'departure'} airport instead.</div>`; return; }   // an unknown number clears the last flight's airline, airport and times
   const ap = kind === 'in' ? f.to : f.from, other = kind === 'in' ? f.from : f.to;
   setEnd(kind, { mode: 'flight', no: f.no, airline: f.airline, hub: { name: ap.name.replace(/ International Airport$/, ' Airport'), code: ap.code, lat: ap.lat, lng: ap.lng, addr: [ap.city, ap.country].filter(Boolean).join(', ') }, [kind === 'in' ? 'fromName' : 'toName']: other.city || other.name });
   // first arrival with no cities yet → start the trip in the airport's city
@@ -481,7 +484,7 @@ async function endAirport(kind, q) {   // the traveller typed an airport (name, 
   if (!a) { const qq = /airport|aeroporto|aeropuerto|aéroport|flughafen/i.test(q) ? q : q + ' airport'; const r = await photon(qq, 5, '&osm_tag=aeroway:aerodrome').catch(() => []); if (r[0]) { a = { ...r[0], code: '' }; city = (r[0].sub || '').split(',')[0]; } }
   if (!a) { msg.innerHTML = `<div class="endsum warnc">Couldn't find that airport. Try its city and code, like "Rome FCO", or the flight number.</div>`; return; }
   const name = a.name.replace(/ International Airport$/, ' Airport').replace(/ International$/, '');
-  setEnd(kind, { mode: 'flight', no: '', airline: '', hub: { name, code: a.code || '', lat: a.lat, lng: a.lng, addr: a.sub || '' } });
+  setEnd(kind, { mode: 'flight', no: '', airline: '', [kind === 'in' ? 'fromName' : 'toName']: '', hub: { name, code: a.code || '', lat: a.lat, lng: a.lng, addr: a.sub || '' } });   // no leftover 'Travel day from' an earlier flight
   if (kind === 'in' && !cities().length) { const near = city ? (await photon(city, 3, `&lat=${a.lat}&lon=${a.lng}&layer=city`).catch(() => [])).find(x => Core.hav(x, a) < 60000) : null;
     const c = near ? (S.cities.push({ id: 'c' + uid(), name: near.name, sub: near.sub || '', lat: near.lat, lng: near.lng, extent: near.extent || null, nights: 2 }), S.cities[S.cities.length - 1]) : await ensureCity({ lat: a.lat, lng: a.lng }, city); if (!S.cur) S.cur = c.id; toast(`Trip starts in ${c.name}`); }
   if (kind === 'in' && S.inbound.date) S.settings.startDate = S.inbound.date;
@@ -1240,6 +1243,8 @@ function famDur(x) { if (!S.settings.famOn) return x.dur; const ages = famKids()
 // Booking.com counts children separately and asks for each child's age
 // how many people travel: the Who party when it has people, else the older guests number
 function pplCount() { const P = humans(famParty()); return P.length ? P.length : Math.max(1, +S.settings.guests || 1); }
+function kidAges() { return humans(famParty()).filter(m => KIDA.includes(m.age)).map(m => FAGE_N[m.age] ?? 7); }   // children's ages for hotel searches
+function roomCount() { return Math.max(1, Math.ceil(adultCount() / 2)); }   // children share their parents' room, as the hotel searches assume
 function adultCount() { const P = humans(famParty()); return P.length ? Math.max(1, P.filter(m => !KIDA.includes(m.age)).length) : Math.max(1, +S.settings.guests || 1); }
 function famBookingParty() { const P = humans(famParty()), kids = P.filter(m => KIDA.includes(m.age)), ad = adultCount();
   return `&group_adults=${ad}&group_children=${kids.length}` + kids.map(m => '&age=' + FAGE_N[m.age]).join(''); }
@@ -1398,10 +1403,10 @@ function bookUrl(h) { const cid = h.city || cur()?.id, i0 = dayIndexOfCity(cid),
   const co = isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + nightsOf(c) * 864e5)); return aff('booking', `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(h.name + ', ' + (c?.name || ''))}&checkin=${ci}&checkout=${co}${famBookingParty()}&no_rooms=1${bookingFilters()}`); }
 // ---- hotel prices: dated links to compare sites (always), live prices from Amova's server (when its hotel-rates key is set) ----
 function stayOf(h) { const cid = h.city || cur()?.id, c = cities().find(x => x.id === cid) || cur(), ds = tripDates(), ci = ds[dayIndexOfCity(cid)] || S.settings.startDate, n = nightsOf(c) || 1;
-  return { c, ci, co: ci ? isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + n * 864e5)) : '', n, ad: adultCount() }; }
-function compareLinks(h) { const { c, ci, co, ad } = stayOf(h), q = encodeURIComponent(h.name + ', ' + (c?.name || '')), d = ci ? new Date(ci + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' to ' + new Date(co + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
-  return [['Booking.com', bookUrl(h)], ['Expedia', aff('expedia', `https://www.expedia.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}&rooms=1`)], ['Hotels.com', aff('hotels', `https://www.hotels.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}&rooms=1`)], ['Trip.com', aff('trip', `https://www.trip.com/hotels/list?keyword=${q}&checkin=${ci}&checkout=${co}&adult=${ad}`)],
-    ['Agoda', `https://www.agoda.com/search?textToSearch=${q}&checkIn=${ci}&checkOut=${co}&adults=${ad}&rooms=1`], ['Google Hotels', `https://www.google.com/travel/search?q=${encodeURIComponent(h.name + ' ' + (c?.name || '') + (d ? ' ' + d : ''))}`]]; }
+  return { c, ci, co: ci ? isoDay(new Date(new Date(ci + 'T00:00:00Z').getTime() + n * 864e5)) : '', n, ad: adultCount(), ka: kidAges() }; }
+function compareLinks(h) { const { c, ci, co, ad, ka } = stayOf(h), exK = ka.length ? '&children=' + encodeURIComponent(ka.map(a => '1_' + a).join(',')) : '', tpK = ka.length ? `&children=${ka.length}&ages=${ka.join(',')}` : '', agK = ka.length ? `&children=${ka.length}&childages=${ka.join(',')}` : '', q = encodeURIComponent(h.name + ', ' + (c?.name || '')), d = ci ? new Date(ci + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' to ' + new Date(co + 'T12:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  return [['Booking.com', bookUrl(h)], ['Expedia', aff('expedia', `https://www.expedia.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}${exK}&rooms=1`)], ['Hotels.com', aff('hotels', `https://www.hotels.com/Hotel-Search?destination=${q}&startDate=${ci}&endDate=${co}&adults=${ad}${exK}&rooms=1`)], ['Trip.com', aff('trip', `https://www.trip.com/hotels/list?keyword=${q}&checkin=${ci}&checkout=${co}&adult=${ad}${tpK}`)],
+    ['Agoda', `https://www.agoda.com/search?textToSearch=${q}&checkIn=${ci}&checkOut=${co}&adults=${ad}${agK}&rooms=1`], ['Google Hotels', `https://www.google.com/travel/search?q=${encodeURIComponent(h.name + ' ' + (c?.name || '') + (d ? ' ' + d : ''))}`]]; }
 var CURR = { CA: 'CAD', US: 'USD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', CH: 'CHF', JP: 'JPY', IN: 'INR', AE: 'AED', SE: 'SEK', NO: 'NOK', DK: 'DKK', MX: 'MXN', TR: 'TRY' }; var EURO = /^(AT|BE|CY|DE|EE|ES|FI|FR|GR|HR|IE|IT|LT|LU|LV|MT|NL|PT|SI|SK)$/;
 function myCurrency() { try { const c = localStorage.getItem('amova.currency'); if (c && typeof FX !== 'undefined' && FX[c]) return c; } catch (e) {} if (S.settings.currency) return S.settings.currency; const r = (navigator.language || 'en-CA').split('-')[1]?.toUpperCase() || 'CA'; if (!CURR) return 'CAD'; return CURR[r] || (EURO.test(r) ? 'EUR' : 'USD'); }
 function money(v, c) { try { return new Intl.NumberFormat(typeof LOC !== 'undefined' ? LOC : undefined, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch (e) { return Math.round(v) + ' ' + c; } }   // function declaration: hoisted, so early callers (hotelPrefText at start-up) work
@@ -1442,6 +1447,7 @@ function renderStay() {
   { const cid = cur()?.id, H = HB(); if (cid && H?.list?.length && !PHOTO_TRY[cid] && H.list.some(h => !h.img || /arcgis/.test(h.img))) { PHOTO_TRY[cid] = 1; setTimeout(() => hotelPhotos(cid), 0); } }
   $('#stTitle').innerHTML = cities().length > 1 ? `Where will you stay in ${esc(cur()?.name)}?` : 'Where will you stay?';
   const base = basesC().filter(b => !b.temp)[0], H = HB(); let h = airbnbCard(base);
+  if ((hFilter === 'cheap' && !(H?.list || []).some(x => x.rate?.night)) || (hFilter === 'mine' && !hotelPrefSet())) hFilter = 'all';   // a filter chosen in another city that this one can't offer goes back to Recommended
   const isBase = x => base && !base.airbnb && (Core.hav(base, x) < 60 || base.name.toLowerCase() === (x.name || '').toLowerCase());
   if (base && !(H?.list || []).some(isBase)) h += hotelCard({ ...base, kind: 'hotel', walk: 0, img: base.img || '' }, -1, true);
   h += (hotelPrefSet() ? `<div class="prefnote" style="font-size:13px;color:var(--soft);margin:2px 0 6px">Your preferences: ${esc(hotelPrefText())} · <a href="#" data-editpref>Edit</a></div>` : '') + `<div class="chips" style="margin-top:4px">${[['all', 'Recommended'], ...(hotelPrefSet() ? [['mine', 'Fits my preferences']] : []), ['lux', '4★ and up'], ['budget', 'Budget'], ['near', 'Closest'], ...((H?.list || []).some(x => x.rate?.night) ? [['cheap', 'Cheapest']] : [])].map(([k, n]) => `<button class="pill sm ${hFilter === k ? 'on' : ''}" data-hf="${k}">${n}</button>`).join('')}</div>`;
@@ -1454,6 +1460,7 @@ function renderStay() {
       if (kid || pet) { const pen = x => (/hostel/.test(x.kind || '') ? 2 : 0) + (pet && x.pets === 'no' ? 3 : 0) - (pet && x.pets === 'yes' ? 1 : 0); L = L.slice().sort((a, b) => pen(a.x) - pen(b.x)); } }
     if (hotelPrefSet() && hFilter === 'all') L = L.slice().sort((a, b) => hotelFits(b.x) - hotelFits(a.x));
     if (+S.settings.budget && hFilter === 'all') L = L.slice().sort((a, b) => (hotelBud(b.x)?.ok ? 1 : 0) - (hotelBud(a.x)?.ok ? 1 : 0)); if (hFilter === 'mine') L = L.filter(o => hotelFits(o.x)); if (hFilter === 'lux') L = L.filter(o => o.x.stars >= 4); if (hFilter === 'budget') L = L.filter(o => /hostel|guest_house|apartment/.test(o.x.kind) || (o.x.stars && o.x.stars <= 3)); if (hFilter === 'near') L = L.slice().sort((a, b) => a.x.walk - b.x.walk); if (hFilter === 'cheap') L = L.filter(o => o.x.rate?.night).sort((a, b) => a.x.rate.night - b.x.rate.night);
+    { const bi = H.list.findIndex(isBase); if (bi >= 0) { L = L.filter(o => o.i !== bi); L.unshift({ x: H.list[bi], i: bi }); } }   // the hotel you chose always comes first, even when it is further down the list or outside the filter
     h += L.length ? L.slice(0, 12).map(o => hotelCard(o.x, o.i, isBase(o.x))).join('') : '<p style="color:var(--soft)">Nothing matches — try another filter, or search above.</p>';
   }
   $('#stayList').innerHTML = h; bpStay();
@@ -2136,8 +2143,11 @@ function routeSketch(pts, col) { if (pts.length < 2) return ''; const W = 300, H
   const x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la), sc = Math.min((W - 2 * P) / (((x1 - x0) * k) || 1e-6), (H - 2 * P) / ((y1 - y0) || 1e-6));
   const X = p => P + (p.lng - x0) * k * sc + ((W - 2 * P) - (x1 - x0) * k * sc) / 2, Y = p => H - P - (p.lat - y0) * sc - ((H - 2 * P) - (y1 - y0) * sc) / 2;
   return `<svg viewBox="0 0 ${W} ${H}" class="psk" role="img" aria-label="Route sketch"><polyline points="${pts.map(p => X(p).toFixed(1) + ',' + Y(p).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(p => `<g><circle cx="${X(p).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="${p.n ? 9 : 7}" fill="${p.n ? col : '#fff'}" stroke="${col}" stroke-width="2"/><text x="${X(p).toFixed(1)}" y="${(Y(p) + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${p.n ? '#fff' : col}">${p.n || 'H'}</text></g>`).join('')}</svg>`; }
-function printDays() {
-  if (!S.plans || S.planHash !== planHash()) return toast('Open Plan first so the days are built');
+async function printDays() {
+  if (!S.plans || S.planHash !== planHash()) {   // a place added a moment ago: build the days again first, then print (it used to say "Open Plan first" while Plan was open)
+    if (!stops().length) return toast('Pick a few places first'); toast('Updating your days, then printing…');
+    if (!(await ensurePlan()) || !S.plans || S.planHash !== planHash()) return toast('Open Plan first so the days are built');
+    if (document.querySelector('#v-plan.on, #v-plan.active') || $('#planOut')?.offsetParent) renderPlan(false); }
   const ctx = buildCtx(), days = buildDays(); let h = '';
   days.forEach((d, di) => { const pd = PL().days[di], { sim } = daySim(ctx, days, di), col = DAYCOL[di % 14], c = dayCity(di), w = wxOf(di), pts = [], rows = []; let n = 0;
     if (d.travel?.from?.name) rows.push(['', `<b>${d.travel.L?.M?.e || ''} Travel day from ${esc(d.travel.from.name)}</b>`, '']);
@@ -2397,7 +2407,7 @@ var BSTYLE = { budget: { n: 'Budget', night: 80, food: 32, e: '🎒' }, comfort:
 const bStyle = () => BSTYLE[S.settings.style] || BSTYLE.comfort;
 function budState() { const b = +S.settings.budget || 0; if (!cities().length) return null; const T = tripCosts(); return { b, T, left: b - T.total, over: b > 0 && T.total > b }; }
 // what a hotel may cost per room per night to stay inside the budget, after everything else
-function budNightCap() { const s = budState(); if (!s || !s.b) return 0; const stay = s.T.by.Stay || 0, rest = s.T.total - stay, nights = cities().reduce((n, c) => n + nightsOf(c), 0) || 1, rooms = Math.ceil(pplCount() / 2);
+function budNightCap() { const s = budState(); if (!s || !s.b) return 0; const stay = s.T.by.Stay || 0, rest = s.T.total - stay, nights = cities().reduce((n, c) => n + nightsOf(c), 0) || 1, rooms = roomCount();
   return Math.max(0, Math.floor((s.b - rest) / nights / rooms)); }
 function hotelBud(x) { const cap = budNightCap(), n = x.rate && !x.rate.none ? fxTo(x.rate.night || 0, x.rate.cur || myCurrency(), myCurrency()) : 0; if (!cap || !n) return null; return n <= cap ? { ok: true } : { ok: false, by: Math.round(n - cap) }; }
 function renderBud() { try { renderTripBar(); } catch (e) {} const el = $('#budBar'); if (!el) return; const s = cities().length && S.step !== 'go' ? budState() : null; if (!s) { el.innerHTML = ''; return; }
@@ -2463,13 +2473,13 @@ function openBook() { if (!cities().length) return toast('Add a city first'); co
     <div class="lbl">Flight search for this trip</div><div class="fchips">${[['any', 'Any stops'], ['0', 'Nonstop only'], ['1', '1 stop max']].map(([k, n]) => `<button class="pill sm ${(S.settings.fstops || 'any') === k ? 'on' : ''}" data-fs="fstops:${k}">${n}</button>`).join('')}</div>
     <div class="fchips">${FTIME.map(([k, n]) => `<button class="pill sm ${(S.settings.ftime || 'any') === k ? 'on' : ''}" data-fs="ftime:${k}">${n}</button>`).join('')}</div>
     <div class="blist">${L.map(x => `<div class="bitem ${x.done ? 'done' : ''}"><span class="bico" aria-hidden="true">${x.done ? '✓' : x.ic}</span><div class="bmid"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div>
-      ${x.done ? '<span class="badge ok">Booked</span>' : x.go ? `<button class="mini teal" data-bgo="${x.go}">Choose</button>` : `${x.k === 'ins' ? '<button class="mini" data-insp>See price</button>' : ''}${x.url ? `<a class="mini teal" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">Book ↗</a>` : ''}<button class="mini" data-bdone="${esc(x.k)}">Mark booked</button>`}</div>${x.k === 'ins' && !x.done ? '<div id="insBox" class="insbox"></div>' : ''}`).join('')}</div>
+      ${x.done ? `<span class="badge ok">Booked</span>${S.booked?.[x.k] ? `<button class="mini" data-bundo="${esc(x.k)}" aria-label="Undo booked: ${esc(x.t)}">Undo</button>` : ''}` : x.go ? `<button class="mini teal" data-bgo="${x.go}">Choose</button>` : `${x.k === 'ins' ? '<button class="mini" data-insp>See price</button>' : ''}${x.url ? `<a class="mini teal" target="_blank" rel="noopener sponsored" href="${esc(x.url)}">Book ↗</a>` : ''}<button class="mini" data-bdone="${esc(x.k)}">Mark booked</button>`}</div>${x.k === 'ins' && !x.done ? '<div id="insBox" class="insbox"></div>' : ''}`).join('')}</div>
     ${affOn() ? AFF_NOTE : ''}
     <button class="cta ghost" id="bookScan" style="margin-top:10px">Find my bookings in my calendar</button>
     <p class="cnote">Already booked something? Tap Booked, or find it in your calendar and Amova adds it to your plan.</p>
     <div style="margin-top:10px"><button class="cta" data-close>Done</button></div>`;
   $('#bookSheet').classList.add('on'); }
-$('#bookIn').addEventListener('click', e => { const fs = e.target.closest('[data-fs]'); if (fs) { const [k, v] = fs.dataset.fs.split(':'); S.settings[k] = v; save(); openBook(); return; } const d = e.target.closest('[data-bdone]'); if (d) { (S.booked ||= {})[d.dataset.bdone] = Date.now(); save(); track('book:done'); openBook(); return; }
+$('#bookIn').addEventListener('click', e => { const fs = e.target.closest('[data-fs]'); if (fs) { const [k, v] = fs.dataset.fs.split(':'); S.settings[k] = v; save(); openBook(); return; } const d = e.target.closest('[data-bdone]'); if (d) { (S.booked ||= {})[d.dataset.bdone] = Date.now(); save(); track('book:done'); openBook(); return; } const u = e.target.closest('[data-bundo]'); if (u) { if (S.booked) delete S.booked[u.dataset.bundo]; save(); openBook(); return; }
   const g = e.target.closest('[data-bgo]'); if (g) { $('#bookSheet').classList.remove('on'); S.cur = g.dataset.bgo; go('stay'); return; }
   const ip = e.target.closest('[data-insp]'); if (ip) { const b = $('#insBox'); if (b.innerHTML) { b.innerHTML = ''; ip.textContent = 'See price'; } else { showInsPrice(b); ip.textContent = 'Hide price'; } return; }
   if (e.target.closest('#bookScan')) { $('#bookSheet').classList.remove('on'); $('#impWhere')?.click(); } });
@@ -3049,7 +3059,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3168,7 +3179,7 @@ function checkItems() { const P = famParty(), kids = P.filter(m => KIDA.includes
 function openCheck() { if (!cities().length) return toast('Add a city first'); track('check:open'); renderCheck(); $('#checkSheet').classList.add('on'); }
 function renderCheck() { const L = checkItems(), D = S.checked || {}, done = L.filter(x => D[x.k]).length, groups = [...new Set(L.map(x => x.g))];
   $('#checkIn').innerHTML = `<h2>✅ Trip checklist</h2><p class="lead">${esc(tripName())}: built from where you're going, your dates and who is coming. <b>${done} / ${L.length}</b> done.</p><i class="ivbar" style="display:block;margin:-4px 0 10px"><i style="width:${L.length ? done / L.length * 100 : 0}%"></i></i>
-    ${groups.map(g => `<div class="lbl">${esc(g)}</div>${L.filter(x => x.g === g).map(x => `<label class="chk ${D[x.k] ? 'done' : ''}"><input type="checkbox" data-ck="${esc(x.k)}" ${D[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${x.link ? (x.link === '#book' ? ' <a href="#" data-ckbook>Open Confirm and book</a>' : ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Official page ↗</a>`) : ''}</span></label>`).join('')}`).join('')}
+    ${groups.map(g => `<div class="lbl">${esc(g)}</div>${L.filter(x => x.g === g).map(x => `<label class="chk ${D[x.k] ? 'done' : ''}"><input type="checkbox" data-ck="${esc(x.k)}" ${D[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${x.link ? (x.link === '#book' ? ' <a href="#" data-ckbook>Open Confirm and book</a>' : ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Official page ↗</a>`) : ''}</span>${/^mine\d+$/.test(x.k) ? `<button type="button" class="mini" data-ckrm="${x.k.slice(4)}" aria-label="Remove: ${esc(x.t)}" style="margin-inline-start:auto;flex:none">Remove</button>` : ''}</label>`).join('')}`).join('')}
     ${aiOn() || aiLocked() ? `<button class="cta ghost" id="ckAI" style="margin-top:10px">${S.checkAI?.length ? 'Check entry rules again' : '✨ Check entry rules for this trip with Amova AI'}${aiOn() || FREE_NOW ? '' : ' <span class="probadge">PRO</span>'}</button>` : ''}
     <div class="budin" style="margin-top:10px"><input class="input" id="ckAdd" maxlength="120" placeholder="Add your own item" aria-label="Add your own checklist item"><button class="mini teal" id="ckAddB">Add</button></div>
     <p class="cnote">Rules change: always confirm on the official government page before you travel.</p><div style="margin-top:10px;display:flex;gap:8px"><button class="cta ghost" id="ckPrint">🖨️ Print or save as PDF</button><button class="cta" data-close>Done</button></div>`; }
@@ -3181,7 +3192,7 @@ function printCheck() { const L = checkItems(), D = S.checked || {}, groups = [.
     <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); track('check:print'); }
 const CHECK_SYS = `You write Amova's trip checklist. Given a trip (countries, dates, travellers by age group, pets, passport country), reply ONLY with JSON {"items":[{"g":"Entry rules|Health|Documents|Pet|Money|Local rules","t":"one specific, checkable item, max 20 words","sub":"why or when, max 15 words","link":"official government URL or empty"}]} with at most 12 items: visas or electronic travel authorisations (ETIAS, eTA, ESTA), passport validity, rules for children and pets entering, required vaccinations, customs limits, local driving permits. Only well-established rules; when unsure, say "check the official site". Never invent URLs: only official government domains you are sure of, otherwise empty.`;
 $('#checkIn').addEventListener('change', e => { const k = e.target.dataset.ck; if (!k) return; S.checked = S.checked || {}; if (e.target.checked) S.checked[k] = Date.now(); else delete S.checked[k]; save(); renderCheck(); const L = checkItems(); if (e.target.checked && L.length && L.every(x => S.checked[x.k])) toast('🎉 Everything on the list is done. Have a wonderful trip!'); });
-$('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
+$('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } const rm = e.target.closest('[data-ckrm]'); if (rm) { e.preventDefault(); const i = +rm.dataset.ckrm, M = S.checkMine || [], C = S.checked || {}; if (i >= 0 && i < M.length) { const was = M.map((_, j) => C['mine' + j]); M.splice(i, 1); was.splice(i, 1); Object.keys(C).filter(k => /^mine\d+$/.test(k)).forEach(k => delete C[k]); was.forEach((v, j) => { if (v) C['mine' + j] = v; }); S.checked = C; save(); renderCheck(); } return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
   if (e.target.closest('#ckAddB')) { const v = $('#ckAdd').value.trim(); if (v) { (S.checkMine ||= []).push(v.slice(0, 120)); save(); renderCheck(); } return; }
   const b = e.target.closest('#ckAI'); if (!b) return; if (!aiOn()) { openPaywall('checkai'); return; } b.disabled = true; b.textContent = 'Checking the rules…';
   try { const raw = await aiCall([{ role: 'user', content: JSON.stringify({ countries: tripCountries(), cities: cities().map(c => c.name), start: S.settings.startDate, nights: cities().reduce((n, c) => n + nightsOf(c), 0), passport: passport() || 'unknown', travellers: famForAI() || [{ age: 'adult' }] }) }], CHECK_SYS);
@@ -3194,7 +3205,7 @@ $('#checkIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 if (matchMedia('(hover:hover)').matches) document.addEventListener('pointermove', e => { const b = e.target.closest?.('.cta,.pill,.mini,.prefbtn,.tbtn,.sbtn,.voicebtn,.tier,.opt,.daytab,.carask'); if (!b) return;
   const r = b.getBoundingClientRect(); b.style.setProperty('--mx', (e.clientX - r.left) + 'px'); b.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
 function tripCosts() {
-  const cur = myCurrency(), cv = v => fxTo(v, 'USD', cur), cs = cities(), ppl = pplCount(), rooms = Math.ceil(ppl / 2);
+  const cur = myCurrency(), cv = v => fxTo(v, 'USD', cur), cs = cities(), ppl = pplCount(), rooms = roomCount();
   const sty = bStyle(), lines = [], OV = S.costOver || {}, add = (cat, label, amount, kind, day, key) => { const k = key || cat + '|' + label, own = OV[k];
     if (own != null && own !== '') lines.push({ k, cat, label, amount: Math.round(+own), kind: 'yours', est: Math.round(amount), day });
     else if (amount > 0) lines.push({ k, cat, label, amount: Math.round(amount), kind, day }); };
@@ -3220,6 +3231,8 @@ function tripCosts() {
     const ps = (S.plans && PL()?.days?.[d] ? dayPlaces(d) : []).filter(p => p && p.type !== 'base' && p.type !== 'break' && !isMeal(p.type) && !isMeal(p.meal));
     ps.forEach(p => { const tk = !!bookInfo(p); add('Tickets', `Day ${d + 1}: ${p.name}${tk ? '' : ' (often free)'}${ppl > 1 ? ', ' + ppl + ' people' : ''}`, cv((tk ? COST_USD.ticket : COST_USD.sight) * ppl), p.booked ? 'booked' : 'estimate', d, 'Tickets|' + (p.id || p.name) + '|' + d); });
   }
+  if (!(S.plans && PL()?.days?.length)) S.places.filter(p => p && !p.skip && p.type !== 'base' && p.type !== 'break' && !isMeal(p.type) && !isMeal(p.meal)).forEach(p => { const tk = !!bookInfo(p);   // before the days are planned, the chosen places still count, so Fit my budget and the total don't jump once the days are built
+    add('Tickets', `${p.name}${tk ? '' : ' (often free)'}${ppl > 1 ? ', ' + ppl + ' people' : ''}`, cv((tk ? COST_USD.ticket : COST_USD.sight) * ppl), p.booked ? 'booked' : 'estimate', undefined, 'Tickets|' + (p.id || p.name)); });
   (S.costCustom || []).forEach(x => { if (+x.amount > 0) lines.push({ k: 'own|' + x.id, cat: x.cat || 'Other', label: x.label || 'Other cost', amount: Math.round(+x.amount), kind: 'yours', day: x.day != null && x.day !== '' ? +x.day : undefined, own: x.id }); });
   const by = {}; lines.forEach(l => by[l.cat] = (by[l.cat] || 0) + l.amount);
   const total = lines.reduce((s, l) => s + l.amount, 0);
@@ -4002,7 +4015,7 @@ async function applyBookings(items) {
     const cb = cityNear(B, isF ? 70 : 25), ca = A && cityNear(A, isF ? 70 : 25), mode = isF ? 'flight' : f.type;
     const depT = f.dep != null ? Core.fmt(f.dep) : null, mins = f.mins && f.mins > 0 ? f.mins : (f.dep != null && f.arr != null && f.arr > f.dep ? f.arr - f.dep : null);
     if (cb && ca && cb.id !== ca.id) {
-      S.legs[cb.id] = { ...(S.legs[cb.id] || {}), mode, dep: depT || MODES[mode].dep, dur: mins || r5(MODES[mode].dur(Core.hav(ca, cb) / 1000)), _m: mode, fromHub: hubA?.name, toHub: hubB.name, no: f.no, booked: true };
+      S.legs[cb.id] = { ...(S.legs[cb.id] || {}), mode, dep: depT || MODES[mode].dep, dur: mins || r5(MODES[mode].dur(Core.hav(ca, cb) / 1000, slowRail(ca, cb))), _m: mode, fromHub: hubA?.name, toHub: hubB.name, no: f.no, booked: true };
       S.hubs[ca.id + ':' + mode] = [hubA, ...(S.hubs[ca.id + ':' + mode] || []).filter(h => h.name !== hubA.name)].slice(0, 3); S.hubs[cb.id + ':' + mode] = [hubB, ...(S.hubs[cb.id + ':' + mode] || []).filter(h => h.name !== hubB.name)].slice(0, 3);
       log.push(`${MODES[mode].e} ${f.no || MODES[mode].n} · ${ca.name} → ${cb.name}${depT ? ' · ' + depT : ''}`);
     } else if (cb && cities()[0]?.id === cb.id && !ca) {
@@ -4759,7 +4772,7 @@ function renderBiz() { let h = '';   // each opens on its own from Settings (Bus
       ${fld('approver', 'Send reports to (approver or accounts)', 'name@company.com', 'type="email" inputmode="email"')}
       <div class="pf"><span class="pl">Report currency</span><div class="seg">${[['', 'Trip currency'], ...['CAD', 'USD', 'EUR', 'GBP'].map(c => [c, c])].map(([v, n]) => `<button class="pill sm ${BIZ.currency === v ? 'on' : ''}" data-bzcur="${v}">${n}</button>`).join('')}</div></div>
       <button class="hrow" type="button" data-btab="pay" style="margin-top:4px"><span class="hi">🧾</span><span class="ht"><b>Company cards</b><small>${BIZ.cards.length ? esc(BIZ.cards.map(c => c.label).join(', ')) : 'Name the cards you pay trips with'}</small></span><span class="ha">›</span></button>
-      <button class="cta" data-blocal style="width:100%;margin-top:4px">📄 Cost reports: PDF and CSV</button><p style="color:var(--soft);font-size:12.5px;margin:6px 0 0">Your account now has a <b>Business</b> section (the button at the top) for business trips, kept apart from your Personal trips.</p>`;
+      <button class="cta" data-blocal style="width:100%;margin-top:4px">📄 Cost reports: PDF and CSV</button><p style="color:var(--soft);font-size:12.5px;margin:6px 0 0">Your account now has a <b>Business</b> section for business trips, kept apart from your Personal trips. Switch with <b>Personal trip</b> and <b>Business trip</b> on the first screen, where you say who is travelling.</p>`;
   } else {
     const st = proState(), on = (st.until || 0) > Date.now(), until = on ? new Date(st.until).toLocaleDateString(LOC, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     h += `<button class="linkbtn" data-btab="biz" style="margin:0 0 6px">‹ Business</button><h2>${FREE_NOW && !boughtNow() ? 'Company cards' : 'Payment information'}</h2>`;
@@ -5086,7 +5099,7 @@ $('#setSheet').addEventListener('click', e => {
   const b = e.target.closest('[data-conn]'); if (!b) return; const k = b.dataset.conn, n = $('#aiNote'), ai = k === 'Claude' || k === 'ChatGPT';
   if (ai) { openAIConnect(k === 'Claude' ? 'claude' : 'openai'); return; }
   n.style.display = 'block';
-  if (k === 'Uber') { n.style.display = 'block'; n.innerHTML = `<b>Uber</b> — ${CONN_NOTE.Uber}<br>${modes().includes('uber') ? 'Uber is on in “Getting around”.' : '<a href="#" id="uberOn">Turn on Uber in “Getting around”</a>'}`; const u = $('#uberOn'); if (u) u.onclick = ev => { ev.preventDefault(); S.settings.modes = [...modes(), 'uber']; S.matrix = null; save(); u.replaceWith('Uber is on ✓'); }; return; }
+  if (k === 'Uber') { const row = b.closest('.row'); let n = row?.nextElementSibling?.classList.contains('connote') ? row.nextElementSibling : null; if (!n && row) { n = document.createElement('div'); n.className = 'connote'; n.style.cssText = 'font-size:13px;color:var(--soft);margin:2px 0 10px 52px;line-height:1.45'; row.after(n); } n = n || $('#aiNote'); n.hidden = false; n.style.display = 'block'; n.innerHTML = `<b>Uber</b> — ${CONN_NOTE.Uber}<br>${modes().includes('uber') ? 'Uber is on in “Getting around”.' : '<a href="#" id="uberOn">Turn on Uber in “Getting around”</a>'}`; const u = $('#uberOn'); if (u) u.onclick = ev => { ev.preventDefault(); S.settings.modes = [...modes(), 'uber']; S.matrix = null; save(); u.replaceWith('Uber is on ✓'); }; return; }
   n.innerHTML = `<b>${k}</b> — ${CONN_NOTE[k]} This sign-in goes live with the Amova server (next build step).<br>${ai ? `For now: <a href="#" id="aiCopy">copy your trip for ${k}</a> and paste it into a chat.` : `For now: <a href="#" id="impNow">import a confirmation email</a> — same result.`}`;
   if (ai) $('#aiCopy').onclick = ev => { ev.preventDefault(); navigator.clipboard.writeText(aiSummary()).then(() => toast('Trip copied — paste it into ' + k), () => toast('Copy blocked')); };
   else $('#impNow').onclick = ev => { ev.preventDefault(); $('#setSheet').classList.remove('on'); openImport(); };
@@ -5249,7 +5262,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
