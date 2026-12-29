@@ -1647,3 +1647,16 @@ test('top picks: in a city with no must-see list, a few landmark picks never pus
   expect(r).toContain('Kinkaku-ji'); expect(r).toContain('Fushimi Inari-taisha'); expect(r).toContain('Kiyomizu-dera'); expect(r).not.toContain('Conference Center');
   expect(errors).toEqual([]);
 });
+
+test('inside ChatGPT or Claude: the panel sits at the side of a wide window and below the map in a narrow one, with smaller menus', async ({ page }) => {
+  await page.addInitScript(() => { window.AMOVA_EMBED = 1; document.documentElement.classList.add('embed'); });
+  await offline(page); await page.setViewportSize({ width: 768, height: 540 }); await open(page);
+  await page.evaluate(() => { document.documentElement.classList.add('emb-side'); go('explore'); });
+  const w = await page.evaluate(() => { const p = $('#panel').getBoundingClientRect(), st = $('.steps').getBoundingClientRect();
+    return { pw: p.width, pl: p.left, sw: st.width, top: getComputedStyle($('.top')).display, ex: $('#exTitle') ? getComputedStyle($('#exTitle')).display : 'none', ac: $('#acRow') ? getComputedStyle($('#acRow')).display : 'none', padL: pad().left }; });
+  expect(w.pw).toBeLessThanOrEqual(340); expect(w.pl).toBeLessThan(20); expect(w.sw).toBeLessThanOrEqual(340);
+  expect([w.top, w.ex, w.ac]).toEqual(['none', 'none', 'none']); expect(w.padL).toBeGreaterThan(300);   // the map fits its pins to the right of the panel
+  await page.setViewportSize({ width: 390, height: 620 });
+  const n = await page.evaluate(() => { const de = document.documentElement; de.classList.remove('emb-side'); de.classList.add('emb-narrow'); const p = $('#panel').getBoundingClientRect(); return { h: p.height, top: p.top, w: p.width }; });
+  expect(n.h).toBeLessThanOrEqual(330); expect(n.top).toBeGreaterThan(240); expect(n.w).toBeGreaterThan(370);   // the map keeps the top part
+});

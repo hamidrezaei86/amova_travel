@@ -104,7 +104,8 @@ const basesC = () => bases().filter(p => p.city === cur()?.id);
 
 // ================= map =================
 const isMobile = () => matchMedia('(max-width:820px)').matches;
-const pad = () => isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 };
+const pad = () => document.documentElement.classList.contains('emb-side') ? { top: 56, left: Math.round($('#panel').getBoundingClientRect().right) + 16, right: 30, bottom: 24 }   // in a chat: the panel sits at the left
+  : isMobile() ? { top: 60, left: 30, right: 30, bottom: $('#panel').offsetHeight + 110 } : { top: 50, left: document.body.classList.contains('rvcol') ? 60 : (document.getElementById('panel')?.offsetWidth || 410) + 40, right: 50, bottom: 50 };
 let map = null, mapOK = false; const DATA = { route: fc([]), track: fc([]) };
 function fc(f) { return { type: 'FeatureCollection', features: f }; }
 const RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] };
