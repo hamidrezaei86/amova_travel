@@ -3,6 +3,7 @@ import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova fro
 import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed, hotelInfo } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
+import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -584,9 +585,12 @@ export default {
         const lang = ['en', 'fr', 'es', 'fa', 'ar'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
         if (!name) return json(req, { error: 'name needed' }, 400);
         const gk = 'guide2:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
-        const hit = await env.AMOVA.get(gk); if (hit) return json(req, JSON.parse(hit));
+        const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !env.ANTHROPIC_KEY || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
         const W = 'https://en.wikipedia.org/w/api.php?format=json&action=query&prop=extracts%7Clanglinks&explaintext=1&exchars=6000&redirects=1&lllang=' + lang;
-        let page = null; try { const r = await fetch(W + (wid ? '&pageids=' + wid : '&titles=' + encodeURIComponent(name)), { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); page = Object.values((await r.json())?.query?.pages || {})[0] || null; } catch (x) {}
+        const wget = async q => { try { const r = await fetch(W + q, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const pg = Object.values((await r.json())?.query?.pages || {})[0] || null; return pg && !('missing' in pg) ? pg : null; } catch (x) { return null; } };
+        let page = await wget(wid ? '&pageids=' + wid : '&titles=' + encodeURIComponent(name));
+        if (wid && page && !sameTitle(page.title, name)) return json(req, { error: 'that page is about another place' }, 409);   // a page number that doesn't match the place's name is never written up or kept under that number
+        const place = wid && page?.title ? page.title.replace(/\s*\([^)]*\)$/, '') : name;   // kept for everyone under the page number, so written and filed under the page's own title, never the name one visitor sent
         const tidy = t => String(t || '').replace(/\n==[^=]+==\n/g, '\n').replace(/\s*\([^()]*(?:\[|ˈ|ə|listen|pronounced|Italian:|French:|Spanish:|Latin:|German:|lit\.)[^()]*\)/gi, '').replace(/\s*\[[^\]]*\]/g, '').replace(/ {2,}/g, ' ').trim();   // no pronunciation guides or brackets read aloud
         let facts = tidy(page?.extract);
         if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !env.ANTHROPIC_KEY) facts = tidy(t); } catch (x) {} }
@@ -594,12 +598,15 @@ export default {
         let text = '', by = 'wikipedia';
         if (env.ANTHROPIC_KEY) { try {
           const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic' }[lang];
-          const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions.`;
-          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 900, system: sys, messages: [{ role: 'user', content: `Place: ${name}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });
-          const j = await r.json(); text = (j.content || []).map(c => c.text || '').join('').trim(); if (text) by = 'claude'; } catch (x) {} }
+          const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions. Always finish your last sentence. If the notes are not about this place, reply with only the word NOMATCH.`;
+          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
+          const j = await r.json(); let t = (j.content || []).map(c => c.text || '').join('').trim();
+          if (/^NOMATCH\b/i.test(t)) return json(req, { error: 'that page is about another place' }, 409);
+          if (j.stop_reason === 'max_tokens') t = endAtSentence(t);   // never keep a guide that stops mid-sentence
+          if (guideOk(t, lang, kids)) { text = t; by = 'claude'; } } catch (x) {} }
         if (!text) { const ss = facts.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g) || [facts]; text = ''; for (const x of ss) { if ((text + x).length > (kids ? 900 : 1600)) break; text += x; } text = text.trim(); }
-        const out = { name, lang, kids, text, by, source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
-        await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: 60 * 60 * 24 * 180 }); return json(req, out);
+        const out = { name: place, lang, kids, text, by, at: Date.now(), source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
+        await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
       }
       if (p === '/guide/audio' && req.method === 'POST') {   // Trip Pass and Pro: the guide read by an ElevenLabs narrator matched to the place; each text is voiced once and kept, so cost follows places, not listeners
         if (overCap(req, 'guide-audio')) return tooMany(req, 'guide-audio');
