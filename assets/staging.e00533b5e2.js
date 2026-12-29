@@ -5112,7 +5112,7 @@ function wsAvailable() { try { return !!(BIZ.on || ORG.org); } catch (e) { retur
 function renderWS() { const b = $('#wsBtn'); if (!b) return; const on = wsAvailable() || WS === 'biz'; b.hidden = !on; if (!on) return;
   // shows which kind of trip this is; it is chosen on Who when a trip starts
   const bz = WS === 'biz'; b.innerHTML = `<span class="wstag ${bz ? 'biz' : ''}" title="${bz ? 'Business trip, shared with your company' : 'Personal trip, private to you'}">${bz ? 'Business trip' : 'Personal trip'}</span>`; }
-async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); try { await pushNow(); } catch (e) {} try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); sessionStorage.setItem('amova.toWho', '1'); } catch (e) {}
+async function switchWS(to) { if (to === WS) return; clearTimeout(pushT); clearTimeout(tlT); tlT = null; try { await pushNow(); } catch (e) {}   // a waiting trip-list upload is dropped, not sent to the other section; this section's list stays on the device and goes up when the section opens again try { localStorage.setItem(TKEY(), JSON.stringify(S)); localStorage.setItem('amova.ws', to); sessionStorage.setItem('amova.toWho', '1'); } catch (e) {}
   const keep = { account: S.account, links: S.links, ai: S.ai, welcomed: true, locAsked: S.locAsked, settings: S.settings };
   WS = to; let n = null; try { n = JSON.parse(localStorage.getItem(TKEY()) || 'null'); } catch (e) {}
   try { localStorage.setItem(TKEY(), JSON.stringify(n && n.v === 2 ? { ...n, ...keep, settings: { ...DEF, ...n.settings, gkey: keep.settings?.gkey || '' } } : { ...blank(), ...keep })); } catch (e) {}
