@@ -255,7 +255,7 @@ window.addEventListener('change', e => { if (agPaid()) return; const t = e.targe
 '''
 
 JS_MOODS = r'''
-// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
+// narrators matched to the place (live Dec 29 on Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
 // and the server picks the narrator. The words on screen and the phone voice keep the plain script.
 const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
 const _agText2 = guideText;

@@ -5808,7 +5808,7 @@ renderGuide = function () { _agRender3(); const el = $('#guideBar'); if (!el || 
 window.addEventListener('click', e => { if (agPaid()) return; const t = e.target.closest('[data-agpack], [data-agadd]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); openPaywall('guide'); }, true);
 window.addEventListener('change', e => { if (agPaid()) return; const t = e.target.closest('[data-agp]'); if (!t) return; e.stopImmediatePropagation(); t.checked = !t.checked; openPaywall('guide'); }, true);
 
-// narrators matched to the place (staging until Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
+// narrators matched to the place (live Dec 29 on Hamid's OK): the checked guide's story script with voice cues goes to the server with the kind of place,
 // and the server picks the narrator. The words on screen and the phone voice keep the plain script.
 const AG_NARR = { epic: 'George', sacred: 'Lily', lively: 'Chris', art: 'Alice', nature: 'Brian' }, AG_TTS = {};
 const _agText2 = guideText;
