@@ -33,14 +33,14 @@
       return NEED; }, function () { saving = false; return NEED; });
   }
   var lastChange = 0, lastSeen = '';   // autosave 20 s after the last change, so a burst of edits is one save (the server's storage has a daily write limit)
-  setInterval(function () { if (!AUTO || !cities().length || saving) return; var h = curHash(); if (h === savedHash) return; if (h !== lastSeen) { lastSeen = h; lastChange = Date.now(); return; } if (Date.now() - lastChange >= 20000) saveToAccount(); }, 5000);
+  setInterval(function () { if (PASSIVE || !AUTO || !cities().length || saving) return; var h = curHash(); if (h === savedHash) return; if (h !== lastSeen) { lastSeen = h; lastChange = Date.now(); return; } if (Date.now() - lastChange >= 20000) saveToAccount(); }, 5000);
   function summary() {
     var c = cities(); if (!c.length) return 'No trip yet.' + (ACC ? ' Signed in as ' + ACC + '.' : '');
     var st = S.settings || {}, n = c.reduce(function (s, x) { return s + (+x.nights || 0); }, 0);
     return c.map(function (x) { return x.name + ' (' + x.nights + ' nights)'; }).join(' → ') + '; ' + n + ' nights from ' + (st.startDate || '?') + '; ' + (st.guests || 2) + ' travellers; pace ' + (st.pace || 'balanced') + '; places: ' +
       S.places.filter(function (p) { return p.type !== 'base' && !p.skip; }).slice(0, 40).map(function (p) { return p.name; }).join(', ') + '; screen: ' + S.step + '.' + (ACC ? (AUTO ? ' Saved to the Amova account; changes save on their own.' : ' Not saved to the Amova account yet.') : '');
   }
-  function tellClaude() { var t = summary(); if (t === lastSent) return; lastSent = t; req('ui/update-model-context', { content: [{ type: 'text', text: 'The Amova trip open in the view (the user may have changed it by hand): ' + t }] }).catch(function () {}); }
+  function tellClaude() { if (PASSIVE) return; var t = summary(); if (t === lastSent) return; lastSent = t; req('ui/update-model-context', { content: [{ type: 'text', text: 'The Amova trip open in the view (the user may have changed it by hand): ' + t }] }).catch(function () {}); }
   setInterval(tellClaude, 4000);
   function redraw() { try { if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); } catch (e) {} saveNow(); }
 
@@ -50,7 +50,7 @@
     after: { type: 'string', description: 'add_city / move_city: put it after this city' }, before: { type: 'string', description: 'add_city / move_city: put it before this city' }, position: { type: 'integer', description: 'add_city / move_city: stop number, 1 = first' },
     places: { type: 'array', items: { type: 'string' }, description: 'add_city / replace_city: must-see places in the new city' }, day: { type: 'integer' }, minutes: { type: 'integer' },
     category: { type: 'string', enum: ['sight', 'museum', 'food', 'drinks', 'coffee', 'show', 'shopping', 'park', 'view'] },
-    meal: { type: 'string', enum: ['lunch', 'dinner', 'coffee'] }, key: { type: 'string', enum: ['pace', 'stamina', 'dayStarts', 'dayEnds'] }, value: { type: 'string' },
+    meal: { type: 'string', enum: ['lunch', 'dinner', 'coffee'] }, key: { type: 'string', enum: ['pace', 'stamina', 'dayStarts', 'dayEnds', 'budget'], description: 'budget: the total for the whole trip as a number, in the trip currency' }, value: { type: 'string' },
     nights: { type: 'integer' }, date: { type: 'string' }, count: { type: 'integer' } }, required: ['type'] };
   var TOOLS = [
     { name: 'amova_save_to_account', title: 'Save the trip to my Amova account', description: 'Saves the trip open in the Amova view to the signed-in person\'s Amova account (the saved trip it replaces is kept as a backup); later changes then save on their own.', inputSchema: { type: 'object', properties: {} } },
@@ -66,8 +66,8 @@
         hotel_max_per_night: { type: 'number' }, hotel_min_stars: { type: 'number' } } } },
     { name: 'amova_change_trip', title: 'Change the open Amova trip', description: 'Applies changes to the open trip and re-plans: add, remove, move or swap cities (with nights and must-see places), add, remove or move places, set lunch or dinner, nights per city, start date, travellers, pace, stamina or day hours.',
       inputSchema: { type: 'object', required: ['actions'], properties: { actions: { type: 'array', minItems: 1, maxItems: 20, items: ACT } } } },
-    { name: 'amova_show', title: 'Show a screen in Amova', description: 'Switches the Amova view to a screen: where (cities and dates), explore (sights), stay (hotels), plan (day by day) or go (today, step by step).',
-      inputSchema: { type: 'object', required: ['screen'], properties: { screen: { type: 'string', enum: ['where', 'explore', 'stay', 'plan', 'go'] } } } },
+    { name: 'amova_show', title: 'Show a screen in Amova', description: 'Switches the Amova view to a screen: where (cities and dates), explore (sights), stay (hotels), plan (day by day), go (today, step by step), flights (flights, trains, hotels and tickets to book) or costs (trip costs against the budget).',
+      inputSchema: { type: 'object', required: ['screen'], properties: { screen: { type: 'string', enum: ['where', 'explore', 'stay', 'plan', 'go', 'flights', 'costs'] } } } },
     { name: 'amova_find', title: 'Find stays, tours or cars for the open trip', description: 'Finds hotels with live prices, tours and tickets, or rental cars for the open trip\'s dates from Amova\'s booking partners, and returns them with booking links.',
       inputSchema: { type: 'object', required: ['kind'], properties: { kind: { type: 'string', enum: ['hotels', 'tours', 'cars'] }, city: { type: 'string' }, near: { type: 'string' }, query: { type: 'string', description: 'For tours: sight, activity or interest' },
         max_per_night: { type: 'number' }, min_stars: { type: 'number' }, from: { type: 'string' }, to: { type: 'string' } } } }
@@ -76,10 +76,13 @@
     a = a || {};
     if (name === 'amova_save_to_account') return txt(await saveToAccount());
     if (name === 'amova_get_trip') return txt(JSON.stringify({ summary: summary(), trip: tripContext() }).slice(0, 90000));
-    if (name === 'amova_show') { var sc = { where: 'where', explore: 'explore', stay: 'stay', plan: 'plan', go: 'go' }[a.screen]; if (!sc) return txt('Use one of: where, explore, stay, plan, go.'); if (sc !== 'where' && !cities().length) return txt('There is no trip yet. Set one up first.'); go(sc); return txt('Showing ' + sc + '. ' + summary()); }
+    if (name === 'amova_show') { if (a.screen === 'flights' || a.screen === 'costs') { if (!cities().length) return txt('There is no trip yet. Set one up first.'); go('plan'); setTimeout(function () { try { a.screen === 'flights' ? openBook() : openCosts(); } catch (e) {} }, 400); return txt('Showing ' + (a.screen === 'flights' ? 'flights and other things to book' : 'trip costs and budget') + '. ' + summary()); }
+      var sc = { where: 'where', explore: 'explore', stay: 'stay', plan: 'plan', go: 'go' }[a.screen]; if (!sc) return txt('Use one of: where, explore, stay, plan, go, flights, costs.'); if (sc !== 'where' && !cities().length) return txt('There is no trip yet. Set one up first.'); go(sc); return txt('Showing ' + sc + '. ' + summary()); }
     if (name === 'amova_change_trip') {
       if (!cities().length) return txt('There is no trip open yet. Use amova_set_up_trip first.');
-      var done = await aiApply((a.actions || []).slice(0, 20)); redraw();
+      var acts = (a.actions || []).slice(0, 20), bud = acts.filter(function (x) { return x && x.type === 'set_preference' && x.key === 'budget'; });
+      if (bud.length) { var v = Math.round(+String(bud[bud.length - 1].value).replace(/[^\d.]/g, '') || 0); (S.settings || (S.settings = {})).budget = Math.max(0, v); try { save(); renderBud(); } catch (e) {} }
+      var done = (await aiApply(acts.filter(function (x) { return bud.indexOf(x) < 0; }))).concat(bud.length ? ['trip budget set'] : []); redraw();
       return txt((done.length ? 'Done: ' + done.join('; ') : 'Nothing changed: check the place, city and day names.') + '\nTrip now: ' + summary());
     }
     if (name === 'amova_set_up_trip') {
@@ -105,16 +108,71 @@
 
   var SCREENS = { where: 1, explore: 1, stay: 1, plan: 1, go: 1 };
   function openTrip(sc) { var link = sc && sc.open_in_amova, m = link && link.match(/trip=([^&]+)/), scr = sc && SCREENS[sc.amova_screen] ? sc.amova_screen : null; if (!m && scr) { try { go(scr); refit(); } catch (e) {} } if (m) Promise.resolve(window.openSharedCode(m[1])).then(function () { refit(); if (scr) setTimeout(function () { try { go(scr); refit(); } catch (e) {} }, 400); var b = document.getElementById('roCopy'); if (b) b.click(); var x = document.getElementById('roX'); if (x) x.click(); tellClaude(); }); }
+  // ---- one live window: a chat app draws a new Amova window for every tool call. The window that is already open hears about
+  // the new call on a shared channel (every Amova window in a chat has the same origin). Opened larger, it takes the change
+  // itself and the new window shrinks to one line; inline, it hands its trip to the new window and steps aside.
+  var BC = null; try { BC = new BroadcastChannel('amova-embed-v1'); } catch (e) {}
+  var ME = Math.random().toString(36).slice(2), myAt = 0, PASSIVE = false;
+  function large() { return !!hostCtx.displayMode && hostCtx.displayMode !== 'inline'; }
+  function callAt(sc) { var c = sc && sc.amova_call; return c && +c.at ? +c.at + (+c.seq || 0) / 1e6 : Date.now(); }
+  function norm(s) { return String(s || '').split(',')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+  function sameCities(a) { var d = a && a.destinations; if (!d || !d.length) return true; var have = cities().map(function (c) { return norm(c.name); });
+    return d.length === have.length && d.every(function (x) { return have.indexOf(norm(x.city)) >= 0; }); }
+  var SHOWS = { plan: 'plan', flights: 'plan', costs: 'plan', stays: 'stay', sights: 'explore', travellers: 'who' };
+  function extras(sc) {   // what a call asks beyond the trip itself: a total budget and the screen to show
+    var c = sc && sc.amova_call, a = (c && c.args) || {}, st = S.settings || (S.settings = {});
+    if (+a.total_budget > 0) { st.budget = Math.round(+a.total_budget); try { save(); renderBud(); } catch (e) {} }
+    var show = a.show, scr = SHOWS[show] || (sc && sc.amova_screen);
+    if (scr && SCREENS[scr] || scr === 'who') { try { go(scr); refit(); } catch (e) {} }
+    if (show === 'flights') setTimeout(function () { try { openBook(); } catch (e) {} }, 500);
+    if (show === 'costs') setTimeout(function () { try { openCosts(); } catch (e) {} }, 500);
+  }
+  async function applyCall(sc) {   // a follow-up for the trip that is open here: change it in place, keeping hotels and picks
+    var c = sc && sc.amova_call, a = (c && c.args) || {}, acts = [];
+    if (c && c.tool === 'plan_trip' && !sameCities(a)) { openTrip(sc); setTimeout(function () { extras(sc); }, 1500); return 'new trip'; }
+    if (a.pace && (S.settings || {}).pace !== a.pace) acts.push({ type: 'set_preference', key: 'pace', value: a.pace });
+    if (a.start_date && (S.settings || {}).startDate !== a.start_date) acts.push({ type: 'set_start', date: a.start_date });
+    if (+a.adults > 0 && +(S.settings || {}).guests !== +a.adults) acts.push({ type: 'set_travellers', count: +a.adults });
+    if (acts.length) { try { await aiApply(acts); } catch (e) {} }
+    extras(sc); redraw(); tellClaude(); return 'changed';
+  }
+  function shrink(text) {   // this window gave its call to the window already open: one line, nothing else
+    PASSIVE = true; var d = document.createElement('div'); d.id = 'embedNote';
+    d.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;gap:8px;padding:0 16px;font:600 14px system-ui,sans-serif;background:' + (document.documentElement.getAttribute('data-theme') === 'dark' ? '#12201f;color:#e6f2f0' : '#f4f7f6;color:#0f2a2c');
+    d.textContent = text; document.body.appendChild(d); note('ui/notifications/size-changed', { height: 52 });
+  }
+  function stepAside() { if (PASSIVE) return; PASSIVE = true; var d = document.createElement('div'); d.id = 'embedNote';
+    d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100000;padding:12px 16px;border-radius:14px;font:600 14px system-ui,sans-serif;background:rgba(12,22,51,.9);color:#fff;text-align:center;max-width:80%';
+    d.textContent = 'This trip continues in the newer Amova window below.'; document.body.appendChild(d); document.body.style.filter = 'none';
+    var p = document.getElementById('panel'); if (p) p.style.opacity = '.35'; }
+  function handoff(sc, open) {
+    myAt = callAt(sc); var settled = false;
+    function done(how, m) { if (settled) return; settled = true;
+      if (how === 'took') return shrink('✓ Updated in your open Amova window');
+      if (how === 'state' && m && m.trip) { try { adoptRemote(m.trip, m.updated || Date.now()); AUTO = !!m.auto || AUTO; } catch (e) {} applyCall(sc).then(function () { refit(); bar(); }); return; }
+      open(); }
+    if (!BC) return done('open');
+    BC.addEventListener('message', function on(e) { var m = e.data || {}; if (m.to !== ME) return; if (m.t === 'took' || m.t === 'state') { BC.removeEventListener('message', on); done(m.t, m); } });
+    BC.postMessage({ t: 'new', from: ME, at: myAt, sc: sc });
+    setTimeout(function () { done('open'); }, 900);
+  }
+  if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
+    if (m.t !== 'new' || m.from === ME || PASSIVE || !(m.at > myAt) || !cities().length) return;
+    if (Date.now() - m.at > 120000) return;   // a window drawn again when a chat is reopened is not a new call
+    if (large()) { BC.postMessage({ t: 'took', to: m.from }); applyCall(m.sc || {}); try { toast('Updated from your message'); } catch (x) {} return; }
+    BC.postMessage({ t: 'state', to: m.from, trip: tripForCloud(), updated: Date.now(), auto: AUTO }); stepAside(); });
+
   window.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.jsonrpc !== '2.0') return;
     if (m.id != null && !m.method && pend[m.id]) { var p = pend[m.id]; delete pend[m.id]; m.error ? p.rej(new Error(m.error.message || 'error')) : p.res(m.result); return; }
-    if (m.method === 'ui/notifications/tool-result') { var r = m.params || {}, am = r._meta && r._meta.amova;
+    if (m.method === 'ui/notifications/tool-result') { var r = m.params || {}, am = r._meta && r._meta.amova, rsc = r.structuredContent || (r.result && r.result.structuredContent) || {};
       if (am && am.account) ACC = am.account.name || 'your';
-      if (am && am.trip) { try { adoptRemote(am.trip, am.updated || Date.now()); go('plan'); refit(); AUTO = true; savedHash = curHash(); } catch (e) {} }
-      else openTrip(r.structuredContent || (r.result && r.result.structuredContent));
-      bar(); return; }
+      if (am && am.trip) { try { adoptRemote(am.trip, am.updated || Date.now()); go('plan'); refit(); AUTO = true; savedHash = curHash(); } catch (e) {} bar(); return; }
+      handoff(rsc, function () { openTrip(rsc); setTimeout(function () { extras(rsc); }, 1500); bar(); });
+      return; }
     if (m.method === 'ui/notifications/host-context-changed') { hostCtx = Object.assign(hostCtx, m.params || {}); layout(); return; }
     if (m.method === 'tools/list') return reply(m.id, { tools: TOOLS });
+    if (m.method === 'tools/call' && PASSIVE) return reply(m.id, { content: [{ type: 'text', text: 'This Amova window was replaced by a newer one in the chat; use that one.' }], isError: true });
     if (m.method === 'tools/call') { call(m.params && m.params.name, m.params && m.params.arguments).then(function (r) { reply(m.id, r); tellClaude(); }, function (err) { reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + err.message }], isError: true }); }); return; }
     if (m.method === 'ping') return reply(m.id, {});
     if (m.id != null && m.method) post({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Method not found' } });
@@ -122,16 +180,18 @@
 
   // full-screen button (Claude needs a click to move the view to the side panel)
   var fs = document.createElement('button'); fs.id = 'embedFs'; fs.type = 'button'; fs.textContent = '⤢ Open larger'; fs.setAttribute('aria-label', 'Open Amova in the side panel');
-  fs.style.cssText = 'position:fixed;z-index:9999;top:10px;left:50%;transform:translateX(-50%);border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0c1633;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
+  fs.style.cssText = 'border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0c1633;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
   fs.onclick = function () { req('ui/request-display-mode', { mode: 'fullscreen' }).then(function (r) { hostCtx.displayMode = r && r.mode; layout(); }).catch(function () {}); };
   function layout() { var full = hostCtx.displayMode === 'fullscreen', can = !hostCtx.availableDisplayModes || hostCtx.availableDisplayModes.indexOf('fullscreen') >= 0; fs.hidden = full || !can;
-    if (!full) note('ui/notifications/size-changed', { height: Math.min(760, Math.max(560, document.documentElement.scrollHeight)) }); }
+    if (!full && !PASSIVE) note('ui/notifications/size-changed', { height: Math.min(760, Math.max(560, document.documentElement.scrollHeight)) }); }
   var sv = document.createElement('button'); sv.id = 'embedSave'; sv.type = 'button'; sv.hidden = true;
-  sv.style.cssText = 'position:fixed;z-index:9999;top:10px;left:64px;border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0b7d70;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
+  sv.style.cssText = 'border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0b7d70;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
   sv.onclick = function () { if (AUTO) return; saveToAccount().then(function (t) { if (t === NEED) { req('ui/message', { role: 'user', content: [{ type: 'text', text: 'Save this trip to my Amova account.' }] }).catch(function () { try { toast('Ask Claude: "Save this trip to my Amova account"'); } catch (e) {} }); } else { try { toast(t); } catch (e) {} } }); };
   function bar() { sv.hidden = !cities().length; sv.textContent = AUTO ? '✓ Saved to my Amova' : '☁ Save to my Amova'; sv.style.background = AUTO ? 'rgba(12,22,51,.85)' : '#0b7d70'; sv.style.cursor = AUTO ? 'default' : 'pointer'; }
   setInterval(bar, 2000);
-  document.body.appendChild(fs); document.body.appendChild(sv);
+  // one centred row, so the two never sit on top of each other in a narrow window
+  var eb = document.createElement('div'); eb.id = 'embedBar'; eb.style.cssText = 'position:fixed;z-index:9999;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap';
+  eb.appendChild(sv); eb.appendChild(fs); document.body.appendChild(eb);
   req('ui/initialize', { appInfo: { name: 'Amova Travel', version: '3.0.0' }, appCapabilities: { tools: { listChanged: true }, availableDisplayModes: ['inline', 'fullscreen'] }, protocolVersion: '2025-11-21' })
     .then(function (r) { hostCtx = (r && r.hostContext) || {}; note('ui/notifications/initialized', {}); layout(); }).catch(function () { note('ui/notifications/initialized', {}); });
 })();

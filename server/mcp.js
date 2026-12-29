@@ -132,7 +132,7 @@ async function planTrip(a, P = {}) {
 const UI_OPENAI = 'ui://widget/amova-trip-v2.html', UI_MCP = 'ui://amova/trip-planner-v2.html';
 const CSP = { connect_domains: [], resource_domains: [] };
 // The whole Amova app, shown inside Claude (MCP Apps). It runs from its own sandbox origin, so every host it reaches is listed here.
-const UI_APP = 'ui://amova/app-v4.html', UI_APP_OLD = ['ui://amova/app-v3.html'];   // new name per app change: ChatGPT caches the app by its address
+const UI_APP = 'ui://amova/app-v5.html', UI_APP_OLD = ['ui://amova/app-v4.html', 'ui://amova/app-v3.html'];   // new name per app change: ChatGPT caches the app by its address
 const APP_CSP = {
   connectDomains: ['https://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
     'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee', 'https://*.wikipedia.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org',
@@ -195,7 +195,10 @@ const TOOLS = [
       adults: { type: 'integer', minimum: 1, maximum: 8, description: 'Travellers, for the hotel links (default 2)' },
       interests: { type: 'array', items: { type: 'string' }, description: 'What the traveller loves, e.g. ["museums", "food", "viewpoints", "churches", "parks"]; matching sights come first (optional)' },
       hotel_max_per_night: { type: 'number', description: 'Hotel budget per night, for the stay searches (optional)' },
-      hotel_min_stars: { type: 'number', minimum: 0, maximum: 5, description: 'Minimum hotel stars (optional)' } } },
+      hotel_min_stars: { type: 'number', minimum: 0, maximum: 5, description: 'Minimum hotel stars (optional)' },
+      total_budget: { type: 'number', description: 'Budget for the whole trip, in the currency given (optional); the app compares its cost estimate with it' },
+      currency: { type: 'string', description: 'ISO code for the budget, e.g. "USD" (optional)' },
+      show: { type: 'string', enum: ['plan', 'flights', 'stays', 'sights', 'travellers', 'costs'], description: 'What to show first: the day plan (default), flights and other things to book, hotels, sights, travellers, or costs and budget' } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: false },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] } } },
   { name: 'find_hotels', title: 'Find hotels',
@@ -349,7 +352,17 @@ export function appOnly(name, r, a = {}) {
   const sc = r.structuredContent || {}, scr = sc.amova_screen ? sc.amova_screen[0].toUpperCase() + sc.amova_screen.slice(1) : APP_TOOLS[name];
   const keep = { ...(REQUIRED[name] || {}), ...(name === 'find_sights' ? { city: sc.city || String(a.city || '') } : {}), ...(sc.open_in_amova ? { open_in_amova: sc.open_in_amova } : {}), ...(sc.amova_screen || name === 'plan_trip' ? { amova_screen: sc.amova_screen || 'plan' } : {}) };
   return { ...r, content: [{ type: 'text', text: `Shown in the Amova app${scr ? ' on the ' + scr + ' screen' : ''}; the person works in the app. Reply with exactly this one line and nothing else: "It's open in Amova above." For their next message, typed or spoken, call the matching Amova tool again.` }],
-    structuredContent: keep, _meta: { ...(r._meta || {}), amova_result: sc } };
+    structuredContent: { ...keep, ...(sc.amova_call ? { amova_call: sc.amova_call } : {}) }, _meta: { ...(r._meta || {}), amova_result: sc } };
+}
+// Every call that opens the Amova app carries when it was made and what was asked. A chat app draws a new window for each call;
+// with this, a window that is already open (above all one opened larger) takes the follow-up, and the new window shrinks to one line.
+let callSeq = 0;
+export function stampCall(name, r, a = {}) {
+  if (!(name in APP_TOOLS) || !r || r.isError || !r.structuredContent) return r;
+  const args = {}; for (const k of ['destinations', 'start_date', 'pace', 'travel_mode', 'adults', 'interests', 'hotel_max_per_night', 'hotel_min_stars', 'total_budget', 'currency', 'show', 'city', 'near', 'checkin', 'checkout', 'max_per_night', 'min_stars', 'query', 'pickup', 'dropoff', 'pickup_date', 'dropoff_date', 'saved', 'trip_link'])
+    if (a[k] !== undefined) args[k] = a[k];
+  r.structuredContent = { ...r.structuredContent, amova_call: { at: Date.now(), seq: ++callSeq, tool: name, args } };
+  return r;
 }
 const isGpt = (m, ua) => ua || Object.keys(m.params?._meta || {}).some(k => k.startsWith('openai/'));
 
@@ -363,6 +376,7 @@ async function handle(m, env, who, ua = false) {
       case 'tools/list': return reply(m.id, { tools: TOOLS.map(t => ({ ...t, ...(OUT[t.name] ? { outputSchema: OUT[t.name] } : {}), annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
       case 'tools/call': try { const r = await callTool(m.params?.name, m.params?.arguments || {}, env, who);
           if (who && env.AMOVA) { const u = JSON.parse(await env.AMOVA.get('user:' + who.uid) || 'null') || {}; r._meta = { ...(r._meta || {}), amova: { ...(r._meta?.amova || {}), account: { name: u.name || u.email || 'your account' } } }; }
+          stampCall(m.params?.name, r, m.params?.arguments || {});
           return reply(m.id, isGpt(m, ua) ? appOnly(m.params?.name, r, m.params?.arguments || {}) : r); }
         catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + e.message }], isError: true }); }
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
