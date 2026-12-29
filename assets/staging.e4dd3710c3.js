@@ -1469,7 +1469,7 @@ function renderStay() {
       if (kid || pet) { const pen = x => (/hostel/.test(x.kind || '') ? 2 : 0) + (pet && x.pets === 'no' ? 3 : 0) - (pet && x.pets === 'yes' ? 1 : 0); L = L.slice().sort((a, b) => pen(a.x) - pen(b.x)); } }
     if (hotelPrefSet() && hFilter === 'all') L = L.slice().sort((a, b) => hotelFits(b.x) - hotelFits(a.x));
     if (+S.settings.budget && hFilter === 'all') L = L.slice().sort((a, b) => (hotelBud(b.x)?.ok ? 1 : 0) - (hotelBud(a.x)?.ok ? 1 : 0)); if (hFilter === 'mine') L = L.filter(o => hotelFits(o.x)); if (hFilter === 'lux') L = L.filter(o => o.x.stars >= 4); if (hFilter === 'budget') L = L.filter(o => /hostel|guest_house|apartment/.test(o.x.kind) || (o.x.stars && o.x.stars <= 3)); if (hFilter === 'near') L = L.slice().sort((a, b) => a.x.walk - b.x.walk); if (hFilter === 'cheap') L = L.filter(o => o.x.rate?.night).sort((a, b) => a.x.rate.night - b.x.rate.night);
-    { const bi = H.list.findIndex(isBase); if (bi >= 0) { L = L.filter(o => o.i !== bi); L.unshift({ x: H.list[bi], i: bi }); } }   // the hotel you chose always comes first, even when it is further down the list or outside the filter
+    if (hFilter !== 'cheap' && hFilter !== 'near') { const bi = H.list.findIndex(isBase); if (bi >= 0) { L = L.filter(o => o.i !== bi); L.unshift({ x: H.list[bi], i: bi }); } }   // the hotel you chose comes first, even outside the filter; "Cheapest" and "Nearest" keep their own order
     h += L.length ? L.slice(0, 12).map(o => hotelCard(o.x, o.i, isBase(o.x))).join('') : '<p style="color:var(--soft)">Nothing matches — try another filter, or search above.</p>';
   }
   $('#stayList').innerHTML = h; bpStay();
