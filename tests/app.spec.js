@@ -1783,13 +1783,13 @@ test('switching Personal to Business never sends the Personal trip list to the B
     if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: '{"trips":[],"updated":0}' });
     return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
   await open(page);
-  const id = await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); BIZ.on = true; try { localStorage.setItem(BIZ_KEY, JSON.stringify(BIZ)); } catch (e) {}
+  const id = await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); BIZ.on = true;
     S.account = { name: 'Roja', email: 'roja@amova.com' }; S.cities = [{ id: 'cP', name: 'Lisbon', lat: 38.7, lng: -9.1, nights: 2 }]; saveNow(); tlKeep(); return S.tripId; });
   expect(id).toBeTruthy();
   expect(await page.evaluate(() => !!tlT)).toBe(true);   // the Personal list upload is waiting (at least 5 s)
-  await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(400);
-  await page.$eval('#whoBox [data-ws="biz"]', e => e.click());
-  await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true);
-  await page.waitForTimeout(2000);
-  expect(puts.filter(p => p.biz && p.ids.includes(id))).toEqual([]);   // the Personal trip must never reach the Business list
+  // what switchWS does just before its reload: WS becomes the new section, then the page is hidden and the waiting upload is sent
+  await page.evaluate(() => { WS = 'biz'; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
+  expect(puts.filter(p => p.biz && p.ids.includes(id))).toEqual([]);   // the Personal trip never reaches the Business list (the server replaces the whole list)
+  expect(puts.some(p => !p.biz && p.ids.includes(id))).toBe(true);    // it goes to the Personal list instead
 });
