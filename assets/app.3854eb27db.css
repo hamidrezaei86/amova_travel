@@ -426,6 +426,7 @@ b,small,.mid,.bx,.hb,.card .t,.dcard b,.hero h3,.hero>span,.opt,.hub,.pkrow,.dro
 .msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:5px}
 .msg.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
 .msg.typing{color:var(--soft)}
+.askundo{margin-top:8px}.askundo button{min-height:34px}.askundo small{color:var(--soft)}
 .aidone{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
 .aibook{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.aibook>b{display:block;margin-bottom:6px}.aibook>small{display:block;color:var(--soft);font-size:12px;margin-top:8px}.aibook .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .aiopt{padding:8px 0;border-bottom:1px dashed var(--line)}.aiopt:last-of-type{border-bottom:0}.aiopt>em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#0a7a52;margin-bottom:3px}.aiopt .hrate{margin:4px 0}.aiopt .ra{margin-top:4px}
@@ -557,6 +558,7 @@ html body #panel #goOut .navcard .trrow{border-top-color:rgba(255,255,255,.1)}
 html body #panel #goOut .navcard .trto,html body #panel #goOut .navcard .trt{color:#fff}
 html body #panel #goOut .navcard .trto small,html body #panel #goOut .navcard .trby small{color:rgba(255,255,255,.7)}
 /* site test look fixes */
+h1,h2,.hero h3,.hb > b,.addbox > b,.big b{font-family:Manrope,-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Vazirmatn,"Noto Sans Arabic","Noto Sans Hebrew",system-ui,sans-serif}   /* hotel names and "+ Add to day" kept the old system font */
 #samples{display:block}#samples[hidden]{display:none}
 html.glass body #panel .bp-sband{color:var(--g-ink,#0F4C52)!important}html.glass body #panel .bp-sband span:first-child{color:var(--bp-deepteal,#0F7A74)}html[data-theme="dark"].glass body #panel .bp-sband span:first-child{color:#8fe3db}
 .legrow input[type=time]{max-width:none;min-width:7.2em}

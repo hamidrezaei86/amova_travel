@@ -44,20 +44,33 @@ assert.match(r.content[0].text, /Hotel Artemide/);
 assert.equal(kv.m.get('hrday:' + new Date().toISOString().slice(0, 10)), '1');
 const capped = { AMOVA: mkKV(), LITEAPI_KEY: 'k', HOTEL_RATES_DAILY: '1' };
 r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, true); assert.equal(r.structuredContent.hotels.length, 2);
-r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.hotels.length, 0); assert.equal(r.structuredContent.search.length, 4);
+r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.hotels.length, 0); assert.equal(r.structuredContent.search.length, 3);
 r = await call(live, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04', max_per_night: 100 });
 assert.deepEqual(r.structuredContent.hotels.map(h => h.name), ['Roma Budget Inn']);
 r = await call(live, 'find_tours', { query: 'Rome' });
 assert.equal(r.structuredContent.tours.length, 2); assert.match(r.structuredContent.tours[0].url, /pid=P00999/); assert.match(r.structuredContent.tours[1].url, /partner_id=GYG1/);
 r = await call(live, 'find_car_rentals', { pickup: 'FCO', dropoff: 'Florence', pickup_date: '2027-05-04', dropoff_date: '2027-05-08' });
-assert.match(r.structuredContent.links[0].url, /a_aid=DC77/); assert.match(r.structuredContent.links[0].url, /dropoff=Florence/);
+assert.equal(r.structuredContent.links[0].url, 'https://www.discovercars.com/?a_aid=DC77'); assert.match(r.structuredContent.links[1].url, /loc2=Florence/);
 r = await call(live, 'plan_trip', { destinations: [{ city: 'Rome', nights: 3 }, { city: 'Florence', nights: 2 }], start_date: '2027-05-01', travel_mode: 'drive' });
 assert.equal(r.structuredContent.book.length, 2); assert.equal(r.structuredContent.book[1].checkin, '2027-05-04'); assert.equal(r.structuredContent.book[1].checkout, '2027-05-06');
 assert.match(r.structuredContent.book[0].stays[0].url, /aid=1234567/); assert.ok(r.structuredContent.car); assert.match(r.content[0].text, /Book it/);
 
 // no keys and no codes: still useful search links, plain (no commission)
-r = await call({}, 'find_hotels', { city: 'Rome' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.search.length, 4); assert.doesNotMatch(r.structuredContent.search[0].url, /aid=/);
+r = await call({}, 'find_hotels', { city: 'Rome' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.search.length, 3); assert.doesNotMatch(r.structuredContent.search[0].url, /aid=/);
 r = await call({}, 'find_tours', { query: 'Rome' }); assert.equal(r.structuredContent.tours.length, 0); assert.equal(r.structuredContent.search.length, 4);
 assert.deepEqual(r.structuredContent.search.map(x => x.partner), ['Viator', 'GetYourGuide', 'Tiqets', 'Klook']);
 r = await call({ AMOVA: kv }, 'find_tours', { query: 'Rome' }); assert.match(r.structuredContent.search[2].url, /^https:\/\/tp\.media\/r\?campaign_id=89&marker=815320&p=2074&trs=610013&u=https%3A%2F%2Fwww\.tiqets\.com/); assert.match(r.structuredContent.search[3].url, /^https:\/\/tp\.media\/r\?campaign_id=137&marker=815320&p=4110&trs=610013&u=https%3A%2F%2Fwww\.klook\.com/);
+
+// tours stay in the city that was asked for (site test, Dec 29: a Porto food tour search also returned a Lisbon tour), and the partner search links name the city
+const { inCity, tourPlace } = await import('./partners.js');
+assert.equal(tourPlace('https://www.viator.com/tours/New-York-City/Food-tour/d687-1?pid=P1'), 'new york'); assert.equal(tourPlace('https://www.getyourguide.com/porto-l151/tour-t7/'), 'porto'); assert.equal(tourPlace('https://www.getyourguide.com/en-gb/sao-paulo-l359/x-t9/'), 'sao paulo'); assert.equal(tourPlace('https://tp.media/r?u=x'), ''); assert.equal(tourPlace(''), '');
+const T = (...c) => c.map(x => ({ url: x && `https://www.viator.com/tours/${x}/a/d1-1` })), names = L => L.map(t => tourPlace(t.url));
+assert.deepEqual(names(inCity(T('Porto', 'Lisbon', 'Porto', ''), 'food tour Porto')), ['porto', 'porto', '']);
+assert.deepEqual(names(inCity(T('Sao-Paulo', 'Rio-de-Janeiro'), 'food tour São Paulo')), ['sao paulo']);
+assert.deepEqual(names(inCity(T('Rome', 'Florence'), 'Vatican Museums')), ['rome', 'florence']);   // no city named: nothing is dropped
+const real = globalThis.fetch;
+globalThis.fetch = async (url, init) => String(url).includes('api.viator.com') ? Response.json({ products: { results: ['Porto', 'Lisbon', 'Porto'].map((c, i) => ({ productCode: 'P' + i, title: 'Food tour ' + i, productUrl: `https://www.viator.com/tours/${c}/Food/d1-${i}`, reviews: { combinedAverageRating: 5 - i / 10, totalReviews: 900 }, pricing: { summary: { fromPrice: 50 } } })) } }) : String(url).includes('getyourguide') ? Response.json({ data: { tours: [] } }) : real(url, init);
+r = await call(live, 'find_tours', { query: 'food tour', city: 'Porto' });
+assert.equal(r.structuredContent.tours.length, 2); assert.ok(r.structuredContent.tours.every(t => /\/tours\/Porto\//.test(t.url))); assert.ok(r.structuredContent.search.slice(0, 2).every(x => /food%20tour%20Porto|food\+tour\+Porto/.test(x.url)), r.structuredContent.search[0].url);
+globalThis.fetch = real;
 console.log('mcp booking tools: all checks passed');

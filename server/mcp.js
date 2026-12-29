@@ -267,10 +267,11 @@ async function findHotels(a, env, P) {
 async function findTours(a, env, P) {
   const q = String(a.query || a.city || '').slice(0, 120).trim(); if (!q) throw new Error('Say what to search for, e.g. "Vatican Museums" or "food tour Lisbon".');
   const city = String(a.city || '').slice(0, 100).trim();
-  const [live, sd] = await Promise.all([searchTours(env, P, city && !q.toLowerCase().includes(city.toLowerCase()) ? q + ' ' + city : q, CUR(a.currency)).catch(() => ({ enabled: false, tours: [] })),
+  const full = city && !q.toLowerCase().includes(city.toLowerCase()) ? q + ' ' + city : q;   // the city goes into every search, the partner links included
+  const [live, sd] = await Promise.all([searchTours(env, P, full, CUR(a.currency)).catch(() => ({ enabled: false, tours: [] })),
     seed({ destinations: [{ city: city || q, nights: 2, places: city ? [q] : [] }] }, P, 'explore')]);
   const tours = (live.tours || []).slice(0, Math.max(1, Math.min(12, +a.limit || 6))).map(x => ({ title: x.title, partner: x.src === 'gyg' ? 'GetYourGuide' : 'Viator', rating: x.rating, reviews: x.reviews, from_price: x.price, currency: x.cur, duration: x.dur, url: x.url, image: x.img }));
-  const search = tourLinks(P, q), md = L => L.map(x => `[${x.partner}](${x.url})`).join(' · ');
+  const search = tourLinks(P, full), md = L => L.map(x => `[${x.partner}](${x.url})`).join(' · ');
   const text = (tours.length ? `Tours and tickets for "${q}":\n` + tours.map((x, i) => `${i + 1}. [${x.title}](${x.url}) · ${x.partner}${x.rating ? ` · ★ ${x.rating.toFixed(1)}${x.reviews ? ' (' + x.reviews + ')' : ''}` : ''}${x.from_price ? ' · from ' + money(x.from_price, x.currency) : ''}${x.duration ? ' · ' + x.duration : ''}`).join('\n') + '\n\n'
     : `Live tour listings aren't available right now. Search tours and tickets for "${q}":\n`) + `More on ${md(search)}\n${NOTE}`;
   return { content: [{ type: 'text', text }], structuredContent: { query: q, live: !!live.enabled, tours, search, note: NOTE, ...sd } };

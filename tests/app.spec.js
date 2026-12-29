@@ -1705,3 +1705,35 @@ test('inside ChatGPT or Claude: the panel sits at the side of a wide window and 
   const n = await page.evaluate(() => { const de = document.documentElement; de.classList.remove('emb-side'); de.classList.add('emb-narrow'); const p = $('#panel').getBoundingClientRect(); return { h: p.height, top: p.top, w: p.width }; });
   expect(n.h).toBeLessThanOrEqual(330); expect(n.top).toBeGreaterThan(240); expect(n.w).toBeGreaterThan(370);   // the map keeps the top part
 });
+
+test('Ask Amova: a change to the plan can be undone, and later changes by hand are pointed out first (site test 18)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));
+  const errors = await offline(page, { api: 200 }); let answer = null;
+  await page.route('**/api.amovatravel.com/ai', r => r.request().method() !== 'POST' ? r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }) : r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: JSON.stringify(answer) }) }));
+  await open(page); await demoTrip(page); await page.click('.step[data-step="plan"]'); await expect(page.locator('.dcard').first()).toBeVisible();
+  const plan = () => page.evaluate(() => JSON.stringify([cities().map(c => [c.name, nightsOf(c)]), stops().map(p => p.id).sort(), PL().days.map(d => d.seq), PL().unassigned, S.settings.pace, S.settings.startDate]));
+  const ask = async a => { answer = a; await page.fill('#askQ', 'Change it'); await page.click('#askGo'); await expect(page.locator('#askLog .typing')).toHaveCount(0); };
+  const [n1, n2] = await page.evaluate(() => stops().slice(0, 2).map(p => p.name)), before = await plan();
+  await page.evaluate(() => { SRV_AI = true; localStorage.setItem(PRO_KEY, JSON.stringify({ until: Date.now() + 864e5 })); S.booked ||= {}; save(); openAsk(); });
+  await ask({ reply: 'Nothing to change.', actions: [] }); await expect(page.locator('[data-askundo]')).toHaveCount(0);   // an answer that changed nothing has no Undo
+  await ask({ reply: 'Lighter now.', actions: [{ type: 'remove_place', name: n1 }, { type: 'remove_place', name: n2 }] });
+  expect(await plan()).not.toBe(before); await expect(page.locator('[data-askundo]')).toHaveCount(1);
+  await page.evaluate(() => { S.booked.stay = 1; save(); });   // a booking ticked afterwards stays
+  await page.click('[data-askundo]'); expect(await plan()).toBe(before); expect(await page.evaluate(() => S.booked.stay)).toBe(1);
+  await expect(page.locator('#askLog')).toContainText('Change undone'); await expect(page.locator('[data-askundo]')).toHaveCount(0);
+  // two changes: only the newest can be undone, then the one before it
+  await ask({ reply: 'Relaxed.', actions: [{ type: 'set_nights', city: 'Roma', nights: 5 }] }); const five = await page.evaluate(() => nightsOf(cities()[0]));
+  await ask({ reply: 'Done.', actions: [{ type: 'remove_place', name: n1 }] }); expect(five).toBe(5); await expect(page.locator('[data-askundo]')).toHaveCount(1);
+  await page.click('[data-askundo]'); expect(await page.evaluate(() => nightsOf(cities()[0]))).toBe(5); await expect(page.locator('[data-askundo]')).toHaveText('Undo');
+  // a change by hand after it: the first press says so, the second goes on
+  await page.evaluate(() => { cities()[0].nights = 6; save(); }); await page.click('[data-askundo]');
+  await expect(page.locator('.askundo', { has: page.locator('button') })).toContainText('You changed the trip after this'); expect(await page.evaluate(() => nightsOf(cities()[0]))).toBe(6);
+  await page.click('[data-askundo]'); expect(await page.evaluate(() => nightsOf(cities()[0]))).toBe(JSON.parse(before)[0][0][1]);
+  expect(errors.filter(e => !/503|offline/.test(e))).toEqual([]);
+});
+
+test('hotel names and "Add to day" use the app\'s own font (site test 40)', async ({ page }) => {
+  await offline(page); await open(page); await demoTrip(page);
+  for (const [st, sel] of [['stay', '.hb > b'], ['plan', '.addbox > b']]) { await page.evaluate(s => go(s), st); await expect(page.locator(sel).first()).toBeAttached();
+    await expect(page.locator(sel).first()).toHaveCSS('font-family', /^"?Manrope/); }
+});

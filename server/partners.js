@@ -25,14 +25,13 @@ export function affLink(P, brand, url) { try {
 const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
 const us = d => d ? d.slice(5, 7) + '/' + d.slice(8, 10) + '/' + d.slice(0, 4) : '';
 
-// "Where to stay" links: Booking.com, Expedia, Hotels.com, Trip.com, dated when dates are known
+// "Where to stay" links: Booking.com, Expedia, Hotels.com, dated when dates are known. Trip.com is left out, as in the app: a city name in its link opens "0 properties" (site test, Dec 29)
 export function hotelLinks(P, place, checkin, checkout, adults = 2) {
   const q = encodeURIComponent(place), ci = isoOk(checkin) ? checkin : '', co = isoOk(checkout) ? checkout : '', ad = Math.max(1, Math.min(8, +adults || 2));
   return [
     { partner: 'Booking.com', url: affLink(P, 'booking', `https://www.booking.com/searchresults.html?ss=${q}${ci ? '&checkin=' + ci : ''}${co ? '&checkout=' + co : ''}&group_adults=${ad}&no_rooms=1`) },
     { partner: 'Expedia', url: affLink(P, 'expedia', `https://www.expedia.com/Hotel-Search?destination=${q}${ci ? '&startDate=' + ci : ''}${co ? '&endDate=' + co : ''}&adults=${ad}&rooms=1`) },
-    { partner: 'Hotels.com', url: affLink(P, 'hotels', `https://www.hotels.com/Hotel-Search?destination=${q}${ci ? '&startDate=' + ci : ''}${co ? '&endDate=' + co : ''}&adults=${ad}&rooms=1`) },
-    { partner: 'Trip.com', url: affLink(P, 'trip', `https://www.trip.com/hotels/list?keyword=${q}${ci ? '&checkin=' + ci : ''}${co ? '&checkout=' + co : ''}&adult=${ad}`) }];
+    { partner: 'Hotels.com', url: affLink(P, 'hotels', `https://www.hotels.com/Hotel-Search?destination=${q}${ci ? '&startDate=' + ci : ''}${co ? '&endDate=' + co : ''}&adults=${ad}&rooms=1`) }];
 }
 export function tourLinks(P, q) { const t = encodeURIComponent(q);
   return [{ partner: 'Viator', url: affLink(P, 'viator', `https://www.viator.com/searchResults/all?text=${t}`) }, { partner: 'GetYourGuide', url: affLink(P, 'gyg', `https://www.getyourguide.com/s/?q=${t}`) },
@@ -41,12 +40,20 @@ export function carLinks(P, from, to, d1, d2, t1 = '10:00', t2 = '10:00') {
   const oneWay = to && to.toLowerCase() !== from.toLowerCase(), a = d1 && isoOk(d1) ? d1 : '', b = d2 && isoOk(d2) ? d2 : '';
   const at = t => { const h = +String(t).split(':')[0] || 10; return (h % 12 || 12) + '00' + (h < 12 ? 'AM' : 'PM'); };
   return [
-    { partner: 'Discover Cars', url: affLink(P, 'dcars', `https://www.discovercars.com/search?location=${encodeURIComponent(from)}${oneWay ? '&dropoff=' + encodeURIComponent(to) : ''}${a ? '&pickup_date=' + a + '&pickup_time=' + t1 : ''}${b ? '&dropoff_date=' + b + '&dropoff_time=' + t2 : ''}`) },
+    { partner: 'Discover Cars', url: affLink(P, 'dcars', 'https://www.discovercars.com/') },   // its search address needs Discover Cars' own place numbers: a made-up search opened "Page not found"
     { partner: 'Expedia', url: affLink(P, 'expedia', `https://www.expedia.com/carsearch?locn=${encodeURIComponent(from)}${oneWay ? '&loc2=' + encodeURIComponent(to) : ''}${a ? '&date1=' + us(a) + '&time1=' + at(t1) : ''}${b ? '&date2=' + us(b) + '&time2=' + at(t2) : ''}`) }];
 }
 
 const dur = m => m ? (m >= 60 ? Math.round(m / 60 * 10) / 10 + ' h' : Math.round(m) + ' min') : '';
 // Live tours and tickets (Viator and GetYourGuide partner APIs), alternating the two. { enabled, tours, attribution, error? }
+// Where a tour runs, read from the partner's own page address: viator.com/tours/Lisbon/…, getyourguide.com/lisbon-l42/…
+const plain = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function tourPlace(url) { let u; try { u = new URL(url); } catch (e) { return ''; }
+  const m = /(^|\.)viator\.com$/.test(u.hostname) ? /\/tours\/([^/]+)\//.exec(u.pathname) : /(^|\.)getyourguide\.\w+$/.test(u.hostname) ? /^\/(?:[a-z]{2}-[a-z]{2}\/)?([^/]+)-l\d+\//.exec(u.pathname) : null;
+  let d = ''; try { d = m ? decodeURIComponent(m[1]) : ''; } catch (e) {} return plain(d).replace(/ city$/, ''); }
+// When some tours run in the city that was asked for, the ones that run elsewhere go (a Porto food tour search also returned a Lisbon tour). With none there, the list stays as the partner gave it.
+export function inCity(tours, q) { const Q = ' ' + plain(q) + ' ', here = t => { const d = tourPlace(t.url); return !!d && Q.includes(' ' + d + ' '); };
+  return tours.some(here) ? tours.filter(t => here(t) || !tourPlace(t.url)) : tours; }
 export async function searchTours(env, P, q, cur = 'USD') {
   if (!env.VIATOR_KEY && !env.GYG_KEY) return { enabled: false, tours: [] };
   const errs = [];
@@ -66,7 +73,7 @@ export async function searchTours(env, P, q, cur = 'USD') {
   // AT-27: rank by a review-weighted rating (a 4.9 from 8 reviews doesn't beat a 4.7 from 20,000), no airport transfers, at least 100 reviews for the top three
   const NOT_TOUR = /\b(transfer|airport|shuttle|private car|chauffeur|limousine|taxi|pick-?up service|sim card|esim|luggage storage)\b/i;
   const bayes = t => (t.rating * t.reviews + 4.4 * 150) / (t.reviews + 150);
-  const pool = a.concat(b).filter(t => !NOT_TOUR.test(t.title)).sort((x, y) => bayes(y) - bayes(x));
+  const pool = inCity(a.concat(b), q).filter(t => !NOT_TOUR.test(t.title)).sort((x, y) => bayes(y) - bayes(x));
   const top = pool.filter(t => t.reviews >= 100).slice(0, 3), tours = top.concat(pool.filter(t => !top.includes(t)));
   const by = [a.length && 'Viator', b.length && 'GetYourGuide'].filter(Boolean);
   return { enabled: true, tours, attribution: by.length ? 'Tours from ' + by.join(' and ') : '', ...(errs.length ? { error: errs.join(', ') } : {}) };
