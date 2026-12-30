@@ -2454,7 +2454,10 @@ function tripTitle(tr) { if (!tr) return ''; if (tr.title && typeof tr.title ===
   const ks = [...new Set(C.map(land))]; if (ks.length === 1 && ks[0] && !nm.includes(ks[0])) return f('land', { k: ks[0] });
   return f('route', { a: nm[0], b: nm[nm.length - 1] }); }
 function tripDatesLine(tr) { const d = tr.settings?.startDate || ''; if (!d) return ''; const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
-  let r = d; try { const fm = new Intl.DateTimeFormat(typeof LOC !== 'undefined' ? LOC : 'en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); r = fm.formatRange ? fm.formatRange(a, b) : fm.format(a); } catch (e) {}
+  // full dates, kept short enough for a phone: the year once, at the end ("Dec 31 – Jan 3, 2027"; "May 10 – 16, 2027")
+  let r = d; try { const L = typeof LOC !== 'undefined' ? LOC : 'en', o = { month: 'short', day: 'numeric', timeZone: 'UTC' }, fy = new Intl.DateTimeFormat(L, { ...o, year: 'numeric' });
+    if (a.getUTCFullYear() === b.getUTCFullYear()) r = fy.formatRange ? fy.formatRange(a, b) : fy.format(a);
+    else r = new Intl.DateTimeFormat(L, o).format(a) + ' – ' + fy.format(b); } catch (e) {}
   return r + ' · ' + n + ' ' + t(n === 1 ? 'night' : 'nights'); }
 const autoTripName = t => { const cs = (t.cities || []).map(c => c.name); if (!cs.length) return ''; const d = t.settings?.startDate || (t.created ? isoDay(new Date(t.created)) : '');   // AT-14: "Paris · May 12–15, 2027"
   if (!d) return tripTitle(t); const n = (t.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);

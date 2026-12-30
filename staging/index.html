@@ -166,12 +166,12 @@ html body .cta{text-align:center;text-wrap:balance}
 <style id="amova-triptitle">
 #tripBar .tt{display:flex;align-items:center;gap:10px;width:100%;border-radius:20px;padding:10px 12px;background:rgba(255,255,255,.55)}
 html[data-theme="dark"] body:not(.nodark) #tripBar .tt{background:rgba(255,255,255,.06)}
-#tripBar .tt .tbname{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;color:inherit;font:inherit;text-align:left;cursor:pointer}
+html body #tripBar .tt .tbname,html[data-theme="dark"] body:not(.nodark) #tripBar .tt .tbname{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #tripBar .tt .ttic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--bp-teal-tint,rgba(27,156,148,.12));color:#0F7A74}
 html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttic{background:rgba(92,198,189,.14);color:#8fe0d6}
 #tripBar .tt .ttx{flex:1;min-width:0}
 #tripBar .tt .ttn{display:flex;align-items:center;gap:6px;min-width:0}
-#tripBar .tt .ttn b{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#tripBar .tt .ttn b{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #tripBar .tt .ttn .car{flex:none;font-size:12px;opacity:.55}
 #tripBar .tt .ttd{display:block;font-size:13px;font-weight:600;opacity:.8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tripBar .tt .ttc{display:block;font-size:12px;opacity:.6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -347,7 +347,7 @@ html[data-theme="dark"] body:not(.nodark) #tripBar .ttedit{background:rgba(255,2
 
 <script id="core" src="assets/staging.7738c3621c.js"></script>
 
-<script src="assets/staging.544cc8d566.js"></script>
+<script src="assets/staging.2847f35454.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -732,7 +732,7 @@ window.askTipsFor = function () {
       cs = cities().map(c => c.name), csLine = cs.join(' · '), biz = WS === 'biz';
     const save = has ? `<button class="ttsv${sv ? '' : ' no'}" data-tbsave>${esc(sv ? t('Saved') + ' ✓' : t('Save'))}</button>` : '';
     const ren = has ? `<button class="ttren" data-ttren aria-label="${esc(t('Rename trip'))}" title="${esc(t('Rename trip'))}">${PEN}</button>` : '';
-    const showCities = has && csLine && name !== cs.join(' & ') && name !== csLine;
+    const showCities = has && cs.length > 1 && !cs.every(c => name.includes(c));   // the cities, apart from the name, when the name doesn't already list them
     let mid;
     if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttchips">${cs.slice(0, 4).map(c => `<span>${esc(c)}</span>`).join('')}${cs.length > 4 ? `<span>+${cs.length - 4}</span>` : ''}</span>` : ''}</span>`;
     else if (L === 'C') mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc([dates, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span></span>`;
