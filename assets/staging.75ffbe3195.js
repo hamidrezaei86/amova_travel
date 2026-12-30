@@ -6248,6 +6248,8 @@ function plkHtml(o) { return o?.pk === 'place' ? plkRow(plkOf(ppSrc(o))) : ''; }
 // the small map card: the links sit just above its buttons
 const _plkCard = pinCard; pinCard = function (o) { const h = _plkCard.apply(this, arguments), l = plkHtml(o); return l ? h.replace('<div class="ppact">', () => l + '<div class="ppact">') : h; };
 const plkWait = (o, redo) => { if (PLK.all || o?.pk !== 'place') return; plkLoad().then(() => { if (plkHtml(o)) redo(); }); };
+// the map puts a new card in its place a moment after it is made: measured before that, it seemed to be at the top left and the map moved the wrong way
+const _plkFit = ppFit; ppFit = function () { requestAnimationFrame(() => requestAnimationFrame(() => _plkFit())); };
 const _plkShow = pinShow; pinShow = function (o) { const r = _plkShow.apply(this, arguments); plkHold(); plkWait(o, () => { ppUpdate(o); ppFit(); }); return r; };
 // On a phone the card always hangs above its pin, and is fitted again when it grows (links, a picture or a text that arrives later):
 // left to itself a taller card near the top turned under its pin, behind the trip panel.

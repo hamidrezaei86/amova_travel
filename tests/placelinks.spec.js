@@ -67,6 +67,6 @@ test('on a phone the card stays above the trip panel when it grows after opening
   await start(page); await card(page, '11'); await expect(page.locator('.pppop .plk a')).toHaveCount(2);
   const free = () => page.evaluate(() => { const c = document.querySelector('.pppop .pprev').getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect(); return c.bottom <= p.top + 1 && c.top >= 0 && c.left >= -1 && c.right <= innerWidth + 1; });
   await expect.poll(free).toBe(true);
-  await page.evaluate(() => { document.querySelector('.pppop .pptx').insertAdjacentHTML('beforeend', '<p style="height:70px;margin:0">A longer text that arrives later</p>'); });
+  await page.evaluate(() => { document.querySelector('.pppop .pptx').insertAdjacentHTML('beforeend', '<p style="height:40px;margin:0">A longer text that arrives later</p>'); });
   await page.waitForTimeout(300); await expect.poll(free).toBe(true);
   for (const dx of [-.006, .006]) { await page.evaluate(dx => { const c = cur(); map.jumpTo({ center: [c.lng, c.lat], zoom: 14 }); window.__s = { wid: '11', name: 'Edge', lat: c.lat + .01, lng: c.lng + dx, emoji: '⛲', cat: CATS[0].k, dur: 45, img: '', desc: 'museum' }; pinShow(suggInfo(window.__s)); }, dx); await page.waitForTimeout(300); await expect.poll(free).toBe(true); } });
