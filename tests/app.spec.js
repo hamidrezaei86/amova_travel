@@ -1477,9 +1477,9 @@ test('opens on Who, and a new trip starts on Who (staging: no Who tab; Who\'s co
   await offline(page); await openWho(page); await page.waitForTimeout(800);
   if (/staging/.test(process.env.AMOVA_PAGE || '')) {
     await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/); await expect(page.locator('.step[data-step="who"]')).toBeHidden();
-    await expect(page.locator('#v-where #whoBox')).toContainText("Who's coming");
-    await page.locator('#whoBox [data-whoopen]').click(); await expect(page.locator('#whoBox')).toContainText('Add a traveler');
-    await page.evaluate(() => go('who')); await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // old links to Who open Where
+    await page.evaluate(() => go('who')); await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // old links to Who open Where, with Who's coming open
+    await expect(page.locator('#v-where #whoBox')).toBeVisible(); await expect(page.locator('#whoBox')).toContainText('Add a traveler');
+    await page.locator('#whoBox [data-whodone]').click(); await expect(page.locator('#whoBox')).toBeHidden();
     return;
   }
   await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);

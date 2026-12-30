@@ -166,6 +166,8 @@ html body .cta{text-align:center;text-wrap:balance}
 <style id="amova-nowho">
 .steps .step[data-step="who"],#gRail [data-go="who"]{display:none!important}
 #v-where #whoBox{margin:14px 0 6px}
+#v-where.bp-fold:not(.bp-open)>#whoBox:not(#resume):not(#glance):not([hidden]){display:block!important}
+#v-where #whoBox[hidden]{display:none!important}
 #whoBox .whorow{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:18px;padding:12px 14px;background:var(--bp-teal-tint,rgba(27,156,148,.1));color:inherit;font:inherit;text-align:left;cursor:pointer}
 #whoBox .whorow .fav{flex:none}
 #whoBox .whorow span.t{flex:1;min-width:0}
@@ -716,9 +718,9 @@ window.askTipsFor = function () {
     return (names ? names + (H.length > 3 ? ' +' + (H.length - 3) : '') + ' · ' : '') + (t || 'Just you'); } catch (e) { return ''; } };
   const full = renderWho;
   renderWho = function () { const b = B(); if (!b) return; place();
-    if (!window.whoOpen) { const biz = WS === 'biz';
-      b.innerHTML = `<button type="button" class="whorow" data-whoopen aria-expanded="false"><span class="fav" aria-hidden="true">${biz ? '💼' : '👥'}</span><span class="t"><b>Who's coming</b><small>${esc(party())}${biz ? ' · Business trip' : ''}</small></span><i aria-hidden="true">›</i></button>`; return; }
-    full(); b.querySelector('.bp-welcome')?.remove();
+    // closed: nothing extra on Where; the trip pass already shows the travelers, and its Who's coming tile opens this section
+    if (!window.whoOpen) { b.innerHTML = ''; b.hidden = true; return; }
+    b.hidden = false; full(); b.querySelector('.bp-welcome')?.remove();
     const hd = b.querySelector('.whohd'); if (hd && !hd.querySelector('.whodone')) hd.insertAdjacentHTML('beforeend', '<button type="button" class="whodone" data-whodone aria-expanded="true">Done</button>');
     if (window.whoScroll) { window.whoScroll = false; setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } };
   document.addEventListener('click', e => { if (e.target.closest('[data-whoopen]')) { window.whoOpen = true; window.whoScroll = true; renderWho(); return; }
