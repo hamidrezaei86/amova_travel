@@ -1818,3 +1818,13 @@ test('three app errors seen on Dec 29 no longer stop the page (missing plan day,
   expect(r).toEqual({ a: 0, b: 'object', c: 'ok' });
   expect(errors).toEqual([]);
 });
+
+test('main coral buttons are one step smaller on phones and in the ChatGPT/Claude window, still at least 44px tall; computers keep their size', async ({ page }) => {
+  await offline(page); await page.setViewportSize({ width: 1280, height: 800 }); await open(page);
+  const size = () => page.evaluate(() => { const b = document.querySelector('#foot .cta, .foot .cta, .cta'); const c = getComputedStyle(b), r = b.getBoundingClientRect(); return { fs: parseFloat(c.fontSize), h: Math.round(r.height), w: c.whiteSpace }; });
+  const desk = await size(); expect(desk.fs).toBeGreaterThan(17);
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
+  const phone = await size(); expect(phone.fs).toBeLessThanOrEqual(15.5); expect(phone.h).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => document.documentElement.classList.add('embed')); await page.setViewportSize({ width: 1000, height: 700 }); await page.waitForTimeout(200);
+  const emb = await size(); expect(emb.fs).toBeLessThanOrEqual(15.5); expect(emb.h).toBeGreaterThanOrEqual(44);
+});
