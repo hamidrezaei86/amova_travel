@@ -219,13 +219,13 @@ export const reviewerCode = ({ code }) => mail(`Your Amova reviewer code: ${code
   lines: [`Enter <b style="font-size:22px;letter-spacing:3px">${esc(code)}</b> on the Amova sign-in page to connect the Amova Travel demo account.`, 'The code works once and expires in 15 minutes.'] }, 'reviewer-code');
 
 // a traveller's note from Send feedback, to the support inbox the owner reads (the person's own words, escaped; their email only if they gave it)
-export const feedbackIn = ({ m, mail: from, where, v }) => ({
+export const feedbackIn = ({ m, mail: from, account, where, v }) => ({   // account: the signed-in sender, checked; mail: what they typed in the form, not checked
   subject: 'Amova feedback' + (where ? ' from ' + where : '') + ': ' + String(m).replace(/\s+/g, ' ').slice(0, 60),
-  html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')} · Reply to: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
-  text: `${m}\n\nScreen: ${where || 'unknown'} · Reply to: ${from || 'not given'} · Version ${v || '?'}`,
+  html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')}${account ? ' · Account: ' + esc(account) : ''} · Address typed: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
+  text: `${m}\n\nScreen: ${where || 'unknown'}${account ? ' · Account: ' + account : ''} · Address typed: ${from || 'not given'} · Version ${v || '?'}`,
 });
 // a review from the card after the first plan (tools/reviewcard.py), to the same inbox: stars, the words, and whether it may be shown
-export const reviewIn = ({ m, stars, trip, show, mail: from, v }) => { const st = stars ? '★'.repeat(stars) + '☆'.repeat(5 - stars) : 'no stars', ok = show ? 'Yes, ' + (show.name ? 'as ' + show.name : 'without a name') : 'No, private';
+export const reviewIn = ({ m, stars, trip, show, mail: from, account, v }) => { const st = stars ? '★'.repeat(stars) + '☆'.repeat(5 - stars) : 'no stars', ok = show ? 'Yes, ' + (show.name ? 'as ' + show.name : 'without a name') : 'No, private';
   return { subject: `Amova review: ${st}` + (trip ? ' · ' + String(trip).replace(/\s+/g, ' ').slice(0, 50) : ''),
-    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="font-size:22px;margin:0 0 8px;color:#C2503A">${st}</p><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m) || 'No words, stars only.'}</p><p style="color:#667;font-size:13px;margin:0">Trip: ${esc(trip || 'not given')} · May be shown: ${esc(ok)} · Reply to: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
-    text: `${st}\n\n${m || 'No words, stars only.'}\n\nTrip: ${trip || 'not given'} · May be shown: ${ok} · Reply to: ${from || 'not given'} · Version ${v || '?'}` }; };
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="font-size:22px;margin:0 0 8px;color:#C2503A">${st}</p><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m) || 'No words, stars only.'}</p><p style="color:#667;font-size:13px;margin:0">Trip: ${esc(trip || 'not given')} · May be shown: ${esc(ok)} ${account ? ' · Account: ' + esc(account) : ''} · Address sent: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
+    text: `${st}\n\n${m || 'No words, stars only.'}\n\nTrip: ${trip || 'not given'} · May be shown: ${ok} ${account ? ' · Account: ' + account : ''} · Address sent: ${from || 'not given'} · Version ${v || '?'}` }; };
