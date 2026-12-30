@@ -3,6 +3,7 @@ import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova fro
 import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed, hotelInfo } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
+import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
@@ -21,6 +22,7 @@ import { linkWatch, linksOff } from './linkcheck.js';   // official website and 
 // - /admin/export, /admin/import: weekly off-site backup and restore (admin keys only)
 // - /pay/checkout, /pay/portal, /pay/webhook, /me/pro: Amova Pro and Business through Stripe (branded checkout, the customer's own billing
 //   page, Stripe-signed webhooks that grant, renew, cancel and refund plans and email the customer) and the signed-in user's Pro status
+// - /me/invite/email, /invite-mail/stop: email one invitation with a personal note; the invited person can stop all of them (invitemail.js)
 // - /me/invite, /me/ref: the account's invitation link and wallet, and which link brought a new account (credit only once WALLET_ON is true)
 // - every busy route has an hourly cap per address (see CAPS) so one bad actor can't use up the free plan
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
@@ -77,8 +79,8 @@ async function sendMail(env, to, m, once) {   // m = a template from emails.js; 
   if (typeof m === 'string') { m = { subject: m, html: once }; once = undefined; }   // older form: sendMail(env, to, subject, mailHtml({...}))
   to = [].concat(to || []).filter(Boolean); if (!env.RESEND_KEY || !to.length || !m) return false;   // once: an id (e.g. Stripe's event id) so a retried event is not emailed twice
   try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json', ...(once ? { 'Idempotency-Key': String(once).slice(0, 200) } : {}) }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: to.slice(0, 20), subject: m.subject, html: m.html, text: m.text, headers: m.headers || undefined, tags: m.tag ? [{ name: 'type', value: m.tag }] : undefined }) });
-    if (r.ok) { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); }   // monthly count for the running-costs check (Resend free: 3,000 a month)
-    return r.ok; } catch (e) { return false; }
+    if (r.ok) try { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); } catch (e) {}   // the email has gone, so a failed count must not read as a failed send   // monthly count for the running-costs check (Resend free: 3,000 a month)
+    return r.ok; } catch (e) { return null; }   // null: no answer, so it may or may not have gone
 }
 async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
   const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + sk(env), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
@@ -214,6 +216,7 @@ const REF_CENTS = 500, REF_NEW_MS = 7 * 864e5;   // US cents of credit per invit
 const REF_LINK = 'https://amovatravel.com/?inv=';   // its own parameter, so invite links stay apart from creator codes (?ref=)
 const refCodeOf = async (uid, n = 8) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('inv:' + uid)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, n);
 const walOf = async (env, uid) => ({ cents: 0, rewarded: 0, invited: 0, log: [], ...(JSON.parse(await env.AMOVA.get('wal:' + uid) || 'null') || {}) });
+const imHash = env => async t => (await hmac(await skey(env), t)).slice(0, 32);   // invited people's addresses are kept only as this keyed hash
 async function myRefCode(env, uid) {   // the account's invitation code, kept as refcode:<code> -> uid (12 characters in the rare case the first 8 are taken)
   for (const n of [8, 12]) { const c = await refCodeOf(uid, n), had = await env.AMOVA.get('refcode:' + c);
     if (had === uid) return c; if (!had) { await env.AMOVA.put('refcode:' + c, uid); return c; } }
@@ -229,7 +232,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -1057,7 +1060,18 @@ export default {
       if (p === '/me/invite' && req.method === 'GET') {   // the signed-in account's invitation link and wallet (shown on staging only; credit waits for WALLET_ON)
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const [code, w, all] = await Promise.all([myRefCode(env, uid), walOf(env, uid), env.AMOVA.get('walall')]);
-        return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: 0, paused: false, cashout: false, on: WALLET_ON });   // max 0: no cap
+        return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: 0, paused: false, cashout: false, on: WALLET_ON, ...(imOn(env) ? { mail: true, from: fullName((JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}).name) } : {}) });   // max 0: no cap; mail: Share can send the link by email, from: the name the email will carry ('' = the app asks for it)
+      }
+      if (p === '/invite-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return overCap(req, 'invmail-stop') ? tooMany(req, 'invmail-stop') : await stopInvites(req, env, url, { hash: imHash(env) });   // the stop link in every emailed invitation
+      if (p === '/me/invite/email' && req.method === 'POST') {   // Share > Send: one emailed invitation with the person's own note and link (rules and limits: invitemail.js)
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+        if (overCap(req, 'invmail-try')) return tooMany(req, 'invmail-try');
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        const t = await req.text(); if (t.length > 6000) return json(req, { error: 'long', why: 'long' }, 413);
+        let b = {}; try { b = JSON.parse(t) || {}; } catch (x) {}
+        const me = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null');
+        const out = await sendInvite(env, uid, me, b, { sendMail, hash: imHash(env), origin: url.origin, refLink: async () => REF_LINK + await myRefCode(env, uid) });
+        const e = 'invmail:' + (out.body.ok ? 'sent' : out.body.why); EV[e] = (EV[e] || 0) + 1; return json(req, out.body, out.status);
       }
       if (p === '/me/ref' && req.method === 'POST') {   // a new account tells which invitation link brought it (the app sends it once, right after sign-in); recorded once, never credited here
         if (overCap(req, 'ref')) return tooMany(req, 'ref');

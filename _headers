@@ -8,3 +8,6 @@
   Cache-Control: public, max-age=14400
 /download/*
   Cache-Control: public, max-age=3600
+/place-links.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
