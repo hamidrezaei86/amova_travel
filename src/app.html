@@ -1921,10 +1921,13 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
   pulling = true; S = { ...blank(), ...cleanTrip(remote), ...keep, updatedAt: updated, syncedAt: updated }; S.settings = { ...DEF, ...S.settings, gkey: gk }; S.track = { points: [], visited: {}, delays: {}, day: 0, ...S.track }; if (!S.track.points.length) S.track.points = pts;
   S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; try { famSync(); } catch (e) {} if (typeof go === 'function') go(cities().length ? (S.step || 'who') : 'who'); }
+// a trip deleted in the trip list (read straight from storage: the trip list code loads later on the page)
+function tlDeletedId(id) { try { const j = JSON.parse(localStorage.getItem((WS === 'biz' ? 'amova.trips.biz' : 'amova.trips') + '.del') || '{}'); return !!(j && j[id]); } catch (e) { return false; } }
 async function cloudPull() {
   if (!cloudSess()) return; let j; try { const r = await apiFetch(tripPath()); if (r.status === 401) { localStorage.removeItem(SESS_KEY); return; } if (!r.ok) return; j = await r.json(); } catch (e) { return; }
   pulled = true; const remote = j?.trip, ru = j?.updated || 0;
   if (!remote || remote.v !== 2 || tripEmpty(remote)) { if (!tripEmpty(S)) cloudPush(); return; }          // nothing useful on the account yet
+  if (remote.tripId && tlDeletedId(remote.tripId)) { S.syncedAt = ru; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} if (!tripEmpty(S)) cloudPush(); return; }   // the account's open trip was deleted: never reopen it
   const dirty = tripHash() !== S.syncHash, remoteNew = ru > (S.syncedAt || 0);
   if (!remoteNew) { if (dirty) cloudPush(); return; }                                                        // this device already has the account's version
   if (tripEmpty(S) || !dirty) { adoptRemote(remote, ru); if (cities().length) toast('Your trip is here, synced from your account'); return; }
@@ -4622,7 +4625,7 @@ function tlKeep() { if (!cities().length) return; if (S.tripId && TLDEL[S.tripId
   if (!S.tripId) S.tripId = 't' + uid(); if (!S.created) S.created = Date.now(); if (!TLIB.some(x => x.id === S.tripId) && tlFull()) { if (!tlKeep.told && (() => { try { const d = new Date().toISOString().slice(0, 10); if (localStorage.getItem('amova_tltold') === d) return false; localStorage.setItem('amova_tltold', d); } catch (e) {} return true; })()) { tlKeep.told = 1; toast('The free plan keeps 2 trips. Delete one in Settings → Trips, or get Amova Pro to keep them all.'); } return; } const snap = tripSnap(), m = tripMeta(snap), i = TLIB.findIndex(x => x.id === S.tripId), row = { id: S.tripId, ...m, updated: Date.now(), trip: snap };
   if (i >= 0) TLIB[i] = row; else TLIB.unshift(row); TLIB = TLIB.slice(0, 40); tlSave(); if (isNew && i < 0) tlCreatedNote(m.name); }
 async function tlPush(ka) { if (!cloudSess()) return; const payload = JSON.stringify({ trips: TLIB.concat(tlTombs()), updated: Date.now() }); try { await apiFetch('/me/trips' + (WS_PAGE === 'biz' ? '?ws=biz' : ''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: !!ka && payload.length < 60000 }, 20000); } catch (e) {} }
-async function tlPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/trips' + (WS_PAGE === 'biz' ? '?ws=biz' : '')); if (!r.ok) return; const j = await r.json(); const RA = Array.isArray(j.trips) ? j.trips.filter(x => x && typeof x.id === 'string') : [];
+async function tlPull() { if (!cloudSess()) return; try { const r = await apiFetch('/me/trips' + (WS_PAGE === 'biz' ? '?ws=biz&del=1' : '?del=1')); if (!r.ok) return; const j = await r.json(); const RA = Array.isArray(j.trips) ? j.trips.filter(x => x && typeof x.id === 'string') : [];
   // deleted rows from other devices: remember them, and drop every copy of those trips, here and on the server
   RA.forEach(x => { if (x.deleted && (+x.updated || 0) > (+TLDEL[x.id] || 0)) TLDEL[x.id] = +x.updated || Date.now(); });
   const keepRow = x => !TLDEL[x.id];
