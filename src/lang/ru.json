@@ -2241,6 +2241,9 @@
   "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая"
  },
  "patterns": {
+  "^Remove (.+) from your picks$": "Убрать из выбранного: $1",
+  "^Add (.+) to your picks$": "Добавить в выбранное: $1",
+  "^Part (\\d+)$": "Часть $1",
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1: $2 ($3)",
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler) \\(([^()]+)\\)$": "$1 ($2)",
   "^(Pet): ([^()]+)$": "$1: $2",

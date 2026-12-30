@@ -2241,6 +2241,9 @@
   "Zoom in for metro and tram lines": "放大地图可查看地铁和有轨电车线路"
  },
  "patterns": {
+  "^Remove (.+) from your picks$": "将 $1 移出你的选择",
+  "^Add (.+) to your picks$": "将 $1 加入你的选择",
+  "^Part (\\d+)$": "第 $1 部分",
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1：$2（$3）",
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler) \\(([^()]+)\\)$": "$1（$2）",
   "^(Pet): ([^()]+)$": "$1：$2",

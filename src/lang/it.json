@@ -2241,6 +2241,9 @@
   "Zoom in for metro and tram lines": "Ingrandisci la mappa per vedere le linee di metro e tram"
  },
  "patterns": {
+  "^Remove (.+) from your picks$": "Togli dalle tue scelte: $1",
+  "^Add (.+) to your picks$": "Aggiungi alle tue scelte: $1",
+  "^Part (\\d+)$": "Parte $1",
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1: $2 ($3)",
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler) \\(([^()]+)\\)$": "$1 ($2)",
   "^(Pet): ([^()]+)$": "$1: $2",
