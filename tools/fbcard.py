@@ -14,6 +14,8 @@ html[data-theme="dark"] body:not(.nodark) #fbCard{background:rgba(16,34,38,.97);
 #fbCard textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14.5px;background:rgba(27,156,148,.10);color:inherit;outline:none}
 #fbCard textarea:focus{background:rgba(27,156,148,.16)}
 html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,198,189,.14)}
+#fbCard .fcn{display:block;margin:8px 2px 0;font-size:12px;line-height:1.4;opacity:.75}
+#fbCard .fcn a{color:inherit}
 #fbCard .fcb{display:flex;justify-content:flex-end;margin-top:10px}
 #fbCard .fcsend{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:transform .15s}
 #fbCard .fcsend:hover{transform:scale(1.04)}
@@ -34,6 +36,7 @@ JS = r"""
     const c = document.createElement('div'); c.id = 'fbCard'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-labelledby', 'fcH');
     c.innerHTML = '<div class="fch"><b id="fcH">How was planning this?</b><button class="fcx" type="button" aria-label="Close">×</button></div>'
       + '<textarea id="fcMsg" rows="2" maxlength="2000" placeholder="A few words: what worked, what didn\'t"></textarea>'
+      + '<small class="fcn">' + fbNoteHtml() + '</small>'
       + '<div class="fcb"><button class="fcsend" type="button">Send</button></div>';
     document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
     const close = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 320); };
@@ -41,7 +44,7 @@ JS = r"""
     const send = c.querySelector('.fcsend');
     send.onclick = async () => { const m = c.querySelector('#fcMsg').value.trim(); if (m.length < 3) return toast('Write a few words first');
       send.disabled = true;
-      try { const r = await fetchT(API + '/feedback', 15000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m: '[first trip] ' + m, mail: (S.account && S.account.email) || '', v: window.AMOVA_V, step: S.step, cities: cities().length }) });
+      try { const r = await sendFeedback('[first trip] ' + m, (S.account && S.account.email) || '', 'typed');
         if (!r.ok) throw 0; mark('sent'); close(); if (typeof window.fbThanks === 'function') window.fbThanks(); else toast('Thanks — feedback sent'); }
       catch (e) { send.disabled = false; toast('Could not send. Check your connection and try again.'); } };
   }
