@@ -289,9 +289,10 @@
   setInterval(push, 4000); setInterval(function () { if (LV.ws) here(); }, 50000); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') push(); else if (LV.ref && !LV.ws && !LV.poll) dial(); here(); });
 
   // ChatGPT floats its message box over a full-size window: the panel and its buttons stay above it
-  function occ() { var L = hostCtx['openai/occludingRects'] || [], up = 0, pw = innerWidth >= 600 ? Math.min(330, innerWidth * .43) + 8 : innerWidth;
-    L.forEach(function (r) { if (r && r.x < pw && r.height < innerHeight * .45 && r.y > innerHeight * .4) up = Math.max(up, innerHeight - r.y + 6); });
-    var st = document.getElementById('embedOcc') || document.createElement('style'); st.id = 'embedOcc'; st.textContent = up ? 'html.embed.emb-side #panel{bottom:' + (up + 62) + 'px!important}html.embed.emb-side .steps{bottom:' + up + 'px!important}html.embed.emb-narrow #panel{bottom:' + (up + 52) + 'px!important}html.embed.emb-narrow .steps{bottom:' + up + 'px!important}' : ''; if (!st.parentNode) document.head.appendChild(st); }
+  function occ() { var L = hostCtx['openai/occludingRects'] || [], up = 0, all = 0, pw = innerWidth >= 600 ? Math.min(330, innerWidth * .43) + 8 : innerWidth;
+    L.forEach(function (r) { if (!r || r.height >= innerHeight * .45 || r.y <= innerHeight * .4) return; var h = innerHeight - r.y + 6; all = Math.max(all, h); if (r.x < pw) up = Math.max(up, h); });
+    try { map.setPadding({ top: 0, left: 0, right: 0, bottom: all }); } catch (e) {}   // the map's middle moves up too, so no pin hides behind the box
+    var st = document.getElementById('embedOcc') || document.createElement('style'); st.id = 'embedOcc'; st.textContent = (all ? 'html.embed .sheet{padding-bottom:' + all + 'px!important;box-sizing:border-box}html.embed .sheet .in{max-height:calc(100vh - ' + (all + 20) + 'px)!important}' : '') + (up ? 'html.embed.emb-side #panel{bottom:' + (up + 62) + 'px!important}html.embed.emb-side .steps{bottom:' + up + 'px!important}html.embed.emb-narrow #panel{bottom:' + (up + 52) + 'px!important}html.embed.emb-narrow .steps{bottom:' + up + 'px!important}' : ''); if (!st.parentNode) document.head.appendChild(st); }
 
   // ---- one live window: a chat app draws a new Amova window for every tool call. The window that is already open hears about
   // the new call on a shared channel (every Amova window in a chat has the same origin) and offers to take it:

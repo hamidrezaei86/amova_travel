@@ -1,4 +1,5 @@
 import { mcp } from './mcp.js';
+import { WL_CONSENT, WL_CV } from './consent.js';
 import { liveRoute, LiveWindow } from './live.js';
 export { LiveWindow };   // the open Amova window in a chat (Durable Object, see wrangler.toml)
 import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
@@ -90,8 +91,6 @@ async function stripe(env, method, path, form) {   // a call to Stripe's API wit
 // ---- waiting list (launch news). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
 // a working unsubscribe link in every message, and the sender's name and address in every message (emails.js footer).
 // KV wl:<id> = { email, consent, cv, at, src, lang, confirmed, confirmedAt }; id = hash of the address, so one record per address. ----
-export const WL_CONSENT = 'Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.';
-export const WL_CV = 'wl-2026-12-11';
 const net64 = ip => { const [a, b = ''] = ip.split('::'), h = a.split(':').filter(Boolean), t = b.split(':').filter(Boolean); return (ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h).slice(0, 4).join(':'); };   // one home or phone gets a whole IPv6 /64, so it counts as one address
 const wlId = async e => (await sha('wl|' + e)).slice(0, 22);
 const wlSig = async (env, id, what) => (await hmac(await skey(env), 'wl.' + what + '.' + id)).slice(0, 32);

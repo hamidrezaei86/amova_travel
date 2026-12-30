@@ -398,7 +398,7 @@ export function appOnly(name, r, a = {}) {
   if (!(name in APP_TOOLS) || !r || r.isError) return r;
   const sc = r.structuredContent || {}, scr = sc.amova_screen ? sc.amova_screen[0].toUpperCase() + sc.amova_screen.slice(1) : APP_TOOLS[name];
   const keep = { ...(REQUIRED[name] || {}), ...(name === 'find_sights' ? { city: sc.city || String(a.city || '') } : {}), ...(sc.open_in_amova ? { open_in_amova: sc.open_in_amova } : {}), ...(sc.amova_screen || name === 'plan_trip' ? { amova_screen: sc.amova_screen || 'plan' } : {}) };
-  return { ...r, content: [{ type: 'text', text: `Open in the Amova window${scr ? ', on the ' + scr + ' screen' : ''}. The window shows the details and serves the rest of the conversation: use change_trip, show_in_amova or answer_in_amova for what comes next. Now reply with one short sentence, no list.` }],
+  return { ...r, content: [{ type: 'text', text: `Open in the Amova window${scr ? ', on the ' + scr + ' screen' : ''}. The window shows the details and serves the rest of the conversation: use change_trip, show_in_amova or answer_in_amova for what comes next (only if you don't have these tools, call this tool again with what changed). Now reply with one short sentence, no list.` }],
     structuredContent: { ...keep, ...(sc.amova_call ? { amova_call: sc.amova_call } : {}), ...(sc.amova_window ? { amova_window: sc.amova_window } : {}), ...(sc.amova_restore ? { amova_restore: true } : {}) }, _meta: { ...(r._meta || {}), amova_result: sc } };
 }
 // Every call that opens the Amova app carries when it was made and what was asked. A chat app draws a new window for each call;
