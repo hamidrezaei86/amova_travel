@@ -40,7 +40,8 @@ test('Help rows use each brand logo and line icons, no emoji; Company cards sit 
   releaseOne();
   const errors = await offline(page); await open(page); await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-help');
   const t = await page.locator('#stab-help').innerText(); expect(t).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
-  await expect(page.locator('#stab-help .hi.brand')).toHaveCount(3);
+  const stg = /staging/.test(process.env.AMOVA_PAGE || '');   // staging: the social pages moved to the account menu (owner, Dec 29 2026), so Help has none
+  await expect(page.locator('#stab-help .hi.brand')).toHaveCount(stg ? 0 : 3);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#stab-help .hrow')).borderTopWidth)).toBe('0px');
   await page.click('#stb-account'); await expect(page.locator('#payOpen')).toBeHidden();
   expect(errors).toEqual([]);
@@ -57,5 +58,32 @@ test('design round (staging): feedback button at the top opens the form; a store
   await page.click('#fbThanks [data-tkok]'); await expect(page.locator('#fbThanks')).toHaveCount(0);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); S.account = { provider: 'google', name: 'Sam Rivers', email: 'sam@example.com' }; renderPro(); });
   await expect(page.locator('#proBox')).toContainText('Founding traveler'); await expect(page.locator('#proBox')).not.toContainText('Billing');
+  expect(errors).toEqual([]);
+});
+
+test('account menu (staging): Follow Amova links Instagram, TikTok, YouTube and Facebook, and Help keeps no social rows', async ({ page }) => {
+  stagingOnly();   // owner, Dec 29 2026: "Social Media links should not be in Help. Separate them. ... dropdown list when user clicks on its name and image"
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => window.acMenuOpen());
+  const links = page.locator('#acMenu .soc a');
+  await expect(links).toHaveCount(4);
+  expect(await links.evaluateAll(a => a.map(x => x.getAttribute('aria-label') + ' ' + x.href))).toEqual([
+    'Instagram https://www.instagram.com/amova_travel/', 'TikTok https://www.tiktok.com/@amova.travel',
+    'YouTube https://www.youtube.com/@amova_travel', 'Facebook https://www.facebook.com/profile.php?id=61597282834994']);
+  expect(await links.first().getAttribute('target')).toBe('_blank');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#acMenu .soc a')).borderTopWidth)).toBe('0px');
+  const box = await page.locator('#acMenu').boundingBox(); expect(box.y).toBeGreaterThanOrEqual(0);   // never runs off the top of the screen
+  await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-help');
+  await expect(page.locator('#stab-help a[href*="instagram.com"], #stab-help a[href*="tiktok.com"], #stab-help a[href*="facebook.com"], #stab-help a[href*="youtube.com"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('Ask Amova glow (staging): a soft ring with a star that rests while Ask Amova is open; ?glow=steady shows the still highlight', async ({ page }) => {
+  stagingOnly();   // owner, Dec 29 2026: "a glowing ring around the button that glows like a start periodically, or make it look slightly more highlighted"
+  const errors = await offline(page); await open(page);
+  const anim = sel => page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s), p).animationName, sel);
+  expect(await anim(['#acAsk', '::before'])).toBe('askGlow'); expect(await anim(['#acAsk', '::after'])).toBe('askStar');
+  await page.evaluate(() => document.body.classList.add('glowB'));
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#acAsk'), '::before').display)).toBe('none');
   expect(errors).toEqual([]);
 });
