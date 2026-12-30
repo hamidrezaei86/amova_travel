@@ -301,8 +301,9 @@ export async function specialDates(env, now = Date.now()) {
   return sent;
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {})); ctx.waitUntil(linkWatch(env).catch(() => {}));
-    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); } },
+  async scheduled(ev, env, ctx) {   const t = ev?.scheduledTime || Date.now();
+    ctx.waitUntil(watch(env).catch(() => {}).then(() => new Date(t).getUTCHours() === PASS_HOUR ? null : linkWatch(env)).catch(() => {}));   // links last, and not in the hour that sends emails: all share the run's 50 requests
+    if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });

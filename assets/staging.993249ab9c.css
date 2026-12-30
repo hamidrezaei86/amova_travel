@@ -2035,7 +2035,7 @@ html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover,html[data-theme="
 .plk a:active{scale:.97}
 @media (hover:hover){.plk a:hover{scale:1.04;background:#D3EDEA}}
 .pprev .plk{padding:0 13px 10px}
-.pprev .plk a{flex:1 1 auto;min-height:34px;padding:7px 10px;font-size:12.5px;gap:6px}
+.pprev .plk a{flex:1 1 auto;min-height:36px;padding:7px 10px;font-size:12.5px;gap:6px}
 .ppbig .plk{margin-top:14px}
 .ppbig .plk a{min-height:40px;padding:10px 16px}
 #placeIn .plk{margin:2px 0 14px}

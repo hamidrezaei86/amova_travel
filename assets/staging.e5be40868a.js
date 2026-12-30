@@ -6236,21 +6236,29 @@ function plkLoad() { if (PLK.on) return PLK.on;
     for (const [k, p] of Object.entries(a.places)) { const w = bad.has(p.w) ? '' : p.w, t = p.t && !bad.has(p.t) ? p.t : ''; if (w || t) all[k] = { ...p, w, t }; }
     PLK.all = all; })); }
 const plkSafe = u => { try { return new URL(u).protocol === 'https:' ? u : ''; } catch (e) { return ''; } };
+const plkNum = w => /^\d+$/.test(String(w || '')) ? String(w) : '';   // places from OpenStreetMap have ids of their own (o123)
 const PLK_ID = new WeakMap();   // a stop with no page id: the Wikipedia page found for it by name and spot
-function plkOf(x) { return x && x.type !== 'base' && PLK.all?.[String(x.wid || PLK_ID.get(x) || '')] || null; }
+function plkOf(x) { return x && x.type !== 'base' && PLK.all?.[String(plkNum(x.wid) || PLK_ID.get(x) || '')] || null; }
 const PLK_I = { w: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z"/></svg>',
   t: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a1.9 1.9 0 0 0 0 3.8v1.6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a1.9 1.9 0 0 0 0-3.8z"/><path d="M14.5 7v1.5M14.5 11.25v1.5M14.5 15.5V17"/></svg>' };
-function plkRow(p) { if (!p) return ''; const a = (u, i, t) => (u = plkSafe(u)) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${PLK_I[i]}<span>${t}</span></a>` : '';
+const plkSay = t => { const L = typeof I18N === 'object' && I18N[t], i = ['fr', 'es', 'fa', 'ar'].indexOf(LANG); return L && i >= 0 && L[i] || t; };   // the link's words with the place's name, for screen readers
+function plkRow(p) { if (!p) return ''; const a = (u, i, t) => (u = plkSafe(u)) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(plkSay(t) + ': ' + p.n)}">${PLK_I[i]}<span>${t}</span></a>` : '';
   const h = a(p.w, 'w', 'Website') + a(p.t, 't', p.b ? 'Book a visit' : 'Buy ticket'); return h ? `<div class="plk">${h}</div>` : ''; }
 function plkHtml(o) { return o?.pk === 'place' ? plkRow(plkOf(ppSrc(o))) : ''; }
 // the small map card: the links sit just above its buttons
 const _plkCard = pinCard; pinCard = function (o) { const h = _plkCard.apply(this, arguments), l = plkHtml(o); return l ? h.replace('<div class="ppact">', () => l + '<div class="ppact">') : h; };
 const plkWait = (o, redo) => { if (PLK.all || o?.pk !== 'place') return; plkLoad().then(() => { if (plkHtml(o)) redo(); }); };
-const _plkShow = pinShow; pinShow = function (o) { const r = _plkShow.apply(this, arguments); plkWait(o, () => { ppUpdate(o); ppFit(); }); return r; };
+const _plkShow = pinShow; pinShow = function (o) { const r = _plkShow.apply(this, arguments); plkHold(); plkWait(o, () => { ppUpdate(o); ppFit(); }); return r; };
+// On a phone the card always hangs above its pin, and is fitted again when it grows (links, a picture or a text that arrives later):
+// left to itself a taller card near the top turned under its pin, behind the trip panel.
+function plkHold() { if (!popup || !isMobile()) return; const mine = popup, el = mine.getElement(); if (!el || !mine.options) return;
+  Object.defineProperty(mine.options, 'anchor', { configurable: true, enumerable: true, get() { const x = map.project(mine.getLngLat()).x, w = el.offsetWidth / 2, W = map.getContainer().clientWidth; return 'bottom' + (x < w ? '-left' : x > W - w ? '-right' : ''); } });
+  mine.setOffset(20); if (!window.ResizeObserver) return;
+  let h = el.offsetHeight; const ro = new ResizeObserver(() => { if (mine !== popup || !el.isConnected) return ro.disconnect(); if (Math.abs(el.offsetHeight - h) > 1) { h = el.offsetHeight; ppFit(); } }); ro.observe(el); }
 // the larger card draws the links itself; when the list comes later they slip in under the name
 const _plkOpen = ppOpen; ppOpen = function (o) { const r = _plkOpen.apply(this, arguments);
   plkWait(o, () => { const b = $('#ppIn .pbb'); if (PPB.o !== o || !b || b.querySelector('.plk')) return; (b.querySelector('.pbchips') || b.querySelector('.pbsub') || b.querySelector('h2')).insertAdjacentHTML('afterend', plkHtml(o)); }); return r; };
-const _plkWiki = ppWiki; ppWiki = async function (x) { const w = await _plkWiki.apply(this, arguments); if (w?.pid && !x.wid) PLK_ID.set(x, w.pid); return w; };
+const _plkWiki = ppWiki; ppWiki = async function (x) { const w = await _plkWiki.apply(this, arguments); if (w?.pid && !plkNum(x.wid)) PLK_ID.set(x, w.pid); return w; };
 // the place sheet opened from the plan
 const _plkPlace = openPlace; openPlace = function (id) { const r = _plkPlace.apply(this, arguments), p = pById(id);
   const put = () => { const el = $('#placeIn'); if (!p || el.dataset.id !== String(id) || el.querySelector('.plk')) return; const l = plkRow(plkOf(p)); if (l) el.querySelector('h2')?.insertAdjacentHTML('afterend', l); };
