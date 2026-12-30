@@ -135,8 +135,11 @@
     FAM.members = [me].concat(A, K, P); delete st.who; famSave(); S.planHash = null;
     var n = 1 + A.length, o = [n + (n === 1 ? ' adult' : ' adults')]; if (K.length) o.push(K.length + (K.length === 1 ? ' child' : ' children') + (kids ? ' (' + kids.join(', ') + ')' : '')); if (P.length) o.push(P.map(function (p) { return famAge(p.age)[1].toLowerCase(); }).join(', ')); return '👥 ' + o.join(', '); }
   var FOODW = { local: /local|traditional/, seafood: /sea ?food|fish/, italian: /italian|pizza|pasta/, asian: /asian|japanese|chinese|thai|sushi|korean|vietnam/, veg: /vegetarian|veggie/, vegan: /vegan/, halal: /halal/, street: /street/, fine: /fine|michelin|gourmet/, sweet: /sweet|dessert|pastr|gelato|cake/ };
+  // an amount said in a currency (10000 CAD) before anyone chose one in Amova: the window counts in it too, instead of turning it into a guessed currency
+  function ownCur(text) { var c = (String(text || '').toUpperCase().match(/\b[A-Z]{3}\b/g) || []).filter(function (x) { return FX[x]; })[0], had = S.settings.currency && !S.settings.curSaid; try { had = had || localStorage.getItem('amova.currency'); } catch (e) {} if (c && !had) { var was = myCurrency(); S.settings.currency = c; S.settings.curSaid = 1; if (+S.settings.budget && was !== c) S.settings.budget = Math.round(fxTo(+S.settings.budget, was, c)); } }
   function toMine(n, text) { var cc = (String(text || '').toUpperCase().match(/\b[A-Z]{3}\b/g) || []).filter(function (c) { return FX[c]; })[0] || (/€/.test(text) ? 'EUR' : /£/.test(text) ? 'GBP' : ''); return cc && cc !== myCurrency() ? fxTo(n, cc, myCurrency()) : n; }
   function setPref(a) { var st = S.settings, k = a.key, v = String(a.value == null ? '' : a.value).trim(), l = v.toLowerCase();
+    if (k === 'budget' || k === 'hotel_max_per_night') ownCur(v);
     if (k === 'currency') { var c = v.toUpperCase(); if (!FX[c]) return { no: 'Amova doesn\'t have the currency ' + v }; try { localStorage.setItem('amova.currency', c); } catch (e) {} if (+st.budget) st.budget = Math.round(fxTo(+st.budget, a.from, c)); st.currency = c; return { ok: '💱 Prices in ' + c }; }
     if (k === 'transport') { var md = l === 'drive' ? ['walk', 'drive'] : l === 'transit' ? ['walk', 'metro', 'bus'] : l === 'walk' ? ['walk'] : null; if (!md) return { no: 'Getting around can be walk, transit or drive' }; st.modes = md; st.mode = l === 'drive' ? 'car' : 'foot'; S.matrix = null; return { ok: '🧭 Getting around: ' + (l === 'drive' ? 'by car' : l === 'transit' ? 'walking and public transport' : 'on foot'), re: 1 }; }
     if (k === 'food') { var fd = Object.keys(FOODW).filter(function (f) { return FOODW[f].test(l); }); if (!fd.length) return { no: 'No food choice in Amova matches “' + v + '”' }; famEnsureMe().foods = fd; st.foods = fd; try { famSave(); } catch (e) {} for (var sk in spotCache) delete spotCache[sk]; return { ok: '🍽️ Food: ' + v }; }
@@ -322,7 +325,7 @@
   var SHOWS = { plan: 'plan', flights: 'plan', costs: 'plan', stays: 'stay', sights: 'explore', travellers: 'who' };
   function extras(sc) {   // what a call asks beyond the trip itself: a total budget and the screen to show
     var c = sc && sc.amova_call, a = (c && c.args) || {}, st = S.settings || (S.settings = {});
-    if (+a.total_budget > 0) { var v = +a.total_budget; try { if (a.currency && String(a.currency).toUpperCase() !== myCurrency()) v = fxTo(v, String(a.currency).toUpperCase(), myCurrency()); } catch (e) {}
+    if (+a.total_budget > 0) { var v = +a.total_budget; try { ownCur(a.currency); if (a.currency && String(a.currency).toUpperCase() !== myCurrency()) v = fxTo(v, String(a.currency).toUpperCase(), myCurrency()); } catch (e) {}
       st.budget = Math.round(v); try { save(); renderBud(); } catch (e) {} }
     var show = a.show, scr = SHOWS[show] || (sc && sc.amova_screen);
     if (scr && (SCREENS[scr] || scr === 'who')) { try { go(scr); refit(); } catch (e) {} }
