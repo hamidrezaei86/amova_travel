@@ -22,7 +22,7 @@ html[data-theme="dark"] body:not(.nodark) #mlBtn{color:#EAF4F2}
 #mlMenu.low{padding-bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-width:none;transform:translateY(12px);transform-origin:bottom center;box-shadow:0 10px 44px rgba(10,30,32,.3)}
 #mlMenu.on{transform:none;opacity:1}
 html[data-theme="dark"] body:not(.nodark) #mlMenu{background:rgba(16,34,38,.98);color:#EAF4F2;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-#mlMenu:focus{outline:none}
+html body:not(#_):not(#__) #mlMenu:is(:focus,:focus-visible){outline:none!important;box-shadow:0 18px 50px rgba(10,30,32,.24)!important}
 #mlMenu h2{margin:6px 12px 4px;font-size:15px;font-weight:800;letter-spacing:0;color:inherit}
 #mlMenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;background:none;color:inherit;font:inherit;text-align:start;padding:7px 10px;border-radius:14px;cursor:pointer;transition:background-color .15s}
 #mlMenu button:hover,#mlMenu button:focus-visible{background:rgba(27,156,148,.1);outline:none}
