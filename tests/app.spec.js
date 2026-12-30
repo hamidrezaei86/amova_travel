@@ -40,6 +40,15 @@ test('adds a city from search', async ({ page }) => {
   await expect(page.locator('#cityList')).toContainText('Rome');
 });
 
+test('a planned trip with every place removed still opens Go without an error (crash seen Dec 29 on Safari)', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  expect(await page.evaluate(() => { try { return JSON.stringify(Core.simulateDay({ dur: [], stops: [], s: { lunch: false } }, { baseIdx: -1, start: 540, end: 1200 }, []).ok); } catch (e) { return 'crash: ' + e.message; } })).toBe('true');
+  await page.evaluate(() => { S.places = []; save(); });
+  await page.click('.step[data-step="go"]'); await page.waitForTimeout(600);
+  expect(errors).toEqual([]);
+});
+
 test('demo trip builds a day-by-day plan', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]');

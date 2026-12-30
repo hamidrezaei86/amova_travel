@@ -111,10 +111,31 @@ if live_only:
     lv, used_lv = split(src, 'app')
     (root / 'index.html').write_text(lv, encoding='utf-8')
     print('built index.html (live)')
-# keep only the files the two pages use now
+# keep the files the two pages use now, the ones the last five live releases used and the last two test-site builds: a page that a browser tab, its back
+# button or the service worker still holds from an earlier release asks for those, and opened without its styling when they
+# were gone (Dec 30 2026). Files of those releases that an earlier build already removed are put back from git.
 keep = set(re.findall(r'assets/([\w.-]+)', (root / 'index.html').read_text(encoding='utf-8') + st))
+def _git(*a):
+    import subprocess
+    return subprocess.run(['git', *a], cwd=root, capture_output=True, text=True, check=True).stdout
+try:
+    _revs = [(r, 'index.html') for r in _git('log', '-n5', '--format=%H', 'origin/main', '--', 'index.html').split()] + \
+            [(r, 'staging/index.html') for r in _git('log', '-n2', '--format=%H', 'origin/main', '--', 'staging/index.html').split()]
+except Exception:
+    _revs = None   # no origin/main to read: remove nothing this time
+if _revs is None: keep = None
+else:
+    for _r, _p in _revs:
+        if True:
+            try: _names = set(re.findall(r'assets/([\w.-]+)', _git('show', _r + ':' + _p)))
+            except Exception: continue
+            for _n in _names - keep:
+                if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', _n) and not (assets / _n).exists():
+                    try: (assets / _n).write_text(_git('show', _r + ':assets/' + _n), encoding='utf-8')
+                    except Exception: pass
+            keep |= _names
 for f in assets.glob('*'):
-    if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
+    if keep is not None and re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
 # the Amova app shown inside Claude (server/mcp-app.js) is generated from the live page; rebuild it with every live build so it never falls behind
 if live_only:
     import subprocess
