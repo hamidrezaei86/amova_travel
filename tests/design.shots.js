@@ -34,7 +34,8 @@ for (const [sz, vp] of Object.entries(SIZES)) for (const theme of ['light', 'dar
   test(`who open ${tag}`, async ({ page }) => { test.skip(!want('who')); await offline(page); await page.setViewportSize(vp); await open(page);
     await page.evaluate(t => { try { localStorage.setItem('amova.theme', t); applyTheme(); } catch (e) {} }, theme); await demo(page);
     await page.evaluate(() => go('where')); await page.waitForTimeout(600);
-    const row = page.locator('#whoBox [data-whoopen]'); if (await row.count()) { await row.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await shot(page, `who-row-${tag}`); await row.click(); }
+    const has = await page.evaluate(() => { const r = document.querySelector('#whoBox [data-whoopen]'); if (!r) return false; document.getElementById('whoBox').scrollIntoView({ block: 'center' }); return true; });
+    if (has) { await page.waitForTimeout(900); await shot(page, `who-row-${tag}`); await page.evaluate(() => document.querySelector('#whoBox [data-whoopen]').click()); }
     else await page.evaluate(() => go('who'));
-    await page.waitForTimeout(700); await shot(page, `who-open-${tag}`); });
+    await page.waitForTimeout(1200); await page.evaluate(() => document.getElementById('whoBox')?.scrollIntoView({ block: 'start' })); await page.waitForTimeout(600); await shot(page, `who-open-${tag}`); });
 }
