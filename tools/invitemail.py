@@ -75,6 +75,7 @@ html[data-theme] body:not(#_):not(#__) #invPop .ip :is(input,textarea)::placehol
 #invPop .icnt{font-variant-numeric:tabular-nums}
 #invPop .igo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:999px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s,background-color .2s}
 @media (hover:hover){#invPop .igo:hover{transform:scale(1.015);background:#b0462f}}
+@media (max-width:600px){#invPop .igo{min-height:46px;font-size:15px}}
 #invPop .igo[aria-busy="true"]{pointer-events:none;background:#b0462f}
 #invPop .ispin{width:17px;height:17px;border-radius:50%;background:conic-gradient(#fff,rgba(255,255,255,.15));-webkit-mask:radial-gradient(circle,transparent 5.5px,#000 6px);mask:radial-gradient(circle,transparent 5.5px,#000 6px);animation:ispin .8s linear infinite}
 @keyframes ispin{to{transform:rotate(1turn)}}
