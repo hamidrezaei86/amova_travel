@@ -9,11 +9,12 @@
     'Museums, churches, views': ['Musées, églises, vues', 'Museos, iglesias, vistas', 'موزه‌ها، کلیساها، چشم‌اندازها', 'متاحف وكنائس وإطلالات'],
     'Food and shops': ['Restaurants et boutiques', 'Comida y tiendas', 'غذا و فروشگاه', 'مطاعم ومتاجر'],
     'Restaurants, cafés, stores': ['Restaurants, cafés, magasins', 'Restaurantes, cafés, comercios', 'رستوران‌ها، کافه‌ها، مغازه‌ها', 'مطاعم ومقاهٍ ومتاجر'],
-    'Transit': ['Transports', 'Transporte público', 'حمل‌ونقل عمومی', 'النقل العام'],
+    'Public transit': ['Transports', 'Transporte público', 'حمل‌ونقل عمومی', 'النقل العام'],
     'Metro, tram and train lines': ['Métro, tram et train', 'Metro, tranvía y tren', 'مترو، تراموا و قطار', 'المترو والترام والقطار'],
-    'Useful stops': ['Services utiles', 'Servicios útiles', 'خدمات ضروری', 'خدمات مفيدة'],
-    'Toilets, pharmacies, cash': ['Toilettes, pharmacies, argent', 'Baños, farmacias, cajeros', 'سرویس بهداشتی، داروخانه، خودپرداز', 'دورات مياه وصيدليات وصراف'],
-    'Zoom in to see these': ['Zoomez pour les voir', 'Acerca el mapa para verlos', 'برای دیدن، بزرگ‌نمایی کنید', 'قرّب الخريطة لرؤيتها'] });
+    'Useful stops': ['Services utiles', 'Servicios útiles', 'خدمات کاربردی', 'خدمات مفيدة'],
+    'Toilets, pharmacies, cash': ['Toilettes, pharmacies, distributeurs', 'Baños, farmacias, cajeros', 'سرویس بهداشتی، داروخانه، خودپرداز', 'دورات مياه وصيدليات وصراف آلي'],
+    'Zoom in to see these': ['Zoomez pour les voir', 'Acerca el mapa para verlos', 'برای دیدن، بزرگ‌نمایی کنید', 'قرّب الخريطة لرؤيتها'],
+    'Zoom in for metro and tram lines': ['Zoomez pour le métro et le tram', 'Acerca el mapa: metro y tranvía', 'برای خطوط مترو و تراموا بزرگ‌نمایی کنید', 'قرّب الخريطة لخطوط المترو والترام'] });
   // ---- the choice, kept on this device ----
   const KEY = 'amova.layers', DEF = { days: true, sights: true, food: false, transit: false, useful: false };
   const ON = (() => { try { const j = JSON.parse(localStorage.getItem(KEY) || '{}'), o = { ...DEF }; for (const k in DEF) if (typeof j[k] === 'boolean') o[k] = j[k]; return o; } catch (e) { return { ...DEF }; } })();
@@ -62,18 +63,19 @@
     const st = map.getStyle(), base = st.layers.find(l => l['source-layer'] === 'poi'); ids.days = [];
     if (base) { src = base.source;
       OLD.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
-      const over = map.getLayer('track-line') ? 'track-line' : undefined, firstName = st.layers.find(l => l.type === 'symbol')?.id || 'route-case';   // icons sit on the route, under the live track; transit lines sit under every name and under the route
+      const over = map.getLayer('track-line') ? 'track-line' : undefined, last = st.layers.findLastIndex ? st.layers.findLastIndex(l => /building|^bridge_/.test(l.id)) : -1, firstName = st.layers.find((l, i) => i > last && l.type === 'symbol')?.id || 'route-case';   // icons sit on the route, under the live track; transit lines sit under every name and under the route
       const line = (id, f, paint) => { if (!map.getLayer(id)) map.addLayer({ id, type: 'line', source: src, 'source-layer': 'transportation', filter: f, layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' }, paint }, firstName); };
       const w = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 11, a, 14, b, 17, c];
       const RAIL = ['all', ['==', CLS, 'rail'], ['!', isIn(SUB, ['funicular'])], ['!', ['has', 'service']]], METRO = ['all', ['any', ['==', CLS, 'transit'], isIn(SUB, ['funicular'])], ['!', ['has', 'service']]];
       line('ml-rail-case', RAIL, { 'line-color': '#fff', 'line-width': w(2.5, 5, 7) }); line('ml-rail', RAIL, { 'line-color': '#66788F', 'line-width': w(1.3, 2.6, 4) });
       const thin = isIn(SUB, ['tram', 'light_rail', 'funicular']), mw = (a, b) => ['interpolate', ['linear'], ['zoom'], 11, ['case', thin, a[0], b[0]], 14, ['case', thin, a[1], b[1]], 17, ['case', thin, a[2], b[2]]];
       line('ml-metro-case', METRO, { 'line-color': '#fff', 'line-width': mw([2.4, 3.8, 6], [3, 5.6, 8]) }); line('ml-metro', METRO, { 'line-color': COL.transit, 'line-width': mw([1.2, 1.8, 3.2], [1.6, 3.2, 5]) });
-      for (const k in SPEC) { const K = KIND[k]; for (const g of new Set(Object.values(K))) { const n = `ml-${k}-${g}`; if (!map.hasImage(n)) map.addImage(n, stamp(k, g), { pixelRatio: 2 }); }
+      for (const k of ['useful', 'food', 'transit', 'sights']) { const K = KIND[k];   // the map gives room to the top layer first, so the most important kind, and the best known places in it, are added last
+        for (const g of new Set(Object.values(K))) { const n = `ml-${k}-${g}`; if (!map.hasImage(n)) map.addImage(n, stamp(k, g), { pixelRatio: 2 }); }
         const by = v => { const m = {}; Object.entries(K).forEach(([a, g]) => a && (m[g] = m[g] || []).push(a)); return ['match', v, ...Object.entries(m).flatMap(([g, a]) => [a, `ml-${k}-${g}`])]; };
         const icon = [...by(SUB), [...by(CLS), `ml-${k}-${K['']}`]];
         ids[k] = (k === 'transit' ? LINES.slice() : []).concat(SPEC[k].map(p => p.id));
-        SPEC[k].forEach(p => { if (map.getLayer(p.id)) return;
+        SPEC[k].slice().reverse().forEach(p => { if (map.getLayer(p.id)) return;
           map.addLayer({ id: p.id, type: 'symbol', source: src, 'source-layer': 'poi', minzoom: p.min, filter: ['all', POINT, p.f], layout: { visibility: 'none', 'icon-image': icon, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .8, 16, 1], 'symbol-sort-key': k === 'sights' ? ['-', rank, ['*', fame, 1000]] : rank,
             'icon-padding': ['interpolate', ['linear'], ['zoom'], 14, k === 'food' ? 16 : 8, 16, k === 'food' ? 6 : 3, 17.5, 2],
             ...(k === 'useful' ? {} : { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 1.05], 'text-max-width': 8, 'text-optional': true }) },
@@ -87,32 +89,36 @@
   const _add = addLayers; addLayers = function () { _add(); try { install(); } catch (e) { try { OLD.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', 'visible')); } catch (x) {} } };
   // ---- the button and its menu ----
   const ROWS = [['days', 'Other days', 'The rest of your trip', 'days', 0], ['sights', 'Sights', 'Museums, churches, views', 'museum', 14], ['food', 'Food and shops', 'Restaurants, cafés, stores', 'fork', 14],
-    ['transit', 'Transit', 'Metro, tram and train lines', 'train', 11], ['useful', 'Useful stops', 'Toilets, pharmacies, cash', 'wc', 14]];
-  const FAR = 'Zoom in to see these';
+    ['transit', 'Public transit', 'Metro, tram and train lines', 'train', 12], ['useful', 'Useful stops', 'Toilets, pharmacies, cash', 'wc', 14]];
+  const FAR = 'Zoom in to see these', METROFAR = 'Zoom in for metro and tram lines';   // the map's data holds stations from zoom 12 and metro and tram lines from 14
   const rows = () => ROWS.filter(r => r[0] === 'days' ? S.step === 'plan' || S.step === 'go' : !!src);   // other days have routes only on Plan and Go; the backup maps have no place details to switch
   let menu = null, btn = null, added = false;
   function control() { if (added) return; added = true;
-    map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; btn = document.createElement('button'); btn.id = 'mlBtn'; btn.type = 'button'; btn.innerHTML = BTN; btn.title = 'Map layers'; btn.setAttribute('aria-label', 'Map layers'); btn.setAttribute('aria-expanded', 'false');
+    map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; btn = document.createElement('button'); btn.id = 'mlBtn'; btn.type = 'button'; btn.innerHTML = BTN; btn.title = 'Map layers'; btn.setAttribute('aria-label', 'Map layers'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'mlMenu');
       btn.addEventListener('click', e => { e.stopPropagation(); menu ? close() : open(e.detail === 0); }); d.appendChild(btn); return d; }, onRemove() {} }, 'top-right');
     const show = () => { const d = rows().length ? '' : 'none', g = btn.parentElement; if (g.style.display !== d) g.style.display = d; }; show(); map.on('idle', show);   // a backup map has nothing to switch outside Plan and Go
     map.on('zoomend', hint); map.on('click', () => close()); }
-  const hint = () => { if (!menu) return; const z = map.getZoom(); ROWS.forEach(([k, , sub, , min]) => { const el = menu.querySelector(`[data-ml="${k}"] small`); if (!el) return; const v = ON[k] && z < min ? FAR : sub; if (el.dataset.v !== v) { el.dataset.v = v; el.textContent = v; } }); };
+  const hint = () => { if (!menu) return; const z = map.getZoom(); ROWS.forEach(([k, , sub, , min]) => { const el = menu.querySelector(`[data-ml="${k}"] small`); if (!el) return; const v = !ON[k] ? sub : z < min ? FAR : k === 'transit' && z < 14 ? METROFAR : sub; if (el.dataset.v !== v) { el.dataset.v = v; el.textContent = v; } }); };
   function close(focus) { if (!menu) return; const m = menu; menu = null; m.classList.remove('on'); btn?.setAttribute('aria-expanded', 'false'); setTimeout(() => m.remove(), 200); if (focus) btn?.focus(); }
   function open(kbd) { const L = rows(); if (!L.length) return;
     const m = document.createElement('div'); m.id = 'mlMenu'; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Map layers');
     m.innerHTML = '<h2>Map layers</h2>' + L.map(([k, n, sub, g]) => `<button type="button" role="switch" data-ml="${k}" aria-checked="${ON[k]}" style="--c:${COL[k]}"><span class="mlic" aria-hidden="true">${svg(G[g])}</span><span class="mltx"><b>${n}</b><small>${sub}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('');
     document.body.appendChild(m); menu = m; hint(); btn.setAttribute('aria-expanded', 'true');
     const r = btn.getBoundingClientRect(), P = document.getElementById('panel')?.getBoundingClientRect(), low = isMobile() && !document.documentElement.classList.contains('emb-side') && P && P.top > r.bottom;
+    if (low) m.classList.add('low');
     const top = Math.max(8, Math.min(low ? P.top + 8 : r.top, innerHeight - m.offsetHeight - 8)); m.style.top = top + 'px'; m.style.maxHeight = innerHeight - top - 8 + 'px';
-    if (low) { m.classList.add('low'); m.style.left = m.style.right = '8px'; }   // on a phone the menu lies over the panel, so the map above it shows each change
+    if (low) { m.style.left = m.style.right = '8px'; }   // on a phone the menu lies over the panel, so the map above it shows each change
     else if (r.left > innerWidth / 2) m.style.right = innerWidth - r.left + 8 + 'px'; else m.style.left = r.right + 8 + 'px';
     requestAnimationFrame(() => m.classList.add('on'));
     m.addEventListener('click', e => { const b = e.target.closest('[data-ml]'); if (!b) return; const k = b.dataset.ml; ON[k] = !ON[k]; keep(); b.setAttribute('aria-checked', String(ON[k])); apply(k); hint(); });
-    if (kbd) setTimeout(() => { if (menu === m) m.querySelector('button')?.focus({ preventScroll: true }); }, 50); }
+    m.tabIndex = -1; m.addEventListener('focusout', e => { if (menu === m && e.relatedTarget && !m.contains(e.relatedTarget) && e.relatedTarget !== btn) close(); });
+    if (!kbd) m.focus({ preventScroll: true }); else setTimeout(() => { if (menu === m) m.querySelector('button')?.focus({ preventScroll: true }); }, 50); }
   addEventListener('pointerdown', e => { if (menu && !e.target.closest('#mlMenu,#mlBtn,#map')) close(); }, true);   // the menu stays while the map is moved, so the change can be seen
   addEventListener('click', e => { if (menu && e.target.closest('.maplibregl-marker,.maplibregl-popup')) close(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && menu) { e.stopPropagation(); close(true); } }, true);
   addEventListener('resize', () => close());
+  const _go = go; go = function () { close(); return _go.apply(this, arguments); };   // another tab has other layers to switch
+  new MutationObserver(ms => { if (menu && ms.some(m => m.target.classList?.contains('sheet') && m.target.classList.contains('on'))) close(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });   // never above a dialog
   window.mapLayers = { on: ON, open, close, ids: () => ids };   // for checks
   if (typeof map !== 'undefined' && map && mapOK) try { install(); } catch (e) {}
 })();

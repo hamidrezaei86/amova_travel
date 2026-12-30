@@ -61,6 +61,15 @@ test('map layers: on a phone the menu lies under the map, closes with Escape, an
   expect(errors).toEqual([]);
 });
 
+test('map layers: the best known sights sit on top, and the menu closes when the tab changes or a dialog opens', async ({ page }) => {
+  const errors = await start(page); await page.evaluate(() => go('explore'));
+  const o = await page.evaluate(() => map.getStyle().layers.map(l => l.id).filter(id => /^ml-/.test(id) && !/rail|metro/.test(id)));   // later = drawn on top = placed first
+  expect(o.slice(-3)).toEqual(['ml-sights3', 'ml-sights2', 'ml-sights']); expect(o.indexOf('ml-food')).toBeGreaterThan(o.indexOf('ml-food2')); expect(o.indexOf('ml-station')).toBeGreaterThan(o.indexOf('ml-bus'));
+  await page.click('#mlBtn'); await page.evaluate(() => go('stay')); await expect(page.locator('#mlMenu')).toHaveCount(0);
+  await page.click('#mlBtn'); await page.evaluate(() => openFeedback()); await expect(page.locator('#mlMenu')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('map layers: with a backup map the button hides where it has nothing to switch', async ({ page }) => {
   const errors = await start(page, { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#eef2f0' } }] });
   await page.evaluate(() => { S.step = 'explore'; map.triggerRepaint(); }); await expect(page.locator('#mlBtn')).toBeHidden();
