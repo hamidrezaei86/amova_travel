@@ -248,7 +248,7 @@ html[data-theme="dark"] body .card .img{background-size:cover!important;backgrou
 html[data-theme="dark"] .fbbox textarea,html[data-theme="dark"] .fbf .fbmail{background:#17262c!important;color:#e9f1f0!important}.fbbox textarea,.fbf .fbmail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:not([data-theme="dark"]) .fbbox textarea,html:not([data-theme="dark"]) .fbf .fbmail{background:#fff!important}
 /* text boxes in sheets are solid enough to read, over the see-through glass (owner, Dec 26 2026) */
-html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.88)!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.9)!important}
+html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.97)!important}
 html.glass body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
 html.glass[data-theme] body .sheet .fbbox textarea:focus,html.glass[data-theme] body .sheet .fbf .fbmail:focus{box-shadow:0 0 0 3px rgba(15,122,116,.22)!important}
@@ -2048,19 +2048,6 @@ html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32p
 html body:not(#_):not(#__) #setSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{background:rgba(12,30,33,.97)!important}
 
-/* Follow Amova: the social pages, in the account menu, not in Help */
-#acMenu .soc{padding:4px 12px 6px}
-#acMenu .soc small{display:block;font-size:12.5px;font-weight:600;opacity:.6;margin:2px 0 8px}
-#acMenu .soc .sr{display:flex;gap:10px}
-#acMenu .soc a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(27,156,148,.09);transition:transform .18s,background-color .18s}
-#acMenu .soc a:hover,#acMenu .soc a:focus-visible{transform:scale(1.08);background:rgba(27,156,148,.16);outline:none}
-html[data-theme="dark"] body:not(.nodark) #acMenu .soc a{background:rgba(234,244,242,.10)}
-html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover,html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:focus-visible{background:rgba(234,244,242,.18)}
-#acMenu .soc a:focus-visible{box-shadow:0 0 0 2px #1B9C94}
-#acMenu .soc svg{width:21px;height:21px;display:block}
-#acMenu .soc .tt{fill:#000}html[data-theme="dark"] body:not(.nodark) #acMenu .soc .tt{fill:#fff}
-@media (prefers-reduced-motion:reduce){#acMenu .soc a{transition:none}}
-
 /* ===== official website and ticket links on place cards (tools/placelinks.py) ===== */
 .plk{display:flex;flex-wrap:wrap;gap:8px}
 .plk a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;box-sizing:border-box;padding:8px 14px;border-radius:999px;background:#E3F4F2;color:#0F4C52!important;font:700 13px/1.1 Manrope,system-ui,sans-serif;text-decoration:none!important;white-space:nowrap;transition:scale .2s cubic-bezier(.2,.7,.3,1),background-color .2s ease-out}
@@ -2077,25 +2064,6 @@ html[data-theme="dark"] .plk a{background:#1D3A3E;color:#EAF4F2!important}
 html[data-theme="dark"] .plk a svg{color:#5ED1C6}
 @media (hover:hover){html[data-theme="dark"] .plk a:hover{background:#264A4F}}
 @media (prefers-reduced-motion:reduce){.plk a{transition-duration:.15s}}
-
-/* Ask Amova glow (staging) */
-#acAsk{position:relative;overflow:visible;isolation:isolate}
-#acAsk::before{content:"";position:absolute;inset:-2px;border-radius:20px;pointer-events:none;z-index:-1;opacity:0;
-  box-shadow:0 0 18px 5px rgba(27,156,148,.55),0 0 5px 1px rgba(238,106,80,.30);animation:askGlow 7s ease-in-out 1.5s infinite;will-change:opacity}
-#acAsk::after{content:"";position:absolute;top:-6px;right:-6px;width:15px;height:15px;pointer-events:none;opacity:0;
-  background:#FFD27A;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
-  filter:drop-shadow(0 0 3px rgba(255,210,122,.9));animation:askStar 7s ease-in-out 1.5s infinite;will-change:transform,opacity}
-html[data-theme="dark"] body:not(.nodark) #acAsk::before{box-shadow:0 0 20px 6px rgba(92,198,189,.55),0 0 6px 1px rgba(238,106,80,.35)}
-@keyframes askGlow{0%,60%,100%{opacity:0}72%{opacity:1}84%{opacity:.25}92%{opacity:0}}
-@keyframes askStar{0%,62%,100%{opacity:0;transform:scale(.2) rotate(0deg)}74%{opacity:1;transform:scale(1) rotate(45deg)}86%{opacity:0;transform:scale(.5) rotate(90deg)}}
-/* rests while Ask Amova is open or someone is typing */
-body:has(#askSheet.on) #acAsk::before,body:has(#askSheet.on) #acAsk::after,
-body:has(input:focus,textarea:focus,[contenteditable="true"]:focus) #acAsk::before,body:has(input:focus,textarea:focus,[contenteditable="true"]:focus) #acAsk::after{animation:none;opacity:0}
-@media (prefers-reduced-motion:reduce){#acAsk::before{animation:none;opacity:.5}#acAsk::after{display:none}}
-/* B: steady highlight, no motion */
-body.glowB #acAsk::before,body.glowB #acAsk::after{display:none}
-body.glowB #acAsk{background:linear-gradient(135deg,rgba(27,156,148,.24),rgba(238,106,80,.18))!important;box-shadow:0 0 16px 2px rgba(27,156,148,.32)}
-html[data-theme="dark"] body.glowB:not(.nodark) #acAsk{background:linear-gradient(135deg,rgba(92,198,189,.26),rgba(238,106,80,.20))!important;box-shadow:0 0 16px 2px rgba(92,198,189,.30)}
 
 /* the map layers button and its menu */
 #mlBtn{display:grid;place-items:center;color:#0F4C52}
