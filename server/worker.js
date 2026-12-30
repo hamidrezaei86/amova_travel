@@ -45,6 +45,8 @@ async function sha(s) { return b64u(await crypto.subtle.digest('SHA-256', enc.en
 // The Amova app shown inside Claude (MCP Apps view) runs from a sandbox origin on claudemcpcontent.com. Sign-in uses bearer tokens, not cookies, so this adds no credentialed access.
 const EMBED_ORIGIN = /^https:\/\/[a-z0-9-]+\.claudemcpcontent\.com$/;
 const okOrigin = req => { const o = req.headers.get('Origin') || ''; return ORIGINS.includes(o) || EMBED_ORIGIN.test(o); };
+// Amova inside Claude or ChatGPT: the person's own assistant does the thinking there, so nothing asked from that window may use Amova's AI key (owner's rule, 30 Dec 2026)
+const inChat = req => { const o = req.headers.get('Origin') || ''; return EMBED_ORIGIN.test(o) || /\.oaiusercontent\.com$/.test(o); };
 function cors(req) { const o = req.headers.get('Origin') || ''; return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) || EMBED_ORIGIN.test(o) ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Admin-Key,X-Live-Key', 'Access-Control-Max-Age': '86400', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }; }
 const json = (req, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors(req) } });
 let KEY;
@@ -604,8 +606,9 @@ export default {
         const b = await req.json().catch(() => ({})), name = String(b.name || '').slice(0, 120).trim(), wid = /^\d{1,12}$/.test(String(b.wid || '')) ? String(b.wid) : '';
         const lang = ['en', 'fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
         if (!name) return json(req, { error: 'name needed' }, 400);
+        const chat = inChat(req), aiKey = chat ? '' : env.ANTHROPIC_KEY;   // from a chat window: a guide already kept, or Wikipedia's own words
         const gk = 'guide2:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
-        const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !env.ANTHROPIC_KEY || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
+        const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !aiKey || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
         const W = 'https://en.wikipedia.org/w/api.php?format=json&action=query&prop=extracts%7Clanglinks&explaintext=1&exchars=6000&redirects=1&lllang=' + lang;
         const wget = async q => { try { const r = await fetch(W + q, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const pg = Object.values((await r.json())?.query?.pages || {})[0] || null; return pg && !('missing' in pg) ? pg : null; } catch (x) { return null; } };
         let page = await wget(wid ? '&pageids=' + wid : '&titles=' + encodeURIComponent(name));
@@ -613,20 +616,20 @@ export default {
         const place = wid && page?.title ? page.title.replace(/\s*\([^)]*\)$/, '') : name;   // kept for everyone under the page number, so written and filed under the page's own title, never the name one visitor sent
         const tidy = t => String(t || '').replace(/\n==[^=]+==\n/g, '\n').replace(/\s*\([^()]*(?:\[|ˈ|ə|listen|pronounced|Italian:|French:|Spanish:|Latin:|German:|lit\.)[^()]*\)/gi, '').replace(/\s*\[[^\]]*\]/g, '').replace(/ {2,}/g, ' ').trim();   // no pronunciation guides or brackets read aloud
         let facts = tidy(page?.extract);
-        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !env.ANTHROPIC_KEY) facts = tidy(t); } catch (x) {} }
+        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !aiKey) facts = tidy(t); } catch (x) {} }
         if (!facts) return json(req, { error: 'nothing known about this place yet' }, 404);
         let text = '', by = 'wikipedia';
-        if (env.ANTHROPIC_KEY) { try {
+        if (aiKey) { try {
           const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic', zh: 'Mandarin Chinese, in simplified characters (count about two characters for each word asked for)', ru: 'Russian', it: 'Italian' }[lang];
           const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions. Always finish your last sentence. If the notes are not about this place, reply with only the word NOMATCH.`;
-          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
+          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': aiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
           const j = await r.json(); let t = (j.content || []).map(c => c.text || '').join('').trim();
           if (/^NOMATCH\b/i.test(t)) return json(req, { error: 'that page is about another place' }, 409);
           if (j.stop_reason === 'max_tokens') t = endAtSentence(t);   // never keep a guide that stops mid-sentence
           if (guideOk(t, lang, kids)) { text = t; by = 'claude'; } } catch (x) {} }
         if (!text) { const ss = facts.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g) || [facts]; text = ''; for (const x of ss) { if ((text + x).length > (kids ? 900 : 1600)) break; text += x; } text = text.trim(); }
         const out = { name: place, lang, kids, text, by, at: Date.now(), source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
-        await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
+        if (!chat) await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
       }
       if (p === '/guide/audio' && req.method === 'POST') {   // Trip Pass and Pro: the guide read by an ElevenLabs narrator matched to the place; each text is voiced once and kept, so cost follows places, not listeners
         if (overCap(req, 'guide-audio')) return tooMany(req, 'guide-audio');
@@ -653,6 +656,7 @@ export default {
         if (vk) later(env.AMOVA.put(vk, String(vn + 1), { expirationTtl: 60 * 60 * 36 }));
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
+      if (p === '/ai' && inChat(req)) return req.method === 'GET' ? json(req, { enabled: false }) : json(req, { error: 'Ask in the chat, and it happens here.', chat: true }, 403);
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
         if (req.method === 'GET') {   // plus, for a signed-in Pro account, how many AI trips are used in this period and which ones
           const out = { enabled: !!env.ANTHROPIC_KEY }, uid = await session(req, env); if (!uid) return json(req, out);
