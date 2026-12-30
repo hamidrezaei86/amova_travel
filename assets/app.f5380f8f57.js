@@ -59,7 +59,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -192,7 +192,7 @@ function pinCard(o) {   // o: { name, img, lat, lng, emoji, sub, desc, note }
   return `<div class="pprev" data-pp="${esc(o.name || '')}"><div class="ppimg" style="${bg}">${o.img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}</div><div class="pptx"><b>${esc(o.name || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<p>${esc(o.desc)}</p>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</div></div>`; }
 let ppHide = 0;
 function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
-  popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
+  popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop', focusAfterOpen: document.activeElement?.id !== 'rvGrip' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
   const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
   if ((!o.img || !o.desc) && o.find) { const mine = popup; o.find().then(r => { if (!r || popup !== mine) return; let ch = 0; if (r.img && !o.img) { o.img = r.img; ch = 1; } if (r.desc && !o.desc) { o.desc = r.desc; ch = 1; } if (ch) mine.setHTML(pinCard(o)); }).catch(() => {}); } }
 function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
@@ -1493,8 +1493,8 @@ function renderStay() {
   const isBase = x => base && !base.airbnb && (Core.hav(base, x) < 60 || base.name.toLowerCase() === (x.name || '').toLowerCase());
   if (base && !(H?.list || []).some(isBase)) h += hotelCard({ ...base, kind: 'hotel', walk: 0, img: base.img || '' }, -1, true);
   h += (hotelPrefSet() ? `<div class="prefnote" style="font-size:13px;color:var(--soft);margin:2px 0 6px">Your preferences: ${esc(hotelPrefText())} · <a href="#" data-editpref>Edit</a></div>` : '') + `<div class="chips" style="margin-top:4px">${[['all', 'Recommended'], ...(hotelPrefSet() ? [['mine', 'Fits my preferences']] : []), ['lux', '4★ and up'], ['budget', 'Budget'], ['near', 'Closest'], ...((H?.list || []).some(x => x.rate?.night) ? [['cheap', 'Cheapest']] : [])].map(([k, n]) => `<button class="pill sm ${hFilter === k ? 'on' : ''}" data-hf="${k}">${n}</button>`).join('')}</div>`;
-  if (!H) h += '<div class="skel" style="height:220px;margin-bottom:12px"></div>'.repeat(3);
-  else if (!H.list.length) h += hotelsLoading ? '<div class="skel" style="height:220px;margin-bottom:12px"></div>'.repeat(2) : `<div class="warn">Hotel listings are busy right now. <a href="#" data-hretry>Try again</a> — or search your hotel above.</div>`;
+  if (!H) h += '<div class="hgrid">' + '<div class="skel" style="height:220px;margin-bottom:12px"></div>'.repeat(3) + '</div>';
+  else if (!H.list.length) h += hotelsLoading ? '<div class="hgrid">' + '<div class="skel" style="height:220px;margin-bottom:12px"></div>'.repeat(2) + '</div>' : `<div class="warn">Hotel listings are busy right now. <a href="#" data-hretry>Try again</a> — or search your hotel above.</div>`;
   else {
     let L = H.list.map((x, i) => ({ x, i }));
     // travelling with young children or a pet: hostels and hotels that say no pets go after the rest (a toddler and a dog had two hostels as best match in Barcelona)
@@ -1503,9 +1503,10 @@ function renderStay() {
     if (hotelPrefSet() && hFilter === 'all') L = L.slice().sort((a, b) => hotelFits(b.x) - hotelFits(a.x));
     if (+S.settings.budget && hFilter === 'all') L = L.slice().sort((a, b) => (hotelBud(b.x)?.ok ? 1 : 0) - (hotelBud(a.x)?.ok ? 1 : 0)); if (hFilter === 'mine') L = L.filter(o => hotelFits(o.x)); if (hFilter === 'lux') L = L.filter(o => o.x.stars >= 4); if (hFilter === 'budget') L = L.filter(o => /hostel|guest_house|apartment/.test(o.x.kind) || (o.x.stars && o.x.stars <= 3)); if (hFilter === 'near') L = L.slice().sort((a, b) => a.x.walk - b.x.walk); if (hFilter === 'cheap') L = L.filter(o => o.x.rate?.night).sort((a, b) => a.x.rate.night - b.x.rate.night);
     if (hFilter !== 'cheap' && hFilter !== 'near') { const bi = H.list.findIndex(isBase); if (bi >= 0) { L = L.filter(o => o.i !== bi); L.unshift({ x: H.list[bi], i: bi }); } }   // the hotel you chose comes first, even outside the filter; "Cheapest" and "Nearest" keep their own order
-    h += L.length ? L.slice(0, 12).map(o => hotelCard(o.x, o.i, isBase(o.x))).join('') : '<p style="color:var(--soft)">Nothing matches — try another filter, or search above.</p>';
+    h += L.length ? '<div class="hgrid">' + L.slice(0, 12).map(o => hotelCard(o.x, o.i, isBase(o.x))).join('') + '</div>' : '<p style="color:var(--soft)">Nothing matches — try another filter, or search above.</p>';
   }
   $('#stayList').innerHTML = h; bpStay();
+  if (cmpOpen) { const C = $$('#stayList .hgrid>.hcard'), k = C.findIndex(c => c.querySelector('.hcmp')); if (k >= 0) [C[k], C[k ^ 1]].forEach(c => c?.classList.add('cmprow')); }   // wide panel: the hotel beside an open price list keeps its own height
 }
 let hotelMk = {}, hiIdx = -1;
 function hiHotel(i, open) {   // highlight one hotel on both the list and the map
@@ -1528,7 +1529,8 @@ $('#stayList').addEventListener('click', e => {
   if (e.target.closest('[data-abcancel]')) { abDraft.open = false; renderStay(); return; }
   const f = e.target.closest('[data-hf]'); if (f) { hFilter = f.dataset.hf; renderStay(); return; }
   if (e.target.closest('[data-editpref]')) { e.preventDefault(); openPrefs('hotel'); return; }
-  const cm = e.target.closest('[data-cmp]'); if (cm) { cmpOpen = cmpOpen === cm.dataset.cmp ? '' : cm.dataset.cmp; renderStay(); return; }
+  const cm = e.target.closest('[data-cmp]'); if (cm) { const y = cm.getBoundingClientRect().top; cmpOpen = cmpOpen === cm.dataset.cmp ? '' : cm.dataset.cmp; renderStay(); $('#stayList').getAnimations?.({ subtree: true }).forEach(a => { try { a.finish(); } catch (e) {} });   // no entrance movement for a list already on screen
+    const n = $$('#stayList [data-cmp]').find(b => b.dataset.cmp === cm.dataset.cmp); if (n) $('#body').scrollTop += n.getBoundingClientRect().top - y; return; }   // the button stays under the pointer
   if (e.target.closest('[data-hretry]')) { e.preventDefault(); delete S.hotelBy[cur().id]; loadHotels(true); renderStay(); return; }
   const b = e.target.closest('[data-base]'); if (b) { if (+b.dataset.base >= 0) setBase(HB().list[+b.dataset.base]); return; }
   const r = e.target.closest('[data-h]'); if (r && !e.target.closest('a,button') && +r.dataset.h >= 0) hiHotel(+r.dataset.h, true);
@@ -2162,7 +2164,7 @@ async function saveOffline() {
     const st = await fetchT(STYLES[0], 15000).then(r => r.json());
     if (st.sprite) ['', '@2x'].forEach(x => ['.json', '.png'].forEach(ext => urls.add(st.sprite + x + ext)));
     const fonts = new Set(); st.layers.forEach(l => (l.layout?.['text-font'] || []).forEach(f => fonts.add(f)));
-    fonts.forEach(f => ['0-255', '256-511', '512-767', '768-1023', '1536-1791', '8192-8447'].forEach(r => urls.add(st.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r))));
+    fonts.forEach(f => ['0-255', '256-511', '512-767', '768-1023', '1536-1791', '8192-8447', '64256-64511', '64512-64767', '64768-65023', '65024-65279'].forEach(r => urls.add(st.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r))));
     // OpenFreeMap's terms: at most 3,000 tiles and 50 MB per download, at most 4 requests at once. Big trips drop the closest zoom levels to fit.
     let tiles; for (let top = maxz; top >= 10; top--) { tiles = new Set();
       for (const c of cities()) { const [w, so, e, n] = cityBox(c);
@@ -3124,8 +3126,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5351,7 +5352,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5942,9 +5943,10 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
   card.classList.add('bp-spass'); card.insertAdjacentHTML('afterbegin', `<div class="bp-sband"><span>${sel ? 'Your stay pass' : 'Best match'}</span><span>${esc(c.name)} · ${bpPl(n, 'night')}</span></div>`);
   const stub = `<div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-sstub"><span>${typeof LI === 'number' && LI === 3 && n === 2 ? '<b>ليلتان</b>' : `<b>${n}</b> ${n === 1 ? 'night' : 'nights'}`}</span><span>${kids ? '<b>Family</b> room' : (typeof LI === 'number' && LI === 3 && rooms === 2 ? '<b>غرفتان</b>' : `<b>${rooms}</b> ${rooms === 1 ? 'room' : 'rooms'}`)}</span>${x?.rate?.refundable ? '<span class="ok">✓ Free cancellation</span>' : ''}</div>`;
   const btns = hb.querySelector('.hbtns'); if (btns) btns.insertAdjacentHTML('beforebegin', stub); else hb.insertAdjacentHTML('beforeend', stub);
-  const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class="bp-tile"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && (x.walk != null || x.lat != null)) T.push(`<div class="bp-tile"><span>To your picks</span><b>${Math.max(1, Math.round((x.lat != null && typeof walkToPicks === 'function' ? walkToPicks(x) : x.walk || 1)))} min</b><span>on foot</span></div>`);
-  if (x?.rating) T.push(`<div class="bp-tile"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
+  const T = [], nH = L.querySelectorAll('.hcard[data-h]').length; if (nH > 1) T.push(`<div class="bp-tile"><span>Best of</span><b>${nH}</b><span>stays here</span></div>`); if (x && (x.walk != null || x.lat != null)) T.push(`<div class="bp-tile own"><span>To your picks</span><b>${Math.max(1, Math.round((x.lat != null && typeof walkToPicks === 'function' ? walkToPicks(x) : x.walk || 1)))} min</b><span>on foot</span></div>`);
+  if (x?.rating) T.push(`<div class="bp-tile own"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
   const bs = typeof budState === 'function' ? budState() : null; if (bs && !bs.b) T.push(`<div class="bp-tile"><span>Trip budget</span><b>Not set</b><span>Set one above</span></div>`); if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
+  const G = [...L.querySelectorAll('.hgrid>.hcard')], gi = G.indexOf(card); if (gi >= 0) G[gi ^ 1]?.classList.add('bp-mate');   // wide panel: the hotel beside this card
   if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
 // welcome pass on the first screen when there is no trip yet, with a sample trip to see the full design
 function bpWelcome() { try { if (cities().length) return '';
