@@ -25,9 +25,9 @@ export const TRIP_MAIL_LIVE = false;   // the whole feature: false = the app sho
 // In the Cloudflare dashboard: TRIP_MAIL=off stops it at once; TRIP_MAIL=only:a@example.com,b@example.com tries it with those accounts alone
 export const tmOn = env => (TRIP_MAIL_LIVE || /^only:./.test(env.TRIP_MAIL || '')) && env.TRIP_MAIL !== 'off' && !!env.RESEND_KEY;
 export const tmFor = (env, email) => { if (!tmOn(env) || !email) return false; const m = /^only:(.+)/.exec(env.TRIP_MAIL || ''); return !m || m[1].split(',').some(x => x.trim() === '*' || x.trim().toLowerCase() === String(email).toLowerCase()); };
-export const TM = { day: 30, run: 2, look: 3, trip: 8, monthMail: 2400, size: 1500000 };
+export const TM = { day: 30, run: 2, look: 2, trip: 8, monthMail: 2400, size: 1500000 };
 export const TM_CRON = '7,22,37,52 * * * *';   // the same line as in wrangler.toml
-const H = 36e5, DAY = 864e5, LATE = DAY, GAP = 12 * H, NEAR = 30;
+const H = 36e5, DAY = 864e5, LATE = DAY, GAP = 12 * H, NEAR = 30, AGAIN = 60 * DAY;   // AGAIN: a trip moved this far on is a new journey, so its stops count anew
 const J = (t, d) => { try { return JSON.parse(t || 'null') ?? d; } catch (e) { return d; } };
 const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10), okDay = d => typeof d === 'string' && /^20\d{2}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) && addDay(d, 0) === d;
 const str = (v, n = 80) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '', num = v => typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? +v : NaN;   // a saved trip can hold anything: only text and numbers count
@@ -48,19 +48,25 @@ export function planTrip(row, rec) {
   const t = obj(row?.trip), start = obj(t.settings).startDate, cs = list(t.cities).slice(0, 60).map(obj).filter(c => str(c.name)).slice(0, 40); if (!cs.length || !okDay(start)) return [];
   const home = rec.home?.at ? rec.home : null, out = [], seen = {}, legs = obj(t.legs), ib = obj(t.inbound), ob = obj(t.outbound); let d = start;
   const stops = cs.map((c, i) => { const n = Math.max(1, Math.min(60, Math.round(num(c.nights)) || 1)), from = d; d = addDay(d, n); const at = point(c.lat, c.lng), name = str(c.name, 60), place = at ? at.map(v => v.toFixed(1)).join(',') : name.toLowerCase(); seen[place] = (seen[place] || 0) + 1;
-    return { id: str(c.id, 60), name, at, lng: at ? at[1] : 0, tz: rec.tz?.[place] || okTz(c.tz), place, key: place + '#' + seen[place], from, to: d, i, n }; });
-  let end = d; const all = [...stops], last = all[all.length - 1], isHome = (s, r) => home && s?.at && km(home.at, s.at) < r; let back = last;   // back: the place the way home starts from
+    return { id: str(c.id, 60), name, at, lng: at ? at[1] : 0, tz: okTz(rec.tz?.[place]) || okTz(c.tz), place, key: place + '#' + seen[place], from, to: d, i, n }; });
+  let end = d, leave = ''; const all = [...stops], last = all[all.length - 1], isHome = (s, r) => home && s?.at && km(home.at, s.at) < r; let back = last;   // back: the place the way home starts from
   if (stops.length > 1 && isHome(last, 50)) { stops.pop(); end = last.from; back = stops[stops.length - 1]; }   // the plan's last stop is home itself: no "you made it to" for it
-  else if (okDay(ob.date) && ob.date >= last.from && ob.date <= addDay(end, 3)) end = ob.date;
+  else if (okDay(ob.date) && ob.date >= last.from && ob.date <= addDay(end, 60)) { leave = ob.date; if (leave <= addDay(end, 3)) end = leave; }
   if (stops.length > 1 && isHome(stops[0], 50)) stops.shift();   // the plan starts with nights at home
-  const total = stops.length, nights = stops.reduce((s, x) => s + x.n, 0), far = (a, b) => a && b ? km(a, b) : 0;
-  stops.forEach((s, i) => { let at = NaN; const prev = all[s.i - 1], L = prev ? obj(legs[s.id]) : {}, m = /^(\d{1,2}):(\d{2})$/.exec(str(L.dep)), dur = num(L.dur);
-    let day = s.from; if (!prev && okDay(ib.date) && Math.abs(Date.parse(ib.date) - Date.parse(day)) <= 2 * DAY) day = ib.date;
-    if (!prev && (ib.hub || ib.no) && okMin(num(ib.arr))) at = moment(day, num(ib.arr) + 120, s.tz, s.lng);
-    else if (prev && (L.booked || L.typed) && m && dur > 0 && dur < 4320) at = moment(day, +m[1] * 60 + +m[2], prev.tz, prev.lng) + (dur + 120) * 6e4;   // the departure clock is the previous city's
-    else { const from = prev ? prev.at : home?.at, dist = far(from, s.at); at = moment(day, 1080, s.tz, s.lng); if (dist > 100) at = Math.max(at, moment(day, dist > 1500 ? 840 : 540, prev ? prev.tz : rec.homeTz, from[1]) + trek(dist)); }
+  const total = stops.length, nights = stops.reduce((s, x) => s + x.n, 0), clockOf = L => { const m = /^(\d{1,2}):(\d{2})$/.exec(str(L.dep)); return m ? +m[1] * 60 + +m[2] : NaN; };
+  // how far, in km. With no home known, the clocks tell roughly: an hour apart is about 1,000 km; with no clock either, far
+  const far = (a, b) => a && b ? km(a, b) : 0, apart = s => home ? far(home.at, s.at) : rec.homeTz ? Math.abs(shift(Date.parse(start), rec.homeTz) - shift(Date.parse(start), s.tz, s.lng)) / H * 1000 : 8000;
+  stops.forEach((s, i) => { let at = NaN; const prev = all[s.i - 1], L = prev ? obj(legs[s.id]) : {}, dep = clockOf(L), dur = num(L.dur) > 0 && num(L.dur) < 4320 ? num(L.dur) : NaN, evening = day => moment(day, 1080, s.tz, s.lng);
+    if (!prev) { const day = okDay(ib.date) && Math.abs(Date.parse(ib.date) - Date.parse(s.from)) <= 2 * DAY ? ib.date : s.from, arr = num(ib.arr), went = num(ib.dep), dist = apart(s);
+      if ((ib.hub || ib.no) && arr >= 0 && arr < 2880) { at = moment(day, arr + 120, s.tz, s.lng); if (ib.noArr && okMin(went) && went > arr) at += DAY;   // only the departure date is known and it lands on an earlier clock: the next day
+        if (arr >= 1440 && okMin(went)) at = Math.max(at, moment(day, went, rec.homeTz || (home ? '' : s.tz), home ? home.at[1] : s.lng) + (arr - went + 120) * 6e4); }   // no landing time in the plan: the app counted on from the departure clock
+      else { at = evening(day); if (dist > 100) at = Math.max(at, moment(day, dist > 1500 ? 840 : 540, rec.homeTz || (home ? '' : s.tz), home ? home.at[1] : s.lng) + trek(dist)); } }
+    else { const day = s.from, dist = far(prev.at, s.at), left = m => moment(day, m, prev.tz, prev.lng);   // the departure clock is the previous city's
+      if ((L.booked || L.typed) && dep >= 0 && dur) at = left(dep) + (dur + 120) * 6e4;
+      else { at = evening(day); if (dep >= 0) at = Math.max(at, left(dep) + (dur ? (dur + 120) * 6e4 : trek(dist))); if (dist > 100) at = Math.max(at, left(dist > 1500 ? 840 : 540) + trek(dist)); } }
     out.push({ key: s.key, kind: i ? 'later' : 'first', at: fit(at, s.tz, s.lng), tz: s.tz, lng: s.lng, s, prev: i ? stops[i - 1] : null, i: i + 1, n: total, need: !s.tz && !!s.at }); });
-  if (total) { const lng = home ? home.at[1] : 0, dep = num(ob.dep), left = moment(end, okMin(dep) && end === ob.date ? dep : 1080, back.tz, back.lng) + trek(far(back.at, home?.at)), tz = rec.homeTz, c = clock(left, tz, lng || back.lng), min = 600;
+  if (total) { const lng = home ? home.at[1] : 0, L = back !== last ? obj(legs[last.id]) : {}, dep = back !== last ? clockOf(L) : leave ? num(ob.dep) : NaN, dur = back !== last && num(L.dur) > 0 ? Math.min(num(L.dur), 4320) + 120 : 0,
+      left = moment(leave || end, okMin(dep) ? dep : 1080, back.tz, back.lng) + Math.max(dur * 6e4, trek(apart(back))), tz = rec.homeTz, c = clock(left, tz, lng || back.lng), min = 600;
     out.push({ key: 'home', kind: 'home', at: moment(c.min <= min && c.day > end ? c.day : addDay(c.day, 1), min, tz, lng || back.lng), tz, lng: lng || back.lng, s: { at: home?.at || null }, stops, nights, first: stops[0].from, end, need: !tz && !!home }); }
   return out; }
 
@@ -68,7 +74,7 @@ export function planTrip(row, rec) {
 export function due(rec, notes, rows, now) {
   if (rec.on !== true) return []; const all = [], sent = obj(notes.sent), R = { home: rec.home, homeTz: notes.homeTz || rec.homeTz, tz: obj(notes.tz) }, plans = [];
   for (const [id, y] of Object.entries(obj(rec.trips))) if (y?.go) { const row = rows.find(r => r?.id === id), P = row ? planTrip(row, R) : []; if (P.length) plans.push([id, row, P]); }
-  for (const [id, row, P] of plans) { const mine = Object.entries(sent).filter(([k]) => k.startsWith(id + '|')).map(([k, v]) => [k.slice(id.length + 1), obj(v)]); if (mine.length >= TM.trip) continue;
+  for (const [id, row, P] of plans) { const mine = Object.entries(sent).filter(([k]) => k.startsWith(id + '|'))  .map(([k, v]) => [k.slice(id.length + 1), obj(v)]).filter(([, v]) => Math.min(...P.map(x => x.at)) - v.t < AGAIN); if (mine.length >= TM.trip) continue;
     const gone = new Set(mine.map(x => x[0])), stops = P.filter(x => x.kind !== 'home');
     for (const [k, v] of mine) if (k !== 'home' && !stops.some(x => x.key === k)) { const x = stops.find(x => !gone.has(x.key) && (x.s.at && v.at ? km(x.s.at, v.at) < NEAR : x.s.name === v.name)); if (x) gone.add(x.key); }   // the same city picked again a little further on is still the same stop
     const live = stops.slice(0, TM.trip - 1), over = x => x.kind === 'home' ? plans.some(([o, , Q]) => o !== id && Q[0].at > stops[stops.length - 1].at && Q[0].at <= Math.max(now, x.at)) : stops.some(y => y.i > x.i && y.at <= now);
@@ -81,8 +87,8 @@ const nextAt = (rec, notes, rows, now) => { const x = due(rec, notes, rows, now)
 const rowsOf = async (env, uid) => { const t = await env.AMOVA.get('trips:' + uid) || ''; if (t.length > TM.size) return null; const L = obj(J(t)).trips; return Array.isArray(L) ? L.filter(r => r && typeof r === 'object') : []; };   // null: too much to read in one run
 const notesOf = async (env, uid) => { const v = env.AMOVA.getWithMetadata ? await env.AMOVA.getWithMetadata('tmn:' + uid) : { value: await env.AMOVA.get('tmn:' + uid) }; const n = obj(J(v?.value)); n.n = v?.metadata?.n || n.n || 0; return n; };
 const put = async (kv, k, v, o) => { try { await kv.put(k, v, o); } catch (e) { await new Promise(r => setTimeout(r, 1100)); await kv.put(k, v, o); } };   // KV takes one write a second for a key
-async function keep(env, uid, notes, n, now) { const S = obj(notes.sent); for (const k in S) if (!(now - S[k]?.t < 120 * DAY)) delete S[k]; const tz = Object.entries(obj(notes.tz)).slice(-60); await put(env.AMOVA, 'tmn:' + uid, JSON.stringify({ sent: S, tz: Object.fromEntries(tz), homeTz: notes.homeTz, n }), { metadata: { n } }); }
-async function wake(env, uid, n, notes, now) { if (!n || (notes.n && notes.n <= n)) return; await keep(env, uid, notes, n, now); }   // only ever earlier: a look that comes too soon finds the right time by itself
+async function keep(env, uid, notes, n, now, bad) { const S = obj(notes.sent); for (const k in S) if (!(now - S[k]?.t < 120 * DAY)) delete S[k]; const tz = Object.entries(obj(notes.tz)).slice(-60); await put(env.AMOVA, 'tmn:' + uid, JSON.stringify({ sent: S, tz: Object.fromEntries(tz), homeTz: notes.homeTz, n, ...(bad ? { bad } : {}) }), { metadata: { n } }); }
+async function wake(env, uid, n, notes, now) { if (!n || (notes.n > now + 12e4 && notes.n <= n)) return; await keep(env, uid, notes, n, now); }   // only ever earlier: a look that comes too soon finds the right time by itself
 // a saved trip changed: look earlier if its next email moved forward. People without trip emails cost one read and no write.
 export async function tripsSaved(env, uid, rows) { if (!tmOn(env)) return; const rec = J(await env.AMOVA.get('tm:' + uid)); if (!rec || rec.on !== true) return; const now = Date.now(), notes = await notesOf(env, uid); await wake(env, uid, nextAt(rec, notes, rows, now), notes, now); }
 
@@ -105,23 +111,24 @@ export async function tripRun(env, h, now = Date.now()) {
   do { const p = await kv.list({ prefix: 'tmn:', limit: 1000, cursor }); for (const k of p.keys) if (k.metadata?.n && k.metadata.n <= now) wait.push([k.metadata.n, k.name.slice(4)]); cursor = p.list_complete ? undefined : p.cursor; } while (cursor);
   if (!wait.length) return 0;
   // an account that was looked at in the last hour and is still here had a problem (refused, or the run was cut off): the others go first
-  const busy = obj(J(await kv.get('tmb'))); for (const k in busy) if (!(now - busy[k] < 55 * 6e4)) delete busy[k];
-  const turn = wait.filter(x => !busy[x[1]]).sort((a, b) => a[0] - b[0]).slice(0, TM.look); if (!turn.length) return 0;
+  // and one that was cut off without a trace (its time to look never moved) is tried alone, so it can't take others down with it
+  const busy = obj(J(await kv.get('tmb'))); for (const k in busy) if (!(now - busy[k]?.[0] < DAY)) delete busy[k];
+  const turn = wait.filter(x => !busy[x[1]] || now - busy[x[1]][0] > 55 * 6e4).sort((a, b) => a[0] - b[0]), stuck = x => busy[x[1]]?.[1] === x[0]; if (!turn.length) return 0; turn.splice(stuck(turn[0]) ? 1 : TM.look); if (turn.length > 1) turn.splice(0, turn.length, ...turn.filter(x => !stuck(x)));
   const D = 'tmd:' + new Date(now).toISOString().slice(0, 10), month = +(await kv.get('mail:' + new Date(now).toISOString().slice(0, 7)) || 0); let used = +(await kv.get(D) || 0), sent = 0; if (used >= TM.day || month >= TM.monthMail) return 0;
-  for (const [, uid] of turn) busy[uid] = now; await kv.put('tmb', JSON.stringify(busy), { expirationTtl: 7200 });
-  for (const [, uid] of turn) { if (sent >= TM.run || used + sent >= TM.day) break; try { if (await one(env, h, uid, now)) sent++; } catch (e) { console.error('trip email: ' + e.message); try { await keep(env, uid, await notesOf(env, uid), now + DAY, now); } catch (x) {} } }
+  for (const [n, uid] of turn) busy[uid] = [now, n]; await kv.put('tmb', JSON.stringify(busy), { expirationTtl: 2 * 86400 });
+  for (const [, uid] of turn) { if (sent >= TM.run || used + sent >= TM.day) break; try { if (await one(env, h, uid, now)) sent++; } catch (e) { console.error('trip email: ' + e.message); try { const notes = await notesOf(env, uid), bad = (notes.bad || 0) + 1; await keep(env, uid, notes, now + (bad > 3 ? DAY : 2 * H), now, bad); } catch (x) {} } }   // a passing fault costs two hours, a lasting one a look a day
   if (sent) await kv.put(D, String(used + sent), { expirationTtl: 3 * 86400 }); return sent; }
 async function one(env, h, uid, now) {
   const kv = env.AMOVA, rec = J(await kv.get('tm:' + uid)), user = J(await kv.get('user:' + uid)); if (!rec || !user?.email) { await forgetTripMail(env, uid); return false; }   // the account is gone
-  const notes = await notesOf(env, uid), rows = await rowsOf(env, uid); notes.tz = obj(notes.tz); notes.sent = obj(notes.sent); if (!rows) { await keep(env, uid, notes, now + DAY, now); return false; }
+  const notes = await notesOf(env, uid), rows = await rowsOf(env, uid); notes.tz = obj(notes.tz); notes.sent = obj(notes.sent); if (!rows) { console.error('trip email: too many trips to read'); await keep(env, uid, notes, 0, now); return false; }   // looked at again when a trip is saved
   let x = due(rec, notes, rows, now)[0]; if (x?.need) { const z = await zone(env, x.s.at) || ''; if (z) { if (x.kind === 'home') notes.homeTz = z; else notes.tz[x.s.place] = z; x = due(rec, notes, rows, now)[0]; } }
   if (!x) { await keep(env, uid, notes, 0, now); return false; }
-  const at = x.need ? fit(Math.max(x.at, lastSent(notes) ? lastSent(notes) + GAP : 0), '', x.lng) : when(x, notes), c = clock(now, x.tz, x.lng).min; if (at > now) { await keep(env, uid, notes, x.need ? Math.min(at, now + H) : at, now); return false; }
+  const at = x.need ? fit(Math.max(x.at, lastSent(notes) ? lastSent(notes) + GAP : 0), '', x.lng) : when(x, notes), c = clock(now, x.tz, x.lng).min; if (at > now) { await keep(env, uid, notes, x.need ? Math.min(at, at - now > 2 * DAY ? at - 2 * DAY : now + H) : at, now); return false; }   // zone still unknown: ask again two days before, then hourly
   if (c < 540 || c > 1245 || !tmFor(env, user.email)) { await keep(env, uid, notes, Math.max(fit(now, x.tz, x.lng), now + H), now); return false; }   // it is night there now
   const key = x.id + '|' + x.key, mark = `tms:${uid}:${x.id}:${x.key}`, done = t => { notes.sent[key] = { t, at: x.s.at || undefined, name: x.s.name }; return keep(env, uid, notes, nextAt(rec, notes, rows, now), now); };
   if (await kv.get(`tmx:${uid}:all`)) { await keep(env, uid, notes, 0, now); return false; }
   if (await kv.get(`tmx:${uid}:${x.id}`)) { rec.trips[x.id].go = false; await keep(env, uid, notes, nextAt(rec, notes, rows, now), now); return false; }
-  const was = await kv.get(mark); if (was) { await done(+was || now); return false; }
+  const was = +(await kv.get(mark)); if (was && x.at - was < AGAIN) { await done(was); return false; }
   const m = tripMail(x.kind, { ...content(x, rec, user), link: `${SITE}/?trip=${encodeURIComponent(x.id)}`, offTrip: await offLink(h, uid, x.id, rec.lang), offAll: await offLink(h, uid, '', rec.lang) });
   const ok = await h.sendMail(env, user.email, m, 'trip:' + (await h.hash('tm.once.' + mark)));   // the same key on a second try, so Resend itself never sends it twice
   if (ok !== true) { await keep(env, uid, notes, now + H, now); return false; }   // refused, or no answer: behind the others, and tried again in an hour until it is 24 hours late (Resend keeps the key 24 hours, so one that did go is not sent twice)
@@ -137,13 +144,16 @@ export async function tripMailApi(req, env, uid) {
   if (req.method === 'GET') return { status: 200, body: out() };
   const raw = await req.text(); if (raw.length > 2000) return { status: 413, body: { error: 'too long' } }; const b = J(raw); if (!b || typeof b !== 'object' || Array.isArray(b)) return { status: 400, body: { error: 'bad request' } };
   const was = JSON.stringify(rec), trip = typeof b.trip === 'string' && /^[\w-]{1,40}$/.test(b.trip) && typeof b.go === 'boolean' ? b.trip : '';
+  for (const [k, v] of Object.entries(obj(b.known)).slice(0, 60)) if (/^[\w-]{1,40}$/.test(k) && typeof v === 'boolean' && !Object.hasOwn(obj(rec.trips), k)) rec.trips = { ...obj(rec.trips), [k]: { go: v, at: Date.now() } };   // answers the app knows and this copy doesn't yet
   if (typeof b.on === 'boolean') rec.on = b.on;
+  const old = []; if (trip && b.go && rec.on === false) for (const k in obj(rec.trips)) if (k !== trip && rec.trips[k].go) { rec.trips[k].go = false; old.push(k); }   // everything was stopped: a yes to one trip starts that trip only
   if (trip) { rec.trips = { ...obj(rec.trips), [trip]: { go: b.go, at: Date.now() } }; if (b.go) rec.on = true; const ids = Object.keys(rec.trips); if (ids.length > 60) ids.sort((a, c) => (rec.trips[a].at || 0) - (rec.trips[c].at || 0)).slice(0, ids.length - 60).forEach(k => delete rec.trips[k]); }
   if (TM_LANGS.includes(b.lang)) rec.lang = b.lang;
   { const at = point(obj(b.home).lat, obj(b.home).lng), name = text(obj(b.home).name, 60); if (at && name) { if (String(rec.home?.at) !== String(at)) delete rec.homeTz; rec.home = { name, at }; } }
   if (!rec.home && okTz(b.tz)) rec.homeTz = b.tz;   // no home airport known: the phone's own time zone when they said yes
   const off = []; if (typeof b.on === 'boolean' || (trip && b.go)) off.push(['all', rec.on === false]); if (trip) off.push([trip, !b.go]);
-  for (const [k, no] of off) { const K = `tmx:${uid}:${k}`; if (no) await put(kv, K, '1'); else if (await kv.get(K)) await kv.delete(K); }
+  for (const [k, no] of off) { const K = `tmx:${uid}:${k}`; if (no) await put(kv, K, '1'); else await kv.delete(K); }
+  for (const k of old.slice(0, 20)) await put(kv, `tmx:${uid}:${k}`, '1');
   if (JSON.stringify(rec) !== was) await put(kv, 'tm:' + uid, JSON.stringify(rec));
   if ((trip && b.go) || b.on === true || b.home) { const now = Date.now(); let notes = await notesOf(env, uid); if (rec.home && notes.homeTz && was !== JSON.stringify(rec)) delete notes.homeTz; await wake(env, uid, now + H, notes, now); }   // the first look an hour from now, when everything just saved can be read everywhere
   return { status: 200, body: out() }; }

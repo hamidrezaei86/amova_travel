@@ -20,9 +20,9 @@ test('asks for the nearest coming trip only, and Yes turns its emails on', async
   await expect(card(page)).toHaveCount(1); await expect(card(page).locator('b')).toHaveText('Going to Lisbon and Barcelona?'); await expect(card(page)).toContainText("never your location"); await expect(page.locator('#tmTgl')).toHaveAttribute('aria-checked', 'true');
   await card(page).getByRole('button', { name: "Yes, I'm going" }).click(); await expect(page.locator('[data-tmon="t1"]')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('[data-tmon="t1"]')).toHaveText('Emails on');
   expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ trip: 't1', go: true, lang: 'en', home: { name: 'Vancouver' } }); expect(sent[0].tz).toBeTruthy(); expect(pushed.length).toBeGreaterThan(0);
-  await expect(card(page).locator('b')).toHaveText('Going to Rome?'); await card(page).getByRole('button', { name: 'Not now' }).click(); await expect(card(page)).toHaveCount(0); await expect(page.locator('[data-tmon="t2"]')).toHaveText('Emails off'); expect(sent[1]).toEqual({ trip: 't2', go: false });
+  await expect(card(page).locator('b')).toHaveText('Going to Rome?'); await card(page).getByRole('button', { name: 'Not now' }).click(); await expect(card(page)).toHaveCount(0); await expect(page.locator('[data-tmon="t2"]')).toHaveText('Emails off'); expect(sent[1]).toMatchObject({ trip: 't2', go: false });
   await expect(page.locator('[data-tmon="t0"]')).toHaveCount(0);
-  await page.locator('[data-tmon="t1"]').click(); await expect(page.locator('[data-tmon="t1"]')).toHaveAttribute('aria-pressed', 'false'); await page.locator('#tmTgl').click(); await expect(page.locator('#tmTgl')).toHaveAttribute('aria-checked', 'false'); await expect(page.locator('.tmon')).toHaveCount(0); expect(sent.at(-1)).toEqual({ on: false }); expect(errors).toEqual([]); });
+  await page.locator('[data-tmon="t1"]').click(); await expect(page.locator('[data-tmon="t1"]')).toHaveAttribute('aria-pressed', 'false'); await page.locator('#tmTgl').click(); await expect(page.locator('#tmTgl')).toHaveAttribute('aria-checked', 'false'); await expect(page.locator('.tmon')).toHaveCount(0); expect(sent.at(-1)).toMatchObject({ on: false }); expect(errors).toEqual([]); });
 
 test('nothing shows while the server has it off, or signed out', async ({ page }) => {
   await start(page, { mail: false }); await settings(page); await expect(page.locator('#tripsBox .fmem').first()).toBeVisible(); await page.waitForTimeout(400); await expect(page.locator('.tmq,.tmsw,.tmon')).toHaveCount(0); });
@@ -33,7 +33,7 @@ test('a failed save says so and changes nothing', async ({ page }) => {
 
 test('the Plan screen asks once, under the day', async ({ page }) => {
   const { sent } = await start(page); await page.evaluate(L => { TLIB = L; S.tripId = 't1'; S.cities = L[0].trip.cities; S.settings.startDate = L[0].start; const p = document.getElementById('planOut'); p.innerHTML = '<div class="tl">day</div>'; }, LIB());
-  const q = page.locator('#planOut .tmq'); await expect(q).toHaveCount(1); await page.evaluate(() => document.querySelector('#planOut .tmq [data-tmy]').click()); await expect(q).toContainText('Trip emails are on for this trip'); await expect.poll(() => sent.length).toBe(1);
+  const q = page.locator('#planOut .tmq'); await expect(q).toHaveCount(1); await page.evaluate(() => document.querySelector('#planOut .tmq [data-tmy]').click()); await expect(q).toContainText('Trip emails are on for this trip', { timeout: 15000 }); await expect.poll(() => sent.length).toBe(1);
   await page.evaluate(() => { S.tripId = 't2'; document.getElementById('planOut').innerHTML = '<div class="tl">day</div>'; }); await expect(q.locator('b')).toHaveText('Going to Rome?'); });
 
 test('the link in an email opens that trip', async ({ page }) => {

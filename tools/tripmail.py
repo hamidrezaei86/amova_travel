@@ -72,7 +72,7 @@ JS = r"""
   const card = x => `<div class="tmq" data-tmq="${esc(x.id)}"><span class="tmi">${MAIL}</span><div class="tmt">${ask(x)}<p>We'll email you a note and a stamp when you reach each stop, and one when you're back home. It follows your plan's dates, never your location.</p><div class="tmb"><button type="button" class="y" data-tmy="${esc(x.id)}">Yes, I'm going</button><button type="button" class="n" data-tmn="${esc(x.id)}">Not now</button></div></div></div>`;
   // where "back home" is: the home airport in their travel preferences, or the airport this trip starts from. Neither known: the welcome-home email names no city and uses this device's time zone
   async function home(row) { const T = row.id === S.tripId ? S : row.trip || {}; for (const q of [PREF?.flight?.home, T.inbound?.fromName]) { if (!q || !String(q).trim()) continue; try { const a = await findAirport(String(q).trim()); if (a) return { name: a.city || a.name, lat: a.lat, lng: a.lng }; } catch (e) {} } return undefined; }
-  async function put(body) { const who = whose; try { const r = await apiFetch('/me/trip-mail', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw 0; const j = await r.json(); if (who !== whose) return false; st = j.mail ? { on: j.on, trips: j.trips || {} } : null; return true; } catch (e) { toast("That wasn't saved. Please try again in a moment."); return false; } }
+  async function put(body) { const who = whose; try { const r = await apiFetch('/me/trip-mail', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, known: st?.trips }) }); if (!r.ok) throw 0; const j = await r.json(); if (who !== whose) return false; st = j.mail ? { on: j.on, trips: j.trips || {} } : null; return true; } catch (e) { toast("That wasn't saved. Please try again in a moment."); return false; } }
   async function answer(id, go, b) { const row = TLIB.find(x => x.id === id), who = cloudSess(); if (!row || !on()) return; b?.setAttribute('aria-busy', 'true'); const body = { trip: id, go };
     if (go) { body.lang = LANG; try { body.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} const h = await home(row); if (h) body.home = h; try { if (id === S.tripId) tlKeep(); await tlPush(); } catch (e) {} }   // the emails are made from the trip saved in the account
     if (cloudSess() !== who || whose !== who) return false;   // somebody else signed in while this was being saved: their account isn't touched
@@ -111,6 +111,9 @@ def convert(s):
     assert '</style>' in s and '</body>' in s
     for k in ('id="tripsBox"', 'data-tdel=', 'function tlPush', 'async function findAirport'):
         assert k in s, 'trip emails: not found: ' + k
+    a = 'date: f.arrDate || f.date, arr: f.arr ??'
+    assert s.count(a) == 1, 'trip emails: the arrival flight'
+    s = s.replace(a, 'date: f.arrDate || f.date, noArr: !f.arrDate, arr: f.arr ??')   # so an overnight flight with no landing date isn't taken as landing the day it leaves
     s = s.replace('</style>', CSS + '\n</style>', 1)
     i = s.rindex('</body>')
     js = JS.replace('__I18N__', json.dumps(I18N, ensure_ascii=False)).replace('__ASK__', json.dumps(ASK, ensure_ascii=False))
