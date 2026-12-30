@@ -1975,9 +1975,6 @@ html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,19
 #fbCard .fcsend:disabled{opacity:.6;cursor:default;transform:none}
 @media (max-width:820px){#fbCard{right:12px;left:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 92px)}}
 @media (prefers-reduced-motion:reduce){#fbCard{transition:none}}
-/* the card steps aside while a sheet (trip menu, Settings, sign-in) is open, so it never covers that sheet's buttons; it comes back when the sheet closes */
-.sheet.on~#fbCard{opacity:0!important;visibility:hidden;pointer-events:none}
-body:has(.sheet.on) #fbCard,body:has(#fbThanks) #fbCard{opacity:0!important;visibility:hidden;pointer-events:none}
 
 /* top Settings and feedback buttons, and their rail copies, give way to the account menu */
 #gear,#fbTop,body>#fbTop,#askTop,body>#askTop{display:none!important}
