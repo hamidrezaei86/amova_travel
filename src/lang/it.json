@@ -360,6 +360,11 @@
   "Search: jazz bar, rooftop, flea market…": "Cerca: jazz bar, rooftop, mercatino…",
   "See and compare options": "Vedi e confronta le opzioni",
   "Send": "Invia",
+  "Sent with your name and email, this trip, and the screen and device you're on.": "Inviato con il tuo nome ed email, questo viaggio e la schermata e il dispositivo che stai usando.",
+  "Sent with your name and email, and the screen and device you're on.": "Inviato con il tuo nome ed email e la schermata e il dispositivo che stai usando.",
+  "Sent with this trip, and the screen and device you're on.": "Inviato con questo viaggio e la schermata e il dispositivo che stai usando.",
+  "Sent with the screen and device you're on.": "Inviato con la schermata e il dispositivo che stai usando.",
+  "See details": "Vedi dettagli",
   "Send feedback": "Invia feedback",
   "Set your dates first.": "Imposta prima le date.",
   "Settings": "Impostazioni",
@@ -2307,6 +2312,9 @@
   "This trip isn't in your account anymore.": "Questo viaggio non è più nel tuo account."
  },
  "patterns": {
+  "^Remove (.+) from your picks$": "Togli dalle tue scelte: $1",
+  "^Add (.+) to your picks$": "Aggiungi alle tue scelte: $1",
+  "^Part (\\d+)$": "Parte $1",
   "^Your first trip is ready, (.+)$": "$1, il tuo primo viaggio è pronto",
   "^(\\d) of 3 picked$": "Luoghi scelti: $1 di 3",
   "^(\\d) of 4$": "$1 di 4",
