@@ -114,3 +114,14 @@ test('Ask Amova glow (staging): a soft ring with a star that rests while Ask Amo
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#acAsk'), '::before').display)).toBe('none');
   expect(errors).toEqual([]);
 });
+
+test('the feedback card steps aside while a sheet is open, so the trip menu stays usable, and comes back after', async ({ page }) => {
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => { localStorage.removeItem('amova.fbask'); fbCardShow(); });
+  await expect(page.locator('#fbCard')).toHaveClass(/\bon\b/); await expect(page.locator('#fbCard')).toBeVisible();
+  await page.evaluate(() => document.getElementById('tbSheet').classList.add('on'));
+  await expect(page.locator('#fbCard')).toBeHidden();
+  await page.evaluate(() => document.getElementById('tbSheet').classList.remove('on'));
+  await expect(page.locator('#fbCard')).toBeVisible();
+  expect(errors).toEqual([]);
+});

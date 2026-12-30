@@ -41,10 +41,12 @@ import aiorb       # Lagoon Aurora AI orb colours (live Dec 26, 2026: owner said
 import askicons    # Ask Amova icon Peak, light and dark versions (live Dec 26, 2026: owner said "Yes, make all of them live.")
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
+import tripmail   # trip emails: the switch in Settings > Trips and one question per trip (Dec 30, 2026; hidden until the server turns it on, on the owner's yes)
+import mssoon   # Microsoft sign-in shows as coming soon, switched off (Dec 30, 2026, owner asked); remove from both chains to switch it back on
 import ctasize   # smaller main coral buttons on phones and in the ChatGPT/Claude window (Dec 29, 2026, owner asked)
 import nowho   # no Who tab: Who's coming on Where (Dec 29, 2026, owner asked; staging until the owner says live)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = ctasize.convert(firsttrip.convert(maplayers.convert(placelinks.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))))   # Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
+src = mssoon.convert(ctasize.convert(tripmail.convert(firsttrip.convert(maplayers.convert(placelinks.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))))))   # Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -86,6 +88,8 @@ def stage(s):
     s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (staging until the owner says live, Dec 29)
     s = maplayers.convert(s)   # map layers button (live too)
     s = firsttrip.convert(s)   # first trip steps and reward (live too)
+    s = tripmail.convert(s)   # trip emails (hidden until the server turns them on)
+    s = mssoon.convert(s)   # Microsoft coming soon (live too)
     s = ctasize.convert(s)   # smaller main coral buttons on phones and in the ChatGPT/Claude window (live too)
     s = nowho.convert(s)   # no Who tab, Who's coming on Where (staging until the owner says live)
     def sub(old, new):
@@ -109,10 +113,31 @@ if live_only:
     lv, used_lv = split(src, 'app')
     (root / 'index.html').write_text(lv, encoding='utf-8')
     print('built index.html (live)')
-# keep only the files the two pages use now
+# keep the files the two pages use now, the ones the last five live releases used and the last two test-site builds: a page that a browser tab, its back
+# button or the service worker still holds from an earlier release asks for those, and opened without its styling when they
+# were gone (Dec 30 2026). Files of those releases that an earlier build already removed are put back from git.
 keep = set(re.findall(r'assets/([\w.-]+)', (root / 'index.html').read_text(encoding='utf-8') + st))
+def _git(*a):
+    import subprocess
+    return subprocess.run(['git', *a], cwd=root, capture_output=True, text=True, check=True).stdout
+try:
+    _revs = [(r, 'index.html') for r in _git('log', '-n5', '--format=%H', 'origin/main', '--', 'index.html').split()] + \
+            [(r, 'staging/index.html') for r in _git('log', '-n2', '--format=%H', 'origin/main', '--', 'staging/index.html').split()]
+except Exception:
+    _revs = None   # no origin/main to read: remove nothing this time
+if _revs is None: keep = None
+else:
+    for _r, _p in _revs:
+        if True:
+            try: _names = set(re.findall(r'assets/([\w.-]+)', _git('show', _r + ':' + _p)))
+            except Exception: continue
+            for _n in _names - keep:
+                if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', _n) and not (assets / _n).exists():
+                    try: (assets / _n).write_text(_git('show', _r + ':assets/' + _n), encoding='utf-8')
+                    except Exception: pass
+            keep |= _names
 for f in assets.glob('*'):
-    if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
+    if keep is not None and re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
 # the Amova app shown inside Claude (server/mcp-app.js) is generated from the live page; rebuild it with every live build so it never falls behind
 if live_only:
     import subprocess

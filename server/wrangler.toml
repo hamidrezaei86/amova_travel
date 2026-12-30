@@ -27,7 +27,7 @@ database_name = "amova-travel-feedback"
 database_id = "48319e68-e92f-4d6b-a6e6-5e9985c2368c"
 
 [triggers]
-crons = ["41 * * * *"]   # hourly watch (worker.js: watch); emails support@ when the site or a core service is down. The 17:41 UTC run also sends Trip Pass ending emails (passEnding)
+crons = ["41 * * * *", "7,22,37,52 * * * *"]   # the second one is trip emails only (triprun.js; does nothing while they are off). The first: hourly watch (worker.js: watch); emails support@ when the site or a core service is down. The 17:41 UTC run also sends Trip Pass ending emails (passEnding)
 
 [observability]
 enabled = true
