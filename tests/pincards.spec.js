@@ -191,3 +191,9 @@ for (const [where, w, h, cls] of [['the site on a computer', 1280, 800, ''], ['a
     await page.addInitScript(() => { window.AMOVA_EMBED = 1; }); await offline(page); await page.setViewportSize({ width: 900, height: 807 }); await open(page); await page.evaluate(() => document.documentElement.classList.add('embed', 'emb-side')); await page.waitForTimeout(500);
     const [edge, mid] = await page.evaluate(() => { const p = document.querySelector('#panel').getBoundingClientRect(), b = document.querySelector('#rvCol').getBoundingClientRect(); return [p.right, b.left + b.width / 2]; }); expect(Math.abs(mid - edge)).toBeLessThan(16); });
 });
+test('a sight the map does not know by its English name is found on Wikipedia, near the city only and only when the title matches', async ({ page }) => {
+  await offline(page); let asked = ''; const page_ = (title, index, lat, lon) => ({ title, index, coordinates: [{ lat, lon }] });
+  await page.route(/en\.wikipedia\.org\/w\/api\.php.*generator=search/, r => { asked = new URL(r.request().url()).searchParams.get('gsrsearch'); return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ query: { pages: { 1: page_('Parque das Nações', 1, 38.765, -9.095), 2: page_('Lisbon Oceanarium', 2, 38.7635, -9.0937), 3: page_('Porto Tower', 3, 41.15, -8.61) } } }) }); });
+  await open(page); const near = n => page.evaluate(n => { S.cities = [{ id: 'l', name: 'Lisbon', lat: 38.7223, lng: -9.1393, nights: 2 }]; return geoNear(n, 'Lisbon'); }, n);
+  const g = await near('Lisbon Oceanarium'); expect(g).toMatchObject({ name: 'Lisbon Oceanarium', lat: 38.7635, lng: -9.0937 }); expect(asked).toBe('Lisbon Oceanarium nearcoord:40km,38.7223,-9.1393');
+  expect(await near('Lisbon Aquapark')).toBeNull(); expect(await near('Porto Tower')).toBeNull(); expect(await near('Lisbon')).toBeNull(); });

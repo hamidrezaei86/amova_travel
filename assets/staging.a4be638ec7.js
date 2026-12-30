@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -3140,7 +3140,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4206,7 +4207,11 @@ async function aiCall(history, sys) { sys = sys || AI_SYS;
 const CAT_EMO = { sight: '🏰', museum: '🏛️', food: '🍽️', drinks: '🍷', coffee: '☕', show: '🎭', shopping: '🛍️', park: '🌳', view: '🌅' };
 const findPlace = n => { n = (n || '').toLowerCase(); return S.places.find(p => p.type !== 'base' && p.name.toLowerCase() === n) || S.places.find(p => p.type !== 'base' && (p.name.toLowerCase().includes(n) || n.includes(p.name.toLowerCase()))); };
 async function geoNear(name, cityName) { const c = cities().find(x => x.name.toLowerCase() === (cityName || '').toLowerCase()) || cur() || cities()[0];
-  const r = await photon(name + (c ? ', ' + c.name : ''), 3, c ? `&lat=${c.lat}&lon=${c.lng}` : ''); const hit = r.find(x => !c || Core.hav(x, c) < 40000); return hit ? { ...hit, city: c } : null; }
+  const r = await photon(name + (c ? ', ' + c.name : ''), 3, c ? `&lat=${c.lat}&lon=${c.lng}` : '').catch(() => []); const hit = r.find(x => !c || Core.hav(x, c) < 40000) || (c && await wikiNear(name, c)); return hit ? { ...hit, city: c } : null; }
+// a sight the map knows only by its local name ("Lisbon Oceanarium" is "Oceanário de Lisboa" there): Wikipedia's page about it within 40 km of the city, when its title has the name's own words
+async function wikiNear(name, c) { try { const words = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !/^(the|and|of|de|del|della|las|los|les)$/.test(w)), town = words(c.name), want = words(name).filter(w => !town.includes(w)); if (!want.length) return null;
+  const r = await fetchT(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=5&prop=coordinates&gsrsearch=${encodeURIComponent(`${String(name).replace(/["():]/g, ' ')} nearcoord:40km,${c.lat},${c.lng}`)}`, 8000), pages = Object.values((await r.json())?.query?.pages || {}).sort((x, y) => x.index - y.index);
+  const p = pages.find(x => { const t = words(x.title); return x.coordinates?.[0] && want.every(w => t.includes(w)) && Core.hav({ lat: x.coordinates[0].lat, lng: x.coordinates[0].lon }, c) < 40000; }); return p ? { name: p.title, lat: p.coordinates[0].lat, lng: p.coordinates[0].lon } : null; } catch (e) { return null; } }
 const cityByName = n => { const k = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(',')[0].trim(), want = k(n); if (!want) return null;
   return cities().find(x => k(x.name) === want) || cities().find(x => want.includes(k(x.name)) || k(x.name).includes(want)) || cities().find(x => want.length > 3 && k(x.name).slice(0, 4) === want.slice(0, 4)) || null; };
 async function aiApply(actions) {
@@ -5372,7 +5377,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
