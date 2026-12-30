@@ -43,6 +43,7 @@ import audioguide   # Audio Guide in Explore, the place card and Plan, with chec
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
 import ctasize   # smaller main coral buttons on phones and in the ChatGPT/Claude window (Dec 29, 2026, owner asked)
 import nowho   # no Who tab: Who's coming on Where (Dec 29, 2026, owner asked; staging until the owner says live)
+import triptitle   # trip title: real trip names, rename, three looks to compare (Dec 29, 2026, owner asked; staging until the owner says live)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
 src = firsttrip.convert(ctasize.convert(maplayers.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True)))))))))))   # Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
@@ -88,6 +89,7 @@ def stage(s):
     s = ctasize.convert(s)   # smaller main coral buttons on phones and in the ChatGPT/Claude window (live too)
     s = firsttrip.convert(s)   # first trip steps and reward (live too)
     s = nowho.convert(s)   # no Who tab, Who's coming on Where (staging until the owner says live)
+    s = triptitle.convert(s)   # trip title looks A/B/C (?title=), rename (staging until the owner says live)
     def sub(old, new):
         nonlocal s
         if old not in s:
