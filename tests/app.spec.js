@@ -633,6 +633,24 @@ test('Farsi: the app switches language and reads right to left', async ({ page }
   expect(errors).toEqual([]);
 });
 
+// Chinese (simplified), Russian and Italian (Dec 29): each keeps its words in assets/lang/<code>.js, loaded only when chosen
+for (const [lang, tag, home, city] of [['zh', 'zh-Hans', '设置', '罗马'], ['ru', 'ru', 'Настройки', 'Рим'], ['it', 'it', 'Impostazioni', 'Roma']]) test(`new language ${lang}: words load, Settings translate, a city typed in it is found, English comes back`, async ({ page }) => {
+  const errors = await offline(page), asked = []; page.on('request', r => { if (/assets\/lang\//.test(r.url())) asked.push(r.url()); });
+  let q = ''; page.on('request', r => { if (/photon\.komoot\.io\/api/.test(r.url())) q = new URL(r.url()).searchParams.get('q'); });
+  await page.addInitScript(l => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('amova_lang', l); } }, lang);
+  await open(page); await expect(page.locator('html')).toHaveAttribute('lang', tag); await expect(page.locator('html')).not.toHaveAttribute('dir', 'rtl');
+  expect(asked.length).toBe(1); expect(asked[0]).toContain(`assets/lang/${lang}.js?v=`);
+  await expect(page.locator('#dest')).not.toHaveAttribute('placeholder', 'Where are you going?');
+  await page.locator('#gear').dispatchEvent('click'); await expect(page.locator('#setSheet h2').first()).toHaveText(home);
+  const w = await page.evaluate(() => [t('1 night'), t('3 nights'), t('5 nights'), t('21 nights')]); expect(new Set(w).size).toBe(4); for (const x of w) expect(x).not.toMatch(/night/);
+  if (lang === 'ru') { expect(w[0]).toMatch(/ночь$/); expect(w[1]).toMatch(/ночи$/); expect(w[2]).toMatch(/ночей$/); expect(w[3]).toMatch(/ночь$/); }
+  await page.evaluate(() => { document.querySelectorAll('.sheet.on').forEach(x => x.classList.remove('on')); go('where'); });
+  await page.locator('#dest').fill(city); await expect(page.locator('#destDrop div').first()).toBeVisible(); expect(q).toMatch(/^Rom[ea]$/);
+  await page.locator('#gear').dispatchEvent('click'); await page.selectOption('#langSel', 'en'); await page.waitForLoadState('load'); asked.length = 0;
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en'); await expect(page.locator('#dest')).toHaveAttribute('placeholder', /^(Where are you going\?|Add a city)$/); expect(asked).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('rain-aware days: on a rainy forecast day, outdoor sights move to a dry day', async ({ page }) => {
   // The demo trip starts a set number of days from today, so which weekday each sight lands on (and its closing days)
   // moves with the calendar. Pin "today" to a date where a swap is possible, so the test checks the logic, not the date.
@@ -1440,8 +1458,8 @@ test('review 7 Dec: the calendar file uses the city time zone, with a place and 
   expect(ics).toContain('LOCATION:'); expect(ics).toContain('URL:https://amovatravel.com/'); expect(ics).not.toMatch(/\nDTSTART:(?!1970)\d/);
 });
 
-// AT-13: no English UI words left on the main screens in the four other languages
-for (const lang of ['fr', 'es', 'fa', 'ar']) test(`review 7 Dec: no English UI text on the plan in ${lang}`, async ({ page }) => {
+// AT-13: no English UI words left on the main screens in the other languages
+for (const lang of ['fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it']) test(`review 7 Dec: no English UI text on the plan in ${lang}`, async ({ page }) => {
   await offline(page); await page.addInitScript(l => localStorage.setItem('amova_lang', l), lang);
   await open(page); await demoTrip(page); await page.click('.step[data-step="plan"]'); await page.waitForSelector('#planOut .ti'); await page.waitForTimeout(600);
   const TOKENS = ['Coffee break', 'Lunch', 'Dinner', 'Free time', 'Free afternoon', 'min walk', 'Saved for later', 'Hours not checked', 'Rebuild plan', 'Save map offline', 'Tighten this day', 'getting around', 'Change ›', 'no spots found nearby', 'Try again', 'Add to calendar'];
@@ -1604,7 +1622,7 @@ test('account menu: the bottom account button opens Settings, Language with flag
   const now = await page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('amova.theme'), document.querySelector('#themeSeg .on')?.dataset.themePick]);
   expect(now[0]).not.toBe(was); expect(now[1]).toBe(now[0]); expect(now[2]).toBe(now[0]);
   await m.locator('[data-a="lang"]').click(); const lp = page.locator('#langPop');
-  await expect(lp.locator('.lb')).toHaveCount(5); await expect(lp.locator('.lb[data-lang="en"] .fl svg')).toHaveCount(3); await expect(lp.locator('.lb[data-lang="ar"] .fl svg')).toHaveCount(3); await expect(lp.locator('.lb.on')).toHaveCount(1);
+  await expect(lp.locator('.lb')).toHaveCount(8); await expect(lp.locator('.lb[data-lang="en"] .fl svg')).toHaveCount(3); await expect(lp.locator('.lb[data-lang="ar"] .fl svg')).toHaveCount(3); await expect(lp.locator('.lb.on')).toHaveCount(1);
   await lp.locator('.lx').click(); await expect(lp).toHaveCount(0);
   await page.locator('#pRow').click(); await page.locator('#acMenu [data-a="int"]').click(); await expect(page.locator('#setSheet')).toHaveClass(/\bon\b/);
   expect(errors).toEqual([]);
