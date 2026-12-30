@@ -65,7 +65,7 @@ def stage(s):
     s = round26.convert(s)   # design round Dec 26 (live too)
     s = wallet.convert(s)   # wallet and invitation link (staging until the owner says live)
     s = fbcard.convert(s)   # feedback card after the first saved trip (live too)
-    s = acctmenu.convert(s)   # account button and menu (live too)
+    s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (staging until the owner says live, Dec 29)
     def sub(old, new):
         nonlocal s
         if old not in s:

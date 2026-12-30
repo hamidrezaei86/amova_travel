@@ -1958,3 +1958,15 @@ html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32p
 /* the Settings sheet is solid, so nothing behind it shows through */
 html body:not(#_):not(#__) #setSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{background:rgba(12,30,33,.97)!important}
+
+/* Follow Amova: the social pages, in the account menu, not in Help */
+#acMenu .soc{padding:4px 12px 6px}
+#acMenu .soc small{display:block;font-size:12.5px;font-weight:600;opacity:.6;margin:2px 0 8px}
+#acMenu .soc .sr{display:flex;gap:10px}
+#acMenu .soc a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(27,156,148,.09);transition:transform .18s,background-color .18s}
+#acMenu .soc a:hover,#acMenu .soc a:focus-visible{transform:scale(1.08);background:rgba(27,156,148,.16);outline:none}
+html[data-theme="dark"] body:not(.nodark) #acMenu .soc a{background:rgba(234,244,242,.10)}
+html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover{background:rgba(234,244,242,.18)}
+#acMenu .soc svg{width:21px;height:21px;display:block}
+#acMenu .soc .tt{fill:#000}html[data-theme="dark"] body:not(.nodark) #acMenu .soc .tt{fill:#fff}
+@media (prefers-reduced-motion:reduce){#acMenu .soc a{transition:none}}
