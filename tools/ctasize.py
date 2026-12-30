@@ -13,6 +13,10 @@ html.embed body .cta,html.embed body .cta.teal,html.embed body .cta.coral{font-s
 html.embed body .bp-btn{font-size:14.5px!important;font-weight:700!important;min-height:44px!important;padding:8px 14px!important}
 html.embed body .ppbig .pbgo{font-size:14px!important;font-weight:700!important;min-height:44px!important}
 html.embed body .foot .cta{min-height:44px!important}
+/* the window zooms the panel (.9 side by side, .92 narrow): the buttons are set taller so they stay at least 44px on screen */
+html.embed.emb-side body .cta,html.embed.emb-side body .foot .cta,html.embed.emb-side body .bp-btn,html.embed.emb-side body .ppbig .pbgo{min-height:49px!important}
+html.embed.emb-narrow body #panel .body .cta,html.embed.emb-narrow body .bp-btn,html.embed.emb-narrow body .ppbig .pbgo{min-height:48px!important}
+html body .cta{text-align:center;text-wrap:balance}
 </style>
 """
 
