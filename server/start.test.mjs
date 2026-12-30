@@ -61,6 +61,7 @@ kv.set('onb:' + A, JSON.stringify({ ...rec, left: 0, usedAt: 1 })); [s, j] = awa
 
 // the same mailbox through Microsoft: one reward per person
 kv.set('mem:' + B, JSON.stringify({ memory: { sig: { pace: { relaxed: 1 } } } })); kv.set('trip:' + B, JSON.stringify({ trip: trip([pick(1), pick(2), pick(3)]) })); kv.set('ogr:' + B, JSON.stringify([{ id: 'x' }]));
+[s, j] = await call('GET', '/me/start', B); assert.deepEqual([j.on, j.why], [false, 'already']);   // the steps aren't even offered to a second account of the same person
 [s, j] = await call('POST', '/me/start', B, {}); assert.deepEqual([j.done, j.why], [false, 'already']); assert.equal(kv.get('onb:' + B), undefined);
 
 // an existing account: steps done before count, and connecting Claude or ChatGPT is the fourth step

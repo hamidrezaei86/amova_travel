@@ -1094,7 +1094,7 @@ export default {
       }
       if (p === '/me/start') {   // the first trip in four steps and its reward: GET says which steps the account has done, POST asks for the reward (start.js decides)
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
-        if (req.method === 'GET') return json(req, await startState(env, uid));
+        if (req.method === 'GET') return json(req, await startState(env, uid, sha));
         if (req.method === 'POST') { if (overCap(req, 'start')) return tooMany(req, 'start'); if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
           const r = await startFinish(env, uid, sha); if (r.now) EV['start:done'] = (EV['start:done'] || 0) + 1; return json(req, r); }
         return json(req, { error: 'not found' }, 404);
