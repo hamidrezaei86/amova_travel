@@ -186,4 +186,8 @@ for (const [where, w, h, cls] of [['the site on a computer', 1280, 800, ''], ['a
     const pin = page.locator('.pin.sugg').first(); await expect(pin).toBeVisible(); const b = await pin.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); expect(await page.evaluate(() => matchMedia('(hover:hover)').matches)).toBe(true); await page.mouse.down(); await page.mouse.up();
     await page.waitForTimeout(1800); const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();   // the pointer has not moved, the pin has
     const c = await page.evaluate(() => { const r = document.querySelector('.pppop').getBoundingClientRect(); return [r.top, innerWidth - r.right, r.left]; }); expect(Math.min(...c)).toBeGreaterThanOrEqual(0);
-    expect(errors).toEqual([]); }); });
+    expect(errors).toEqual([]); });
+  test('in the chat window the collapse button sits on the edge of the panel', async ({ page }) => {
+    await page.addInitScript(() => { window.AMOVA_EMBED = 1; }); await offline(page); await page.setViewportSize({ width: 900, height: 807 }); await open(page); await page.evaluate(() => document.documentElement.classList.add('embed', 'emb-side')); await page.waitForTimeout(500);
+    const [edge, mid] = await page.evaluate(() => { const p = document.querySelector('#panel').getBoundingClientRect(), b = document.querySelector('#rvCol').getBoundingClientRect(); return [p.right, b.left + b.width / 2]; }); expect(Math.abs(mid - edge)).toBeLessThan(16); });
+});
