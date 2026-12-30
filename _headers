@@ -4,6 +4,10 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(self), geolocation=(self), payment=(), usb=()
   Content-Security-Policy: frame-ancestors 'self' https://claude.ai https://*.claude.ai https://chatgpt.com https://*.oaiusercontent.com
+/airports.json
+  Access-Control-Allow-Origin: *
+/audio-guides/*
+  Access-Control-Allow-Origin: *
 /assets/*
   Cache-Control: public, max-age=14400
 /download/*
