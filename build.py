@@ -107,8 +107,16 @@ if live_only:
     lv, used_lv = split(src, 'app')
     (root / 'index.html').write_text(lv, encoding='utf-8')
     print('built index.html (live)')
-# keep only the files the two pages use now
+# keep the files the two pages use now, and the ones the live release before this one uses: a page that a browser or the
+# service worker still holds from before the release asks for those, and would open without its styling if they were gone (Dec 30 2026)
 keep = set(re.findall(r'assets/([\w.-]+)', (root / 'index.html').read_text(encoding='utf-8') + st))
+def _released(f):
+    import subprocess
+    for ref in ('origin/main', 'HEAD'):
+        try: return subprocess.run(['git', 'show', ref + ':' + f], cwd=root, capture_output=True, text=True, check=True).stdout
+        except Exception: pass
+    return ''
+keep |= set(re.findall(r'assets/([\w.-]+)', ''.join(_released(f) for f in ('index.html', 'staging/index.html'))))
 for f in assets.glob('*'):
     if re.match(r'(app|staging)\.[0-9a-f]{10}\.(js|css)$', f.name) and f.name not in keep: f.unlink()
 # the Amova app shown inside Claude (server/mcp-app.js) is generated from the live page; rebuild it with every live build so it never falls behind
