@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: Server checks (Stripe webhook, Trip Pass ending email and others; no network)
-        run: node --no-warnings pay.test.mjs && node --no-warnings hotelphotos.test.mjs && node --no-warnings hotelinfo.test.mjs && node --no-warnings weather.test.mjs && node --no-warnings passending.test.mjs && node --no-warnings oauth.test.mjs && node --no-warnings mcp.test.mjs && node --no-warnings apponly.test.mjs && node --no-warnings sightfilters.test.mjs && node --no-warnings waitlist.test.mjs && node --no-warnings geocode.test.mjs && node --no-warnings watch.test.mjs && node --no-warnings usage.test.mjs && node --no-warnings freenow.test.mjs && node --no-warnings wallet.test.mjs && node --no-warnings guide.test.mjs && node --no-warnings guidecheck.test.mjs
+        run: node --no-warnings pay.test.mjs && node --no-warnings hotelphotos.test.mjs && node --no-warnings hotelinfo.test.mjs && node --no-warnings weather.test.mjs && node --no-warnings passending.test.mjs && node --no-warnings oauth.test.mjs && node --no-warnings mcp.test.mjs && node --no-warnings apponly.test.mjs && node --no-warnings sightfilters.test.mjs && node --no-warnings waitlist.test.mjs && node --no-warnings geocode.test.mjs && node --no-warnings watch.test.mjs && node --no-warnings usage.test.mjs && node --no-warnings freenow.test.mjs && node --no-warnings wallet.test.mjs && node --no-warnings invitemail.test.mjs && node --no-warnings guide.test.mjs && node --no-warnings guidecheck.test.mjs
         working-directory: server
       - run: npm ci
         working-directory: tests
