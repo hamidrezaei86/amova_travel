@@ -20,6 +20,7 @@ import signup      # sign-up round, Dec 25 (live Dec 26, 2026: owner said "Yes. 
 import round26     # design round Dec 26: founding card, profile row, feedback button and thank-you note, coral collapse button (live Dec 26, 2026: owner said "Yes, right now.")
 import fbcard      # "How was planning this?" card after the first saved trip (live Dec 26, 2026: owner said "Implement it then.")
 import maplayers    # map layers button, Dec 29 (goes live with this pull request, merged only on the owner's yes)
+import askglow     # Ask Amova button glow, two options (staging only, Dec 29 2026)
 import acctmenu    # account button and menu at the bottom, language pop-up with flags, dark mode switch (live Dec 26, 2026: owner said "Yes, put it live")
 import wallet      # wallet in Settings and one invitation link per account, Dec 26 (live Dec 26, 2026: owner said "Yes. Make everything live.")
 import minimal     # minimal pass on the Plan screen, Dec 25 (live Dec 26, 2026: owner said "Yes. Make everything live.")
@@ -66,7 +67,8 @@ def stage(s):
     s = round26.convert(s)   # design round Dec 26 (live too)
     s = wallet.convert(s)   # wallet and invitation link (staging until the owner says live)
     s = fbcard.convert(s)   # feedback card after the first saved trip (live too)
-    s = acctmenu.convert(s)   # account button and menu (live too)
+    s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (staging until the owner says live, Dec 29)
+    s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (staging until the owner says live, Dec 29)
     s = maplayers.convert(s)   # map layers button (live too)
     def sub(old, new):
         nonlocal s
