@@ -276,7 +276,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); pushT = null; pushNow(true); } });
 function adoptRemote(remote, updated) { const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, step: S.step }, gk = S.settings?.gkey || '', pts = S.track?.points || [];
   pulling = true; S = { ...blank(), ...cleanTrip(remote), ...keep, updatedAt: updated, syncedAt: updated }; S.settings = { ...DEF, ...S.settings, gkey: gk }; S.track = { points: [], visited: {}, delays: {}, day: 0, ...S.track }; if (!S.track.points.length) S.track.points = pts;
-  S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; try { famSync(); } catch (e) {} if (typeof go === 'function') go(cities().length ? (S.step || 'who') : 'who'); }
+  S.syncHash = tripHash(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} pulling = false; try { famSync(); } catch (e) {} if (typeof go === 'function') go(cities().length && S.step && S.step !== 'who' ? S.step : 'where'); }
 async function cloudPull() {
   if (!cloudSess()) return; let j; try { const r = await apiFetch(tripPath()); if (r.status === 401) { localStorage.removeItem(SESS_KEY); return; } if (!r.ok) return; j = await r.json(); } catch (e) { return; }
   pulled = true; const remote = j?.trip, ru = j?.updated || 0;
@@ -287,7 +287,7 @@ async function cloudPull() {
   if (hashStr(JSON.stringify(remote)) === tripHash()) { S.syncHash = tripHash(); S.syncedAt = ru; try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} return; }   // same trip, nothing to do
   // both changed: take the account's newer version, keep this device's as a backup the user can restore
   const before = JSON.stringify(S); try { localStorage.setItem('roam_v2_backup', before); } catch (e) {}
-  adoptRemote(remote, ru); toast('Loaded the newer trip from your other device', () => { const b = JSON.parse(before); b.syncHash = ''; S = b; saveNow(); go(S.step || 'where'); });
+  adoptRemote(remote, ru); toast('Loaded the newer trip from your other device', () => { const b = JSON.parse(before); b.syncHash = ''; S = b; saveNow(); go(S.step && S.step !== 'who' ? S.step : 'where'); });
 }
 async function cloudSignIn(prov, token, idt) { track("signin:" + prov);
   if (!token || (prov !== 'google' && prov !== 'microsoft') || (prov === 'microsoft' && !idt)) return;
@@ -301,7 +301,7 @@ async function cloudStart() {   // already signed in from before the server exis
 async function deleteAccount() {
   if (!confirm('Delete your Amova account? Your trip is removed from Amova\'s server and this device. This can\'t be undone.')) return;
   try { if (cloudSess()) { const r = await apiFetch('/me', { method: 'DELETE' }); if (!r.ok && r.status !== 401) throw 0; } } catch (e) { toast('Could not reach Amova. Check your connection and try again.'); return; }
-  try { localStorage.removeItem(SESS_KEY); } catch (e) {} signOut(true); S = blank(); saveNow(); go('who'); toast('Account and trip deleted');
+  try { localStorage.removeItem(SESS_KEY); } catch (e) {} signOut(true); S = blank(); saveNow(); go('where'); toast('Account and trip deleted');
 }
 const freshTrip = () => { const t = { ...blank(), links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai, settings: { ...DEF, gkey: S.settings?.gkey || '', nav: S.settings?.nav || DEF.nav } }; famSeed(t.settings); return t; };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -2982,7 +2982,7 @@ function tlOpen(id) { const row = TLIB.find(x => x.id === id); if (!row) return;
   const keep = { links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, ai: S.ai };
   S = { ...blank(), ...t, ...keep, tripId: row.id, settings: { ...DEF, ...t.settings, gkey: S.settings?.gkey || '' }, step: 'plan', planHash: null, syncHash: '' }; try { famSync(); } catch (e) {} saveNow(); track('trips:open');
   $('#setSheet').classList.remove('on'); go(cities().length ? 'plan' : 'where'); toast('🧳 ' + row.name); }
-function tlNew() { tlKeep(); if (tlFull()) { toast('The free plan keeps 2 trips: delete one first, or get Amova Pro'); openPaywall('trips'); return; } S = freshTrip(); S.tripId = 't' + uid(); saveNow(); track('trips:new'); $('#setSheet').classList.remove('on'); go('who'); toast('A new trip: pick where you are going, and who is coming'); }
+function tlNew() { tlKeep(); if (tlFull()) { toast('The free plan keeps 2 trips: delete one first, or get Amova Pro'); openPaywall('trips'); return; } S = freshTrip(); S.tripId = 't' + uid(); saveNow(); track('trips:new'); $('#setSheet').classList.remove('on'); go('where'); toast('A new trip: pick where you are going, and who is coming'); }
 function renderTrips() { const el = $('#tripsBox'); if (!el) return; if (cities().length) { const i = TLIB.findIndex(x => x.id === S.tripId); if (i < 0) tlKeep(); }
   const today = isoDay(new Date()), grp = { now: [], next: [], past: [], undated: [] };
   TLIB.forEach(x => (!x.start ? grp.undated : x.end && x.end < today ? grp.past : x.start <= today ? grp.now : grp.next).push(x));
@@ -3399,7 +3399,7 @@ const liveHash = () => hashStr(JSON.stringify(liveBody()));
 function livePush() { if (!S.live?.key || liveApplying) return; if (liveHash() === S.live.h) return; clearTimeout(liveT); liveT = setTimeout(liveSend, 2500); }
 function liveApply(trip, rev) { liveApplying = true; const keep = {}; for (const k of LIVE_SKIP) keep[k] = S[k];
   const t = cleanTrip(trip); S = { ...blank(), ...t, ...keep, settings: { ...DEF, ...t.settings, gkey: S.settings?.gkey || '' } }; S.live = { ...S.live, rev }; S.live.h = liveHash(); S.planHash = null;
-  try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} liveApplying = false; if (typeof go === 'function') go(S.step || 'plan'); }
+  try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} liveApplying = false; if (typeof go === 'function') go(S.step === 'who' ? 'where' : (S.step || 'plan')); }
 async function liveSend() {
   if (!S.live?.key || liveBusy) return; liveBusy = true; const body = liveBody(), h = hashStr(JSON.stringify(body));
   try { const r = await fetchT(`${API}/live/${S.live.id}`, 15000, { method: 'PUT', headers: { 'Content-Type': 'text/plain', 'X-Live-Key': S.live.key }, body: JSON.stringify({ trip: body, base: S.live.rev }) }); const j = await r.json().catch(() => ({}));
@@ -5936,7 +5936,7 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
 function bpWelcome() { try { if (cities().length) return '';
   return `<div class="bp-pass bp-welcome" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>New trip</span></div>
     <div class="bp-route"><div class="bp-code"><b>YOU</b><span>Leaving from home</span></div><div class="bp-mid"><svg viewBox="0 0 90 22" aria-hidden="true" focusable="false"><path d="M2 11 H76" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="M74 4 L88 11 L74 18 Z" fill="#fff"/></svg></div><div class="bp-code r"><b class="bp-q">???</b><span>Where to?</span></div></div></div>
-    <div class="bp-wtiles"><div class="bp-wt"><span>Step 1</span><b>Your cities</b></div><div class="bp-wt"><span>Step 2</span><b>Who's coming</b></div><div class="bp-wt"><span>Step 3</span><b>Places and hotels</b></div><div class="bp-wt"><span>Step 4</span><b>Day by day plan</b></div></div>
+    <div class="bp-wtiles"><div class="bp-wt"><span>Step 1</span><b>Your cities</b></div><button type="button" class="bp-wt" data-whoopen><span>Step 2</span><b>Who's coming</b></button><div class="bp-wt"><span>Step 3</span><b>Places and hotels</b></div><div class="bp-wt"><span>Step 4</span><b>Day by day plan</b></div></div>
     <div class="bp-perf" aria-hidden="true"><i></i></div>
     <div class="bp-wbtns"><button class="bp-ghost" data-bpsample="1">See a sample trip</button><button class="bp-btn" data-bpgo="where" data-bpc="">Start planning</button></div></div>`; } catch (e) { return ''; } }
 function bpSample() { S = freshTrip(); S.settings.startDate = plus(14); S.step = 'where';
