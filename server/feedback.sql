@@ -26,4 +26,5 @@ CREATE TABLE IF NOT EXISTS feedback (
   earlier INTEGER NOT NULL DEFAULT 0   -- brought in from before the log existed
 );
 CREATE INDEX IF NOT EXISTS feedback_state ON feedback (state, at);
-CREATE INDEX IF NOT EXISTS feedback_uid ON feedback (uid);
+CREATE INDEX IF NOT EXISTS feedback_uid ON feedback (uid, at);
+CREATE INDEX IF NOT EXISTS feedback_at ON feedback (at);

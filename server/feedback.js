@@ -2,14 +2,19 @@
 // the user who submitted that, time and everything"). Rows live in the D1 database amova-travel-feedback (binding FB, table in feedback.sql).
 // Who sent it comes only from the signed session, never from the request. Not kept: IP address, location, sign-in tokens, payments, fellow travelers.
 // The words are written by strangers: they are stored through bound parameters and shown as plain text.
-const YEAR = 365 * 864e5, DAY_CAP = 300;   // the privacy page says one year; DAY_CAP stops a flood from filling the log
+const YEAR = 365 * 864e5;   // the privacy page says one year
+const VISITOR_CAP = 300, ACCOUNT_CAP = 30;   // notes a day from all visitors together, and from one account. Accounts have their own cap, so a flood of visitor notes never shuts them out
 const SCREENS = { where: 'Where', who: 'Who', explore: 'Explore', stay: 'Stay', plan: 'Plan', go: 'Go' };
 const iso = t => new Date(t).toISOString().slice(0, 19) + 'Z';
-// one line of plain text: no control or invisible direction characters, cut to length
-const line = (t, n) => (typeof t === 'string' || typeof t === 'number' ? String(t) : '').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]+/g, ' ').trim().slice(0, n);
-const words = (t, n) => (typeof t === 'string' ? t : '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').trim().slice(0, n);
-const date = t => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? t : '');
-export const okMail = t => (/^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(typeof t === 'string' ? t.trim() : '') ? t.trim().slice(0, 120) : '');
+// Characters nobody can see (control, direction, tag letters and the like) could hide words from the person reading a note, so they become spaces.
+// Kept: the joiners that Farsi, Arabic and emoji need (U+200C, U+200D, U+FE0F) and line breaks in the message.
+const HIDDEN = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e0fff}]+/gu;
+const cut = (t, n) => { t = t.trim().slice(0, n); return /[\ud800-\udbff]$/.test(t) ? t.slice(0, -1) : t; };   // never half an emoji
+const words = (t, n) => cut((typeof t === 'string' ? t : '').replace(/\r\n?/g, '\n').replace(HIDDEN, ' '), n);
+const line = (t, n) => cut(words(typeof t === 'number' ? String(t) : t, 8000).replace(/\n+/g, ' '), n);
+const like = (t, r) => (typeof t === 'string' && r.test(t) ? t : '');   // a string of the right shape, or nothing (a list would pass r.test too)
+const date = t => like(t, /^\d{4}-\d{2}-\d{2}$/);
+export const okMail = t => like(typeof t === 'string' ? t.trim() : '', /^[^@\s<>"\p{C}]{1,64}@[^@\s<>"\p{C}]{1,100}\.[^@\s<>"\p{C}]{1,24}$/u);
 
 export function deviceOf(ua) {   // "Windows PC", "Chrome 143": enough to repeat a fault, read from the browser's own line
   const v = r => (ua.match(r) || [])[1] || '';
@@ -31,7 +36,7 @@ function localTime(t, tz) {   // the sender's clock; an unknown zone name is dro
 
 // j: the request body. who: { uid, user } of the signed-in account, null for a visitor. told: the app said whether the person is signed in
 export function feedbackRow(j, { who, ua = '', origin = '', membership = '', now = Date.now() }) {
-  ua = line(ua, 160); const c = j.ctx && typeof j.ctx === 'object' && !Array.isArray(j.ctx) ? j.ctx : null, first = /^\[first trip\] /.test(j.m || ''), u = who?.user || {};
+  ua = line(ua, 160); const c = j.ctx && typeof j.ctx === 'object' && !Array.isArray(j.ctx) ? j.ctx : null, first = /^\[first trip\] /.test(typeof j.m === 'string' ? j.m : ''), u = who?.user || {};
   const [at_local, tz] = c && line(c.tz, 60) ? localTime(now, line(c.tz, 60)) : ['', ''];
   const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
   return { id: 'fb-' + iso(now).slice(0, 10).replace(/-/g, '') + '-' + rnd, at: iso(now), at_local, tz,
@@ -39,34 +44,38 @@ export function feedbackRow(j, { who, ua = '', origin = '', membership = '', now
     signed_in: who ? 1 : c ? 0 : null, uid: who ? who.uid : '', name: who ? line(u.name, 80) : '', email: who ? okMail(u.email) : '', joined: who && u.since ? iso(u.since) : '', membership: who ? membership : '',
     reply_to: okMail(j.mail), lang: line(c?.lang, 8), screen: Object.hasOwn(SCREENS, String(j.step)) ? SCREENS[j.step] : '', trip: line(c?.trip, 120), cities: Array.isArray(c?.cities) ? c.cities.slice(0, 20).map(x => line(x, 40)).filter(Boolean).join(', ').slice(0, 300) : '',
     trip_start: date(c?.start), trip_end: date(c?.end), city_count: Math.max(0, Math.min(99, Math.floor(+j.cities) || 0)),
-    ...deviceOf(ua), window_size: /^\d{2,5}x\d{2,5}$/.test(c?.view || '') ? c.view : '', ua, app_version: line(j.v, 40), source: sourceOf(origin, ua, c?.host), test: c?.test === 1 ? 1 : 0 };
+    ...deviceOf(ua), window_size: like(c?.view, /^\d{2,5}x\d{2,5}$/), ua, app_version: line(j.v, 40), source: sourceOf(origin, ua, c?.host), test: c?.test === 1 ? 1 : 0 };
 }
 
-const put = (db, r) => { const k = Object.keys(r); return db.prepare(`INSERT OR IGNORE INTO feedback (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`).bind(...Object.values(r)).run(); };
+const put = (db, r) => { const k = Object.keys(r); return db.prepare(`INSERT INTO feedback (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')}) ON CONFLICT(id) DO NOTHING`).bind(...Object.values(r)).run(); };
+// every note waiting in KV (fbq:), all pages; one that can't be read comes with r null
+async function waiting(kv) {
+  const out = []; let cursor;
+  do { const p = await kv.list({ prefix: 'fbq:', cursor }); for (const { name } of p.keys) { let r = null; try { r = JSON.parse(await kv.get(name)); } catch (e) {} out.push({ name, r }); } cursor = p.list_complete ? undefined : p.cursor; } while (cursor);
+  return out;
+}
 // Keeps the note: 'saved', 'again' (the same words from the same person in the last 2 minutes: a second tap), 'full' (the day's cap). When the log can't be
-// reached the note waits whole in KV (fbq:) and sweep() brings it in; if that fails too this throws, and the form keeps the person's words.
+// reached the note waits whole in KV (fbq:) and sweepFeedback() brings it in; if that fails too this throws, and the form keeps the person's words.
 export async function saveFeedback(env, r) {
   try {
-    const since = iso(Date.parse(r.at) - 12e4), day = iso(Date.parse(r.at) - 864e5);
-    const c = await env.FB.prepare('SELECT (SELECT count(*) FROM feedback WHERE at > ?1) AS n, (SELECT id FROM feedback WHERE at > ?2 AND message = ?3 AND uid = ?4 AND reply_to = ?5 AND ua = ?6 LIMIT 1) AS dup').bind(day, since, r.message, r.uid, r.reply_to, r.ua).first();
-    if (c?.dup) return 'again'; if (c?.n >= DAY_CAP) return 'full';
+    const t = Date.parse(r.at), c = await env.FB.prepare('SELECT (SELECT count(*) FROM feedback WHERE at > ?1 AND uid = ?4) AS n, (SELECT id FROM feedback WHERE at > ?2 AND message = ?3 AND uid = ?4 AND reply_to = ?5 AND ua = ?6 LIMIT 1) AS dup').bind(iso(t - 864e5), iso(t - 12e4), r.message, r.uid, r.reply_to, r.ua).first();
+    if (c?.dup) return 'again'; if (c?.n >= (r.uid ? ACCOUNT_CAP : VISITOR_CAP)) return 'full';
     await put(env.FB, r);
   } catch (e) { console.error('feedback log: ' + e.message); await env.AMOVA.put('fbq:' + r.id, JSON.stringify(r), { expirationTtl: YEAR / 1000 }); }
   return 'saved';
 }
 export const markEmailed = (env, id) => env.FB.prepare('UPDATE feedback SET emailed = 1 WHERE id = ?').bind(id).run();
-// once a day: bring in notes that waited in KV, and forget notes older than a year
+// once a day: forget notes older than a year, and bring in notes that waited in KV
 export async function sweepFeedback(env, now = Date.now()) {
-  let moved = 0; const list = await env.AMOVA.list({ prefix: 'fbq:', limit: 100 });
-  for (const k of list.keys) { const t = await env.AMOVA.get(k.name); try { if (t) { await put(env.FB, JSON.parse(t)); moved++; } await env.AMOVA.delete(k.name); } catch (e) { console.error('feedback still waiting: ' + k.name + ' ' + e.message); } }
-  await env.FB.prepare('DELETE FROM feedback WHERE at < ?').bind(iso(now - YEAR)).run(); return moved;
+  await env.FB.prepare('DELETE FROM feedback WHERE at < ?').bind(iso(now - YEAR)).run(); let moved = 0;
+  for (const { name, r } of await waiting(env.AMOVA)) try { if (!r) throw new Error('not readable'); await put(env.FB, r); await env.AMOVA.delete(name); moved++; } catch (e) { console.error('feedback still waiting: ' + name + ' ' + e.message); }
+  return moved;
 }
-// the account is being deleted: its notes go too, also any sent signed out with the account's address
+// the account is being deleted: its notes go too, and any a visitor sent with the account's address. Notes of other accounts stay, whatever address they typed
 export async function forgetFeedback(env, uid, mail) {
-  const m = okMail(mail).toLowerCase();
-  await env.FB.prepare("DELETE FROM feedback WHERE uid = ?1 OR (?2 <> '' AND (lower(email) = ?2 OR lower(reply_to) = ?2))").bind(uid, m).run();
-  const list = await env.AMOVA.list({ prefix: 'fbq:', limit: 100 });
-  for (const k of list.keys) { const r = JSON.parse(await env.AMOVA.get(k.name) || '{}'); if (r.uid === uid || (m && [r.email, r.reply_to].some(x => String(x || '').toLowerCase() === m))) await env.AMOVA.delete(k.name); }
+  const m = okMail(mail).toLowerCase(), theirs = r => r.uid === uid || (!r.uid && m && String(r.reply_to || '').toLowerCase() === m);
+  await env.FB.prepare("DELETE FROM feedback WHERE uid = ?1 OR (uid = '' AND ?2 <> '' AND lower(reply_to) = ?2)").bind(uid, m).run();
+  for (const { name, r } of await waiting(env.AMOVA)) if (r && theirs(r)) await env.AMOVA.delete(name);
 }
 // the owner dashboard's list, newest first
 export async function listFeedback(env, n = 100) {
