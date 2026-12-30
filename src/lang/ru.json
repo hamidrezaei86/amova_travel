@@ -2298,7 +2298,18 @@
   "Useful stops": "Полезные места",
   "Toilets, pharmacies, cash": "Туалеты, аптеки, банкоматы",
   "Zoom in to see these": "Приблизьте карту, чтобы увидеть их",
-  "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая"
+  "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая",
+  "Trip emails": "Письма о поездке",
+  "A note and a stamp when you reach each stop, and one when you're back home. You choose for each trip.": "Письмо и марка в каждом пункте поездки и ещё одно, когда вы вернётесь домой. Вы решаете отдельно для каждой поездки.",
+  "Are you going on this trip?": "Вы едете в эту поездку?",
+  "We'll email you a note and a stamp when you reach each stop, and one when you're back home. It follows your plan's dates, never your location.": "В каждом пункте поездки мы пришлём вам письмо и марку, и ещё одно, когда вы вернётесь домой. Мы смотрим на даты плана, а не на ваше местоположение.",
+  "Yes, I'm going": "Да, еду",
+  "Emails on": "Письма включены",
+  "Emails off": "Письма выключены",
+  "Trip emails are on for this trip. You can turn them off in Settings, Trips.": "Письма для этой поездки включены. Отключить их можно в разделе «Настройки», «Поездки».",
+  "That wasn't saved. Please try again in a moment.": "Не сохранилось. Попробуйте ещё раз чуть позже.",
+  "Sign in to see this trip.": "Войдите, чтобы увидеть эту поездку.",
+  "This trip isn't in your account anymore.": "Этой поездки больше нет в вашем аккаунте."
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Убрать из выбранного: $1",
