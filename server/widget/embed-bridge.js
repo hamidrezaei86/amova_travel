@@ -92,33 +92,37 @@
       + 'html[data-theme="dark"] #embedSay{background:#16302f;color:#eaf5f3}#embedSay .q{display:block;font-size:13px;opacity:.66;margin:0 26px 6px 0;overflow-wrap:anywhere}#embedSay p{margin:0 0 6px;overflow-wrap:anywhere}#embedSay p:last-child{margin:0}'
       + '#embedSay ul{list-style:none;margin:0;padding:0}#embedSay li{margin:0 0 5px}#embedSay li.no{color:#a3472f}html[data-theme="dark"] #embedSay li.no{color:#ffb59d}'
       + '#embedSay .x{position:absolute;right:6px;top:6px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.7}'
-      + '#embedSay .esrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#embedSay .eschip{border:0;border-radius:999px;padding:9px 14px;min-height:38px;font:600 13.5px inherit;font-family:inherit;background:rgba(11,125,112,.12);color:inherit;cursor:pointer}'
+      + '#embedSay .esrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#embedSay .eschip{max-width:100%;overflow-wrap:anywhere;text-align:start;border:0;border-radius:999px;padding:9px 14px;min-height:38px;font:600 13.5px inherit;font-family:inherit;background:rgba(11,125,112,.12);color:inherit;cursor:pointer}'
       + '#embedSay .dots i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:currentColor;opacity:.3;animation:embDot 1.1s infinite}#embedSay .dots i:nth-child(2){animation-delay:.18s}#embedSay .dots i:nth-child(3){animation-delay:.36s}@keyframes embDot{40%{opacity:1}}@media (prefers-reduced-motion:reduce){#embedSay .dots i{animation:none}}';
     document.head.appendChild(st); }
   function sayCard(o) {   // o: request, busy, body, done[], failed[], html, options[], undo, keep
-    css(); clearTimeout(cardT); var d = document.getElementById('embedSay'); if (!d) { d = document.createElement('div'); d.id = 'embedSay'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite'); document.body.appendChild(d); }
+    css(); clearTimeout(cardT); var d = document.getElementById('embedSay'); if (!d) { d = document.createElement('div'); d.id = 'embedSay'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite'); d.hidden = true; document.body.appendChild(d); }
     var h = '<button type="button" class="x" aria-label="Close">×</button>' + (o.request ? '<span class="q">“' + esc(String(o.request).slice(0, 220)) + '”</span>' : '');
     if (o.busy) h += '<p><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span> ' + esc(o.busy) + '</p>';
     if (o.body) h += String(o.body).split(/\n+/).filter(Boolean).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
     if ((o.done || []).length || (o.failed || []).length) h += '<ul>' + (o.done || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + (o.failed || []).map(function (t) { return '<li class="no">' + esc(t) + '</li>'; }).join('') + '</ul>';
     if (o.html) h += o.html;
-    if (o.undo || (o.options || []).length) h += '<div class="esrow">' + (o.options || []).map(function (t) { return '<button type="button" class="eschip" data-opt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + (o.undo ? '<button type="button" class="eschip" data-emundo>Undo</button>' : '') + '</div>';
+    if (o.undo || (o.options || []).length) h += '<div class="esrow">' + (o.options || []).map(function (t) { return '<button type="button" class="eschip" data-opt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + (o.undo ? '<button type="button" class="eschip" data-emundo="' + (o.undo === 'sure' ? 'sure' : '') + '">' + (o.undo === 'sure' ? 'Undo anyway' : 'Undo') + '</button>' : '') + '</div>';
     d.innerHTML = h; d.hidden = false; d.scrollTop = 0;
     d.onclick = function (e) { var b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('x')) { d.hidden = true; return; }
       if (b.dataset.opt) { d.hidden = true; req('ui/message', { role: 'user', content: [{ type: 'text', text: b.dataset.opt }] }).catch(function () {}); return; }   // the choice goes back to the assistant, as the person's own message
-      if ('emundo' in b.dataset) { undoLast(); sayCard({ body: 'Undone. The trip is as it was before.' }); } };
-    if (!o.keep && !o.busy) cardT = setTimeout(function () { d.hidden = true; }, 14000);
+      if ('emundo' in b.dataset) { if (b.dataset.emundo !== 'sure' && laterEdits()) { sayCard({ body: 'You changed the trip after this. Undo takes those changes back too.', undo: 'sure', keep: 1 }); return; }
+        sayCard({ body: undoLast() ? 'Undone. The trip is as it was before.' : 'There is nothing to undo.' }); push(); } };
+    var later = function (ms) { cardT = setTimeout(function () { if (d.matches(':hover') || d.contains(document.activeElement)) return later(4000); d.hidden = true; }, ms); }; if (!o.keep && !o.busy) later(14000);
   }
 
   function hideCard() { var d = document.getElementById('embedSay'); if (d) d.hidden = true; }
 
   // ---- changes ----
   function plain(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
-  function placeByName(n) {   // "Petrin" finds Petřín, "the castle" finds Prague Castle when it is the only one
+  function placeByName(n, sure) {   // "Petrin" finds Petřín, "the castle" finds Prague Castle when it is the only one; sure: for removing and moving, not when several fit
     var w = plain(n).replace(/^(the|la|le|el|il) /, ''); if (!w) return null; var L = S.places.filter(function (p) { return p.type !== 'base' && !(p.auto && p.skip); }), k = L.map(function (p) { return plain(p.name); });
-    var i = k.indexOf(w); if (i >= 0) return L[i]; var part = L.filter(function (p, j) { return w.length > 2 && (k[j].includes(w) || (k[j].length > 3 && w.includes(k[j]))); }); if (part.length) return part.find(function (p) { return !p.skip; }) || part[0];
-    var words = w.split(' ').filter(function (x) { return x.length > 3; }); var m = L.filter(function (p, j) { return words.length && words.every(function (x) { return k[j].includes(x); }); }); return m.length === 1 ? m[0] : null; }
+    var i = k.indexOf(w); if (i >= 0) return L[i]; var W = w.split(' ').filter(function (x) { return x.length > 2; }), has = function (name, x) { return (' ' + name).includes(' ' + x); };
+    var m = L.filter(function (p, j) { return W.length && W.every(function (x) { return has(k[j], x); }); }), live = m.filter(function (p) { return !p.skip; }); if (live.length) m = live;
+    if (!m.length && !sure) m = L.filter(function (p, j) { return k[j].length > 3 && has(w, k[j]); });
+    if (!m.length && sure && W.length > 1) m = L.filter(function (p, j) { var q = W.filter(function (x) { return has(k[j], x); }).length; return q && q >= W.length - 1 && k[j].split(' ').length <= W.length && has(k[j], W[0]); });   // "Petrin tower" for Petřín Lookout Tower's short name, not "Prague Castle restaurant" for Prague Castle
+    return m.length === 1 || (m.length && !sure) ? m[0] : m.length ? { many: m.map(function (p) { return p.name; }) } : null; }
   function planOk() { return !!(S.plans && S.planHash === planHash() && PL().days.length === tripDates().length); }
   async function built(ms) { var t = Date.now(); while (Date.now() - t < ms) { if (planOk()) return true; if (S.step !== 'plan') { await ensurePlan(); return planOk(); } await sleep(200); } return planOk(); }
   var AGE = function (n) { return n < 1 ? 'baby' : n < 4 ? 'toddler' : n < 6 ? 'preschool' : n < 10 ? 'kid' : n < 13 ? 'tween' : 'teen'; };
@@ -131,18 +135,22 @@
     FAM.members = [me].concat(A, K, P); delete st.who; famSave(); S.planHash = null;
     var n = 1 + A.length, o = [n + (n === 1 ? ' adult' : ' adults')]; if (K.length) o.push(K.length + (K.length === 1 ? ' child' : ' children') + (kids ? ' (' + kids.join(', ') + ')' : '')); if (P.length) o.push(P.map(function (p) { return famAge(p.age)[1].toLowerCase(); }).join(', ')); return '👥 ' + o.join(', '); }
   var FOODW = { local: /local|traditional/, seafood: /sea ?food|fish/, italian: /italian|pizza|pasta/, asian: /asian|japanese|chinese|thai|sushi|korean|vietnam/, veg: /vegetarian|veggie/, vegan: /vegan/, halal: /halal/, street: /street/, fine: /fine|michelin|gourmet/, sweet: /sweet|dessert|pastr|gelato|cake/ };
+  function toMine(n, text) { var cc = (String(text || '').toUpperCase().match(/\b[A-Z]{3}\b/g) || []).filter(function (c) { return FX[c]; })[0] || (/€/.test(text) ? 'EUR' : /£/.test(text) ? 'GBP' : ''); return cc && cc !== myCurrency() ? fxTo(n, cc, myCurrency()) : n; }
   function setPref(a) { var st = S.settings, k = a.key, v = String(a.value == null ? '' : a.value).trim(), l = v.toLowerCase();
     if (k === 'currency') { var c = v.toUpperCase(); if (!FX[c]) return { no: 'Amova doesn\'t have the currency ' + v }; try { localStorage.setItem('amova.currency', c); } catch (e) {} if (+st.budget) st.budget = Math.round(fxTo(+st.budget, a.from, c)); st.currency = c; return { ok: '💱 Prices in ' + c }; }
     if (k === 'transport') { var md = l === 'drive' ? ['walk', 'drive'] : l === 'transit' ? ['walk', 'metro', 'bus'] : l === 'walk' ? ['walk'] : null; if (!md) return { no: 'Getting around can be walk, transit or drive' }; st.modes = md; st.mode = l === 'drive' ? 'car' : 'foot'; S.matrix = null; return { ok: '🧭 Getting around: ' + (l === 'drive' ? 'by car' : l === 'transit' ? 'walking and public transport' : 'on foot'), re: 1 }; }
     if (k === 'food') { var fd = Object.keys(FOODW).filter(function (f) { return FOODW[f].test(l); }); if (!fd.length) return { no: 'No food choice in Amova matches “' + v + '”' }; famEnsureMe().foods = fd; st.foods = fd; try { famSave(); } catch (e) {} for (var sk in spotCache) delete spotCache[sk]; return { ok: '🍽️ Food: ' + v }; }
     if (k === 'hotel_stars') { PREF.hotel.stars = Math.max(0, Math.min(5, Math.round(+v || 0))); savePref(); return { ok: '🏨 Hotels with ' + PREF.hotel.stars + ' stars or more', stay: 1 }; }
-    if (k === 'hotel_max_per_night') { PREF.hotel.max = String(Math.round(parseFloat(v.replace(/[^\d.]/g, '')) || 0) || ''); savePref(); return { ok: '🏨 Hotels up to ' + PREF.hotel.max + ' a night', stay: 1 }; }
+    if (k === 'hotel_max_per_night') { var hm = parseFloat(v.replace(/[^\d.]/g, '')); if (!(hm > 0)) return { no: 'How much a night at most?' }; PREF.hotel.max = String(Math.round(toMine(hm, v))); savePref(); return { ok: '🏨 Hotels up to ' + money(+PREF.hotel.max, myCurrency()) + ' a night', stay: 1 }; }
+    if (k === 'budget' && !/\d/.test(v) && !/^(none|no|0|)$/.test(l)) return { no: 'What is the budget, as a number?' };
+    if (k === 'step_free') { var mm = famEnsureMe(), yes = !/^(no|false|off)$/.test(l); mm.needs = (mm.needs || []).filter(function (q) { return q !== 'stepfree'; }).concat(yes ? ['stepfree'] : []); mm.walk = yes ? 'easy' : mm.walk; famSave(); try { famLimits(); } catch (e) {} return { ok: yes ? '♿ Step-free access and shorter walks' : 'Step-free access off', re: 1 }; }
     var D = { crowds: ['crowds', { avoid: 'Avoid crowds', fine: 'Crowds are fine' }], mornings: ['chrono', { early: 'Early start', either: 'Any morning', late: 'Late start' }], evenings: ['nightlife', { quiet: 'Quiet evenings', either: 'Any evening', out: 'Evenings out' }] }[k];
     if (D) { if (!D[1][l]) return { no: 'Not a choice for ' + k + ': ' + v }; st[D[0]] = l; var me = famEnsureMe(); me[D[0]] = l; try { famLimits(); } catch (e) {} return { ok: '⚙️ ' + D[1][l], re: 1 }; }
     return null; }
-  function undoLast() { var u = askUndos[askUndos.length - 1]; if (!u || u.trip !== (S.tripId || '')) return false; if (u.x) { try { FAM.members = JSON.parse(u.x.fam); famSave(); } catch (e) {} try { localStorage.setItem('amova.currency', u.x.cur); } catch (e) {} S.purpose = u.x.pur; PREF.hotel = JSON.parse(u.x.hotel); savePref(); } u.sure = true; var b = document.createElement('button'); b.hidden = true; b.dataset.askundo = u.id; document.body.appendChild(b); b.click(); b.remove(); return true; }
+  function laterEdits() { var u = askUndos[askUndos.length - 1]; return !!(u && u.trip === (S.tripId || '') && u.after !== undoMark()); }
+  function undoLast() { var u = askUndos[askUndos.length - 1]; if (u && u.old) { askUndos.pop(); try { adoptRemote(u.old, Date.now()); aim(); refit(); } catch (e) {} return true; } if (!u || u.trip !== (S.tripId || '')) return false; if (u.x) { try { FAM.members = JSON.parse(u.x.fam); famSave(); } catch (e) {} try { localStorage.setItem('amova.currency', u.x.cur); } catch (e) {} S.purpose = u.x.pur; PREF.hotel = JSON.parse(u.x.hotel); savePref(); } u.sure = true; var b = document.createElement('button'); b.hidden = true; b.dataset.askundo = u.id; document.body.appendChild(b); b.click(); b.remove(); return true; }
   var LAB = { pace: function (v) { return { relaxed: 'A relaxed pace', balanced: 'A balanced pace', packed: 'Full days' }[v] || 'Pace: ' + v; }, stamina: function (v) { return { easy: 'Easy on the legs', moderate: 'A moderate amount of walking', strong: 'Lots of walking is fine' }[v] || 'Walking: ' + v; }, dayStarts: function (v) { return 'Days start at ' + v; }, dayEnds: function (v) { return 'Days end around ' + v; } };
-  var STRUCT = { add_city: 1, remove_city: 1, move_city: 1, replace_city: 1, swap_cities: 1, set_nights: 1, set_start: 1, set_travellers: 1, set_preference: 1, set_purpose: 1, new_trip: 1, undo: 0, save: 9 };
+  var STRUCT = { new_trip: -1, undo: -2, add_city: 1, remove_city: 1, move_city: 1, replace_city: 1, swap_cities: 1, set_nights: 1, set_start: 1, set_travellers: 1, set_preference: 1, set_purpose: 1, save: 9 };
   function miss(a) {   // why nothing happened, in words the person can use
     var d = +a.day, n = tripDates().length;
     if (/_place$|set_meal/.test(a.type) && a.day != null && (d < 1 || d > n)) return 'This trip has ' + n + ' days, so there is no day ' + a.day;
@@ -150,20 +158,34 @@
     if (a.type === 'set_nights' || a.type === 'move_city') return (a.city || 'That city') + ' isn\'t on this trip';
     if (a.type === 'set_start') return 'The start date has to be a day from today on';
     return 'Couldn\'t do this one: ' + (a.name || a.city || a.key || a.type).toString().replace(/_/g, ' '); }
+  function hhmm(t) { t = String(t || '').trim().toLowerCase(); if (WHEN[t]) return WHEN[t]; var m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/.exec(t); if (!m) return ''; var h = +m[1] % (m[3] ? 12 : 24) + (m[3] === 'pm' ? 12 : 0); return (h < 10 ? '0' : '') + h + ':' + (m[2] || '00'); }
+  var WHEN = { morning: '09:30', noon: '12:00', afternoon: '14:00', evening: '18:00' };
   async function change(a) {
-    var acts = (a.actions || []).filter(Boolean).slice(0, 20), done = [], failed = [], undo = null, again = false, stay = false, needPlan = false, day = 0, sign = false;
-    if (!acts.length) return txt('Nothing to change was given.');
-    if (!cities().length && acts[0].type !== 'new_trip') { if (acts[0].type === 'add_city') acts = [{ type: 'new_trip', destinations: acts.filter(function (x) { return x.type === 'add_city'; }).map(function (x) { return { city: x.name || x.city, nights: x.nights, places: x.places }; }) }].concat(acts.filter(function (x) { return x.type !== 'add_city'; })); else return txt('There is no trip in the window yet: use change_trip with new_trip and the cities first.'); }
+    var missing = function (list) { (Array.isArray(list) ? list : []).slice(0, 8).forEach(function (n) { if (!placeByName(n)) failed.push('Couldn\'t find ' + n + ' on the map'); }); };
+    var acts = (Array.isArray(a.actions) ? a.actions : []).filter(function (x) { return x && typeof x === 'object' && typeof x.type === 'string'; }).slice(0, 20), done = [], failed = [], undo = null, again = false, stay = false, undone = false, needPlan = false, day = 0, sign = false;
+    if (!acts.length) { sayCard({ request: a._request, failed: ['Say what to change, for example "add Rome for two nights"'], keep: 1 }); return txt('Nothing was changed: no action was given.'); }
+    if (!cities().length && acts[0].type !== 'new_trip') { if (acts[0].type === 'add_city') acts = [{ type: 'new_trip', destinations: acts.filter(function (x) { return x.type === 'add_city'; }).map(function (x) { return { city: x.name || x.city, nights: x.nights, places: x.places }; }) }].concat(acts.filter(function (x) { return x.type !== 'add_city'; })); else { sayCard({ request: a._request, failed: ['There is no trip here yet. Say where you want to go.'], keep: 1 }); return txt('Nothing was changed: there is no trip in the window yet. Use change_trip with new_trip and the cities first.'); } }
     document.querySelectorAll('.sheet.on').forEach(function (x) { x.classList.remove('on'); });
     var fresh = acts.some(function (x) { return x.type === 'new_trip'; }), cur0 = myCurrency();
     if (!fresh && acts[0].type !== 'undo') { if (!S.tripId && cities().length) try { tlKeep(); } catch (e) {} cities().forEach(function (c) { legFor(c); }); }
-    var before = JSON.stringify(UNDO_KEYS.map(function (k) { return S[k] == null ? null : S[k]; })), trip0 = S.tripId || '', more = function () { return { fam: JSON.stringify(FAM.members), cur: myCurrency(), pur: S.purpose || '', hotel: JSON.stringify(PREF.hotel) }; }, x0 = more();
+    var old = fresh && cities().length ? tripForCloud() : null, before = JSON.stringify(UNDO_KEYS.map(function (k) { return S[k] == null ? null : S[k]; })), trip0 = S.tripId || '', more = function () { return { fam: JSON.stringify(FAM.members), cur: myCurrency(), pur: S.purpose || '', hotel: JSON.stringify(PREF.hotel) }; }, x0 = more();
     acts = acts.map(function (x, i) { return [x, i]; }).sort(function (x, y) { var r = function (t) { return t in STRUCT ? STRUCT[t] : 2; }; return r(x[0].type) - r(y[0].type) || x[1] - y[1]; }).map(function (x) { return x[0]; });
     for (var i = 0; i < acts.length; i++) { var x = Object.assign({}, acts[i]), t = x.type, r = null;
       try {
-        if (t === 'undo') { undoLast() ? done.push('↩️ Last change undone') : failed.push('There is no change to undo'); continue; }
+        if (t === 'undo') { if (undoLast()) { done.push('↩️ Last change undone'); before = JSON.stringify(UNDO_KEYS.map(function (k) { return S[k] == null ? null : S[k]; })); trip0 = S.tripId || ''; x0 = more(); undone = true; } else failed.push('There is no change to undo'); continue; }
         if (t === 'save') { r = await saveToAccount(); if (r === NEED) { sign = true; failed.push('Sign in to Amova to save this trip'); } else done.push('☁️ ' + r); continue; }
-        if (t === 'new_trip') { r = await call('amova_set_up_trip', x); /^Set up/.test(r.content[0].text) ? done.push('🧳 New trip: ' + cities().map(function (c) { return c.name; }).join(', ')) : failed.push(r.content[0].text); AUTO = false; savedHash = ''; continue; }
+        if (t === 'new_trip') { var want = (Array.isArray(x.destinations) ? x.destinations : []).filter(function (d) { return d && d.city; }).slice(0, 8), st0 = S.settings || {}; r = await call('amova_set_up_trip', { destinations: want, start_date: x.date || (st0.startDate > isoDay(new Date()) ? st0.startDate : undefined), pace: st0.pace, travellers: +st0.guests || undefined });
+          if (!/^Set up/.test(r.content[0].text)) { failed.push(want.length ? 'Couldn\'t find ' + want.map(function (d) { return d.city; }).join(', ') : 'Which cities should the new trip have?'); continue; }
+          done.push('🧳 New trip: ' + cities().map(function (c) { return c.name; }).join(', ')); want.forEach(function (d) { if (!cityByName(d.city)) return failed.push('Couldn\'t find ' + d.city + ' on the map'); missing(d.places); }); AUTO = false; savedHash = ''; needPlan = false; again = false;
+          if (old) { undo = uid(); askUndos.push({ id: undo, trip: '', old: old, after: undoMark() }); } before = null; continue; }
+        if (t === 'clear_day' || t === 'swap_days') { if (again || !planOk()) { if (again) S.planHash = null; await built(15000); again = false; } needPlan = true; var d1 = +x.day, d2 = +x.to_day, N = tripDates().length;
+          if (!(d1 >= 1 && d1 <= N) || (t === 'swap_days' && !(d2 >= 1 && d2 <= N && d2 !== d1))) { failed.push(t === 'swap_days' && !d2 ? 'Which two days?' : miss({ type: 'move_place', day: d1 >= 1 && d1 <= N ? x.to_day : x.day })); continue; }
+          var on = function (n) { return PL().days[n - 1].seq.map(pById).filter(function (p) { return p && p.type !== 'base'; }); }, A1 = on(d1);
+          if (t === 'clear_day') { if (A1.length) await aiApply(A1.map(function (p) { return { type: 'remove_place', name: p.name }; })); S.planHash = planHash(); done.push('🌿 Day ' + d1 + ' is free'); day = d1; continue; }
+          if (dayCity(d1 - 1).id !== dayCity(d2 - 1).id) { failed.push('Days ' + d1 + ' and ' + d2 + ' are in different cities'); continue; } var A2 = on(d2);
+          await aiApply(A1.map(function (p) { return { type: 'move_place', name: p.name, day: d2 }; }).concat(A2.map(function (p) { return { type: 'move_place', name: p.name, day: d1 }; }))); done.push('🔁 Days ' + d1 + ' and ' + d2 + ' swapped'); day = d1; continue; }
+        if (t === 'block_time') { var t1 = Core.toMin(hhmm(x.time)), t2 = Core.toMin(hhmm(x.until)), bd = +x.day; if (!(bd >= 1 && bd <= tripDates().length)) { failed.push(miss({ type: 'move_place', day: x.day || '?' })); continue; } if (t1 == null || t2 == null || t2 <= t1) { failed.push('From when to when?'); continue; }
+          var bc = dayCity(bd - 1), bb = baseOf(bc.id) || bc; addPlace({ name: String(x.name || 'Busy').slice(0, 80), lat: bb.lat, lng: bb.lng, duration: t2 - t1, priority: 'must', emoji: '💼', city: bc.id, fixed: hhmm(x.time), pin: bd - 1 }); var bp = S.places[S.places.length - 1]; bp.pin = bd - 1; again = true; day = bd; done.push('💼 ' + bp.name + ', day ' + bd + ', ' + hhmm(x.time) + ' to ' + hhmm(x.until)); continue; }
         if (t === 'set_travellers') { r = setTravellers(x); r ? (done.push(r), again = true) : failed.push('How many people are travelling?'); continue; }
         if (t === 'set_purpose') { var per = /^(personal|none|no|)$/i.test(String(x.value || '').trim()); S.purpose = per ? '' : String(x.value).slice(0, 120); done.push(per ? 'A personal trip' : '💼 Business trip: ' + S.purpose); continue; }
         if (t === 'set_preference') { x.from = cur0; r = setPref(x); if (r) { r.ok ? done.push(r.ok) : failed.push(r.no); if (r.re) again = true; if (r.stay) stay = true; continue; } }
@@ -173,23 +195,25 @@
           var known = ((S.hotelBy || {})[hc.id] || {}).list || [], w = plain(x.name), hit = known.find(function (h) { return plain(h.name) === w; }) || known.find(function (h) { return w.length > 3 && (plain(h.name).includes(w) || w.includes(plain(h.name))); });
           if (!hit) { var g = await geoNear(x.name, hc.name); if (g) hit = { name: x.name, lat: g.lat, lng: g.lng }; }
           if (!hit) { failed.push('Couldn\'t find the hotel ' + x.name + ' in ' + hc.name); continue; } S.cur = hc.id; setBase(hit); again = true; done.push('🏨 ' + hit.name + ', ' + hc.name); continue; }
-        if (/^(remove|move)_place$/.test(t)) { var pl = placeByName(x.name); if (!pl || (t === 'remove_place' && pl.skip)) { failed.push(miss(x)); continue; } x.name = pl.name; }
+        if (/^(remove|move)_place$/.test(t)) { var pl = placeByName(x.name, true); if (pl && pl.many) { failed.push('Which one: ' + pl.many.slice(0, 4).join(', ') + '?'); continue; } if (!pl || (t === 'remove_place' && pl.skip)) { failed.push(miss(x)); continue; } x.name = pl.name; }
         if (!(t in STRUCT) && !needPlan) { needPlan = true; if (again || !planOk()) { if (again) S.planHash = null; await built(15000); } }
         if (x.day != null && (+x.day < 1 || +x.day > tripDates().length)) { failed.push(miss(x)); continue; }
-        if (t === 'set_nights' && !cityByName(x.city) && cities().length > 1) { failed.push(miss(x)); continue; }
+        if (t === 'set_nights' && !cityByName(x.city) && (x.city || cities().length > 1)) { failed.push(miss(x)); continue; }
         r = await aiApply([x]); if (S.planHash === null) again = true;
         if (!r.length && t !== 'rebuild') { failed.push(miss(x)); continue; } if (t === 'rebuild') { again = true; done.push('🔄 Days planned again'); }
         if (t === 'set_preference' && LAB[x.key] && !/^⚠️/.test(r[0])) r = ['⚙️ ' + LAB[x.key](String(x.value).toLowerCase())]; if (t === 'set_start') try { r = ['📅 Starts ' + new Date(S.settings.startDate + 'T12:00').toLocaleDateString(document.documentElement.lang || 'en', { weekday: 'long', month: 'long', day: 'numeric' })]; } catch (e) {}
         // no meal at that time that day (a short day): the restaurant still goes on the day, as a stop
         if (t === 'set_meal' && /^⚠️ No /.test(r[0]) && x.name) r = await aiApply([{ type: 'add_place', name: x.name, city: x.city, day: x.day, category: x.meal === 'coffee' ? 'coffee' : 'food' }]);
         r.forEach(function (m) { /^⚠️/.test(m) ? failed.push(m.replace(/^⚠️\s*/, '')) : done.push(m); });
+        if ((t === 'add_city' || t === 'replace_city') && !/^⚠️/.test(r[0] || '')) missing(x.places);
+        if (x.time && /^(add|move)_place$/.test(t) && !/^⚠️/.test(r[0] || '')) { var tm = hhmm(x.time), tp = placeByName(x.name); if (!tm) failed.push('What time should ' + x.name + ' be?'); else if (tp && !tp.many) { tp.fixed = tm; again = true; done.push('🕘 ' + tp.name + ' at ' + tm); } }
         if (+x.day && !/^⚠️/.test(r[0] || '')) day = +x.day;
       } catch (e) { failed.push(miss(x)); } }
     if (again) S.planHash = null;   // one rebuild at the end, whatever the order was
-    if (!fresh && done.length && trip0 === (S.tripId || '') && acts[0].type !== 'undo' && (before !== JSON.stringify(UNDO_KEYS.map(function (k) { return S[k] == null ? null : S[k]; })) || JSON.stringify(x0) !== JSON.stringify(more()))) { undo = uid(); askUndos.push({ id: undo, trip: trip0, before: before, after: undoMark(), sure: false, x: x0 }); if (askUndos.length > 10) askUndos.shift(); }
+    if (!fresh && done.length && trip0 === (S.tripId || '') && (before !== JSON.stringify(UNDO_KEYS.map(function (k) { return S[k] == null ? null : S[k]; })) || JSON.stringify(x0) !== JSON.stringify(more()))) { undo = uid(); askUndos.push({ id: undo, trip: trip0, before: before, after: undoMark(), sure: false, x: x0 }); if (askUndos.length > 10) askUndos.shift(); }
     save(); if (day) planDay = day - 1;
-    if (stay && S.step === 'stay') { try { renderStay(); drawStay(); } catch (e) {} } else if (done.length && acts[0].type !== 'undo') { if (S.step === 'plan' && !again) redraw(); else go(S.step === 'where' || S.step === 'who' ? S.step : 'plan'); refit(); }
-    saveNow(); bar(); LV.dirty = 1;
+    if (stay && S.step === 'stay') { try { renderStay(); drawStay(); } catch (e) {} } else if (done.length) { if (S.step === 'plan' && !again) redraw(); else go(S.step === 'where' || S.step === 'who' ? S.step : 'plan'); refit(); }
+    saveNow(); bar();
     sayCard({ request: a._request, done: done, failed: failed, undo: undo, keep: failed.length > 0 });
     return txt((done.length ? 'Done and showing in the Amova window: ' + done.join('; ') + '.' : 'Nothing was changed.') + (failed.length ? ' Not done: ' + failed.join('; ') + '. The window says this too.' : '') + (sign ? ' To save, call get_my_trip first (it asks the person to sign in to Amova), then change_trip with save again.' : '') + (again ? ' The days are being planned again with this.' : '') + '\nTrip now: ' + summary());
   }
@@ -203,7 +227,7 @@
     if (a.city && !c && w !== 'cars') { sayCard({ request: a._request, failed: [a.city + ' isn\'t on this trip'], keep: 1 }); return txt(a.city + ' is not on the open trip (' + cities().map(function (x) { return x.name; }).join(', ') + '). Nothing was shown.'); }
     hideCard(); document.querySelectorAll('.sheet.on').forEach(function (x) { x.classList.remove('on'); }); if (c) S.cur = c.id; var ok = function (t) { refit(); return txt('Showing ' + t + ' in the Amova window. ' + summary()); };
     if (w === 'hotels' || w === 'tours' || w === 'cars') {
-      if (w === 'hotels') { if (+a.min_stars) PREF.hotel.stars = Math.min(5, Math.round(+a.min_stars)); if (+a.max_per_night) PREF.hotel.max = String(Math.round(+a.max_per_night)); if (+a.min_stars || +a.max_per_night) savePref(); go('stay'); refit(); if (!a.near && !+a.max_per_night && !+a.min_stars) return ok('hotels in ' + cur().name); }
+      if (w === 'hotels') { if (+a.min_stars) PREF.hotel.stars = Math.min(5, Math.round(+a.min_stars)); if (+a.max_per_night) { a.max_per_night = Math.round(toMine(+a.max_per_night, a.currency)); PREF.hotel.max = String(a.max_per_night); } if (+a.min_stars || +a.max_per_night) savePref(); go('stay'); refit(); if (!a.near && !+a.max_per_night && !+a.min_stars) return ok('hotels in ' + cur().name); }
       if (w === 'tours' && !a.query && !a.near) a.query = (cur() || cities()[0]).name;
       sayCard({ request: a._request, busy: 'Looking…' });
       var q = w === 'hotels' ? { type: 'find_hotels', city: (cur() || {}).name, near: a.near, max_per_night: a.max_per_night, min_stars: a.min_stars } : w === 'tours' ? { type: 'find_tours', query: a.query || a.near, city: (cur() || cities()[0]).name } : { type: 'find_cars', from: a.from || a.city, to: a.to }, r = null; try { r = await aiFind(q); } catch (e) {}
@@ -215,39 +239,50 @@
     if (w === 'day') { var n = +a.day || 1; if (n < 1 || n > tripDates().length) { sayCard({ request: a._request, failed: [miss({ type: 'move_place', day: n })], keep: 1 }); return txt(miss({ type: 'move_place', day: n }) + '. The window says so.'); } planDay = n - 1; go('plan'); return ok('day ' + n); }
     if (w === 'map') { try { document.getElementById('panel'); fit(stops().map(function (p) { return [p.lat, p.lng]; }), 14); } catch (e) {} return ok('the whole trip on the map'); }
     if (w === 'flights' || w === 'costs' || w === 'checklist') { if (S.step !== 'plan') go('plan'); await built(9000); setTimeout(function () { try { w === 'flights' ? openBook() : w === 'costs' ? openCosts() : openCheck(); } catch (e) {} }, 300); return ok(w === 'flights' ? 'flights and what else to book' : w === 'costs' ? 'the costs and budget' : 'the checklist'); }
-    var sc = { plan: 'plan', cities: 'where', sights: 'explore', today: 'go', travellers: document.querySelector('.step[data-step="who"]') ? 'who' : 'where' }[w]; if (!sc) return txt('Unknown screen ' + w + '.'); go(sc); return ok(w === 'plan' ? 'the day plan' : w);
+    var sc = { plan: 'plan', cities: 'where', sights: 'explore', today: 'go', travellers: document.querySelector('.step[data-step="who"]') ? 'who' : 'where' }; sc = Object.prototype.hasOwnProperty.call(sc, w) ? sc[w] : ''; if (!sc) return txt('Unknown screen ' + w + '.'); go(sc); return ok(w === 'plan' ? 'the day plan' : w);
   }
 
   // ---- answering ----
   function answer(a) {
-    var P = (a.places || []).slice(0, 3).map(placeByName).filter(Boolean);
-    sayCard({ request: a._request, body: String(a.answer || '').slice(0, 700), options: (a.options || []).slice(0, 4).map(function (x) { return String(x).slice(0, 60); }), keep: 1 });
+    var P = (Array.isArray(a.places) ? a.places : []).slice(0, 3).map(function (n) { return placeByName(n); }).filter(Boolean);
+    sayCard({ request: a._request, body: String(a.answer || '').slice(0, 700), options: (Array.isArray(a.options) ? a.options : []).slice(0, 4).map(function (x) { return String(x).slice(0, 60); }), keep: 1 });
     if (P.length === 1) pointAt(P[0]); else if (P.length > 1) try { fit(P.map(function (p) { return [p.lat, p.lng]; }), 15); } catch (e) {}
     return txt('The answer is showing in the Amova window' + (P.length ? ', with ' + P.map(function (p) { return p.name; }).join(', ') + ' on the map' : '') + '. No need to repeat it in the chat.'); }
 
   // ---- the channel to Amova's server: requests come in, what happened and the trip go out ----
-  var LV = { ref: '', at: 0, ws: null, fails: 0, opened: false, poll: null, out: [], hello: null, ready: false, seen: {}, line: Promise.resolve(), hash: '', dirty: 0 };
+  var LV = { ref: '', at: 0, rev: 0, ws: null, fails: 0, opened: false, poll: null, out: [], hello: null, synced: false, ready: false, seen: {}, line: Promise.resolve(), hash: '', busy: 0 };
   function me(t) { return { t: t, w: ME, at: Math.max(LV.at, myAt), large: large(), seen: seen(), passive: PASSIVE, ready: LV.ready }; }
   function tx(o) { if (!LV.ref) return; if (LV.ws && LV.ws.readyState === 1) { try { LV.ws.send(JSON.stringify(o)); return; } catch (e) {} } LV.out.push(o); if (LV.poll) pull(); }
   var hereT = 0; function here() { if (!LV.ref) return; clearTimeout(hereT); hereT = setTimeout(function () { tx(me('here')); }, 60); }
   function ready() { if (LV.ready) return; LV.ready = true; here(); }
   function join(ref, at, cb, wait) { var said = false, once = function (h) { if (said) return; said = true; cb(h); }; LV.ref = ref; LV.at = at; LV.hello = once; if (!wait) once(null); else setTimeout(function () { once(null); }, wait); dial(); }
   function dial() { if (!LV.ref || LV.poll) return; var ws; try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/window/' + LV.ref); } catch (e) { return plainMode(); }
-    LV.ws = ws; ws.onopen = function () { LV.opened = true; LV.fails = 0; ws.send(JSON.stringify(me('join'))); LV.out.splice(0).forEach(tx); if (LV.ready) here(); };
+    LV.ws = ws; ws.onopen = function () { LV.opened = true; setTimeout(function () { if (LV.ws === ws) LV.fails = 0; }, 20000); ws.send(JSON.stringify(me('join'))); LV.out.splice(0).forEach(tx); if (LV.ready) here(); };
     ws.onmessage = function (e) { try { rx(JSON.parse(e.data)); } catch (x) {} };
-    ws.onclose = function () { if (LV.ws !== ws) return; LV.ws = null; LV.fails++; if (!LV.opened && LV.fails >= 2) return plainMode(); if (LV.opened && LV.fails > 40) return; setTimeout(dial, Math.min(30000, 800 * Math.pow(1.7, LV.fails))); }; }
-  // where a chat app doesn't allow the connection: ask every 3 seconds while the window is on screen
-  function plainMode() { if (LV.poll) return; LV.out.unshift(me('join')); LV.poll = setInterval(function () { if (seen() && !PASSIVE) pull(); }, 3000); pull(); }
+    ws.onclose = function () { if (LV.ws !== ws) return; LV.ws = null; LV.fails++; if (LV.fails >= (LV.opened ? 5 : 2)) return plainMode(); setTimeout(dial, Math.min(30000, 800 * Math.pow(1.7, LV.fails))); }; }
+  // where a chat app doesn't allow the connection: ask every 3 seconds while the window is on screen, every 12 when nothing has happened for two minutes
+  var lastBusy = Date.now(), tick = 0;
+  function plainMode() { if (LV.poll) return; LV.out.unshift(me('join')); LV.poll = setInterval(function () { tick++; if (seen() && !PASSIVE && (Date.now() - lastBusy < 120000 || tick % 4 === 0)) pull(); }, 3000); pull(); }
   var pulling = false; function pull() { if (pulling) return; pulling = true; var msgs = LV.out.splice(0); if (!msgs.length) msgs = [me('here')];
-    fetch(API + '/window/' + LV.ref, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ w: ME, msgs: msgs }) }).then(function (r) { if (r.status === 404) { clearInterval(LV.poll); LV.ref = ''; throw 0; } return r.json(); }).then(function (j) { pulling = false; (j.msgs || []).forEach(rx); if (LV.out.length) pull(); }, function () { pulling = false; }); }
+    fetch(API + '/window/' + LV.ref, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ w: ME, msgs: msgs }) }).then(function (r) { if (r.status === 404) { clearInterval(LV.poll); LV.ref = ''; throw 0; } return r.json(); }).then(function (j) { pulling = false; (j.msgs || []).forEach(rx); if ((j.msgs || []).length) lastBusy = Date.now(); if (LV.out.length) pull(); }, function () { pulling = false; }); }
   function rx(m) {
-    if (m.t === 'hello') { var h = LV.hello; LV.hello = null; if (h) h(m); return; }
-    if (m.t === 'newer') { if (m.at > Math.max(LV.at, myAt) && !large()) { push(); setTimeout(function () { if (!PASSIVE && m.at > Math.max(LV.at, myAt)) stepAside(); }, 6000); } return; }
+    if (m.t === 'hello') { var h = LV.hello, first = !LV.synced; LV.hello = null; LV.synced = true;
+      if (h) return h(m);
+      if (first && LV.late) { var l = LV.late; LV.late = null; return l(m); }   // the answer came after the wait: the kept trip still wins over the first one
+      if (m.trip && m.at >= LV.at && m.rev > LV.rev) take(m);   // reconnected, and another device changed the trip meanwhile
+      return; }
+    if (m.t === 'kept') { LV.rev = m.rev; return; }
+    if (m.t === 'trip') { if (!PASSIVE && m.rev > LV.rev && m.at >= LV.at) take(m); return; }
+    if (m.t === 'newer') { if (m.at > Math.max(LV.at, myAt) && !large()) setTimeout(function () { if (!PASSIVE && m.at > Math.max(LV.at, myAt)) stepAside(); }, 2500); return; }
     if (m.t !== 'run' || PASSIVE || LV.seen[m.id]) return; LV.seen[m.id] = 1; tx({ t: 'got', id: m.id });
     LV.line = LV.line.then(function () { var a = Object.assign({}, m.args, { _request: m.request });
       if (m.name === 'amova_change_trip') sayCard({ request: m.request, busy: 'Changing your trip…' });
       return Promise.resolve(call(m.name, a)).then(function (r) { tx({ t: 'ans', id: m.id, result: r }); push(); tellClaude(); }, function (e) { sayCard({ request: m.request, failed: ['Amova couldn\'t do that just now. Please try again.'], keep: 1 }); tx({ t: 'ans', id: m.id, result: { content: [{ type: 'text', text: 'Amova could not do that: ' + (e && e.message) + '. The window says so.' }], isError: true } }); }); }); }
-  function push() { if (!LV.ref || PASSIVE || !cities().length || !LV.ready) return; var h = curHash(); if (h === LV.hash) return; LV.hash = h; tx({ t: 'state', trip: tripForCloud(), updated: Date.now(), auto: AUTO }); }
+  function take(m) { LV.rev = m.rev; try { var d = planDay; adoptRemote(m.trip, m.updated || Date.now()); LV.hash = curHash(); planDay = Math.min(d, Math.max(0, tripDates().length - 1)); if (S.step === 'plan' && !planOk()) go('plan'); refit(); } catch (e) {} bar(); tellClaude(); }
+  // a window opened larger that takes a call made under another id works under that id from now on; the old id points to it
+  function moveTo(ref) { if (!ref || ref === LV.ref || !LV.ref) return; tx({ t: 'moved', to: ref }); var ws = LV.ws; LV.ws = null; setTimeout(function () { try { if (ws) ws.close(); } catch (e) {} }, 400);
+    LV.ref = ref; LV.rev = 0; LV.hash = ''; LV.synced = false; LV.late = function () {}; LV.fails = 0; LV.opened = false; if (LV.poll) { var o = LV.out; LV.out = []; setTimeout(function () { LV.out.unshift(me('join')); pull(); }, 500); } else dial(); }
+  function push() { if (!LV.ref || PASSIVE || !cities().length || !LV.ready || !LV.synced) return; var h = curHash(); if (h === LV.hash) return; LV.hash = h; tx({ t: 'state', trip: tripForCloud(), rev: LV.rev }); }
   setInterval(push, 4000); setInterval(function () { if (LV.ws) here(); }, 50000); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') push(); else if (LV.ref && !LV.ws && !LV.poll) dial(); here(); });
 
   // ChatGPT floats its message box over a full-size window: the panel and its buttons stay above it
@@ -259,7 +294,7 @@
   // the new call on a shared channel (every Amova window in a chat has the same origin) and offers to take it:
   // opened larger, it applies the change itself and the new window shrinks to one line; inline, it hands its trip to the new
   // window and steps aside. Nothing happens until the new window accepts one offer (go), so two windows never both act.
-  var BC = null; try { BC = new BroadcastChannel('amova-embed-v1'); } catch (e) {}
+  var BC = null; try { BC = new BroadcastChannel('amova-embed-v2'); } catch (e) {}
   var ME = Math.random().toString(36).slice(2), myAt = 0, PASSIVE = false, offers = {};
   var FRESH = 120000;   // a window drawn again when a chat is reopened is not a new call
   function large() { return !!hostCtx.displayMode && hostCtx.displayMode !== 'inline'; }
@@ -313,7 +348,7 @@
       settled = true; BC.removeEventListener('message', on); BC.postMessage({ t: 'go', to: m.from, at: myAt });
       if (m.t === 'take') return shrink();
       try { adoptRemote(m.trip, m.updated || Date.now()); if (m.auto) AUTO = true; } catch (x) {}
-      applyCall(sc).then(function () { refit(); bar(); }); }
+      applyCall(sc).then(function () { refit(); bar(); ready(); }); }
     BC.addEventListener('message', on);
     BC.postMessage({ t: 'new', from: ME, at: myAt, sc: sc });
     setTimeout(function () { if (settled) return; settled = true; BC.removeEventListener('message', on); open(); }, 900);
@@ -345,12 +380,12 @@
   if (BC) BC.addEventListener('message', function (e) { var m = e.data || {};
     if (m.t === 'go' && m.to === ME && offers[m.at]) { var o = offers[m.at]; delete offers[m.at]; if (PASSIVE) return;
       myAt = Math.max(myAt, m.at); here();
-      if (o.kind === 'take') { applyCall(o.sc); try { toast('Updated from your message'); } catch (x) {} } else stepAside(); return; }
+      var nref = o.sc && o.sc.amova_window; if (o.kind === 'take') { moveTo(nref); applyCall(o.sc); try { toast('Updated from your message'); } catch (x) {} } else { if (nref && nref !== LV.ref) tx({ t: 'moved', to: nref }); stepAside(); } return; }
     if (m.t !== 'new' || m.from === ME || PASSIVE || !myAt || !(m.at > myAt) || !cities().length || !seen()) return;
     if (Date.now() - m.at > FRESH) return;
     if (large()) { offers[m.at] = { kind: 'take', sc: m.sc }; BC.postMessage({ t: 'take', to: m.from, from: ME }); return; }
-    if (inPlace(m.sc)) { if (Object.keys(offers).some(function (k) { return offers[k].kind === 'state'; })) return; offers[m.at] = { kind: 'state' }; setTimeout(function () { delete offers[m.at]; }, 3000); BC.postMessage({ t: 'state', to: m.from, from: ME, trip: tripForCloud(), updated: Date.now(), auto: AUTO }); return; }
-    myAt = m.at; setTimeout(stepAside, 1000);   // a different trip: the new window opens it, this one steps aside
+    if (inPlace(m.sc)) { if (Object.keys(offers).some(function (k) { return offers[k].kind === 'state'; })) return; offers[m.at] = { kind: 'state', sc: m.sc }; setTimeout(function () { delete offers[m.at]; }, 3000); BC.postMessage({ t: 'state', to: m.from, from: ME, trip: tripForCloud(), updated: Date.now(), auto: AUTO }); return; }
+    if (m.sc && m.sc.amova_window && m.sc.amova_window !== LV.ref) tx({ t: 'moved', to: m.sc.amova_window }); myAt = m.at; setTimeout(stepAside, 1000);   // a different trip: the new window opens it, this one steps aside
   });
 
   window.addEventListener('message', function (e) {
@@ -365,9 +400,13 @@
         handoff(rsc, function () { openTrip(rsc); if (Date.now() - callAt(rsc) < FRESH) setTimeout(function () { extras(rsc); }, 1500); bar(); setTimeout(ready, 1200); }); };
       if (!ref) { first(); return; }
       // a chat opened again later, or a window opened again: the trip as it was left, not as it was first asked for
+      var restore = function (h) { myAt = at; LV.rev = h.rev; LV.at = Math.max(at, h.at); try { adoptRemote(h.trip, h.updated); LV.hash = curHash(); aim(); go('plan'); refit(); } catch (e) {} bar(); ready(); }, c = rsc.amova_call || {}, finds = /^find_/.test(c.tool || '');
+      var place = finds && c.args && (c.args.city || c.args.pickup), has = function (h) { return h.trip && (!place || (h.trip.cities || []).some(function (x) { return norm(x.name) === norm(place); })); };
+      LV.late = function (h) { if (h.trip && h.at >= at) restore(h); };
       join(ref, at, function (h) { if (h && h.latest > at + 1 && !large()) { myAt = at; stepAside(); note('ui/notifications/size-changed', { height: 52 }); return; }
-        if (h && h.trip && (rsc.amova_restore || h.updated > at + 1500)) { myAt = at; try { adoptRemote(h.trip, h.updated); aim(); go('plan'); refit(); } catch (e) {} bar(); ready(); return; }
-        if (rsc.amova_restore && fresh) sayCard({ body: 'That trip is no longer kept here. Say where you want to go and Amova plans it again.' });
+        if (h && h.trip && (rsc.amova_restore || h.at >= at)) return restore(h);
+        if (h && fresh && finds && has(h)) { handoff(rsc, function () { restore(h); applyCall(rsc); }); return; }   // looking for hotels or tours for the trip of this chat, whose window isn't there: the trip comes back first
+        if (rsc.amova_restore && fresh && c.args && c.args.window) sayCard({ body: 'That trip is no longer kept here. Say where you want to go and Amova plans it again.' });
         first(); }, fresh && !rsc.amova_restore ? 1200 : 3000);
       return; }
     if (m.method === 'ui/notifications/host-context-changed') { hostCtx = Object.assign(hostCtx, m.params || {}); layout(); return; }
