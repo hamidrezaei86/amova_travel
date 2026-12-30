@@ -173,4 +173,5 @@ test('inside ChatGPT or Claude the narrow panel never scrolls sideways and amoun
   const one = await page.evaluate(() => { const b = [...document.querySelectorAll('.bp-f')].find(e => /Budget/i.test(e.textContent)).querySelector('b'), r = document.createRange(); r.selectNodeContents(b); return { t: b.textContent, lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size }; });
   expect(one.t).toContain('10,000'); expect(one.lines).toBe(1);
   await page.getByText('Pace, getting around').first().click(); await page.waitForTimeout(400);
-  expect(await page.evaluate(() => { const b = document.querySelector('#panel .body'); return b.scrollWidth - b.clientWidth; })).toBeLessThanOrEqual(0); });
+  const over = () => page.evaluate(() => { const b = document.querySelector('#panel .body'); return b.scrollWidth - b.clientWidth; });
+  expect(await over()).toBeLessThanOrEqual(0); await page.setViewportSize({ width: 605, height: 721 }); await page.addStyleTag({ content: '*{font-family:"DejaVu Sans",monospace!important}' }); await page.waitForTimeout(300); expect(await over(), 'a wider font in the narrowest side panel').toBeLessThanOrEqual(0); });

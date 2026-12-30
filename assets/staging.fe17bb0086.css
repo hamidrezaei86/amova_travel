@@ -220,7 +220,7 @@ html.embed.emb-side #panel{left:8px!important;top:8px!important;bottom:68px!impo
 html.embed.emb-side .steps{left:8px!important;right:auto!important;bottom:8px!important;width:min(330px,43vw)!important;border-radius:18px!important}
 html.embed.emb-side #panel .body,html.embed.emb-side .foot{zoom:.9}
 /* the panel is narrow here: two-column forms may shrink (or wrap) instead of scrolling sideways, amounts stay in one piece, the audio guide note gets its full width */
-html.embed .endrow{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}html.embed .endrow label{min-width:0}html.embed .endrow .input{width:100%;min-width:0;box-sizing:border-box}
+html.embed .endrow{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}html.embed .endrow label{min-width:0}html.embed .dates{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}html.embed .dates .date{min-width:0}html.embed .dates input{width:100%;min-width:0;box-sizing:border-box}html.embed .endrow .input{width:100%;min-width:0;box-sizing:border-box}
 html.embed.emb-side .bp-f>b{font-size:13px!important;letter-spacing:-.02em;overflow-wrap:break-word}html.embed.emb-side .bp-grid{grid-template-columns:repeat(3,minmax(min-content,1fr));padding-left:14px;padding-right:12px;column-gap:6px}
 html.embed .agpack{flex-wrap:wrap}html.embed .agpack .agm{flex:1 1 60%}html.embed .agpack button{flex:1 0 100%}
 html.embed.emb-narrow #panel{height:50%!important;bottom:52px!important;border-radius:20px 20px 0 0!important}
