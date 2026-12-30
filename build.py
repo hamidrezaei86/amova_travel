@@ -10,6 +10,14 @@ apps copy index.html when they are synced (ios-app, npm run sync).
 import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
 raw = (root / 'src/app.html').read_text(encoding='utf-8')
+# Chinese, Russian and Italian: src/lang/<code>.json -> assets/lang/<code>.js, loaded only by travellers who use that language.
+# The file name stays the same between releases (the copy inside chat apps may be older than the site); ?v= changes with the words.
+import json
+(root / 'assets/lang').mkdir(parents=True, exist_ok=True); _lx = ''
+for f in sorted((root / 'src/lang').glob('*.json')):
+    body = 'window.AMOVA_LX=' + json.dumps({'lang': f.stem, **json.loads(f.read_text(encoding='utf-8'))}, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    (root / 'assets/lang' / (f.stem + '.js')).write_text(body, encoding='utf-8'); _lx += body
+raw = raw.replace("window.AMOVA_LX_V = ''", f"window.AMOVA_LX_V = '{hashlib.sha256(_lx.encode()).hexdigest()[:8]}'", 1)
 # error reports carry the build they came from: a stamp made from the app source and the design files, so it changes only when the code does
 _v = hashlib.sha256((raw + ''.join((root / 'tools' / f).read_text(encoding='utf-8') for f in ('bentopass.py', 'darkmode.py'))).encode()).hexdigest()[:10]
 raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, count=1)
@@ -19,9 +27,11 @@ import askbtn      # Ask Amova as one glowing button beside Settings, tab-aware 
 import signup      # sign-up round, Dec 25 (live Dec 26, 2026: owner said "Yes. Make everything live.")
 import round26     # design round Dec 26: founding card, profile row, feedback button and thank-you note, coral collapse button (live Dec 26, 2026: owner said "Yes, right now.")
 import fbcard      # "How was planning this?" card after the first saved trip (live Dec 26, 2026: owner said "Implement it then.")
+import placelinks  # the place's own website and ticket page on place cards (live Dec 30, 2026: owner said "Put it live")
 import maplayers    # map layers button, Dec 29 (goes live with this pull request, merged only on the owner's yes)
 import askglow     # Ask Amova button glow, two options (staging only, Dec 29 2026)
 import acctmenu    # account button and menu at the bottom, language pop-up with flags, dark mode switch (live Dec 26, 2026: owner said "Yes, put it live")
+import firsttrip   # first trip: four steps and the reward in the wallet (live Dec 30, 2026: owner said "Put it live")
 import wallet      # wallet in Settings and one invitation link per account, Dec 26 (live Dec 26, 2026: owner said "Yes. Make everything live.")
 import invitemail  # Share > invite by email, Dec 30 (shown only once the server's INVITE_POSTAL is set; before that Share works as before)
 import minimal     # minimal pass on the Plan screen, Dec 25 (live Dec 26, 2026: owner said "Yes. Make everything live.")
@@ -34,7 +44,7 @@ import pincards   # map pin cards: Add to plan / Stay here, a larger card with h
 import ctasize   # smaller main coral buttons on phones and in the ChatGPT/Claude window (Dec 29, 2026, owner asked)
 import triptitle   # trip title: real trip names, rename, three looks to compare (Dec 29, 2026, owner asked; staging until the owner says live)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = ctasize.convert(maplayers.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))   # Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
+src = ctasize.convert(firsttrip.convert(maplayers.convert(placelinks.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))))   # Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -72,8 +82,10 @@ def stage(s):
     s = invitemail.convert(s)   # Share > invite by email (live too)
     s = fbcard.convert(s)   # feedback card after the first saved trip (live too)
     s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (staging until the owner says live, Dec 29)
+    s = placelinks.convert(s)   # official website and ticket links on place cards (live too)
     s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (staging until the owner says live, Dec 29)
     s = maplayers.convert(s)   # map layers button (live too)
+    s = firsttrip.convert(s)   # first trip steps and reward (live too)
     s = ctasize.convert(s)   # smaller main coral buttons on phones and in the ChatGPT/Claude window (live too)
     s = triptitle.convert(s)   # trip title looks A/B/C (?title=), rename (staging until the owner says live)
     def sub(old, new):

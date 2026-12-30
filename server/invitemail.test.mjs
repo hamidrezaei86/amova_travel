@@ -93,4 +93,5 @@ user('g:r', 'Rae Race', 'r@example.com'); { const n = sent.length, all = await P
 // every language: complete, the button's link once, no money words, no address of the inviter
 for (const lang of LANGS) for (const note of ['', 'Hi']) { const m = inviteEmail({ name: 'Sam Rivera', note, link: 'https://amovatravel.com/?inv=1a2b3c4d', stop: 'https://api.example/s', lang, postal: 'P' }); assert.ok(!/undefined|\[object/.test(m.html + m.text + m.subject), lang); assert.ok(m.subject.includes('Sam Rivera')); assert.equal(m.html.includes('im-note" style'), !!note); }
 assert.equal(tidy('می\u200Cروم', 50), 'می\u200Cروم');
+assert.equal(fullName('王小明'), '王小明'); assert.equal(fullName('王'), ''); assert.equal(fullName('Sam'), '');   // Chinese names have no space
 console.log('invite email: all checks passed');

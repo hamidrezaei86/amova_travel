@@ -1,0 +1,21 @@
+# Opens every official website and ticket address on the place cards when a pull request changes the list, so a dead one is never merged.
+# After that, Amova's server checks them in turn, a few every hour (server/linkcheck.js), and takes a dead one off the card by itself.
+name: Place links
+on:
+  pull_request:
+    paths: ['place-links.json', 'server/linkcheck.js', 'tools/check-links.mjs', '.github/workflows/links.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: links-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node --no-warnings tools/check-links.mjs
