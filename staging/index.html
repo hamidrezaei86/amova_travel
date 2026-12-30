@@ -24,12 +24,12 @@ window.LOC = { en: undefined, fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR-u-ca-gregory-
 document.documentElement.lang = LANG === 'zh' ? 'zh-Hans' : LANG; if (LANG === 'fa' || LANG === 'ar') document.documentElement.dir = 'rtl';
 // AT-19: the Farsi and Arabic fonts load only for those languages
 if (LANG === 'fa' || LANG === 'ar') { const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=' + (LANG === 'fa' ? 'Vazirmatn:wght@400;500;600;700' : 'Noto+Sans+Arabic:wght@400;600;700') + '&display=swap'; document.head.appendChild(f); }
-window.AMOVA_LX_V = 'bd13f42c';   // set by build.py: changes when a word list changes
+window.AMOVA_LX_V = '50975404';   // set by build.py: changes when a word list changes
 if (/^(zh|ru|it)$/.test(LANG)) document.write('<script src="assets/lang/' + LANG + '.js?v=' + AMOVA_LX_V + '"><\/script>');   // before the app's own script, so the first drawing is already in the language
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
-window.AMOVA_V = 'b-859fb25f43-staging';
+window.AMOVA_V = 'b-fbf18bbcbe-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://api.amovatravel.com/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -174,6 +174,19 @@ html.embed.emb-side body .cta,html.embed.emb-side body .foot .cta,html.embed.emb
 html.embed.emb-narrow body #panel .body .cta,html.embed.emb-narrow body .bp-btn,html.embed.emb-narrow body .ppbig .pbgo{min-height:48px!important}
 html body .cta{text-align:center;text-wrap:balance}
 </style>
+
+<style id="amova-nowho">
+.steps .step[data-step="who"],#gRail [data-go="who"]{display:none!important}
+#v-where #whoBox{margin:14px 0 6px}
+#v-where.bp-fold:not(.bp-open)>#whoBox:not(#resume):not(#glance):not([hidden]){display:block!important}
+#v-where #whoBox[hidden]{display:none!important}
+button.bp-wt{border:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer}
+#whoBox .whohd{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+#whoBox .whohd h2{font-size:18px;margin:0;flex:1}
+#whoBox .whohd .lead{display:none}
+#whoBox .whodone{border:0;background:none;color:inherit;font:inherit;font-weight:700;opacity:.75;cursor:pointer;padding:6px 8px;border-radius:12px}
+#whoBox .whodone:hover{opacity:1;background:rgba(15,76,82,.06)}
+html[data-theme="dark"] body:not(.nodark) </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -329,7 +342,7 @@ html body .cta{text-align:center;text-wrap:balance}
 
 <script id="core" src="assets/staging.a087db2b51.js"></script>
 
-<script src="assets/staging.de0708f3bf.js"></script>
+<script src="assets/staging.c6050b69e5.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -703,5 +716,26 @@ window.askTipsFor = function () {
 <script src="assets/staging.7148923a77.js"></script>
 <script src="assets/staging.2ce48acc4c.js"></script>
 <script src="assets/staging.fea9c2688c.js"></script>
-<script id="amova-mssoon-t">if (typeof I18N === 'object') Object.assign(I18N, {"Coming soon": ["Bientôt", "Próximamente", "به‌زودی", "قريبًا"], "Add a Google account first": ["Ajoutez d'abord un compte Google", "Primero añade una cuenta de Google", "ابتدا یک حساب گوگل اضافه کنید", "أضف حساب Google أولًا"], "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": ["Connectez-vous avec Google et Amova trouve dans votre agenda les vols et hôtels réservés.", "Inicia sesión con Google y Amova encuentra en tu calendario los vuelos y hoteles reservados.", "با گوگل وارد شوید تا Amova پروازها و هتل‌های رزروشده را در تقویم شما پیدا کند.", "سجّل الدخول عبر Google وسيجد Amova الرحلات والفنادق المحجوزة في تقويمك."], "Sign in on the Account tab to connect Google calendars.": ["Connectez-vous dans l'onglet Compte pour relier vos agendas Google.", "Inicia sesión en la pestaña Cuenta para conectar tus calendarios de Google.", "برای اتصال تقویم Google در زبانهٔ «حساب» وارد شوید.", "سجّل الدخول من تبويب «الحساب» لربط تقويمات Google."], "Use your Google account. Your trips stay safe and open on every device.": ["Utilisez votre compte Google. Vos voyages restent en sécurité et s'ouvrent sur tous vos appareils.", "Usa tu cuenta de Google. Tus viajes quedan seguros y se abren en todos tus dispositivos.", "با حساب گوگل خود وارد شوید. سفرهایتان امن می‌ماند و روی همه دستگاه‌ها باز می‌شود.", "استخدم حسابك في Google. تبقى رحلاتك آمنة وتفتح على كل أجهزتك."], "They sign up with Google.": ["Elle s'inscrit avec Google.", "Se registra con Google.", "با گوگل ثبت‌نام می‌کند.", "يسجّل عبر Google."]});</script></body>
+<script id="amova-mssoon-t">if (typeof I18N === 'object') Object.assign(I18N, {"Coming soon": ["Bientôt", "Próximamente", "به‌زودی", "قريبًا"], "Add a Google account first": ["Ajoutez d'abord un compte Google", "Primero añade una cuenta de Google", "ابتدا یک حساب گوگل اضافه کنید", "أضف حساب Google أولًا"], "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": ["Connectez-vous avec Google et Amova trouve dans votre agenda les vols et hôtels réservés.", "Inicia sesión con Google y Amova encuentra en tu calendario los vuelos y hoteles reservados.", "با گوگل وارد شوید تا Amova پروازها و هتل‌های رزروشده را در تقویم شما پیدا کند.", "سجّل الدخول عبر Google وسيجد Amova الرحلات والفنادق المحجوزة في تقويمك."], "Sign in on the Account tab to connect Google calendars.": ["Connectez-vous dans l'onglet Compte pour relier vos agendas Google.", "Inicia sesión en la pestaña Cuenta para conectar tus calendarios de Google.", "برای اتصال تقویم Google در زبانهٔ «حساب» وارد شوید.", "سجّل الدخول من تبويب «الحساب» لربط تقويمات Google."], "Use your Google account. Your trips stay safe and open on every device.": ["Utilisez votre compte Google. Vos voyages restent en sécurité et s'ouvrent sur tous vos appareils.", "Usa tu cuenta de Google. Tus viajes quedan seguros y se abren en todos tus dispositivos.", "با حساب گوگل خود وارد شوید. سفرهایتان امن می‌ماند و روی همه دستگاه‌ها باز می‌شود.", "استخدم حسابك في Google. تبقى رحلاتك آمنة وتفتح على كل أجهزتك."], "They sign up with Google.": ["Elle s'inscrit avec Google.", "Se registra con Google.", "با گوگل ثبت‌نام می‌کند.", "يسجّل عبر Google."]});</script>
+<script>
+(function () {   // Who's coming, on Where
+  // the section sits right after the trip details (#glance), never inside it: #glance is redrawn on every change
+  const V = () => document.getElementById('v-where'), B = () => document.getElementById('whoBox');
+  const place = () => { const v = V(), b = B(); if (!v || !b) return; const at = v.querySelector('#glance');
+    if (at && at.nextElementSibling !== b) at.insertAdjacentElement('afterend', b); else if (!at && b.parentElement !== v) v.appendChild(b); };
+  const full = renderWho;
+  renderWho = function () { const b = B(); if (!b) return; place();
+    // closed: nothing extra on Where; the trip pass already shows the travelers, and its Who's coming tile opens this section
+    if (!window.whoOpen) { b.innerHTML = ''; b.hidden = true; return; }
+    b.hidden = false; full(); b.querySelector('.bp-welcome')?.remove();
+    const hd = b.querySelector('.whohd'); if (hd && !hd.querySelector('.whodone')) hd.insertAdjacentHTML('beforeend', '<button type="button" class="whodone" data-whodone aria-expanded="true">Done</button>');
+    if (window.whoScroll) { window.whoScroll = false; setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } };
+  document.addEventListener('click', e => { if (e.target.closest('[data-whoopen]')) { window.whoOpen = true; window.whoScroll = true; renderWho(); return; }
+    if (e.target.closest('[data-whodone]')) { window.whoOpen = false; renderWho(); B()?.scrollIntoView({ block: 'nearest' }); return; }
+    // the welcome card's Start planning goes straight to the city box
+    if (e.target.closest('.bp-welcome [data-bpgo="where"]')) setTimeout(() => { const d = document.getElementById('dest'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.focus({ preventScroll: true }); } }, 80); });
+  try { renderWho(); } catch (e) {}   // the first draw ran before this script: put the section in its place on Where
+})();
+</script>
+</body>
 </html>
