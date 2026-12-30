@@ -4087,7 +4087,7 @@ async function applyBookings(items) {
       S.hubs[ca.id + ':' + mode] = [hubA, ...(S.hubs[ca.id + ':' + mode] || []).filter(h => h.name !== hubA.name)].slice(0, 3); S.hubs[cb.id + ':' + mode] = [hubB, ...(S.hubs[cb.id + ':' + mode] || []).filter(h => h.name !== hubB.name)].slice(0, 3);
       log.push(`${MODES[mode].e} ${f.no || MODES[mode].n} · ${ca.name} → ${cb.name}${depT ? ' · ' + depT : ''}`);
     } else if (cb && cities()[0]?.id === cb.id && !ca) {
-      S.inbound = { mode, no: f.no, fromName: A ? (A.city || A.name) : f.from, hub: hubB, date: f.arrDate || f.date, arr: f.arr ?? (f.dep != null && mins ? f.dep + mins : null), dep: f.dep };
+      S.inbound = { mode, no: f.no, fromName: A ? (A.city || A.name) : f.from, hub: hubB, date: f.arrDate || f.date, noArr: !f.arrDate, arr: f.arr ?? (f.dep != null && mins ? f.dep + mins : null), dep: f.dep };
       log.push(`🛬 ${f.no || 'Arrival'} lands ${hubB.name}${f.arr != null ? ' · ' + Core.fmt(f.arr) : ''}`);
     } else if (ca && cities()[cities().length - 1]?.id === ca.id && !cb) {
       S.outbound = { mode, no: f.no, toName: B.city || B.name, hub: hubA || hubB, date: f.date, dep: f.dep };
