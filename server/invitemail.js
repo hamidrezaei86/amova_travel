@@ -9,7 +9,7 @@
 //   imd:<day>  = invitations sent by everyone that day
 import { esc, SITE } from './emails.js';
 
-export const INVITE_POSTAL = '';   // the mailing address shown in the email. EMPTY = the whole feature is off (the app then keeps the plain Share). The owner decides which address goes here.
+export const INVITE_POSTAL = '1500 Fern Street, North Vancouver, BC V7J 0E6, Canada';   // the mailing address shown in the email, the same one as in emails.js (owner's choice, Dec 29). EMPTY = the whole feature is off (the app then keeps the plain Share).
 export const IM = { day: 5, month: 20, all: 40, monthMail: 2400, note: 500 };   // per account per 24 hours and per 30 days; everyone per day (Resend's free plan: 100 a day, 3,000 a month, shared with welcome and launch emails); invitations stop once this many emails of any kind went out in the month
 export const imOn = env => !!(env.INVITE_POSTAL_TEST || INVITE_POSTAL) && env.INVITE_MAIL !== 'off' && !!env.RESEND_KEY;   // INVITE_MAIL=off in the Cloudflare dashboard stops it at once
 export const LANGS = ['en', 'fr', 'es', 'fa', 'ar'];
