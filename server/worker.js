@@ -9,6 +9,7 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 import { startState, startFinish, startForget } from './start.js';   // the first trip in four steps, and the two months of Pro for finishing it
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
+import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON } from './triprun.js';   // emails at each stop of a trip and back home (switch: TRIP_MAIL_LIVE)
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
@@ -28,6 +29,7 @@ import { linkWatch, linksOff } from './linkcheck.js';   // official website and 
 // - /pay/checkout, /pay/portal, /pay/webhook, /me/pro: Amova Pro and Business through Stripe (branded checkout, the customer's own billing
 //   page, Stripe-signed webhooks that grant, renew, cancel and refund plans and email the customer) and the signed-in user's Pro status
 // - /me/invite/email, /invite-mail/stop: email one invitation with a personal note; the invited person can stop all of them (invitemail.js)
+// - /me/trip-mail, /trip-mail/stop: emails at each stop of a trip and back home, only for trips the traveler said yes to (triprun.js)
 // - /me/invite, /me/ref: the account's invitation link and wallet, and which link brought a new account (credit only once WALLET_ON is true)
 // - every busy route has an hourly cap per address (see CAPS) so one bad actor can't use up the free plan
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
@@ -43,6 +45,8 @@ async function sha(s) { return b64u(await crypto.subtle.digest('SHA-256', enc.en
 // The Amova app shown inside Claude (MCP Apps view) runs from a sandbox origin on claudemcpcontent.com. Sign-in uses bearer tokens, not cookies, so this adds no credentialed access.
 const EMBED_ORIGIN = /^https:\/\/[a-z0-9-]+\.claudemcpcontent\.com$/;
 const okOrigin = req => { const o = req.headers.get('Origin') || ''; return ORIGINS.includes(o) || EMBED_ORIGIN.test(o); };
+// Amova inside Claude or ChatGPT: the person's own assistant does the thinking there, so nothing asked from that window may use Amova's AI key (owner's rule, 30 Dec 2026)
+const inChat = req => { const o = req.headers.get('Origin') || ''; return EMBED_ORIGIN.test(o) || /\.oaiusercontent\.com$/.test(o); };
 function cors(req) { const o = req.headers.get('Origin') || ''; return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) || EMBED_ORIGIN.test(o) ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Admin-Key,X-Live-Key', 'Access-Control-Max-Age': '86400', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }; }
 const json = (req, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors(req) } });
 let KEY;
@@ -236,7 +240,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, window: 2500 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, 'trip-mail': 120, 'tripmail-stop': 30, window: 2500 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -305,7 +309,8 @@ export async function specialDates(env, now = Date.now()) {
   return sent;
 }
 export default {
-  async scheduled(ev, env, ctx) { const t = ev?.scheduledTime || Date.now();
+  async scheduled(ev, env, ctx) { if (ev?.cron === TM_CRON) return ctx.waitUntil(tripRun(env, { sendMail, hash: imHash(env), origin: 'https://api.amovatravel.com' }).catch(e => console.error('trip emails: ' + e.message)));   // its own run, so it never slows the watch
+    const t = ev?.scheduledTime || Date.now();
     ctx.waitUntil(watch(env).catch(() => {}).then(() => new Date(t).getUTCHours() === PASS_HOUR ? null : linkWatch(env)).catch(() => {}));   // links last, and not in the hour that sends emails: all share the run's 50 requests
     if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
   async fetch(req, env, ctx) {
@@ -601,8 +606,9 @@ export default {
         const b = await req.json().catch(() => ({})), name = String(b.name || '').slice(0, 120).trim(), wid = /^\d{1,12}$/.test(String(b.wid || '')) ? String(b.wid) : '';
         const lang = ['en', 'fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
         if (!name) return json(req, { error: 'name needed' }, 400);
+        const chat = inChat(req), aiKey = chat ? '' : env.ANTHROPIC_KEY;   // from a chat window: a guide already kept, or Wikipedia's own words
         const gk = 'guide2:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
-        const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !env.ANTHROPIC_KEY || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
+        const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !aiKey || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
         const W = 'https://en.wikipedia.org/w/api.php?format=json&action=query&prop=extracts%7Clanglinks&explaintext=1&exchars=6000&redirects=1&lllang=' + lang;
         const wget = async q => { try { const r = await fetch(W + q, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const pg = Object.values((await r.json())?.query?.pages || {})[0] || null; return pg && !('missing' in pg) ? pg : null; } catch (x) { return null; } };
         let page = await wget(wid ? '&pageids=' + wid : '&titles=' + encodeURIComponent(name));
@@ -610,20 +616,20 @@ export default {
         const place = wid && page?.title ? page.title.replace(/\s*\([^)]*\)$/, '') : name;   // kept for everyone under the page number, so written and filed under the page's own title, never the name one visitor sent
         const tidy = t => String(t || '').replace(/\n==[^=]+==\n/g, '\n').replace(/\s*\([^()]*(?:\[|ˈ|ə|listen|pronounced|Italian:|French:|Spanish:|Latin:|German:|lit\.)[^()]*\)/gi, '').replace(/\s*\[[^\]]*\]/g, '').replace(/ {2,}/g, ' ').trim();   // no pronunciation guides or brackets read aloud
         let facts = tidy(page?.extract);
-        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !env.ANTHROPIC_KEY) facts = tidy(t); } catch (x) {} }
+        if (lang !== 'en' && page?.langlinks?.[0]?.['*']) { try { const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&explaintext=1&exchars=6000&titles=${encodeURIComponent(page.langlinks[0]['*'])}`, { headers: { 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)' } }); const t = Object.values((await r.json())?.query?.pages || {})[0]?.extract; if (t && !aiKey) facts = tidy(t); } catch (x) {} }
         if (!facts) return json(req, { error: 'nothing known about this place yet' }, 404);
         let text = '', by = 'wikipedia';
-        if (env.ANTHROPIC_KEY) { try {
+        if (aiKey) { try {
           const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic', zh: 'Mandarin Chinese, in simplified characters (count about two characters for each word asked for)', ru: 'Russian', it: 'Italian' }[lang];
           const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions. Always finish your last sentence. If the notes are not about this place, reply with only the word NOMATCH.`;
-          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
+          const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': aiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
           const j = await r.json(); let t = (j.content || []).map(c => c.text || '').join('').trim();
           if (/^NOMATCH\b/i.test(t)) return json(req, { error: 'that page is about another place' }, 409);
           if (j.stop_reason === 'max_tokens') t = endAtSentence(t);   // never keep a guide that stops mid-sentence
           if (guideOk(t, lang, kids)) { text = t; by = 'claude'; } } catch (x) {} }
         if (!text) { const ss = facts.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g) || [facts]; text = ''; for (const x of ss) { if ((text + x).length > (kids ? 900 : 1600)) break; text += x; } text = text.trim(); }
         const out = { name: place, lang, kids, text, by, at: Date.now(), source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
-        await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
+        if (!chat) await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
       }
       if (p === '/guide/audio' && req.method === 'POST') {   // Trip Pass and Pro: the guide read by an ElevenLabs narrator matched to the place; each text is voiced once and kept, so cost follows places, not listeners
         if (overCap(req, 'guide-audio')) return tooMany(req, 'guide-audio');
@@ -650,6 +656,7 @@ export default {
         if (vk) later(env.AMOVA.put(vk, String(vn + 1), { expirationTtl: 60 * 60 * 36 }));
         if (buf.byteLength < 20000000) later(env.AMOVA.put(ak, buf)); return audioOut(buf);
       }
+      if (p === '/ai' && inChat(req)) return req.method === 'GET' ? json(req, { enabled: false }) : json(req, { error: 'Ask in the chat, and it happens here.', chat: true }, 403);
       if (p === '/ai') {   // Amova's own AI (Claude) for Talk to Amova, Ask Amova, the voice planner and the trip checklist, so travellers need no key of their own
         if (req.method === 'GET') {   // plus, for a signed-in Pro account, how many AI trips are used in this period and which ones
           const out = { enabled: !!env.ANTHROPIC_KEY }, uid = await session(req, env); if (!uid) return json(req, out);
@@ -698,13 +705,21 @@ export default {
       if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const TK = (url.searchParams.get('ws') === 'biz' ? 'btrips:' : 'trips:') + uid;
-        if (req.method === 'GET') { const t = await env.AMOVA.get(TK); return json(req, t ? JSON.parse(t) : { trips: [], updated: 0 }); }
+        // a deleted trip is kept as a small { id, deleted: true } row for 120 days, so a copy in another browser can't bring it back;
+        // only pages that know about deleted rows ask for them (?del=1), older pages never see them
+        const tombsOf = L => (Array.isArray(L) ? L : []).filter(x => x && x.deleted && +x.updated > Date.now() - 120 * 864e5);
+        if (req.method === 'GET') { const t = await env.AMOVA.get(TK), o = t ? JSON.parse(t) : { trips: [], updated: 0 }; if (url.searchParams.get('del') !== '1') o.trips = (o.trips || []).filter(x => x && !x.deleted); return json(req, o); }
         if (req.method === 'PUT') {
           if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
           const b = await req.text(); if (b.length > 4000000) return json(req, { error: 'too many trips to keep; delete some old ones' }, 413);
           const j = JSON.parse(b); if (!Array.isArray(j.trips) || j.trips.length > 40 || !j.trips.every(x => x && typeof x.id === 'string' && x.id.length < 40 && okTrip(x.trip))) return json(req, { error: 'not Amova trips' }, 400);
-          const prevT = await env.AMOVA.get(TK); if (prevT && JSON.stringify(JSON.parse(prevT).trips) === JSON.stringify(j.trips)) return json(req, { ok: true, same: true });   // unchanged: no write
-          await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() }));
+          const prevT = await env.AMOVA.get(TK), prevL = prevT ? (JSON.parse(prevT).trips || []) : [];
+          // deletes win: drop any live copy of a deleted trip, and keep the deleted rows already stored that this upload left out (within 40 rows)
+          const gone = new Set(tombsOf(prevL).concat(tombsOf(j.trips)).map(x => x.id)), out = j.trips.filter(x => x.deleted ? +x.updated > Date.now() - 120 * 864e5 : !gone.has(x.id));
+          for (const x of tombsOf(prevL).sort((a, b) => b.updated - a.updated)) if (out.length < 40 && !out.some(y => y.id === x.id)) out.push(x);
+          if (prevT && JSON.stringify(prevL) === JSON.stringify(out)) return json(req, { ok: true, same: true });   // unchanged: no write
+          await env.AMOVA.put(TK, JSON.stringify({ trips: out, updated: +j.updated || Date.now() }));
+          if (TK === 'trips:' + uid) later(tripsSaved(env, uid, out.filter(x => !x.deleted)));   // trip emails follow the plan's dates (deleted trips get none)
           if (j.trips.some(x => x.trip.cities.length)) await refSaved(env, uid);   // invitations: a saved trip completes an invited sign-up (never changes this answer)
           return json(req, { ok: true });
         }
@@ -1072,6 +1087,11 @@ export default {
         return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: 0, paused: false, cashout: false, on: WALLET_ON, ...(imOn(env) ? { mail: true, from: fullName((JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}).name) } : {}) });   // max 0: no cap; mail: Share can send the link by email, from: the name the email will carry ('' = the app asks for it)
       }
       if (p === '/invite-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return overCap(req, 'invmail-stop') ? tooMany(req, 'invmail-stop') : await stopInvites(req, env, url, { hash: imHash(env) });   // the stop link in every emailed invitation
+      if (p === '/trip-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return overCap(req, 'tripmail-stop') ? tooMany(req, 'tripmail-stop') : await tripMailStop(req, env, url, { hash: imHash(env) });   // the stop links in every trip email
+      if (p === '/me/trip-mail' && (req.method === 'GET' || req.method === 'PUT')) {   // Settings > Trips: which trips get emails (triprun.js)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401); if (overCap(req, 'trip-mail')) return tooMany(req, 'trip-mail');
+        const out = await tripMailApi(req, env, uid); return json(req, out.body, out.status);
+      }
       if (p === '/me/invite/email' && req.method === 'POST') {   // Share > Send: one emailed invitation with the person's own note and link (rules and limits: invitemail.js)
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (overCap(req, 'invmail-try')) return tooMany(req, 'invmail-try');
@@ -1121,6 +1141,7 @@ export default {
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
         if (env.FB) await forgetFeedback({ FB: env.FB, AMOVA: raw }, uid, gone.email);   // before the account record: if it fails, the account is still there and the person can try again
         await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        later(forgetTripMail({ AMOVA: raw }, uid));   // trip emails stop and their notes go too
         await startForget(env, uid, gone.email, sha);   // the first-trip reward goes with the account
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });

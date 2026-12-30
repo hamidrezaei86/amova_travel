@@ -1,5 +1,10 @@
 {
  "text": {
+  "Use your Google account. Your trips stay safe and open on every device.": "使用你的 Google 账号登录。行程会安全保存，在任何设备上都能打开。",
+  "Add a Google account first": "请先添加 Google 账号",
+  "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": "用 Google 登录，Amova 会从你的日历中找出已订的航班和酒店。",
+  "Sign in on the Account tab to connect Google calendars.": "在“账号”页登录后，即可连接 Google 日历。",
+  "They sign up with Google.": "好友用 Google 注册。",
   "Your first trip": "你的第一个行程",
   "How you travel": "你的旅行方式",
   "Your first city": "你的第一座城市",
@@ -1211,6 +1216,7 @@
   "Ask for changes, places, hotels or tours. Amova changes the plan for you.": "想调整、找地点、找酒店、找游览项目，尽管说，Amova 会帮你改好日程。",
   "Your trip assistant": "你的行程助手",
   "Your trip assistant ·": "你的行程助手 ·",
+  "Sign in and Amova plans by chat and voice: say your trip and it builds the days.": "登录后，Amova 可以通过聊天和语音为你规划：说出你的旅行，它就会排好每一天。",
   "Not available right now": "暂时无法使用",
   "Amova AI is not available right now. Please try again in a little while.": "Amova AI 暂时无法使用，请稍后再试。",
   "Amova AI is not available right now": "Amova AI 暂时无法使用",
@@ -2305,7 +2311,19 @@
   "Using the automatic name": "使用自动名称",
   "Your trip": "你的行程",
   "Trip name": "行程名称",
-  "Start by picking where you are going": "先选择你要去哪里"
+  "Start by picking where you are going": "先选择你要去哪里",
+  "Everyone you travel with, saved once for all your trips. Pick who comes on each trip on the Where screen, under Who's coming. Amova plans every day around them: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.": "和你一起旅行的每个人，只需保存一次，所有行程通用。每次行程有谁同行，在“目的地”页的“谁同行”中选择即可。Amova 每天的安排都会照顾到大家：为小朋友少走路、多休息，午饭后留出午睡时间，晚餐早一点，还有每个人都会喜欢的景点和美食。",
+  "Trip emails": "旅程邮件",
+  "A note and a stamp when you reach each stop, and one when you're back home. You choose for each trip.": "每到一站寄给你一段文字和一枚邮票，回到家时再寄一封。每次旅行由你决定。",
+  "Are you going on this trip?": "这次旅行你会去吗？",
+  "We'll email you a note and a stamp when you reach each stop, and one when you're back home. It follows your plan's dates, never your location.": "每到一站，我们会用邮件寄给你一段文字和一枚邮票，回到家时再寄一封。只依据你计划中的日期，从不使用你的位置。",
+  "Yes, I'm going": "是的，我要去",
+  "Emails on": "邮件已开启",
+  "Emails off": "邮件已关闭",
+  "Trip emails are on for this trip. You can turn them off in Settings, Trips.": "这次旅行的邮件已开启。你可以在“设置”的“行程”中关闭。",
+  "That wasn't saved. Please try again in a moment.": "没有保存成功，请稍后再试。",
+  "Sign in to see this trip.": "登录后即可查看这次行程。",
+  "This trip isn't in your account anymore.": "这次行程已不在你的账户中。"
  },
  "patterns": {
   "^Remove (.+) from your picks$": "将 $1 移出你的选择",

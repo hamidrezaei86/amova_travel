@@ -5,7 +5,7 @@ const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''
 // the live page gets this release after the staging check; until then these checks run on staging only
 const releaseOne = () => {};   // live since the second release (Dec 26 2026)
 
-const noMoney = /Amova Pro|Trip Pass|Upgrade|\$\d|pricing|Free plan/i;
+const noMoney = /Amova Pro|(?<!Your )Trip Pass|Upgrade|\$\d|pricing|Free plan/i;   // "Your trip pass" is the trip card's own heading (Bento Pass look), not the paid Trip Pass
 
 test('no plan, price or upgrade wording in Settings or on the page; Ask Amova asks a visitor to sign in', async ({ page }) => {
   releaseOne();
@@ -112,5 +112,16 @@ test('Ask Amova glow (staging): a soft ring with a star that rests while Ask Amo
   expect(await anim(['#acAsk', '::before'])).toBe('askGlow'); expect(await anim(['#acAsk', '::after'])).toBe('askStar');
   await page.evaluate(() => document.body.classList.add('glowB'));
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#acAsk'), '::before').display)).toBe('none');
+  expect(errors).toEqual([]);
+});
+
+test('the feedback card steps aside while a sheet is open, so the trip menu stays usable, and comes back after', async ({ page }) => {
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => { localStorage.removeItem('amova.fbask'); fbCardShow(); });
+  await expect(page.locator('#fbCard')).toHaveClass(/\bon\b/); await expect(page.locator('#fbCard')).toBeVisible();
+  await page.evaluate(() => document.getElementById('tbSheet').classList.add('on'));
+  await expect(page.locator('#fbCard')).toBeHidden();
+  await page.evaluate(() => document.getElementById('tbSheet').classList.remove('on'));
+  await expect(page.locator('#fbCard')).toBeVisible();
   expect(errors).toEqual([]);
 });

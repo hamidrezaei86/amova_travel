@@ -40,6 +40,15 @@ test('adds a city from search', async ({ page }) => {
   await expect(page.locator('#cityList')).toContainText('Rome');
 });
 
+test('a planned trip with every place removed still opens Go without an error (crash seen Dec 29 on Safari)', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  expect(await page.evaluate(() => { try { return JSON.stringify(Core.simulateDay({ dur: [], stops: [], s: { lunch: false } }, { baseIdx: -1, start: 540, end: 1200 }, []).ok); } catch (e) { return 'crash: ' + e.message; } })).toBe('true');
+  await page.evaluate(() => { S.places = []; save(); });
+  await page.click('.step[data-step="go"]'); await page.waitForTimeout(600);
+  expect(errors).toEqual([]);
+});
+
 test('demo trip builds a day-by-day plan', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]');
@@ -825,7 +834,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   await expect(page.locator('#proIn')).toContainText('$39.99'); await expect(page.locator('#proIn')).toContainText('$9.99'); await expect(page.locator('#proIn .tier')).toHaveCount(3);
   let went = null; await page.route('https://buy.stripe.com/**', r => { went = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.click('#proIn [data-buy="pass"]');
-  await expect.poll(() => went).not.toBeNull();
+  await expect.poll(() => went).not.toBeNull(); await page.waitForURL(/buy\.stripe\.com/);   // arrived there, so going back does not race with the way there
   const u = new URL(went); expect(u.pathname).toBe('/test_pass');
   expect(Buffer.from(u.searchParams.get('client_reference_id'), 'base64url').toString()).toBe('google:42');
   expect(u.searchParams.get('prefilled_email')).toBe('a@b.com');
@@ -978,7 +987,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#wsBtn [data-ws]')).toHaveCount(0);   // the top only shows the trip type; it is picked on Who
   await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(600); await page.$eval('#whoBox [data-ws="biz"]', e => e.click()); await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true); await page.waitForTimeout(1200); await page.waitForTimeout(800);
   await expect(page.locator('#wsBtn')).toContainText('Business trip');
-  await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Who
+  await expect(page.locator(`.step[data-step="${/staging/.test(process.env.AMOVA_PAGE || '') ? 'where' : 'who'}"]`)).toHaveClass(/\bon\b/);   // switching to Business stays on Who (staging: Who's coming on Where)
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await page.evaluate(() => openTeam('book'));
@@ -1302,7 +1311,10 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
 
 test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio guide ask for Pro; Pro gets them', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
-  const errors = await offline(page); await open(page); await demoTrip(page);
+  const errors = await offline(page);
+  // the page asks the server whether Amova AI is on 0.4 s after it opens; wait for that answer so it can't switch SRV_AI back off mid-test
+  const aiAsked = page.waitForResponse(r => /\/ai(\?|$)/.test(r.url()), { timeout: 15000 }).catch(() => {});
+  await open(page); await demoTrip(page); await aiAsked;
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
   await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
@@ -1491,8 +1503,15 @@ test('Travel insurance: See price opens SafetyWing calculator filled with the tr
   expect(errors).toEqual([]);
 });
 
-test('opens on Who, and a new trip starts on Who', async ({ page }) => {
+test('opens on Who, and a new trip starts on Who (staging: no Who tab; Who\'s coming sits on Where)', async ({ page }) => {
   await offline(page); await openWho(page); await page.waitForTimeout(800);
+  if (/staging/.test(process.env.AMOVA_PAGE || '')) {
+    await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/); await expect(page.locator('.step[data-step="who"]')).toBeHidden();
+    await page.evaluate(() => go('who')); await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // old links to Who open Where, with Who's coming open
+    await expect(page.locator('#v-where #whoBox')).toBeVisible(); await expect(page.locator('#whoBox')).toContainText('Add a traveler');
+    await page.locator('#whoBox [data-whodone]').click(); await expect(page.locator('#whoBox')).toBeHidden();
+    return;
+  }
   await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#whoBox')).toContainText("Who's coming?");
 });
@@ -1825,6 +1844,31 @@ test('a trip-list edit whose upload was cut off is sent the next time the list i
   expect(puts[0].trips.find(x => x.id === 'tX').name).toBe('Lisbon and Porto');
 });
 
+test('a deleted trip stays deleted: a copy saved again in another browser is dropped, and the delete is sent with the list', async ({ page }) => {
+  await offline(page); const puts = []; let server = { trips: [], updated: 0 };
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { puts.push(q.postDataJSON()); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(server) });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  const now = Date.now(), row = (id, name, updated) => ({ id, name, updated, nights: 2, trip: { v: 2, cities: [{ name, nights: 2 }], places: [] } });
+  // the server holds the delete; this browser still has the trip, saved again after the delete
+  server = { trips: [row('tA', 'Paris', now - 9e5), { id: 'tB', deleted: true, updated: now - 6e5, name: 'Deleted trip', nights: 0, trip: { v: 2, cities: [], places: [] } }], updated: now };
+  const a = await page.evaluate(async r => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig');
+    TLIB = [r.a, r.b]; tlSave(false); await tlPull(); return TLIB.map(x => x.id).join(','); }, { a: row('tA', 'Paris', now - 9e5), b: row('tB', 'Prague', now) });
+  expect(a).toBe('tA');
+  // an old browser puts the trip back on the server: this browser drops it again and sends the delete
+  server = { trips: [row('tA', 'Paris', now - 9e5), row('tB', 'Prague', now + 1000)], updated: now };
+  const b = await page.evaluate(async () => { await tlPull(); return TLIB.map(x => x.id).join(','); });
+  expect(b).toBe('tA');
+  await expect.poll(() => puts.length, { timeout: 8000 }).toBeGreaterThan(0);
+  const last = puts[puts.length - 1].trips; expect(last.filter(x => !x.deleted).map(x => x.id)).toEqual(['tA']); expect(last.find(x => x.id === 'tB')?.deleted).toBe(true);
+  // deleting a trip here sends its delete too, and never more than 40 rows in all
+  const c = await page.evaluate(async () => { TLIB = Array.from({ length: 39 }, (_, i) => ({ id: 'k' + i, name: 'K' + i, updated: Date.now() - i, nights: 1, trip: { v: 2, cities: [{ name: 'K', nights: 1 }], places: [] } }));
+    await tlDelete('k5', false); const t = TLIB.concat(tlTombs()); return { n: t.length, gone: !TLIB.some(x => x.id === 'k5'), tomb: t.some(x => x.id === 'k5' && x.deleted) }; });
+  expect(c.gone).toBe(true); expect(c.tomb).toBe(true); expect(c.n).toBeLessThanOrEqual(40);
+});
+
 test('three app errors seen on Dec 29 no longer stop the page (missing plan day, day without a hotel, plan cleared while day names load)', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
@@ -1846,3 +1890,51 @@ test('main coral buttons are one step smaller on phones and in the ChatGPT/Claud
   await page.evaluate(() => document.documentElement.classList.add('embed', 'emb-side')); await page.setViewportSize({ width: 1000, height: 700 }); await page.waitForTimeout(200);
   const emb = await size(); expect(emb).not.toBeNull(); expect(emb.fs).toBeLessThanOrEqual(15.5); expect(emb.h).toBeGreaterThanOrEqual(44);   // on screen, after the window's zoom
 });
+test('train times are close to real timetables: fast lines, quick countries, over the Alps, the south of Italy; an old estimate is worked out again and a typed time stays', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const C = { rome: ['Rome', 'Lazio, Italy', 41.90, 12.50], florence: ['Florence', 'Tuscany, Italy', 43.77, 11.25], milan: ['Milan', 'Lombardy, Italy', 45.46, 9.19], venice: ['Venice', 'Veneto, Italy', 45.44, 12.32], bari: ['Bari', 'Apulia, Italy', 41.12, 16.87], palermo: ['Palermo', 'Sicily, Italy', 38.12, 13.36],
+      zurich: ['Zurich', 'Switzerland', 47.37, 8.54], vienna: ['Vienna', 'Austria', 48.21, 16.37], paris: ['Paris', 'Ile-de-France, France', 48.86, 2.35], lyon: ['Lyon', 'France', 45.76, 4.84], barcelona: ['Barcelona', 'Catalonia, Spain', 41.39, 2.17], madrid: ['Madrid', 'Spain', 40.42, -3.70],
+      london: ['London', 'England, United Kingdom', 51.51, -0.13], edinburgh: ['Edinburgh', 'Scotland, United Kingdom', 55.95, -3.19], berlin: ['Berlin', 'Germany', 52.52, 13.40], amsterdam: ['Amsterdam', 'Netherlands', 52.37, 4.90], munich: ['Munich', 'Bavaria, Germany', 48.14, 11.58], hamburg: ['Hamburg', 'Germany', 53.55, 9.99], cologne: ['Cologne', 'North Rhine-Westphalia, Germany', 50.94, 6.96], frankfurt: ['Frankfurt', 'Hesse, Germany', 50.11, 8.68], nice: ['Nice', 'Provence-Alpes-Côte d’Azur, France', 43.70, 7.27], porto: ['Porto', 'Portugal', 41.15, -8.61], lisbon: ['Lisbon', 'Portugal', 38.72, -9.14] };
+    const c = k => ({ id: k, name: C[k][0], sub: C[k][1], lat: C[k][2], lng: C[k][3], nights: 2 }), t = (a, b) => legMin('train', Core.hav(c(a), c(b)) / 1000, c(a), c(b)), out = {};
+    for (const p of ['zurich-milan', 'vienna-venice', 'london-edinburgh', 'amsterdam-berlin', 'rome-bari', 'rome-palermo', 'paris-milan', 'paris-barcelona', 'rome-florence', 'paris-lyon', 'madrid-barcelona', 'london-paris', 'porto-lisbon', 'berlin-munich', 'berlin-hamburg', 'cologne-frankfurt', 'nice-milan']) { const [a, b] = p.split('-'); out[p] = [Math.round(t(a, b)), Math.round(t(b, a))]; }
+    S.cities = [c('zurich'), c('milan')]; const old = r5(MODES.train.dur(Core.hav(c('zurich'), c('milan')) / 1000)); S.legs = { milan: { mode: 'train', dep: '09:30', dur: old, _m: 'train' } }; const again = legFor(S.cities[1]).dur;
+    S.legs = { milan: { mode: 'train', dep: '09:30', dur: old, _m: 'train', typed: true } }; return { out, old, again, typed: legFor(S.cities[1]).dur }; });
+  // the quickest direct train of each route, in minutes (thetrainline.com, Dec 30 2026; the ones from Rome-Florence on are rounded, commonly quoted times, not looked up that day)
+  const real = { 'zurich-milan': 198, 'vienna-venice': 412, 'london-edinburgh': 245, 'amsterdam-berlin': 330, 'rome-bari': 254, 'rome-palermo': 597, 'paris-milan': 402, 'paris-barcelona': 410, 'rome-florence': 95, 'paris-lyon': 120, 'madrid-barcelona': 150, 'london-paris': 137, 'porto-lisbon': 171, 'berlin-munich': 240, 'berlin-hamburg': 105, 'cologne-frankfurt': 65, 'nice-milan': 275 };
+  for (const [k, m] of Object.entries(real)) { expect(r.out[k][0], k).toBe(r.out[k][1]); expect(r.out[k][0], k).toBeGreaterThan(m * 0.9); expect(r.out[k][0], k).toBeLessThan(m * 1.4); }
+  expect(r.old).toBeLessThan(120); expect(r.again).toBeGreaterThan(180); expect(r.typed).toBe(r.old);
+  expect(errors).toEqual([]);
+});
+const aiThere = page => page.route(/api\.amovatravel\.com\/ai$/, r => r.fulfill({ body: '{"enabled":true}', contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } }));   // the server says its AI is on
+test('the entry-rules check: a cut-off answer keeps its whole items, an empty one keeps the earlier rules and says so, and only government links are shown', async ({ page }) => {
+  const errors = await offline(page); await aiThere(page); await openWho(page);
+  const r = await page.evaluate(async () => { S.cities = [{ id: 'cR', name: 'Rome', sub: 'Italy', nights: 3, lat: 41.9, lng: 12.5 }]; SRV_AI = true; localStorage.setItem(SESS_KEY, 'test'); const ask = async text => { aiCall = async () => text; openCheck(); const b = document.querySelector('#ckAI'); b.click(); for (let i = 0; i < 100 && document.querySelector('#ckAI') === b; i++) await new Promise(ok => setTimeout(ok, 50)); return { n: (S.checkAI || []).map(x => x.t), links: (S.checkAI || []).map(x => x.link), toast: document.querySelector('#toast').textContent, btn: document.querySelector('#ckAI').disabled }; };
+    const it = (t, link = '') => JSON.stringify({ g: 'Entry rules', t, sub: '', link });
+    return { cut: await ask('```json\n{"items":[' + it('One', 'https://travel.gc.ca/x') + ',' + it('Two', 'https://www.canada.ca/en') + ',' + it('Three', 'https://visa-help.example.com/gov') + ',{"g":"Pet","t":"Fo'), empty: await ask('{"items":[]}'), junk: await ask('Sorry, I cannot do that.'), odd: await ask('{"items":{"t":"x"}}'), hole: await ask('{"items":[null,' + it('Four', 'https://www.gov.uk?x=1') + ',' + it('Five', 'https://esta-gov.us/x') + ',' + it('Six', 'https://a.gov.evil.com/') + ']}') }; });
+  expect(r.cut.n).toEqual(['One', 'Two', 'Three']); expect(r.cut.links).toEqual(['https://travel.gc.ca/x', 'https://www.canada.ca/en', '']);
+  expect(r.hole.n).toEqual(['Four', 'Five', 'Six']); expect(r.hole.links).toEqual(['https://www.gov.uk?x=1', '', '']);
+  for (const x of [r.empty, r.junk, r.odd]) { expect(x.n).toEqual(['One', 'Two', 'Three']); expect(x.toast).toContain('Could not check the rules right now'); expect(x.btn).toBe(false); }
+  expect(errors).toEqual([]);
+});
+test('every pop-up is solid enough to read over the map, in both looks', async ({ page }) => {
+  await offline(page); await open(page);
+  for (const th of ['light', 'dark']) { const bad = await page.evaluate(th => { document.documentElement.dataset.theme = th; return [...document.querySelectorAll('.sheet')].map(s => { s.classList.add('on'); const c = getComputedStyle(s.firstElementChild).backgroundColor.match(/[\d.]+/g).map(Number); s.classList.remove('on'); return [s.id, c.length < 4 ? 1 : c[3]]; }).filter(([, a]) => a < 0.95); }, th); expect(bad, th).toEqual([]); }
+});
+test('a better train time keeps the days already planned, fits the arrival day to it, and removing a city works out the next hop again', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(async () => { const c = (id, name, sub, lat, lng) => ({ id, name, sub, lat, lng, nights: 2 }), p = (id, city, lat, lng) => ({ id, name: id, type: 'sight', city, lat, lng, duration: 60, ohChk: 1, priority: 'must' });
+    const d = new Date(Date.now() + 40 * 864e5).toLocaleDateString('en-CA'); S.settings.startDate = d; S.settings.autoFill = false; S.cities = [c('z', 'Zurich', 'Switzerland', 47.37, 8.54), c('m', 'Milan', 'Lombardy, Italy', 45.46, 9.19)];
+    S.places = [p('z1', 'z', 47.371, 8.542), p('z2', 'z', 47.375, 8.55), p('m1', 'm', 45.464, 9.19), p('m2', 'm', 45.47, 9.18), p('m3', 'm', 45.46, 9.17)]; go('plan'); for (let i = 0; i < 200 && !(S.plans && S.planHash === planHash()); i++) await new Promise(ok => setTimeout(ok, 50));
+    const seq = () => PL().days.map(x => x.seq.join()), old = r5(MODES.train.dur(Core.hav(S.cities[0], S.cities[1]) / 1000)); S.legs.m.dur = old; delete S.legs.m.fk; S.planHash = planHash(); const before = seq();
+    legFor(S.cities[1]); const out = { old, dur: S.legs.m.dur, kept: S.planHash === planHash(), same: JSON.stringify(before) === JSON.stringify(seq()), fix: S.legFix };
+    await ensurePlan(); out.after = S.planHash === planHash() && !S.legFix; out.all = PL().days.flatMap(x => x.seq).concat(PL().unassigned).sort().join();
+    S.cities = [c('r', 'Rome', 'Lazio, Italy', 41.9, 12.5), c('f', 'Florence', 'Tuscany, Italy', 43.77, 11.25), c('v', 'Venice', 'Veneto, Italy', 45.44, 12.32)]; S.legs = { f: { mode: 'train' }, v: { mode: 'train' } }; out.fv = legFor(S.cities[2]).dur; S.cities.splice(1, 1); out.rv = legFor(S.cities[1]).dur; return out; });
+  expect(r.dur).toBeGreaterThan(r.old + 60); expect(r.kept).toBe(true); expect(r.same).toBe(true); expect(r.fix).toEqual(['m']); expect(r.after).toBe(true); expect(r.all).toBe('m1,m2,m3,z1,z2');
+  expect(r.rv).toBeGreaterThan(r.fv + 40); expect(errors).toEqual([]);
+});
+test('signed out, Ask Amova asks for a sign-in in the traveler\'s own language, and a suggestion opens the sign-in sheet', async ({ page }) => {
+  await offline(page); await aiThere(page);
+  for (const l of ['fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it']) { await openWho(page, '&lang=' + l);
+    const r = await page.evaluate(async () => { S.cities = [{ id: 'cR', name: 'Rome', sub: 'Italy', nights: 3, lat: 41.9, lng: 12.5 }]; SRV_AI = true; openAsk(); await new Promise(ok => setTimeout(ok, 200)); const head = document.querySelector('#askIn .askhead small').textContent;
+      document.querySelector('#askIn [data-tip]').click(); await new Promise(ok => setTimeout(ok, 200)); const w = document.querySelector('#welSheet'); return { head, on: w.classList.contains('on'), text: w.querySelector('h2').textContent + ' ' + w.querySelector('p').textContent }; });
+    expect(r.on, l).toBe(true); expect(r.head, l).not.toMatch(/Sign in|Not available/); expect(r.text, l).not.toMatch(/Sign in|plans by chat/); } });
