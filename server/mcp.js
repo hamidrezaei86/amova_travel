@@ -4,6 +4,7 @@
 import { EVENT, EVT_T, EXCL, PLACE, GONE_TITLE, VENUE, coreOf, goneIds, wdCoords } from './sightfilters.js';
 import { WIDGET } from './mcp-widget.js';
 import { APP as APP_HTML } from './mcp-app.js';
+import { liveOn, liveOpen, liveRun, newRef, refOk, sessionRef } from './live.js';
 import { partnerCodes, hotelLinks, tourLinks, carLinks, searchTours, searchHotelRates, hotelRatesAllowed } from './partners.js';
 
 const APP = 'https://amovatravel.com/';
@@ -133,9 +134,9 @@ async function planTrip(a, P = {}) {
 const UI_OPENAI = 'ui://widget/amova-trip-v2.html', UI_MCP = 'ui://amova/trip-planner-v2.html';
 const CSP = { connect_domains: [], resource_domains: [] };
 // The whole Amova app, shown inside Claude (MCP Apps). It runs from its own sandbox origin, so every host it reaches is listed here.
-const UI_APP = 'ui://amova/app-v5.html', UI_APP_OLD = ['ui://amova/app-v4.html', 'ui://amova/app-v3.html'];   // new name per app change: ChatGPT caches the app by its address
+const UI_APP = 'ui://amova/app-v6.html', UI_APP_OLD = ['ui://amova/app-v5.html', 'ui://amova/app-v4.html', 'ui://amova/app-v3.html'];   // new name per app change: ChatGPT caches the app by its address
 const APP_CSP = {
-  connectDomains: ['https://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
+  connectDomains: ['https://api.amovatravel.com', 'wss://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
     'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee', 'https://*.wikipedia.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org',
     'https://api.open-meteo.com', 'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://api.anthropic.com', 'https://api.openai.com', 'https://places.googleapis.com', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com'],
   resourceDomains: ['https://amovatravel.com', 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://upload.wikimedia.org', 'https://commons.wikimedia.org',
@@ -143,7 +144,10 @@ const APP_CSP = {
 const RESOURCES = [
   { uri: UI_OPENAI, name: 'Amova trip planner', mimeType: 'text/html+skybridge', _meta: { 'openai/widgetDescription': 'An interactive trip planner: the traveller can change cities, nights, dates, travellers, pace and transport, re-plan, and browse hotels, tours and rental cars with booking links. No need to repeat its contents.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': CSP, 'openai/widgetDomain': 'https://amovatravel.com' } },
   { uri: UI_MCP, name: 'Amova trip planner', mimeType: 'text/html;profile=mcp-app', _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } } },
-  { uri: UI_APP, name: 'Amova Travel', mimeType: 'text/html;profile=mcp-app', html: () => APP_HTML, _meta: { ui: { prefersBorder: false, csp: APP_CSP } } }];
+  { uri: UI_APP, name: 'Amova Travel', mimeType: 'text/html;profile=mcp-app', html: () => APP_HTML,
+    // opens large where the chat app allows it, with the chat beside it or behind it: Claude reads ui.preferredDisplayMode, ChatGPT reads openai/ui
+    _meta: { ui: { prefersBorder: false, csp: APP_CSP, preferredDisplayMode: 'fullscreen' }, 'openai/ui': { availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode: 'fullscreen' },
+      'openai/widgetDescription': 'The Amova trip planner, open and live: map, day plan, hotels, tours, flights to book, costs and checklist. It shows every change and answer itself, so its contents need no repeating.' } }];
 const RESOURCES_OLD = UI_APP_OLD.map(uri => ({ ...RESOURCES[2], uri }));   // still readable, not listed
 async function wikiPage(id) {
   const j = await get(`${W}&pageids=${encodeURIComponent(id)}&prop=extracts%7Ccoordinates%7Cdescription&exintro=1&explaintext=1`);
@@ -164,6 +168,44 @@ const OUT = {
   search: O({ results: ARR(O({ id: { type: 'string' }, title: { type: 'string' }, url: { type: 'string' } })) }, ['results']),
   fetch: O({ id: { type: 'string' }, title: { type: 'string' }, text: { type: 'string' }, url: { type: 'string' } }, ['id', 'title', 'text']),
 };
+const WINDOW = { type: 'string', description: 'The Amova window id from an earlier result, when it gave one' };
+const REQUEST = { type: 'string', description: 'What the person asked, in their own words and language, without filler words, max 200 characters; the window shows it above the result. Leave out passport, health and contact details' };
+const LIVE_TOOLS = [
+  { name: 'change_trip', title: 'Change the open trip',
+    description: 'Changes the trip in the Amova window that is already open, and the window shows the change at once: add, remove, move or swap cities; nights and dates; add, remove or move places; meals; empty a day, swap two days, keep hours free for meetings; put in the hotel they chose or booked; travellers with children\'s ages and pets; pace, transport, food, step-free access, budget and currency; business trip; undo; save to their Amova account; plan a different trip (new_trip). Send everything the person asked for in one call. To make one day lighter, move or remove a stop; pace changes every day. The result says what was done and what could not be done.',
+    inputSchema: { type: 'object', required: ['actions'], properties: { request: REQUEST, window: WINDOW, actions: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['type'], properties: {
+      type: { type: 'string', enum: ['add_city', 'remove_city', 'move_city', 'replace_city', 'swap_cities', 'set_nights', 'set_start', 'add_place', 'remove_place', 'move_place', 'set_meal', 'set_hotel', 'set_travellers', 'set_preference', 'set_purpose', 'clear_day', 'swap_days', 'block_time', 'new_trip', 'rebuild', 'undo', 'save'] },
+      name: { type: 'string', description: 'Place, hotel or restaurant name; for add_city, replace_city the new city as "City, Country"; for swap_cities the second city' },
+      city: { type: 'string', description: 'A city on the trip (for swap_cities the first one)' }, after: { type: 'string', description: 'add_city, move_city: after this city' }, before: { type: 'string', description: 'add_city, move_city: before this city' },
+      nights: { type: 'integer', minimum: 1, maximum: 30 }, date: { type: 'string', description: 'set_start, new_trip: YYYY-MM-DD' }, day: { type: 'integer', description: 'Trip day, 1 = first (add_place, move_place, set_meal, clear_day, swap_days, block_time)' }, to_day: { type: 'integer', description: 'swap_days: the other day' }, time: { type: 'string', description: 'add_place, move_place: morning, afternoon, evening or HH:MM. block_time: when it starts, HH:MM' }, until: { type: 'string', description: 'block_time: when it ends, HH:MM; name says what it is, like Meetings' },
+      minutes: { type: 'integer', description: 'add_place: length of the visit' }, category: { type: 'string', enum: ['sight', 'museum', 'food', 'drinks', 'coffee', 'show', 'shopping', 'park', 'view'] }, meal: { type: 'string', enum: ['lunch', 'dinner', 'coffee'] },
+      places: { type: 'array', items: { type: 'string' }, description: 'add_city, replace_city: must-see places there' },
+      adults: { type: 'integer', minimum: 1, maximum: 20 }, children_ages: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 17 } }, pets: { type: 'array', items: { type: 'string', enum: ['dog', 'cat', 'other'] } },
+      key: { type: 'string', enum: ['pace', 'stamina', 'dayStarts', 'dayEnds', 'budget', 'currency', 'transport', 'food', 'hotel_stars', 'hotel_max_per_night', 'crowds', 'mornings', 'evenings', 'step_free'], description: 'set_preference' },
+      value: { type: 'string', description: 'set_preference: pace relaxed, balanced or packed; stamina easy, moderate or strong; dayStarts and dayEnds HH:MM; budget for the whole trip like "10000 CAD"; currency code; transport walk, transit or drive; food like "vegan, seafood"; crowds avoid or fine; mornings early, either or late; evenings quiet, either or out; step_free yes or no (wheelchair, bad knees); hotel_max_per_night like "200 EUR". set_purpose: the purpose of a business trip, or "personal"' },
+      destinations: { type: 'array', maxItems: 8, description: 'new_trip: cities in order', items: { type: 'object', required: ['city'], properties: { city: { type: 'string' }, nights: { type: 'integer', minimum: 1, maximum: 30 }, places: { type: 'array', items: { type: 'string' } } } } } } } } } },
+    annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: false, idempotentHint: false },
+    _meta: { 'openai/toolInvocation/invoking': 'Changing your trip', 'openai/toolInvocation/invoked': 'Changed in Amova' } },
+  { name: 'show_in_amova', title: 'Show something in the open Amova window',
+    description: 'Shows a screen, a day, a place, or a search for hotels, tours, cars or flights in the Amova window that is already open. Use it when the person wants to see or find something, new searches included; dates and travellers come from the trip.',
+    inputSchema: { type: 'object', required: ['show'], properties: { request: REQUEST, window: WINDOW,
+      show: { type: 'string', enum: ['plan', 'day', 'cities', 'travellers', 'sights', 'hotels', 'tours', 'cars', 'flights', 'costs', 'checklist', 'map', 'place', 'today'], description: 'flights: flights, trains and other things to book; place: one place on the map' },
+      city: { type: 'string' }, day: { type: 'integer', description: '1 = first day' }, name: { type: 'string', description: 'show place: its name' }, query: { type: 'string', description: 'tours: sight, activity or interest' },
+      near: { type: 'string', description: 'hotels: close to this landmark or area' }, max_per_night: { type: 'number' }, currency: { type: 'string', description: 'of max_per_night, like EUR' }, min_stars: { type: 'number', minimum: 0, maximum: 5 }, from: { type: 'string', description: 'cars: pick-up place' }, to: { type: 'string', description: 'cars: return place' } } },
+    annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/toolInvocation/invoking': 'Opening it in Amova', 'openai/toolInvocation/invoked': 'Shown in Amova' } },
+  { name: 'read_open_trip', title: 'Read the open trip',
+    description: 'Reads the trip in the open Amova window: cities, nights, dates, travellers, hotel, budget and costs, the plan day by day with times, and the distance from the hotel to each stop. Use it before answering a question about the trip.',
+    inputSchema: { type: 'object', properties: { window: WINDOW } },
+    annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/toolInvocation/invoking': 'Reading your trip', 'openai/toolInvocation/invoked': 'Trip read' } },
+  { name: 'answer_in_amova', title: 'Answer in the open Amova window',
+    description: 'Shows the answer to a travel question in the open Amova window, beside the plan, and points to a place on the map when there is one. For questions about the plan and about the destinations (packing, weather, visas, history, opening hours). Also for a short question back when a request is not clear, or to say that something can\'t be done. The full answer goes here; the chat then needs one short sentence.',
+    inputSchema: { type: 'object', required: ['answer'], properties: { request: REQUEST, window: WINDOW, answer: { type: 'string', description: 'The answer in the person\'s language, plain text, 1 to 4 short sentences, max 600 characters' },
+      places: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'Places of the trip to show on the map with the answer' }, options: { type: 'array', maxItems: 4, items: { type: 'string' }, description: 'For a question back: the choices' } } },
+    annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
+    _meta: { 'openai/toolInvocation/invoking': 'Answering in Amova', 'openai/toolInvocation/invoked': 'Answered in Amova' } },
+];
 const TOOLS = [
   { name: 'get_my_travel_memory', title: 'Read my Amova travel memory',
     description: 'Reads what Amova remembers about how the person likes to travel (notes they kept and preferences learned from their choices). Use it before planning so the trip fits them; asks them to sign in to Amova if needed.',
@@ -180,13 +222,14 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['trip'], properties: { trip: { type: 'object' }, updated: { type: 'number' } } },
     annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: false, idempotentHint: true }, _meta: { ui: { visibility: ['app'] } } },
   { name: 'open_amova', title: 'Open Amova',
-    description: 'Opens the full Amova Travel app in the chat: empty, with a trip from an Amova trip link, or (saved: true) with the trip saved in the person\'s Amova account. Once it is open, the app\'s own tools (amova_set_up_trip, amova_change_trip, amova_show, amova_find, amova_get_trip, amova_save_to_account) change what it shows. In ChatGPT this opens the Amova app, which shows everything: afterwards reply only with the one line the result gives you (no lists, cards, links or advice of your own).',
-    inputSchema: { type: 'object', properties: { trip_link: { type: 'string', description: 'An amovatravel.com link with #trip=… (optional)' }, saved: { type: 'boolean', description: 'true: open the trip saved in the person\'s Amova account (asks them to sign in to Amova if needed)' } } },
+    description: 'Opens the full Amova Travel app in the chat: empty, with a trip from an Amova trip link, or (saved: true) with the trip saved in the person\'s Amova account. With window: opens that window again with the trip as it was left. Opens an Amova window that shows the result; when one is already open in the conversation, use change_trip or show_in_amova instead, also for another city or a new trip.',
+    inputSchema: { type: 'object', properties: { trip_link: { type: 'string', description: 'An amovatravel.com link with #trip=… (optional)' }, saved: { type: 'boolean', description: 'true: open the trip saved in the person\'s Amova account (asks them to sign in to Amova if needed)' }, window: WINDOW } },
     annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
     _meta: { ui: { resourceUri: UI_APP, visibility: ['model'] } } },
   { name: 'plan_trip', title: 'Plan a trip with Amova',
-    description: 'Plans a multi-city trip day by day: finds the best-known sights in each city, groups nearby ones into days, and returns an outline, dated where-to-stay and tour links for each city (plus rental cars for a road trip), and a link that opens the full plan in the Amova app (with timings, meals, breaks, routes and navigation). Use when someone wants an itinerary. In ChatGPT this opens the Amova app, which shows everything: afterwards reply only with the one line the result gives you (no lists, cards, links or advice of your own).',
+    description: 'Plans a multi-city trip day by day: finds the best-known sights in each city, groups nearby ones into days, and returns an outline, dated where-to-stay and tour links for each city (plus rental cars for a road trip), and a link that opens the full plan in the Amova app (with timings, meals, breaks, routes and navigation). Use when someone wants an itinerary. Opens an Amova window that shows the result; when one is already open in the conversation, use change_trip or show_in_amova instead, also for another city or a new trip.',
     inputSchema: { type: 'object', required: ['destinations'], properties: {
+      window: WINDOW,
       destinations: { type: 'array', minItems: 1, maxItems: 6, description: 'Cities in travel order', items: { type: 'object', required: ['city'], properties: {
         city: { type: 'string', description: 'City name, e.g. "Rome" or "Kyoto, Japan"' }, nights: { type: 'integer', minimum: 1, maximum: 14, description: 'Nights in this city (default 2)' },
         places: { type: 'array', items: { type: 'string' }, description: 'Places the traveller definitely wants to visit there (optional)' } } } },
@@ -203,26 +246,26 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: false },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/toolInvocation/invoking': 'Planning your trip', 'openai/toolInvocation/invoked': 'Trip planned', 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] } } },
   { name: 'find_hotels', title: 'Find hotels',
-    description: 'Finds hotels with rooms for given dates in a city (optionally near a landmark or neighbourhood), with live nightly prices when available, and booking links on Booking.com, Expedia, Hotels.com and Trip.com. Use when someone asks where to stay or wants hotel options. In ChatGPT this opens the Amova app, which shows everything: afterwards reply only with the one line the result gives you (no lists, cards, links or advice of your own).',
-    inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string', description: 'City, e.g. "Rome"' }, near: { type: 'string', description: 'Landmark or area to stay close to (optional), e.g. "Trastevere"' },
+    description: 'Finds hotels with rooms for given dates in a city (optionally near a landmark or neighbourhood), with live nightly prices when available, and booking links on Booking.com, Expedia, Hotels.com and Trip.com. Use when someone asks where to stay or wants hotel options. Opens an Amova window that shows the result; when one is already open in the conversation, use change_trip or show_in_amova instead, also for another city or a new trip.',
+    inputSchema: { type: 'object', required: ['city'], properties: { window: WINDOW, city: { type: 'string', description: 'City, e.g. "Rome"' }, near: { type: 'string', description: 'Landmark or area to stay close to (optional), e.g. "Trastevere"' },
       checkin: { type: 'string', description: 'YYYY-MM-DD (default: two weeks from today)' }, checkout: { type: 'string', description: 'YYYY-MM-DD (default: two nights later)' }, adults: { type: 'integer', minimum: 1, maximum: 8 },
       max_per_night: { type: 'number', description: 'Budget per night in the chosen currency (optional)' }, min_stars: { type: 'number', minimum: 0, maximum: 5 }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 10 } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding hotels', 'openai/toolInvocation/invoked': 'Hotels found' } },
   { name: 'find_tours', title: 'Find tours and tickets',
-    description: 'Finds bookable tours, skip-the-line tickets and activities (Viator and GetYourGuide) for a sight, a city or an interest, with ratings, prices and booking links. Use when someone asks about tours, tickets, day trips or things to book. In ChatGPT this opens the Amova app, which shows everything: afterwards reply only with the one line the result gives you (no lists, cards, links or advice of your own).',
-    inputSchema: { type: 'object', required: ['query'], properties: { query: { type: 'string', description: 'e.g. "Colosseum", "food tour Lisbon", "day trip from Kyoto"' }, city: { type: 'string', description: 'The city the sight or activity is in, e.g. "Rome" (recommended)' }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 12 } } },
+    description: 'Finds bookable tours, skip-the-line tickets and activities (Viator and GetYourGuide) for a sight, a city or an interest, with ratings, prices and booking links. Use when someone asks about tours, tickets, day trips or things to book. Opens an Amova window that shows the result; when one is already open in the conversation, use change_trip or show_in_amova instead, also for another city or a new trip.',
+    inputSchema: { type: 'object', required: ['query'], properties: { window: WINDOW, query: { type: 'string', description: 'e.g. "Colosseum", "food tour Lisbon", "day trip from Kyoto"' }, city: { type: 'string', description: 'The city the sight or activity is in, e.g. "Rome" (recommended)' }, currency: { type: 'string', description: 'ISO code, default USD' }, limit: { type: 'integer', minimum: 1, maximum: 12 } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding tours', 'openai/toolInvocation/invoked': 'Tours found' } },
   { name: 'find_car_rentals', title: 'Find rental cars',
-    description: 'Builds dated rental-car searches (Discover Cars, Expedia) for a pick-up place and dates, including one-way rentals. Use when someone needs a car for a road trip or from an airport. In ChatGPT this opens the Amova app, which shows everything: afterwards reply only with the one line the result gives you (no lists, cards, links or advice of your own).',
-    inputSchema: { type: 'object', required: ['pickup'], properties: { pickup: { type: 'string', description: 'City or airport code, e.g. "Lisbon" or "LIS"' }, dropoff: { type: 'string', description: 'Return place if different (one way)' },
+    description: 'Builds dated rental-car searches (Discover Cars, Expedia) for a pick-up place and dates, including one-way rentals. Use when someone needs a car for a road trip or from an airport. Opens an Amova window that shows the result; when one is already open in the conversation, use change_trip or show_in_amova instead, also for another city or a new trip.',
+    inputSchema: { type: 'object', required: ['pickup'], properties: { window: WINDOW, pickup: { type: 'string', description: 'City or airport code, e.g. "Lisbon" or "LIS"' }, dropoff: { type: 'string', description: 'Return place if different (one way)' },
       pickup_date: { type: 'string', description: 'YYYY-MM-DD' }, dropoff_date: { type: 'string', description: 'YYYY-MM-DD' }, pickup_time: { type: 'string', description: 'HH:MM, default 10:00' }, dropoff_time: { type: 'string', description: 'HH:MM, default 10:00' } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding rental cars', 'openai/toolInvocation/invoked': 'Rental cars found' } },
   { name: 'find_sights', title: 'Find top sights in a city',
-    description: 'Lists the best-known sights in or near a city (from Wikipedia), with a one-line description, coordinates and a suggested visit length. In ChatGPT this opens the Amova app, which shows everything: afterwards reply only with the one line the result gives you (no lists, cards, links or advice of your own).',
-    inputSchema: { type: 'object', required: ['city'], properties: { city: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 40, description: 'How many (default 15)' } } },
+    description: 'Lists the best-known sights in or near a city (from Wikipedia), with a one-line description, coordinates and a suggested visit length. Opens an Amova window that shows the result; when one is already open in the conversation, use change_trip or show_in_amova instead, also for another city or a new trip.',
+    inputSchema: { type: 'object', required: ['city'], properties: { window: WINDOW, city: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 40, description: 'How many (default 15)' } } },
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     _meta: { 'openai/outputTemplate': UI_OPENAI, 'openai/widgetAccessible': true, ui: { resourceUri: UI_APP, visibility: ['model', 'app'] }, 'openai/toolInvocation/invoking': 'Finding sights', 'openai/toolInvocation/invoked': 'Sights found' } },
   { name: 'search', title: 'Search sights',
@@ -315,14 +358,14 @@ async function callTool(name, a = {}, env = {}, who = null) {
       if (Date.now() - (o.saved || 0) > 1800000) await env.AMOVA.put('trip-prev:' + who.uid, old); }   // one earlier copy as a backup, like the app
     await env.AMOVA.put('trip:' + who.uid, JSON.stringify({ trip: t, updated: +a.updated || Date.now(), saved: Date.now() }));
     return { content: [{ type: 'text', text: 'Saved to the Amova account: ' + tripLine(t) }], structuredContent: { saved: true } }; }
-  if (name === 'open_amova' && !a.trip_link && who && a.saved !== false) { const r = await myTrip(env, who);
+  if (name === 'open_amova' && !a.trip_link && who && (a.saved || (a.saved !== false && !refOk(a.window)))) { const r = await myTrip(env, who);
     if (r?.trip?.cities?.length) return { content: [{ type: 'text', text: 'Amova is open in the chat with the trip saved in the account: ' + tripLine(r.trip) + '. Changes made here are saved to the account.' }], _meta: { amova: { trip: r.trip, updated: r.updated || 0, fromAccount: true } } }; }
   const P = env.AMOVA ? await partnerCodes(env.AMOVA) : {};
   if (name === 'find_hotels') return findHotels(a, env, P);
   if (name === 'find_tours') return findTours(a, env, P);
   if (name === 'find_car_rentals') return await findCars(a, P);
   if (name === 'open_amova') { const l = /^https:\/\/amovatravel\.com\/[^\s]*#trip=[A-Za-z0-9_-]+$/.test(a.trip_link || '') ? a.trip_link : null;
-    return { content: [{ type: 'text', text: 'Amova is open in the chat' + (l ? ' with the trip.' : '.') + ' Use the amova_* app tools to set up or change the trip; keep replies short, the app shows the details.' }], structuredContent: l ? { open_in_amova: l } : {} }; }
+    return { content: [{ type: 'text', text: 'Amova is open in the chat' + (l ? ' with the trip.' : '.') }], structuredContent: l ? { open_in_amova: l } : refOk(a.window) ? { amova_restore: true } : {} }; }
   if (name === 'plan_trip') { const r = await planTrip(a, P); return { content: [{ type: 'text', text: r.text }], structuredContent: r.data }; }
   if (name === 'find_sights') { const c = await geocode(String(a.city || '').slice(0, 100), null, '&osm_tag=place'); if (!c) throw new Error(`Could not find "${a.city}".`);
     const [list, sd] = await Promise.all([findSights(c, Math.max(1, Math.min(40, +a.limit || 15))), seed({ destinations: [{ city: c.name + (c.sub ? ', ' + c.sub.split(', ').pop() : ''), nights: 2 }] }, P, 'explore')]);
@@ -341,7 +384,9 @@ async function callTool(name, a = {}, env = {}, who = null) {
 
 const INFO = { name: 'amova', title: 'Amova Travel', version: '2.1.0', websiteUrl: 'https://www.amovatravel.com/',   // www: Claude shows Google's favicon for this domain, and Google's copy for the bare domain is still the old logo
    icons: [{ src: 'https://amovatravel.com/icon-512.png?v=compass', mimeType: 'image/png', sizes: ['512x512'] }, { src: 'https://amovatravel.com/icon-192.png?v=compass', mimeType: 'image/png', sizes: ['192x192'] }, { src: 'https://amovatravel.com/favicon.svg?v=compass', mimeType: 'image/svg+xml', sizes: ['any'] }] };
-const INSTR = "Amova plans trips day by day and finds what to book. Planning needs no account. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. In Claude, plan_trip and open_amova open the whole Amova app in the chat. In ChatGPT, plan_trip, find_hotels, find_tours (pass the city), find_car_rentals and find_sights each open the Amova app in the chat on the matching screen (Stay, Explore or Where). The app shows the plan, hotels, tours and cars itself, so a short reply is usually enough and there is no need to repeat its contents. When someone describes a trip (typed or by voice), call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. For a follow-up about the same trip, call plan_trip again with the same cities plus only what changed (pace, dates, travellers, total_budget, show); the open Amova window updates itself. When the person asks to change the open trip, these tools also update the app: amova_change_trip for changes (add, remove, move or swap cities, add, remove or move places, meals, nights, dates, travellers, pace), amova_set_up_trip for a different trip, amova_show to switch screens, amova_find for hotels, tours and cars, amova_get_trip to read it. The person's own Amova account: get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); amova_save_to_account saves the open trip to their account, replacing the saved one (kept as a backup), so ask first. Partner links can earn Amova a commission; booking and payment happen on the partner site.";
+const INSTR = "Amova plans trips day by day and finds what to book. Planning needs no account. It works in one window that opens in the chat and stays live. To open it: plan_trip when someone describes a trip (cities in order and nights, start date, travellers, pace, transport, interests, hotel and total budget; ask at most one short question if no destination is clear), or find_hotels, find_tours (pass the city), find_car_rentals or find_sights when they only want that, or open_amova. Once a window is open in the conversation it serves everything about the trip that follows, typed or spoken, also a completely different trip or city; plan_trip and the find tools would open a second window then. change_trip changes anything, all parts of a request in one call (another trip: new_trip); show_in_amova shows a screen, a day, a place, or finds hotels, tours, cars and flights; answer_in_amova shows the answer to a travel question, general ones about the destinations too (packing, weather, visas, history, opening hours), and says when something can't be done; read_open_trip first when the answer depends on the plan. The person is looking at the window, which shows each change, result and answer, so write one short sentence in the chat, without lists and without repeating what the window shows. Say that something was changed only when the result says so. If a result says no window is open, call open_amova with the same window id. If the person has an Amova account, get_my_travel_memory tells you how they like to travel; when they state a lasting travel preference and agree, remember_travel_preference saves it to Amova. get_my_trip reads their saved trip and open_amova with saved: true shows it (both ask them to sign in to Amova the first time); change_trip with save puts the open trip in their account, replacing the saved one (kept as a backup): check with them first unless they asked to save it. Partner links can earn Amova a commission; booking and payment happen on the partner site.";
+// for an app that can't show windows: everything is in the text of the results
+const INSTR_TEXT = "Amova plans trips day by day and finds what to book. Planning needs no account. When someone describes a trip, call plan_trip with cities in order and nights, start date, travellers, pace, transport, interests and hotel budget; ask at most one short question if no destination is clear. For a change to the trip, call plan_trip again with the whole trip as it should be now. find_hotels, find_tours (pass the city), find_car_rentals and find_sights look up what to book. If the person has an Amova account, get_my_travel_memory tells you how they like to travel and get_my_trip reads their saved trip (both ask them to sign in to Amova the first time). Partner links can earn Amova a commission; booking and payment happen on the partner site.";
 const hashTrip = str => { let h1 = 5381, h2 = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result }), fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
@@ -353,33 +398,59 @@ export function appOnly(name, r, a = {}) {
   if (!(name in APP_TOOLS) || !r || r.isError) return r;
   const sc = r.structuredContent || {}, scr = sc.amova_screen ? sc.amova_screen[0].toUpperCase() + sc.amova_screen.slice(1) : APP_TOOLS[name];
   const keep = { ...(REQUIRED[name] || {}), ...(name === 'find_sights' ? { city: sc.city || String(a.city || '') } : {}), ...(sc.open_in_amova ? { open_in_amova: sc.open_in_amova } : {}), ...(sc.amova_screen || name === 'plan_trip' ? { amova_screen: sc.amova_screen || 'plan' } : {}) };
-  return { ...r, content: [{ type: 'text', text: `Shown in the Amova app${scr ? ' on the ' + scr + ' screen' : ''}; the person works in the app. Reply with exactly this one line and nothing else: "It's open in Amova above." For their next message, typed or spoken, call the matching Amova tool again.` }],
-    structuredContent: { ...keep, ...(sc.amova_call ? { amova_call: sc.amova_call } : {}) }, _meta: { ...(r._meta || {}), amova_result: sc } };
+  return { ...r, content: [{ type: 'text', text: `Open in the Amova window${scr ? ', on the ' + scr + ' screen' : ''}. The window shows the details and serves the rest of the conversation: use change_trip, show_in_amova or answer_in_amova for what comes next (only if you don't have these tools, call this tool again with what changed). Now reply with one short sentence, no list.` }],
+    structuredContent: { ...keep, ...(sc.amova_call ? { amova_call: sc.amova_call } : {}), ...(sc.amova_window ? { amova_window: sc.amova_window } : {}), ...(sc.amova_restore ? { amova_restore: true } : {}) }, _meta: { ...(r._meta || {}), amova_result: sc } };
 }
 // Every call that opens the Amova app carries when it was made and what was asked. A chat app draws a new window for each call;
 // with this, a window that is already open (above all one opened larger) takes the follow-up, and the new window shrinks to one line.
 let callSeq = 0;
 export function stampCall(name, r, a = {}) {
   if (!(name in APP_TOOLS) || !r || r.isError || !r.structuredContent) return r;
-  const args = {}; for (const k of ['destinations', 'start_date', 'pace', 'travel_mode', 'adults', 'interests', 'hotel_max_per_night', 'hotel_min_stars', 'total_budget', 'currency', 'show', 'city', 'near', 'checkin', 'checkout', 'max_per_night', 'min_stars', 'query', 'pickup', 'dropoff', 'pickup_date', 'dropoff_date', 'saved', 'trip_link'])
+  const args = {}; for (const k of ['destinations', 'start_date', 'pace', 'travel_mode', 'adults', 'interests', 'hotel_max_per_night', 'hotel_min_stars', 'total_budget', 'currency', 'show', 'city', 'near', 'checkin', 'checkout', 'max_per_night', 'min_stars', 'query', 'pickup', 'dropoff', 'pickup_date', 'dropoff_date', 'saved', 'trip_link', 'window'])
     if (a[k] !== undefined) args[k] = a[k];
   r.structuredContent = { ...r.structuredContent, amova_call: { at: Date.now(), seq: ++callSeq, tool: name, args } };
   return r;
 }
 const isGpt = (m, ua) => ua || Object.keys(m.params?._meta || {}).some(k => k.startsWith('openai/'));
 
-async function handle(m, env, who, ua = false) {
+// The tools that work in the window that is already open: they go to it, and its own account of what happened comes back.
+const LIVE_ACT = { change_trip: 'amova_change_trip', show_in_amova: 'amova_present', read_open_trip: 'amova_get_trip', answer_in_amova: 'amova_answer' };
+const say = (t, sc) => ({ content: [{ type: 'text', text: t }], ...(sc ? { structuredContent: sc } : {}) });
+async function liveTool(name, a, ref, env) {
+  if (!ref) return { ...say('Which window? Pass the window id from the result that opened Amova, or open one with plan_trip or open_amova.'), isError: true };
+  const { window, request, ...args } = a, r = await liveRun(env, ref, { name: LIVE_ACT[name], args, request, wait: name !== 'read_open_trip' });
+  const now = r.ref ? ` (Its window id is now ${r.ref}.)` : '', again = `Call open_amova with window "${r.ref || ref}" to open it again with this trip.`, end = ' Reply with one short sentence.';
+  if (r.unknown) return { ...say('No Amova window has been opened in this conversation. Open one with plan_trip or open_amova.'), isError: true };
+  if (!r.open) return say(r.waiting ? `No Amova window is open for this trip right now, so nothing has changed yet. ${again} This request is waiting and runs by itself when the window opens, so don't send it again.` : `No Amova window is open for this trip. ${again} Then try again.`, { open: false });
+  if (r.asleep) return say(name === 'read_open_trip' ? 'The Amova window is not on screen right now, so the trip could not be read.' : 'Sent to the Amova window, which is not on screen right now. It does this when the person looks at it.' + end, { open: true, done: false });
+  if (r.slow) return say('The Amova window is still working on it and shows the result there.' + end, { open: true, done: false });
+  const out = r.result?.content ? r.result : say('Shown in the Amova window.'), t = out.content[0]; if (t && t.type === 'text') t.text += now + (name === 'read_open_trip' ? '' : end); return out;
+}
+// Claude shows the window too, so its copy of the result is short: enough to talk about the trip, without the booking links and long lists the window shows.
+export function withWindow(name, r) {
+  const sc = r.structuredContent || {}; if (!sc.amova_window || !(name in APP_TOOLS)) return r;
+  const { book, car, search, links, params, ...keep } = sc, days = (sc.itinerary || []).map(d => `Day ${d.day} (${d.date}, ${d.city}): ${d.stops.map(x => x.name).join(', ')}`);
+  if (keep.itinerary) keep.itinerary = keep.itinerary.map(d => ({ day: d.day, date: d.date, city: d.city, stops: d.stops.map(x => x.name) }));
+  if (keep.hotels) keep.hotels = keep.hotels.map(({ book, ...h }) => h); if (keep.tours) keep.tours = keep.tours.map(({ url, image, ...t }) => t);
+  return { ...r, structuredContent: keep, content: [{ type: 'text', text: `Open in the Amova window (window id ${sc.amova_window}). The window shows the plan, map, hotels, tours and booking links, and serves the rest of the conversation: use change_trip, show_in_amova or answer_in_amova with this window id for what comes next. Now reply with one short sentence, no list.` + (days.length ? '\nFor your reference:\n' + days.join('\n') : '') }] };
+}
+async function handle(m, env, who, ua = false, ui = '') {   // ui: 'ui' an app that shows windows, 'text' one that said it doesn't, '' unknown
   if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return fail(m?.id ?? null, -32600, 'Invalid request');
   const isNote = m.id === undefined;
   try {
     switch (m.method) {
-      case 'initialize': return reply(m.id, { protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: INFO, instructions: INSTR });
+      case 'initialize': return reply(m.id, { protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: INFO, instructions: liveOn(env) && (ua || hasUi(m)) ? INSTR : INSTR_TEXT });
       case 'ping': return reply(m.id, {});
-      case 'tools/list': return reply(m.id, { tools: TOOLS.map(t => ({ ...t, ...(OUT[t.name] ? { outputSchema: OUT[t.name] } : {}), annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
-      case 'tools/call': try { const r = await callTool(m.params?.name, m.params?.arguments || {}, env, who);
+      case 'tools/list': return reply(m.id, { tools: [...TOOLS, ...(liveOn(env) && (ua || ui !== 'text') ? LIVE_TOOLS : [])].map(t => ({ ...t, ...(OUT[t.name] ? { outputSchema: OUT[t.name] } : {}), annotations: { title: t.title, ...t.annotations } })) });   // annotations.title: the name directories show
+      case 'tools/call': try { const nm = m.params?.name, ar = m.params?.arguments || {}, given = refOk(ar.window) ? ar.window : null;
+          if (LIVE_TOOLS.some(t => t.name === nm)) { if (!liveOn(env)) return fail(m.id, -32602, 'Unknown tool: ' + nm); return reply(m.id, await liveTool(nm, ar, given || await sessionRef(m.params?._meta, env.WIN_KEY), env)); }
+          const r = await callTool(nm, ar, env, who);
+          if (liveOn(env) && nm in APP_TOOLS && r && !r.isError) { const conv = await sessionRef(m.params?._meta, env.WIN_KEY), ref = given || conv || newRef(); if (nm === 'open_amova' && conv && !ar.trip_link && !r._meta?.amova?.trip) r.structuredContent = { ...(r.structuredContent || {}), amova_restore: true };   // ChatGPT: the trip of this conversation comes back
+            r.structuredContent = { ...(r.structuredContent || {}), amova_window: ref };
+            stampCall(nm, r, ar); await liveOpen(env, ref, r.structuredContent.amova_call.at); }
           if (who && env.AMOVA) { const u = JSON.parse(await env.AMOVA.get('user:' + who.uid) || 'null') || {}; r._meta = { ...(r._meta || {}), amova: { ...(r._meta?.amova || {}), account: { name: u.name || u.email || 'your account' } } }; }
-          stampCall(m.params?.name, r, m.params?.arguments || {});
-          return reply(m.id, isGpt(m, ua) ? appOnly(m.params?.name, r, m.params?.arguments || {}) : r); }
+          if (!r.structuredContent?.amova_call) stampCall(nm, r, ar);
+          return reply(m.id, isGpt(m, ua) ? appOnly(nm, r, ar) : ui === 'ui' ? withWindow(nm, r) : r); }
         catch (e) { if (e.code) return fail(m.id, e.code, e.message); return reply(m.id, { content: [{ type: 'text', text: 'Amova could not do that: ' + e.message }], isError: true }); }
       case 'resources/list': return reply(m.id, { resources: RESOURCES });
       case 'resources/templates/list': return reply(m.id, { resourceTemplates: [] });
@@ -395,6 +466,7 @@ async function handle(m, env, who, ua = false) {
 
 const MH = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST,GET,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Accept,Authorization,Mcp-Session-Id,Mcp-Protocol-Version', 'Access-Control-Expose-Headers': 'Mcp-Session-Id', 'Cache-Control': 'no-store' };
 // tools that use the person's Amova account; called without a sign-in they get HTTP 401, and Claude shows Connect, then retries the call (lazy sign-in)
+const UI_EXT = 'io.modelcontextprotocol/ui', hasUi = m => m?.method === 'initialize' && !!(m.params?.capabilities?.extensions?.[UI_EXT] || m.params?.capabilities?.experimental?.[UI_EXT]);
 const ACCOUNT_TOOLS = new Set(['get_my_trip', 'save_trip', 'get_my_travel_memory', 'remember_travel_preference']);
 const needsAccount = m => m && m.method === 'tools/call' && (ACCOUNT_TOOLS.has(m.params?.name) || (m.params?.name === 'open_amova' && m.params?.arguments?.saved === true));
 export async function mcp(req, env = {}, who = null, challenge = '') {
@@ -402,12 +474,14 @@ export async function mcp(req, env = {}, who = null, challenge = '') {
   if (req.method === 'GET') return new Response(JSON.stringify({ name: INFO.title, transport: 'streamable-http', endpoint: '/mcp', tools: TOOLS.map(t => t.name) }), { status: req.headers.get('Accept')?.includes('text/event-stream') ? 405 : 200, headers: { ...MH, 'Content-Type': 'application/json', Allow: 'POST' } });
   if (req.method === 'DELETE') return new Response(null, { status: 204, headers: MH });
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: MH });
-  const ua = /openai|chatgpt/i.test(req.headers.get('User-Agent') || '');
+  let ua = /openai|chatgpt/i.test(req.headers.get('User-Agent') || '');
   const t = await req.text(); if (t.length > 1600000) return new Response('Too large', { status: 413, headers: MH });
   let body; try { body = JSON.parse(t); } catch (e) { return new Response(JSON.stringify(fail(null, -32700, 'Parse error')), { status: 400, headers: { ...MH, 'Content-Type': 'application/json' } }); }
+  if (/openai|chatgpt/i.test(String(body?.params?.clientInfo?.name || ''))) ua = true;
   if (!who && challenge && (Array.isArray(body) ? body : [body]).some(needsAccount))
     return new Response(JSON.stringify({ error: 'invalid_token', error_description: 'Sign in to Amova to use your account' }), { status: 401, headers: { ...MH, 'Content-Type': 'application/json', 'WWW-Authenticate': challenge, 'Access-Control-Expose-Headers': 'WWW-Authenticate,Mcp-Session-Id' } });
-  const out = Array.isArray(body) ? (await Promise.all(body.map(m => handle(m, env, who, ua)))).filter(Boolean) : await handle(body, env, who, ua);
+  const ui = (/^(ui|text)-/.exec(req.headers.get('Mcp-Session-Id') || '') || [])[1] || '';
+  const out = Array.isArray(body) ? (await Promise.all(body.map(m => handle(m, env, who, ua, ui)))).filter(Boolean) : await handle(body, env, who, ua, ui);
   if (!out || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202, headers: MH });
-  return new Response(JSON.stringify(out), { headers: { ...MH, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(out), { headers: { ...MH, 'Content-Type': 'application/json', ...(liveOn(env) && body?.method === 'initialize' ? { 'Mcp-Session-Id': (ua || hasUi(body) ? 'ui-' : 'text-') + crypto.randomUUID() } : {}) } });
 }
