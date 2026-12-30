@@ -31,6 +31,14 @@ assert.equal(calls, 1); assert.equal(r.body.text, whole); assert.equal(kept('gui
 // a good kept guide is served as it is, with no new writing
 calls = 0; r = await guide({ name: 'Dom Luís I Bridge', wid: '111', lang: 'en', city: 'Porto' }); assert.equal(calls, 0); assert.equal(r.body.text, whole);
 
+// from the Amova window inside Claude or ChatGPT Amova's AI key is never used: a kept guide is served, a new one is Wikipedia's own words and is not kept
+{ const chatAsk = async (path, body, origin) => { const r = await worker.fetch(new Request('https://api.amovatravel.com' + path, { method: body ? 'POST' : 'GET', ...(body ? { body: JSON.stringify(body) } : {}), headers: { Origin: origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.201' } }), env, ctx); return { status: r.status, body: await r.json() }; };
+  const CLAUDE = 'https://abc123.claudemcpcontent.com', GPT = 'https://amova.web-sandbox.oaiusercontent.com'; calls = 0;
+  r = await chatAsk('/guide', { name: 'Dom Luís I Bridge', wid: '111', lang: 'en', city: 'Porto' }, CLAUDE); assert.equal(r.body.by, 'claude'); assert.equal(r.body.text, whole);
+  r = await chatAsk('/guide', { name: 'Cotroceni Palace', wid: '222', lang: 'en', city: 'Bucharest' }, CLAUDE); assert.equal(r.status, 200); assert.equal(r.body.by, 'wikipedia'); assert.equal(kv.has('guide2:en:a:222'), false);
+  for (const o of [CLAUDE, GPT]) { assert.equal((await chatAsk('/ai', null, o)).body.enabled, false); assert.equal((await chatAsk('/ai', { system: "You are Amova's travel planner", messages: [{ role: 'user', content: 'hi' }], trip: { id: 't12345' } }, o)).status, 403); }
+  assert.equal(calls, 0); assert.equal((await chatAsk('/ai', null, 'https://amovatravel.com')).body.enabled, true); }
+
 // a page number for another place: refused, nothing written or kept
 kv.clear(); calls = 0;
 r = await guide({ name: 'Casa da Música', wid: '222', lang: 'en', kids: true, city: 'Porto' });

@@ -1019,7 +1019,7 @@ function parseLink(s) {
 const ASKLIKE = /\b(set|make|change|add|remove|drop|swap|move|budget|pace|relaxed|balanced|packed|nights?|days?|flights?|hotels?|cheaper|start|travell?ers?|people|kids?|plan|show me|find me|i want)\b/i;
 if (window.AMOVA_EMBED) { const qi = $('#q'); if (qi) qi.placeholder = 'Ask Amova, or search a place'; }
 $('#q').addEventListener('keydown', e => { const v0 = e.target.value.trim();
-  if (e.key === 'Enter' && window.AMOVA_EMBED && aiOn() && v0.split(/\s+/).length >= 3 && ASKLIKE.test(v0) && !/^https?:\/\//.test(v0)) { e.preventDefault(); e.stopImmediatePropagation(); e.target.value = ''; $('#qDrop').style.display = 'none'; openAsk(); $('#askQ').value = v0; askSend(); }
+  if (e.key === 'Enter' && window.AMOVA_EMBED && v0.split(/\s+/).length >= 3 && (ASKLIKE.test(v0) || /[?？؟]$/.test(v0)) && !/^https?:\/\//.test(v0)) { e.preventDefault(); e.stopImmediatePropagation(); e.target.value = ''; clearTimeout(qT); $('#qDrop').style.display = 'none'; askHost(v0); }
 }, true);
 $('#q').addEventListener('keydown', e => { const v = e.target.value.trim(); if (e.key === 'Enter' && v.length > 2 && !/^https?:\/\//.test(v)) memSearch(v); if (e.key === 'Enter' && aiOn() && v.length > 2 && !/^https?:\/\//.test(v)) { clearTimeout(qT); aiFind(v); } });
 let qT; $('#q').addEventListener('input', e => { clearTimeout(qT); const v = e.target.value.trim(); const D = $('#qDrop');
@@ -4130,8 +4130,10 @@ const AI_PROV = {
 const aiCfg = () => ({});   // personal Claude/ChatGPT keys removed 15 Dec 2026 (Hamid): Amova AI is built in
 try { if (S && S.ai) S.ai = null; } catch (e) {}   // forget any key saved before
 // Amova's own AI (on Amova's server) is built in; a traveller can still connect their own Claude or ChatGPT key, which then takes over.
-let SRV_AI = false; const proNow = () => { try { return isPro(); } catch (e) { return false; } }, userAI = () => !!(aiCfg().key && aiCfg().prov), aiOn = () => userAI() || (SRV_AI && (FREE_NOW ? !!cloudSess() : proNow())), aiLocked = () => !userAI() && SRV_AI && !aiOn(), aiName = () => userAI() ? AI_PROV[aiCfg().prov].name : 'Amova AI';
-setTimeout(() => apiFetch('/ai', {}, 8000).then(r => r.json()).then(j => { SRV_AI = !!j.enabled; if (j.trips) window.AITRIPS = j.trips; if (SRV_AI) { if (typeof refresh === 'function' && S.step !== 'go') refresh(false); } }).catch(() => {}), 400);
+let SRV_AI = false; const proNow = () => { try { return isPro(); } catch (e) { return false; } }, userAI = () => !!(aiCfg().key && aiCfg().prov), aiOn = () => !window.AMOVA_EMBED && (userAI() || (SRV_AI && (FREE_NOW ? !!cloudSess() : proNow()))), aiLocked = () => !window.AMOVA_EMBED && !userAI() && SRV_AI && !aiOn(), aiName = () => userAI() ? AI_PROV[aiCfg().prov].name : 'Amova AI';
+// inside ChatGPT or Claude the person's own assistant does the thinking: a request typed in the window goes to their chat, never to Amova's AI
+const askHost = t => { t = String(t || '').trim(); if (t) window.AMOVA_ASKCHAT?.(t); };
+if (!window.AMOVA_EMBED) setTimeout(() => apiFetch('/ai', {}, 8000).then(r => r.json()).then(j => { SRV_AI = !!j.enabled; if (j.trips) window.AITRIPS = j.trips; if (SRV_AI) { if (typeof refresh === 'function' && S.step !== 'go') refresh(false); } }).catch(() => {}), 400);
 function tripContext() {
   const ctx = S.plans && S.matrix && S.planHash === planHash() ? buildCtx() : null, days = ctx ? buildDays() : [];
   return { trip: cities().map((c, i) => ({ city: c.name, nights: nightsOf(c), hotel: baseOf(c.id)?.name || null })), startDate: S.settings.startDate,
@@ -4276,7 +4278,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if (built) S.planHash = planHash(); saveNow(); openAskLog(); toast('Change undone'); const draw = () => { if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); try { renderBud(); } catch (x) {} }, gen = planGen; S.matrix = null; draw();
   if (built) { try { await getMatrix(); } catch (x) {} if (gen === planGen && S.planHash === planHash()) { save(); draw(); } } });   // the restored days show at once, then again with their travel times
 const ASK_TIPS = [['🛏️', 'Find us a well-located hotel'], ['🌿', 'Make day 2 more relaxed'], ['🎟️', 'Best tours to book here?'], ['🚗', 'We need a rental car'], ['🍷', 'A romantic dinner for our last night']];
-function openAsk(prefill) {
+function openAsk(prefill) { if (window.AMOVA_EMBED) { askHost(prefill); return; }
   const c = aiCfg(), started = aiHist.some(m => m.show);
   $('#askIn').innerHTML = `<div class="askhead"><span class="askic orbic" aria-hidden="true">${aOrb(42)}</span><div class="askht"><h2>Ask Amova</h2><small>${aiOn() ? 'Your trip assistant' + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : aiLocked() ? 'Sign in to start' : 'Not available right now'}${aiOn() && !userAI() && aiLeftTxt() ? ` · <span class="aileft">${aiLeftTxt()}</span>` : ''}</small></div><button class="askx" data-close aria-label="Close">×</button></div>
     ${aiOn() ? '' : aiLocked() ? `<div class="warn askwarn">${FREE_NOW ? '✨ Sign in and plan by chat and voice: say your trip and Amova builds the days. <a href="#" data-pro-ai>Sign in</a>' : '✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a>'}</div>` : `<div class="warn askwarn">Amova AI is not available right now. Please try again in a little while.</div>`}
@@ -4290,7 +4292,7 @@ function openAsk(prefill) {
   $('#askMic') && ($('#askMic').onclick = askMic); $('#askGo').onclick = askSend; q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askSend(); } };
   $$('#askIn [data-tip]').forEach(b => b.onclick = () => { if (!aiOn()) { if (aiLocked()) openPaywall('ai'); else toast('Amova AI is not available right now'); return; } q.value = b.dataset.tip; askSend(); });   // signed out, a suggestion opens the sign-in sheet instead of doing nothing
 }
-async function askSend() {
+async function askSend() { if (window.AMOVA_EMBED) return;
   const q = $('#askQ').value.trim(); if (!q || !aiOn()) return; $('#askQ').value = '';
   const ctxMsg = `Current trip (JSON):\n${JSON.stringify(tripContext())}\n\nUser: ${q}`;
   aiHist.push({ role: 'user', content: ctxMsg, html: esc(q), show: true }); openAskLog(); const log = $('#askLog'); log.insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Thinking…</div>'); log.scrollTop = 1e9; const ao = $('#askIn .askic .aorb'); if (ao) ao.dataset.state = 'think';
