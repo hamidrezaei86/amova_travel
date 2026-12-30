@@ -83,8 +83,8 @@ html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="true"] i{ba
 #rvThanks .tys{margin-top:16px;font-weight:700;color:#A93F2B}
 #rvThanks button{margin:30px 0 0;padding:15px 34px;border:0;outline:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
 #rvThanks button:hover{transform:scale(1.04)}
-#rvThanks button:focus-visible{box-shadow:0 0 0 3px #FBEAD6,0 0 0 6px #0F4C52}
-html[data-theme="dark"] body:not(.nodark) #rvThanks button:focus-visible{box-shadow:0 0 0 3px #12292D,0 0 0 6px #EAF4F2}
+#rvThanks button:focus-visible{outline:0;box-shadow:0 0 0 3px #FBEAD6,0 0 0 6px #0F4C52}
+html[data-theme="dark"] body:not(.nodark) #rvThanks button:focus-visible{outline:0;box-shadow:0 0 0 3px #12292D,0 0 0 6px #EAF4F2}
 html[data-theme="dark"] body:not(.nodark) #rvThanks{background:radial-gradient(120% 80% at 50% 30%,#1D4549 0%,#12292D 55%,#0B1B1E 100%);color:#EAF4F2}
 html[data-theme="dark"] body:not(.nodark) #rvThanks .tys{color:#FFB59F}
 @keyframes rvbeat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.13)}20%{transform:scale(1.02)}30%{transform:scale(1.09)}}
