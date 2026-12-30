@@ -1,4 +1,4 @@
-"""Trip emails, Dec 30 2026 (off everywhere until the owner says yes: server/triprun.js TRIP_MAIL_LIVE).
+"""Trip emails, Dec 30 2026 (on since that day; the switch is server/triprun.js TRIP_MAIL_LIVE).
 
 Owner's words: "the platform should send messages and nice and interesting visuals when user arrives to the 1st destination, 2nd destination etc.
 and also going back to home." and, on the samples, "Build them".

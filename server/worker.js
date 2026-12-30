@@ -9,7 +9,7 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 import { startState, startFinish, startForget } from './start.js';   // the first trip in four steps, and the two months of Pro for finishing it
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
-import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON } from './triprun.js';   // emails at each stop of a trip and back home (off until TRIP_MAIL_LIVE)
+import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON } from './triprun.js';   // emails at each stop of a trip and back home (switch: TRIP_MAIL_LIVE)
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.

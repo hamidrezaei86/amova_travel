@@ -21,7 +21,7 @@ import { tripMail, TM_LANGS, PG } from './tripmail.js';
 import { CITIES, ORDER, cityFor, km } from './tripcities.js';
 import { esc, SITE } from './emails.js';
 
-export const TRIP_MAIL_LIVE = false;   // the whole feature: false = the app shows nothing and nothing is sent. Turned on only on the owner's yes.
+export const TRIP_MAIL_LIVE = true;   // the whole feature. On since Dec 30 2026 (owner: "Turn them on today"). false, or TRIP_MAIL=off in Cloudflare = the app shows nothing and nothing is sent.
 // In the Cloudflare dashboard: TRIP_MAIL=off stops it at once; TRIP_MAIL=only:a@example.com,b@example.com tries it with those accounts alone
 export const tmOn = env => (TRIP_MAIL_LIVE || /^only:./.test(env.TRIP_MAIL || '')) && env.TRIP_MAIL !== 'off' && !!env.RESEND_KEY;
 export const tmFor = (env, email) => { if (!tmOn(env) || !email) return false; const m = /^only:(.+)/.exec(env.TRIP_MAIL || ''); return !m || m[1].split(',').some(x => x.trim() === '*' || x.trim().toLowerCase() === String(email).toLowerCase()); };

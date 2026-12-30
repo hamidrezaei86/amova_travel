@@ -9,7 +9,7 @@ import { CITIES, cityFor } from './tripcities.js';
 
 const H = 36e5, DAY = 864e5, kv = new Map(), meta = new Map(), sent = [], asked = []; let mailOk = true, writes = 0, zones = { '38.722': 'Europe/Lisbon', '41.387': 'Europe/Madrid', '49.283': 'America/Vancouver', '35.677': 'Asia/Tokyo', '-36.848': 'Pacific/Auckland' };
 const AM = { get: async k => kv.get(k) ?? null, put: async (k, v, o) => { writes++; kv.set(k, v); meta.set(k, o?.metadata); }, delete: async k => { kv.delete(k); meta.delete(k); }, list: async ({ prefix }) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: meta.get(name) })), list_complete: true }) };
-const env = { SESSION_KEY: 'k', RESEND_KEY: 'r', TRIP_MAIL: 'only:*', AMOVA: AM };
+const env = { SESSION_KEY: 'k', RESEND_KEY: 'r', AMOVA: AM };
 globalThis.fetch = async (u, o) => { u = String(u); if (u.includes('open-meteo.com')) { asked.push(u); const z = zones[/latitude=(-?[\d.]+)/.exec(u)[1]]; return z ? new Response(JSON.stringify({ timezone: z })) : new Response('{}', { status: 500 }); }
   if (u === 'https://api.resend.com/emails') { if (!mailOk) return new Response('{}', { status: 429 }); sent.push({ ...JSON.parse(o.body), key: o.headers['Idempotency-Key'] }); return new Response('{"id":"1"}'); } throw new Error('no network: ' + u); };
 const auth = uid => { const exp = Math.floor(Date.now() / 1000) + 3600, sig = createHmac('sha256', 'k').update(encodeURIComponent(uid) + '.' + exp).digest('base64url'); return `Bearer ${encodeURIComponent(uid)}.${exp}.${sig}`; };
@@ -26,9 +26,9 @@ const user = (id, o = {}) => kv.set('user:' + id, JSON.stringify({ id, name: 'Sa
 const runTo = async (from, to) => { const log = []; for (let t = from; t <= to; t += H / 4) { const n = sent.length; await tripRun(env, h, t); if (sent.length > n) log.push([t, sent.at(-1)]); } return log; };
 const yes = (uid, id, more = {}) => call('PUT', '/me/trip-mail', uid, { trip: id, go: true, lang: 'en', home: YVR, ...more });
 
-// ---- off for everyone until the owner's yes: the app shows nothing, the hourly run sends nothing ----
-assert.equal(TRIP_MAIL_LIVE, false, 'going live needs the owner\'s yes: change this check together with the switch');
-{ const off = { ...env, TRIP_MAIL: undefined }; assert.equal(tmOn(off), false); assert.equal(tmOn({ ...env, TRIP_MAIL: 'off' }), false); assert.equal(tmOn({ ...env, RESEND_KEY: '' }), false); user('g:off'); const [s, j] = await call('PUT', '/me/trip-mail', 'g:off', { trip: 't', go: true }, off); assert.deepEqual([s, j], [200, { mail: false }]); assert.equal(rec('g:off'), null);
+// ---- switched off (TRIP_MAIL=off): the app shows nothing, the run sends nothing; on for everyone without it ----
+assert.equal(TRIP_MAIL_LIVE, true, 'on since the owner\'s yes of Dec 30: change this check together with the switch');
+{ const off = { ...env, TRIP_MAIL: 'off' }; assert.equal(tmOn(off), false); assert.equal(tmOn({ ...env, TRIP_MAIL: undefined }), true); assert.equal(tmFor({ ...env, TRIP_MAIL: undefined }, 'anyone@example.com'), true); assert.equal(tmOn({ ...env, RESEND_KEY: '' }), false); user('g:off'); const [s, j] = await call('PUT', '/me/trip-mail', 'g:off', { trip: 't', go: true }, off); assert.deepEqual([s, j], [200, { mail: false }]); assert.equal(rec('g:off'), null);
   kv.set('tm:g:off', '{"on":true}'); kv.set('tmn:g:off', '{}'); meta.set('tmn:g:off', { n: 1 }); const w = writes; assert.equal(await tripRun(off, h), 0); assert.equal(writes, w); kv.delete('tm:g:off'); kv.delete('tmn:g:off');
   const few = { ...env, TRIP_MAIL: 'only:gtry@example.com, x@example.com' }; assert.equal(tmFor(few, 'GTRY@example.com'), true); assert.equal(tmFor(few, 'goff@example.com'), false); assert.deepEqual((await call('GET', '/me/trip-mail', 'g:off', undefined, few))[1], { mail: false }); user('g:try'); assert.equal((await call('GET', '/me/trip-mail', 'g:try', undefined, few))[1].mail, true); }
 assert.equal((await call('GET', '/me/trip-mail'))[0], 401); assert.equal((await call('PUT', '/me/trip-mail', undefined, { on: true }))[0], 401);
