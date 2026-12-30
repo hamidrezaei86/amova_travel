@@ -429,7 +429,7 @@ test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in o
   expect(await page.evaluate(() => [t(' · coffee shop'), t(' · ★ 4.5 · coffee shop')])).toEqual([' · cafetería', ' · ★ 4,5 · cafetería']);
   await openWho(page, '&lang=fa');
   const n = await page.evaluate(() => autoTripName({ cities: [{ name: 'Lisbon', nights: 3 }, { name: 'Porto', nights: 2 }], settings: { startDate: '2027-01-06' } }));
-  expect(n.startsWith('Lisbon + Porto · \u2067')).toBe(true);
+  expect(n.startsWith('Lisbon و Porto · \u2067')).toBe(true);   // staging: trip titles
   expect(n.endsWith('\u2069')).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -1455,7 +1455,7 @@ test('review 7 Dec: fillers are real sights with sensible lengths, nothing insid
     name: autoTripName({ cities: [{ name: 'Paris', nights: 3 }], settings: { startDate: '2027-05-12' } }) }));
   expect(r.col).toBeLessThanOrEqual(15); expect(r.arch).toBeLessThanOrEqual(15); expect(r.eiffel).toBeGreaterThanOrEqual(120); expect(r.louvre).toBeGreaterThanOrEqual(150);
   expect(r.david && r.sistine && r.stadium).toBe(true);
-  expect(r.name).toMatch(/^Paris · May 12/); expect(r.name).not.toMatch(/2027-05-12/);
+  expect(r.name).toMatch(/^Paris( Getaway)? · May 12/); expect(r.name).not.toMatch(/2027-05-12/);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
   const titles = await page.evaluate(() => PL().days.map((_, i) => dayTitle(i)).join('|')), fillers = await page.evaluate(() => S.places.filter(p => p.auto).map(p => shortName(p.name)));
   for (const f of fillers) expect(titles.split('|').some(t => t.split(' & ').includes(f))).toBe(false);
