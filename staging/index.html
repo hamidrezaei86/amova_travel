@@ -347,7 +347,7 @@ html[data-theme="dark"] body:not(.nodark) #tripBar .ttedit{background:rgba(255,2
 
 <script id="core" src="assets/staging.7738c3621c.js"></script>
 
-<script src="assets/staging.2847f35454.js"></script>
+<script src="assets/staging.8c7ac74190.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -728,15 +728,15 @@ window.askTipsFor = function () {
   renderTripBar = function () { const el = $('#tripBar'); if (!el) return; const has = cities().length, sv = has && tbSaved(), L = look();
     if (editing && has) { el.innerHTML = `<form class="ttedit" data-ttform><input id="ttIn" maxlength="60" value="${esc(S.title || tripTitle(S))}" aria-label="${esc(t('Trip name'))}" placeholder="${esc(tripTitle({ ...S, title: '' }))}"><button class="mini teal" type="submit">${esc(t('Save'))}</button><button class="mini" type="button" data-ttcancel>${esc(t('Cancel'))}</button></form>`;
       setTimeout(() => { const i = $('#ttIn'); if (i) { i.focus(); i.select(); } }, 0); return; }
-    const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S) : t('Start by picking where you are going'),
+    const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S, L !== 'C') : t('Start by picking where you are going'), nights = has ? tripNightsLine(S) : '',
       cs = cities().map(c => c.name), csLine = cs.join(' · '), biz = WS === 'biz';
     const save = has ? `<button class="ttsv${sv ? '' : ' no'}" data-tbsave>${esc(sv ? t('Saved') + ' ✓' : t('Save'))}</button>` : '';
     const ren = has ? `<button class="ttren" data-ttren aria-label="${esc(t('Rename trip'))}" title="${esc(t('Rename trip'))}">${PEN}</button>` : '';
     const showCities = has && cs.length > 1 && !cs.every(c => name.includes(c));   // the cities, apart from the name, when the name doesn't already list them
     let mid;
-    if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttchips">${cs.slice(0, 4).map(c => `<span>${esc(c)}</span>`).join('')}${cs.length > 4 ? `<span>+${cs.length - 4}</span>` : ''}</span>` : ''}</span>`;
+    if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${has ? `<span class="ttchips">${nights ? `<span>${esc(nights)}</span>` : ''}${showCities ? cs.slice(0, 3).map(c => `<span>${esc(c)}</span>`).join('') + (cs.length > 3 ? `<span>+${cs.length - 3}</span>` : '') : ''}</span>` : ''}</span>`;
     else if (L === 'C') mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc([dates, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span></span>`;
-    else mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttc">${esc(csLine)}</span>` : ''}</span>`;
+    else mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${has ? `<span class="ttc">${esc([nights, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span>` : ''}</span>`;
     el.innerHTML = `<div class="tt ${L.toLowerCase()}"><button class="tbname" data-tbmenu aria-haspopup="dialog"><span class="ttic" aria-hidden="true">${L === 'C' ? '🧳' : BAG}</span>${mid}</button><span class="ttact">${L === 'C' ? '' : ren}${save}</span></div>`; };
   document.addEventListener('click', e => { if (e.target.closest('[data-ttren]')) { e.preventDefault(); editing = true; renderTripBar(); return; }
     if (e.target.closest('[data-ttcancel]')) { editing = false; renderTripBar(); } });

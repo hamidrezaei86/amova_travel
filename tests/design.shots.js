@@ -40,6 +40,9 @@ for (const [sz, vp] of Object.entries(SIZES)) for (const theme of ['light', 'dar
       await shot(page, `tt-${L}-auto-${tag}`, { clip: await clip() });
       await page.evaluate(() => { S.title = 'Family summer in Italy with grandparents'; renderTripBar(); }); await page.waitForTimeout(250);
       await shot(page, `tt-${L}-long-${tag}`, { clip: await clip() });
+      await page.evaluate(() => { delete S.title; window.__cs = S.cities; S.cities = [{ id: 'cF', name: 'Florence', sub: 'Tuscany, Italy', lat: 43.77, lng: 11.25, nights: 3 }, { id: 'cR', name: 'Rome', sub: 'Lazio, Italy', lat: 41.9, lng: 12.5, nights: 4 }, { id: 'cN', name: 'Naples', sub: 'Campania, Italy', lat: 40.85, lng: 14.27, nights: 2 }]; renderTripBar(); }); await page.waitForTimeout(250);
+      await shot(page, `tt-${L}-multi-${tag}`, { clip: await clip() });
+      await page.evaluate(() => { S.cities = window.__cs; renderTripBar(); });
     }
     if (sz === 'phone' && theme === 'light') { await page.evaluate(() => { localStorage.setItem('amova.tt', 'A'); delete S.title; renderTripBar(); }); await page.click('#tripBar [data-ttren]'); await page.waitForTimeout(300); await shot(page, `tt-rename-${tag}`, { clip: await clip() }); }
   });

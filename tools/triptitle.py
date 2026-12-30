@@ -51,15 +51,15 @@ JS = r"""
   renderTripBar = function () { const el = $('#tripBar'); if (!el) return; const has = cities().length, sv = has && tbSaved(), L = look();
     if (editing && has) { el.innerHTML = `<form class="ttedit" data-ttform><input id="ttIn" maxlength="60" value="${esc(S.title || tripTitle(S))}" aria-label="${esc(t('Trip name'))}" placeholder="${esc(tripTitle({ ...S, title: '' }))}"><button class="mini teal" type="submit">${esc(t('Save'))}</button><button class="mini" type="button" data-ttcancel>${esc(t('Cancel'))}</button></form>`;
       setTimeout(() => { const i = $('#ttIn'); if (i) { i.focus(); i.select(); } }, 0); return; }
-    const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S) : t('Start by picking where you are going'),
+    const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S, L !== 'C') : t('Start by picking where you are going'), nights = has ? tripNightsLine(S) : '',
       cs = cities().map(c => c.name), csLine = cs.join(' · '), biz = WS === 'biz';
     const save = has ? `<button class="ttsv${sv ? '' : ' no'}" data-tbsave>${esc(sv ? t('Saved') + ' ✓' : t('Save'))}</button>` : '';
     const ren = has ? `<button class="ttren" data-ttren aria-label="${esc(t('Rename trip'))}" title="${esc(t('Rename trip'))}">${PEN}</button>` : '';
     const showCities = has && cs.length > 1 && !cs.every(c => name.includes(c));   // the cities, apart from the name, when the name doesn't already list them
     let mid;
-    if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttchips">${cs.slice(0, 4).map(c => `<span>${esc(c)}</span>`).join('')}${cs.length > 4 ? `<span>+${cs.length - 4}</span>` : ''}</span>` : ''}</span>`;
+    if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${has ? `<span class="ttchips">${nights ? `<span>${esc(nights)}</span>` : ''}${showCities ? cs.slice(0, 3).map(c => `<span>${esc(c)}</span>`).join('') + (cs.length > 3 ? `<span>+${cs.length - 3}</span>` : '') : ''}</span>` : ''}</span>`;
     else if (L === 'C') mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc([dates, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span></span>`;
-    else mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttc">${esc(csLine)}</span>` : ''}</span>`;
+    else mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${has ? `<span class="ttc">${esc([nights, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span>` : ''}</span>`;
     el.innerHTML = `<div class="tt ${L.toLowerCase()}"><button class="tbname" data-tbmenu aria-haspopup="dialog"><span class="ttic" aria-hidden="true">${L === 'C' ? '🧳' : BAG}</span>${mid}</button><span class="ttact">${L === 'C' ? '' : ren}${save}</span></div>`; };
   document.addEventListener('click', e => { if (e.target.closest('[data-ttren]')) { e.preventDefault(); editing = true; renderTripBar(); return; }
     if (e.target.closest('[data-ttcancel]')) { editing = false; renderTripBar(); } });
@@ -92,12 +92,13 @@ function tripTitle(tr) { if (!tr) return ''; if (tr.title && typeof tr.title ===
   if (C.length === 2) return f('pair', { a: nm[0], b: nm[1] });
   const ks = [...new Set(C.map(land))]; if (ks.length === 1 && ks[0] && !nm.includes(ks[0])) return f('land', { k: ks[0] });
   return f('route', { a: nm[0], b: nm[nm.length - 1] }); }
-function tripDatesLine(tr) { const d = tr.settings?.startDate || ''; if (!d) return ''; const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
+function tripDatesLine(tr, noNights) { const d = tr.settings?.startDate || ''; if (!d) return ''; const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
   // full dates, kept short enough for a phone: the year once, at the end ("Dec 31 – Jan 3, 2027"; "May 10 – 16, 2027")
   let r = d; try { const L = typeof LOC !== 'undefined' ? LOC : 'en', o = { month: 'short', day: 'numeric', timeZone: 'UTC' }, fy = new Intl.DateTimeFormat(L, { ...o, year: 'numeric' });
     if (a.getUTCFullYear() === b.getUTCFullYear()) r = fy.formatRange ? fy.formatRange(a, b) : fy.format(a);
     else r = new Intl.DateTimeFormat(L, o).format(a) + ' – ' + fy.format(b); } catch (e) {}
-  return r + ' · ' + n + ' ' + t(n === 1 ? 'night' : 'nights'); }
+  return noNights ? r : r + ' · ' + n + ' ' + t(n === 1 ? 'night' : 'nights'); }
+function tripNightsLine(tr) { const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0); return n ? n + ' ' + t(n === 1 ? 'night' : 'nights') : ''; }
 """
 
 REPL = [
