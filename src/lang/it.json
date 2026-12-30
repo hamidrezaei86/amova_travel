@@ -1881,7 +1881,8 @@
   "night": "notte",
   "rooms": "camere",
   "Updated just now": "Aggiornato adesso",
-  "Get the Amova app": "Installa l’app Amova"
+  "Get the Amova app": "Installa l’app Amova",
+  "Follow Amova": "Segui Amova"
  },
  "patterns": {
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1: $2 ($3)",

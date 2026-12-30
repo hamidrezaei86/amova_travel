@@ -1257,7 +1257,7 @@ test('Settings: sections are tabs with keyboard support, and the last tab is rem
   await open(page); await skipWelcome(page); await page.locator('#gear').dispatchEvent('click');
   const tabs = page.locator('#setSheet [role="tab"]');
   const fam = true;   // Travelers and Memory are live
-  await expect(tabs).toHaveText([/Account/, /Trips/, ...(fam ? [/Travelers/, /Memory/] : []), /Days/, /Integrations/, /Help/]);
+  await expect(tabs).toHaveText([/Account/, /Trips/, /Travelers/, /Days/, /Integrations/, /Memory/, /Help/]);   // owner, Dec 29 2026: "Move Days before Memory", "Move Memory after Integration"
   await expect(page.locator('#stab-account')).toBeVisible(); await expect(page.locator('#curSel')).toBeVisible();
   await page.click('#stb-prefs'); await expect(page.locator('#rhythm')).toBeVisible(); await expect(page.locator('#prefBudget')).toBeVisible(); await expect(page.locator('#stamPref')).toBeHidden();
   await expect(page.locator('#stb-prefs')).toHaveAttribute('aria-selected', 'true');

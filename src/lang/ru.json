@@ -1881,7 +1881,8 @@
   "Fill free time: On": "Заполнять свободное время: вкл.",
   "Fill free time: Off": "Заполнять свободное время: выкл.",
   "Updated just now": "Обновлено только что",
-  "Get the Amova app": "Установите приложение Amova"
+  "Get the Amova app": "Установите приложение Amova",
+  "Follow Amova": "Amova в соцсетях"
  },
  "patterns": {
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1: $2 ($3)",

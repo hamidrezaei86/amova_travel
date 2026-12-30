@@ -1881,7 +1881,8 @@
   "Fill free time: On": "填满空闲时间：开启",
   "Fill free time: Off": "填满空闲时间：关闭",
   "Updated just now": "刚刚更新",
-  "Get the Amova app": "安装 Amova 应用"
+  "Get the Amova app": "安装 Amova 应用",
+  "Follow Amova": "关注 Amova"
  },
  "patterns": {
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1：$2（$3）",
