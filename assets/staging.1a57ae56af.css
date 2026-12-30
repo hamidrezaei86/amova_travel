@@ -1037,6 +1037,9 @@ input.cbok{border-color:var(--n-act)!important;background-image:url("data:image/
 body,button,input,select,textarea,h1,h2,h3,.serif{font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;letter-spacing:-.005em}
 :lang(fa) body,:lang(fa) button,:lang(fa) input,:lang(fa) h1,:lang(fa) h2{font-family:Vazirmatn,Manrope,system-ui,sans-serif!important}
 :lang(ar) body,:lang(ar) button,:lang(ar) input,:lang(ar) h1,:lang(ar) h2{font-family:"Noto Sans Arabic",Manrope,system-ui,sans-serif!important}
+/* Chinese: Manrope for Latin letters and numbers, then the device's own Chinese font (a Chinese web font is several MB). Manrope itself has Russian letters. */
+:lang(zh) :is(body,button,input,select,textarea,h1,h2,h3,.serif),body:lang(zh){font-family:Manrope,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif!important;letter-spacing:0}
+html:lang(it) .steps .step{font-size:min(10.4px,2.7vw)!important;letter-spacing:-.02em}   /* "Programma" fits its tab */
 h1{font-weight:700;letter-spacing:-.035em;color:var(--n-text)}h2{font-weight:700;letter-spacing:-.025em}
 .lbl{color:var(--n-text)!important}
 /* panel and sheets: the warm canvas, with white cards on it */

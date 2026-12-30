@@ -6,7 +6,7 @@ a customized message and send email. Also design an email template for this purp
 - The Share button on the wallet's invite link opens this window: their email, a note, Send. Copy link stays where it was, and is here too.
 - The server sends the email (server/invitemail.js: limits, one invitation per person, stop link). While the server says email is off
   (GET /me/invite has no `mail`), Share does what it did before: the device's own share menu.
-- No borders or outlines, fills only; light, dark and glass; phone and desktop; all five languages, right to left too."""
+- No borders or outlines, fills only; light, dark and glass; phone and desktop; all languages, right to left too."""
 import json
 
 I18N = {
@@ -42,6 +42,9 @@ NOTE = {
  "en": "I plan my trips with Amova Travel and thought of you. Have a look before your next one!",
  "fr": "Je prépare mes voyages avec Amova Travel et j'ai pensé à toi. Jettes-y un œil avant ton prochain départ !",
  "es": "Planifico mis viajes con Amova Travel y pensé en ti. ¡Échale un vistazo antes de tu próximo viaje!",
+ "it": "Organizzo i miei viaggi con Amova Travel e ho pensato a te. Dacci un'occhiata prima del prossimo!",
+ "ru": "Планирую поездки с Amova Travel – думаю, тебе тоже понравится. Загляни перед следующей!",
+ "zh": "我用 Amova Travel 规划旅行，想到了你。下次出发前来看看吧！",
  "fa": "من سفرهایم را با Amova Travel برنامه‌ریزی می‌کنم و یاد تو افتادم. پیش از سفر بعدی‌ات نگاهی به آن بینداز!",
  "ar": "أخطط لرحلاتي مع Amova Travel وأحببت أن أشاركه معك. يستحق نظرة قبل رحلتك القادمة!",
 }
@@ -107,7 +110,7 @@ JS = r"""
 (function () {
   if (typeof I18N === 'object') Object.assign(I18N, __I18N__);
   const NOTE = __NOTE__, MAX = 500, X = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
-  const NAMES = { en: 'English', fr: 'Français', es: 'Español', fa: 'فارسی', ar: 'العربية' }, site = () => (NAMES[window.LANG || (typeof LANG === 'string' ? LANG : 'en')] ? (window.LANG || LANG) : 'en');
+  const NAMES = { en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', ru: 'Русский', zh: '简体中文', fa: 'فارسی', ar: 'العربية' }, site = () => (NAMES[window.LANG || (typeof LANG === 'string' ? LANG : 'en')] ? (window.LANG || LANG) : 'en');
   const WHY = { email: 'Please check this email address.', self: "That's your own address.", name: "Please add your first and last name. They'll see who invited them.", link: 'Please leave out links and email addresses. Your invite link is already in the email.',
     taken: "We can't email an invitation to this address. You can copy your link and send it yourself.", day: "You've sent all your invitations for today. You can still copy your link.", month: "You've sent all your invitations for this month. You can still copy your link.",
     busy: 'Email invitations are full for today. Please try again tomorrow, or copy your link.', unsure: "We couldn't confirm that it was sent. To be safe, copy your link and send it yourself.", signin: 'Please sign in again to send an invitation.', send: "The invitation wasn't sent. Please try again in a moment, or copy your link." };
@@ -145,7 +148,7 @@ JS = r"""
   async function send() {
     if (busy) return; const to = $i('ipTo').value.trim(), note = $i('ipNote').value.trim(), nm = $i('ipName'), name = nm ? nm.value.trim() : ''; say();
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(to)) return say('ipTo', WHY.email);
-    if (nm && name.split(/\s+/).filter(Boolean).length < 2) return say('ipName', WHY.name);
+    if (nm && name.split(/\s+/).filter(Boolean).length < 2 && !/^[\u4e00-\u9fff]{2,}$/.test(name)) return say('ipName', WHY.name);
     const go = pop.querySelector('.igo'), here = pop; busy = true; go.setAttribute('aria-busy', 'true'); go.innerHTML = '<i class="ispin" aria-hidden="true"></i><span>Sending…</span>';
     let why = 'unsure', ok = false;
     try { const r = await apiFetch('/me/invite/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: to, note, name, lang: $i('ipLang').value }) }, 20000), j = await r.json().catch(() => ({})); ok = r.ok && j.ok; why = r.status === 401 ? 'signin' : WHY[j.why] ? j.why : 'send'; } catch (e) {}

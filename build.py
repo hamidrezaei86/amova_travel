@@ -10,6 +10,14 @@ apps copy index.html when they are synced (ios-app, npm run sync).
 import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
 raw = (root / 'src/app.html').read_text(encoding='utf-8')
+# Chinese, Russian and Italian: src/lang/<code>.json -> assets/lang/<code>.js, loaded only by travellers who use that language.
+# The file name stays the same between releases (the copy inside chat apps may be older than the site); ?v= changes with the words.
+import json
+(root / 'assets/lang').mkdir(parents=True, exist_ok=True); _lx = ''
+for f in sorted((root / 'src/lang').glob('*.json')):
+    body = 'window.AMOVA_LX=' + json.dumps({'lang': f.stem, **json.loads(f.read_text(encoding='utf-8'))}, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    (root / 'assets/lang' / (f.stem + '.js')).write_text(body, encoding='utf-8'); _lx += body
+raw = raw.replace("window.AMOVA_LX_V = ''", f"window.AMOVA_LX_V = '{hashlib.sha256(_lx.encode()).hexdigest()[:8]}'", 1)
 # error reports carry the build they came from: a stamp made from the app source and the design files, so it changes only when the code does
 _v = hashlib.sha256((raw + ''.join((root / 'tools' / f).read_text(encoding='utf-8') for f in ('bentopass.py', 'darkmode.py'))).encode()).hexdigest()[:10]
 raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, count=1)
