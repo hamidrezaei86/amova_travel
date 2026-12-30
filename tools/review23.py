@@ -2,7 +2,9 @@
 1. Minimal look: no solid outlines around cards, chips and badges; surfaces are told apart by tone and a soft shadow.
 2. Side panel: a collapse button (map only, with a tab to reopen it) and, on a computer, an edge to drag its width (remembered).
 3. Settings icon: four cleaner options to pick from (a picker on staging).
-4. Trip checklist: one sheet of real paper (texture, ruled lines, margin line, pen ticks, soft shadow)."""
+4. Trip checklist: one sheet of real paper (texture, ruled lines, margin line, pen ticks, soft shadow).
+5. Wide side panel (owner's ask, Dec 29): hotels go from one column to two and places from two to three to four as the panel widens.
+   The columns follow the room the list really has (container queries), on computers only; phones keep their layout."""
 
 CSS = r'''
 /* ===== review Dec 23 (staging) ===== */
@@ -29,6 +31,28 @@ body.rvdrag{cursor:ew-resize;user-select:none}
   body.rvcol #rvGrip{display:none}
 }
 @media (max-width:820px){#rvCol,#rvGrip{display:none}}
+/* 5. wide side panel: more columns */
+@media (min-width:821px){
+  #exList,#stayList{container-type:inline-size}
+  @container (min-width:450px){#exList .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @container (min-width:565px){#exList .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}}
+  @container (min-width:450px){#exList .card .t>b{overflow-wrap:anywhere;-webkit-line-clamp:3}#exList .card .t>small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}}   /* narrower cards: a long name may take three rows and the line under it two */
+  @container (min-width:535px){
+    #stayList .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;grid-auto-flow:row dense}
+    #stayList .hgrid>.hcard{margin:0;display:flex;flex-direction:column;min-width:0}
+    #stayList .hgrid>.skel{margin:0!important}
+    #stayList .hgrid>.hcard>.himg{flex:none}
+    #stayList .hgrid>.bp-spass:first-child+.hcard>.himg,#stayList .hgrid>.bp-spass:first-child+.bp-tiles+.hcard>.himg{height:184px}   /* level with the photo beside it, which has the "Best match" band above */
+    #stayList .hgrid>.cmprow{align-self:start}
+    #stayList .hgrid .hrate em{margin-left:0;margin-right:0}
+    #stayList .hgrid>.hcard>.hb{flex:1;display:flex;flex-direction:column;overflow-wrap:anywhere;min-width:0}
+    #stayList .hgrid>.hcard>.hb>.hbtns{margin-top:auto;padding-top:10px}
+    /* the strip about the whole list goes under the first pair; what it says about one hotel is on that hotel's card already */
+    #stayList .hgrid>.bp-tiles{grid-column:1/-1;margin:0;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    #stayList .hgrid>.bp-tiles>.own{display:none}
+    #stayList .hgrid>.bp-tiles>.wide{grid-column:auto}
+  }
+}
 /* 3. settings icon picker (staging only) */
 #rvIco{position:fixed;z-index:20;right:16px;top:70px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 10px 30px rgba(15,76,82,.22);font:700 12px Manrope,sans-serif;color:#0F4C52}
 #rvIco button{width:36px;height:36px;border-radius:50%;border:0;background:var(--bp-teal-tint,#E2F3F1);color:#0F4C52;display:grid;place-items:center;cursor:pointer;position:relative}
@@ -83,7 +107,12 @@ JS = r'''
 (function () {
   const P = document.getElementById('panel'); if (!P) return;
   const W0 = +localStorage.getItem('amova.panelW') || 410, clampW = w => Math.max(340, Math.min(640, Math.round(w)));
-  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); const gp = document.getElementById('rvGrip'); if (gp) gp.setAttribute('aria-valuenow', String(clampW(w))); };
+  // when a new width moves cards to other rows, the card the traveller was looking at stays where it is on the screen: the hotel whose prices are open, or else the first card in full view
+  const B = document.getElementById('body'), LISTS = '#exList .card,#exList .row,#stayList .hcard'; let hold = null;
+  const grab = () => { hold = null; if (!B || B.scrollTop < 8) return; const t = B.getBoundingClientRect(), L = [...B.querySelectorAll(LISTS)].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height && r.bottom > t.top + 40 && r.top < t.bottom - 40);
+    const o = L.find(([e]) => e.querySelector('.hcmp')) || L.find(([, r]) => r.top >= t.top - 4) || L[0]; if (o) hold = { el: o[0], y: o[1].top - t.top }; };
+  const keep = () => { if (hold && hold.el.isConnected) B.scrollTop += hold.el.getBoundingClientRect().top - B.getBoundingClientRect().top - hold.y; };
+  const setW = w => { document.documentElement.style.setProperty('--rvw', clampW(w) + 'px'); keep(); const gp = document.getElementById('rvGrip'); if (gp) gp.setAttribute('aria-valuenow', String(clampW(w))); };
   setW(W0);
   const col = document.createElement('button'); col.id = 'rvCol'; col.type = 'button'; col.title = 'Hide the panel'; col.setAttribute('aria-label', 'Hide the panel'); col.setAttribute('aria-expanded', 'true');
   col.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -93,12 +122,12 @@ JS = r'''
   const setCol = on => { document.body.classList.toggle('rvcol', on); col.title = on ? 'Show the panel' : 'Hide the panel'; col.setAttribute('aria-label', col.title); col.setAttribute('aria-expanded', String(!on)); localStorage.setItem('amova.panelCol', on ? '1' : ''); setTimeout(refit, 300); };
   col.onclick = () => setCol(!document.body.classList.contains('rvcol'));
   if (localStorage.getItem('amova.panelCol') === '1' && matchMedia('(min-width:821px)').matches) setCol(true);
-  let sx = 0, sw = 0;
-  grip.addEventListener('pointerdown', e => { sx = e.clientX; sw = P.offsetWidth; grip.setPointerCapture(e.pointerId); document.body.classList.add('rvdrag'); P.style.transition = 'none'; });
+  let sx = 0, sw = 0, kT = 0;
+  grip.addEventListener('pointerdown', e => { sx = e.clientX; sw = P.offsetWidth; grip.setPointerCapture(e.pointerId); document.body.classList.add('rvdrag'); P.style.transition = 'none'; grab(); if (B) B.style.overflowAnchor = 'none'; });
   grip.addEventListener('pointermove', e => { if (!document.body.classList.contains('rvdrag')) return; setW(sw + e.clientX - sx); });
-  const end = () => { if (!document.body.classList.contains('rvdrag')) return; document.body.classList.remove('rvdrag'); P.style.transition = ''; localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); refit(); };
+  const end = () => { if (!document.body.classList.contains('rvdrag')) return; document.body.classList.remove('rvdrag'); P.style.transition = ''; hold = null; if (B) B.style.overflowAnchor = ''; localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); refit(); };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
-  grip.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); setW(P.offsetWidth + (e.key === 'ArrowRight' ? 20 : -20)); localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); });
+  grip.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); if (!hold) grab(); clearTimeout(kT); kT = setTimeout(() => { hold = null; }, 900); setW(P.offsetWidth + (e.key === 'ArrowRight' ? 20 : -20)); localStorage.setItem('amova.panelW', clampW(P.offsetWidth)); });
   // settings icon: four options
   const I = {
     A: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
