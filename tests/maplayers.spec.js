@@ -45,7 +45,9 @@ test('map layers: a switch leaves the open card, the pins and the map where they
   const errors = await start(page); await page.evaluate(() => go('explore')); await page.waitForTimeout(800);
   await page.evaluate(() => { pinShow({ name: 'Colosseum', lat: 41.8902, lng: 12.4922, sub: 'x', img: 'about:blank', desc: 'y' }); mapLayers.open(); }); await page.waitForTimeout(500);
   const look = () => page.evaluate(() => JSON.stringify([map.getCenter(), map.getZoom(), popup.isOpen(), popup.getElement().style.transform, [...document.querySelectorAll('.maplibregl-marker')].map(e => e.style.transform)]));
-  const a = await look(); for (const k of ['sights', 'food', 'transit', 'useful']) await page.click(`[data-ml="${k}"]`); expect(await look()).toBe(a);
+  // on a phone, opening a card lowers the panel and then moves the map so the card fits: let that finish before looking (slow machines need more than the 600 ms it takes)
+  let a = ''; await expect.poll(async () => { const b = a; await page.waitForTimeout(900); a = await look(); return a === b && !(await page.evaluate(() => map.isMoving())); }, { timeout: 15000 }).toBe(true);
+  for (const k of ['sights', 'food', 'transit', 'useful']) await page.click(`[data-ml="${k}"]`); expect(await look()).toBe(a);
   expect(errors).toEqual([]);
 });
 
