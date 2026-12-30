@@ -162,6 +162,36 @@ html.embed.emb-side body .cta,html.embed.emb-side body .foot .cta,html.embed.emb
 html.embed.emb-narrow body #panel .body .cta,html.embed.emb-narrow body .bp-btn,html.embed.emb-narrow body .ppbig .pbgo{min-height:48px!important}
 html body .cta{text-align:center;text-wrap:balance}
 </style>
+
+<style id="amova-triptitle">
+#tripBar .tt{display:flex;align-items:center;gap:10px;width:100%;border-radius:20px;padding:10px 12px;background:rgba(255,255,255,.55)}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt{background:rgba(255,255,255,.06)}
+#tripBar .tt .tbname{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#tripBar .tt .ttic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--bp-teal-tint,rgba(27,156,148,.12));color:#0F7A74}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttic{background:rgba(92,198,189,.14);color:#8fe0d6}
+#tripBar .tt .ttx{flex:1;min-width:0}
+#tripBar .tt .ttn{display:flex;align-items:center;gap:6px;min-width:0}
+#tripBar .tt .ttn b{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#tripBar .tt .ttn .car{flex:none;font-size:12px;opacity:.55}
+#tripBar .tt .ttd{display:block;font-size:13px;font-weight:600;opacity:.8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripBar .tt .ttc{display:block;font-size:12px;opacity:.6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripBar .tt .ttover{display:block;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;opacity:.6;margin-bottom:1px}
+#tripBar .tt .ttact{flex:none;display:flex;align-items:center;gap:6px}
+#tripBar .tt .ttren{border:0;background:none;color:inherit;opacity:.55;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+#tripBar .tt .ttren:hover{opacity:.9;background:rgba(15,76,82,.07)}
+#tripBar .tt .ttsv{border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--bp-teal-tint,rgba(27,156,148,.12));color:#0F7A74;white-space:nowrap}
+#tripBar .tt .ttsv.no{background:#C2503A;color:#fff}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttsv:not(.no){background:rgba(92,198,189,.14);color:#8fe0d6}
+#tripBar .tt .ttchips{display:flex;gap:5px;margin-top:5px;overflow:hidden}
+#tripBar .tt .ttchips span{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(15,76,82,.07)}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttchips span{background:rgba(255,255,255,.08)}
+#tripBar .tt.c .ttic{width:auto;height:auto;background:none!important;font-size:18px}
+#tripBar .tt.c .ttn b{font-size:17px}
+#tripBar .ttedit{display:flex;gap:8px;align-items:center;width:100%;border-radius:20px;padding:8px 10px;background:rgba(255,255,255,.7)}
+#tripBar .ttedit input{flex:1;min-width:0;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;font-weight:700;background:rgba(27,156,148,.08);color:inherit}
+html[data-theme="dark"] body:not(.nodark) #tripBar .ttedit{background:rgba(255,255,255,.06)}
+@media (max-width:420px){#tripBar .tt .ttn b{font-size:16.5px}#tripBar .tt .ttic{width:36px;height:36px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -317,7 +347,7 @@ html body .cta{text-align:center;text-wrap:balance}
 
 <script id="core" src="assets/staging.7738c3621c.js"></script>
 
-<script src="assets/staging.e803913c0d.js"></script>
+<script src="assets/staging.544cc8d566.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -687,5 +717,36 @@ window.askTipsFor = function () {
   if (localStorage.getItem('amova.glow') === 'steady') document.body.classList.add('glowB'); } catch (e) {} })();
 </script>
 <script src="assets/staging.7148923a77.js"></script>
+
+<script>
+(function () {   // trip title: the look (A, B or C on staging) and Rename
+  try { const q = new URLSearchParams(location.search).get('title'); if (/^[abc]$/i.test(q || '')) localStorage.setItem('amova.tt', q.toUpperCase()); } catch (e) {}
+  const look = () => { try { return localStorage.getItem('amova.tt') || 'A'; } catch (e) { return 'A'; } };
+  const BAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18"/></svg>';
+  const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+  let editing = false;
+  renderTripBar = function () { const el = $('#tripBar'); if (!el) return; const has = cities().length, sv = has && tbSaved(), L = look();
+    if (editing && has) { el.innerHTML = `<form class="ttedit" data-ttform><input id="ttIn" maxlength="60" value="${esc(S.title || tripTitle(S))}" aria-label="${esc(t('Trip name'))}" placeholder="${esc(tripTitle({ ...S, title: '' }))}"><button class="mini teal" type="submit">${esc(t('Save'))}</button><button class="mini" type="button" data-ttcancel>${esc(t('Cancel'))}</button></form>`;
+      setTimeout(() => { const i = $('#ttIn'); if (i) { i.focus(); i.select(); } }, 0); return; }
+    const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S) : t('Start by picking where you are going'),
+      cs = cities().map(c => c.name), csLine = cs.join(' · '), biz = WS === 'biz';
+    const save = has ? `<button class="ttsv${sv ? '' : ' no'}" data-tbsave>${esc(sv ? t('Saved') + ' ✓' : t('Save'))}</button>` : '';
+    const ren = has ? `<button class="ttren" data-ttren aria-label="${esc(t('Rename trip'))}" title="${esc(t('Rename trip'))}">${PEN}</button>` : '';
+    const showCities = has && csLine && name !== cs.join(' & ') && name !== csLine;
+    let mid;
+    if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttchips">${cs.slice(0, 4).map(c => `<span>${esc(c)}</span>`).join('')}${cs.length > 4 ? `<span>+${cs.length - 4}</span>` : ''}</span>` : ''}</span>`;
+    else if (L === 'C') mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc([dates, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span></span>`;
+    else mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${showCities ? `<span class="ttc">${esc(csLine)}</span>` : ''}</span>`;
+    el.innerHTML = `<div class="tt ${L.toLowerCase()}"><button class="tbname" data-tbmenu aria-haspopup="dialog"><span class="ttic" aria-hidden="true">${L === 'C' ? '🧳' : BAG}</span>${mid}</button><span class="ttact">${L === 'C' ? '' : ren}${save}</span></div>`; };
+  document.addEventListener('click', e => { if (e.target.closest('[data-ttren]')) { e.preventDefault(); editing = true; renderTripBar(); return; }
+    if (e.target.closest('[data-ttcancel]')) { editing = false; renderTripBar(); } });
+  document.addEventListener('submit', e => { if (!e.target.closest('[data-ttform]')) return; e.preventDefault(); const v = ($('#ttIn')?.value || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60);
+    const auto = tripTitle({ ...S, title: '' }); if (v && v !== auto) S.title = v; else delete S.title; editing = false; save(); try { if (tbSaved()) tlKeep(); } catch (x) {} renderTripBar(); toast(v && v !== auto ? t('Trip renamed') : t('Using the automatic name')); });
+  // the trip menu gets Rename too
+  if (typeof openTripMenu === 'function') { const o = openTripMenu; openTripMenu = function () { o.apply(this, arguments); try { if (!cities().length) return; const a = $('#tbIn .tbacts'); if (a && !a.querySelector('[data-ttren]')) a.insertAdjacentHTML('beforeend', `<button class="cta ghost" data-ttren>${esc(t('Rename this trip'))}</button>`); } catch (x) {} }; }
+  document.addEventListener('click', e => { if (e.target.closest('#tbIn [data-ttren]')) { $('#tbSheet')?.classList.remove('on'); } }, true);
+  try { renderTripBar(); } catch (e) {}
+})();
+</script>
 </body>
 </html>

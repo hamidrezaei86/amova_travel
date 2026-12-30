@@ -27,3 +27,20 @@ for (const [sz, vp] of Object.entries(SIZES)) for (const theme of ['light', 'dar
     const box = await page.locator('#tripBar, .tripbar, [data-tbmenu]').first().boundingBox();
     await shot(page, `title-${tag}`, box ? { clip: { x: 0, y: Math.max(0, box.y - 24), width: Math.min(vp.width, 520), height: 160 } } : {}); });
 }
+
+// Trip title looks A, B and C (staging, ?title=): automatic name, a typed long name, and the trip menu with Rename
+for (const [sz, vp] of Object.entries(SIZES)) for (const theme of ['light', 'dark']) {
+  const tag = `${sz}-${theme}`;
+  test(`tt ${tag}`, async ({ page }) => { test.skip(!want('tt')); await offline(page); await page.setViewportSize(vp); await open(page);
+    await page.evaluate(t => { try { localStorage.setItem('amova.theme', t); applyTheme(); } catch (e) {} }, theme); await demo(page);
+    await page.evaluate(() => go('where')); await page.waitForTimeout(600);
+    const clip = async () => { const b = await page.locator('#tripBar').boundingBox(); return b ? { x: Math.max(0, b.x - 12), y: Math.max(0, b.y - 12), width: Math.min(vp.width - Math.max(0, b.x - 12), b.width + 24), height: b.height + 24 } : undefined; };
+    for (const L of ['A', 'B', 'C']) {
+      await page.evaluate(L => { localStorage.setItem('amova.tt', L); delete S.title; renderTripBar(); }, L); await page.waitForTimeout(250);
+      await shot(page, `tt-${L}-auto-${tag}`, { clip: await clip() });
+      await page.evaluate(() => { S.title = 'Family summer in Italy with grandparents'; renderTripBar(); }); await page.waitForTimeout(250);
+      await shot(page, `tt-${L}-long-${tag}`, { clip: await clip() });
+    }
+    if (sz === 'phone' && theme === 'light') { await page.evaluate(() => { localStorage.setItem('amova.tt', 'A'); delete S.title; renderTripBar(); }); await page.click('#tripBar [data-ttren]'); await page.waitForTimeout(300); await shot(page, `tt-rename-${tag}`, { clip: await clip() }); }
+  });
+}
