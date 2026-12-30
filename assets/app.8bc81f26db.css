@@ -2041,6 +2041,23 @@ html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32p
 html body:not(#_):not(#__) #setSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{background:rgba(12,30,33,.97)!important}
 
+/* ===== official website and ticket links on place cards (tools/placelinks.py) ===== */
+.plk{display:flex;flex-wrap:wrap;gap:8px}
+.plk a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;box-sizing:border-box;padding:8px 14px;border-radius:999px;background:#E3F4F2;color:#0F4C52!important;font:700 13px/1.1 Manrope,system-ui,sans-serif;text-decoration:none!important;white-space:nowrap;transition:scale .2s cubic-bezier(.2,.7,.3,1),background-color .2s ease-out}
+.plk a svg{flex:0 0 auto;width:16px;height:16px;color:#0F7A74}
+.plk a:focus-visible{outline:3px solid #1B9C94;outline-offset:2px}
+.plk a:active{scale:.97}
+@media (hover:hover){.plk a:hover{scale:1.04;background:#D3EDEA}}
+.pprev .plk{padding:0 13px 10px}
+.pprev .plk a{flex:1 1 auto;min-height:36px;padding:7px 10px;font-size:12.5px;gap:6px}
+.ppbig .plk{margin-top:14px}
+.ppbig .plk a{min-height:40px;padding:10px 16px}
+#placeIn .plk{margin:2px 0 14px}
+html[data-theme="dark"] .plk a{background:#1D3A3E;color:#EAF4F2!important}
+html[data-theme="dark"] .plk a svg{color:#5ED1C6}
+@media (hover:hover){html[data-theme="dark"] .plk a:hover{background:#264A4F}}
+@media (prefers-reduced-motion:reduce){.plk a{transition-duration:.15s}}
+
 /* the map layers button and its menu */
 #mlBtn{display:grid;place-items:center;color:#0F4C52}
 #mlBtn svg{width:18px;height:18px;display:block}
