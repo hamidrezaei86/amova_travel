@@ -28,11 +28,38 @@ test('Send feedback: full-width box, the screen is noted, and the text stays if 
   await open(page); await page.evaluate(() => openFeedback());
   const w = await page.evaluate(() => [document.getElementById('fbMsg').getBoundingClientRect().width, document.getElementById('fbMail').getBoundingClientRect().width]);
   expect(Math.abs(w[0] - w[1])).toBeLessThan(2);
-  await expect(page.locator('#fbNote')).toContainText('you were on');
+  await expect(page.locator('#fbNote')).toContainText('the screen and device');
   await page.fill('#fbMsg', 'The map is lovely'); await page.click('#fbSend');
   await expect(page.locator('#fbSheet')).toHaveClass(/\bon\b/); await expect(page.locator('#fbMsg')).toHaveValue('The map is lovely');
   await page.click('#fbSend'); await expect(page.locator('#fbSheet')).not.toHaveClass(/\bon\b/);
   expect(body.m).toBe('The map is lovely'); expect(body.step).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test('Send feedback: the note goes with the trip, screen and session, says so in the form, and the first-trip card does the same', async ({ page }) => {
+  const errors = await offline(page), got = [];
+  await page.route('**/api.amovatravel.com/feedback', r => { if (r.request().method() === 'POST') got.push({ auth: r.request().headers().authorization || '', ...JSON.parse(r.request().postData()) }); r.fulfill({ body: '{"ok":true}', contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } }); });
+  // the thank-you note opens a moment after the form closes: wait for it, or it lands on top of the next step
+  const thanked = async () => { await page.locator('#fbThanks').waitFor(); await page.evaluate(() => document.querySelectorAll('#fbThanks').forEach(x => x.remove())); };
+  await open(page); await page.evaluate(() => openFeedback());
+  await expect(page.locator('#fbNote')).toHaveText("Sent with the screen and device you're on. See details");   // a visitor with no trip
+  await expect(page.locator('#fbNote a')).toHaveAttribute('href', /privacy\.html#feedback$/);
+  await page.fill('#fbMsg', 'From a visitor'); await page.click('#fbSend'); await expect(page.locator('#fbSheet')).not.toHaveClass(/\bon\b/);
+  expect(got[0].auth).toBe(''); expect(got[0].ctx.trip).toBeUndefined(); expect(got[0].ctx.via).toBe('typed'); expect(got[0].ctx.test).toBe(1); expect(got[0].ctx.tz).toBeTruthy(); expect(got[0].ctx.view).toMatch(/^\d+x\d+$/);
+  await thanked(); await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); S.account = { provider: 'google', name: 'Sam Rivers', email: 'sam@example.com' };
+    S.cities = [{ id: 'c1', name: 'Rome', country: 'Italy', lat: 41.89, lng: 12.48, nights: 3 }, { id: 'c2', name: 'Naples', country: 'Italy', lat: 40.85, lng: 14.26, nights: 2 }]; S.settings.startDate = '2027-05-12'; S.places = [{ id: 'p1', city: 'c1', name: 'Private dinner with Ana', lat: 41.9, lng: 12.5 }]; openFeedback(); });
+  await expect(page.locator('#fbNote')).toContainText('your name and email, this trip');
+  await page.fill('#fbMsg', 'With a trip'); await page.click('#fbSend'); await expect(page.locator('#fbSheet')).not.toHaveClass(/\bon\b/);
+  expect(got[1].auth).toContain('Bearer google%3A42'); expect(got[1].ctx).toMatchObject({ cities: ['Rome', 'Naples'], start: '2027-05-12', end: '2027-05-17', lang: 'en' }); expect(got[1].ctx.trip).toContain('Rome');
+  expect(JSON.stringify(got[1])).not.toMatch(/Ana|41\.8|12\.4/);   // no places, people or coordinates
+  await thanked(); await page.evaluate(() => { localStorage.removeItem('amova.fbask'); fbCardShow(); });
+  await expect(page.locator('#fbCard .fcn')).toContainText('See details'); await page.fill('#fcMsg', 'Easy'); await page.click('#fbCard .fcsend');
+  await expect.poll(() => got.length).toBe(3); expect(got[2]).toMatchObject({ m: '[first trip] Easy', mail: 'sam@example.com' }); expect(got[2].auth).toContain('Bearer'); expect(got[2].ctx.cities).toEqual(['Rome', 'Naples']);
+  // the session has run out while the card is open: the line changes, and the address stays home. A trip that can't be read doesn't stop the note
+  await thanked(); await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); openFeedback(); localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.1000000000.sig'); });
+  expect(await page.evaluate(() => fbSentWith())).toBe("Sent with this trip, and the screen and device you're on.");
+  await page.evaluate(() => { tripSnap = () => { throw new Error('broken trip'); }; }); await page.fill('#fbMsg', 'Still sent'); await page.click('#fbSend');
+  await expect.poll(() => got.length).toBe(4); expect(got[3].m).toBe('Still sent'); expect(got[3].ctx.trip).toBeUndefined();
   expect(errors).toEqual([]);
 });
 
