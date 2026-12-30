@@ -2381,7 +2381,7 @@
   "^Day (\\d+): (.+), (\\d+) people$": "Giorno $1: $2, $3 {3:persona|persone}",
   "^(.+) \\(often free\\), (\\d+) people$": "$1 (spesso gratis), $2 {2:persona|persone}",
   "^(.+) \\(often free\\)$": "$1 (spesso gratis)",
-  "^saves about (.+)$": "risparmi circa $1",
+  "^saves about (.+)$": "risparmi ~$1",
   "^Take the train from (.+) to (.+)$": "Prendi il treno da $1 a $2",
   "^Stay at (.+) in (.+)$": "Scegli $1 a $2",
   "^Same stars or better, (\\d+) m away\\. Stay → pick it$": "Stesse stelle o più, a $1 m. Alloggio → sceglilo",
@@ -2676,6 +2676,7 @@
   "^Head NW on (.+)$": "Vai verso nord-ovest su $1"
  },
  "units": [
+  ["(^|\\s)0(\\d) (?=gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)", "g", "$1$2 "],
   ["^(\\d+)\\.(\\d)$", "", "$1,$2"],
   ["^(\\d{1,3}),(\\d{3})$", "", "$1.$2"],
   ["^to Day (\\d+)$", "", "al giorno $1"],
