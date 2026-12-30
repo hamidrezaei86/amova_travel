@@ -5,7 +5,7 @@ import { weather } from './weather.js';   // /wx: Open-Meteo weather through the
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
-import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail } from './triprun.js';   // emails at each stop of a trip and back home (off until TRIP_MAIL_LIVE)
+import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON } from './triprun.js';   // emails at each stop of a trip and back home (off until TRIP_MAIL_LIVE)
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
@@ -304,8 +304,8 @@ export async function specialDates(env, now = Date.now()) {
   return sent;
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
-    ctx.waitUntil(tripRun(env, { sendMail, hash: imHash(env), origin: 'https://api.amovatravel.com' }).catch(e => console.error('trip emails: ' + e.message)));
+  async scheduled(ev, env, ctx) { if (ev?.cron === TM_CRON) return ctx.waitUntil(tripRun(env, { sendMail, hash: imHash(env), origin: 'https://api.amovatravel.com' }).catch(e => console.error('trip emails: ' + e.message)));   // its own run, so it never slows the watch
+    ctx.waitUntil(watch(env).catch(() => {}));
     const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;

@@ -105,7 +105,7 @@ export const CITIES = {
       'Никакие деревянные леса не удержали бы такой огромный купол, и Брунеллески придумал, как построить его без них. Купол завершили в 1436 году, и это до сих пор самый большой каменный свод в мире.',
       '没有哪副木架撑得住这么大的穹顶，于是布鲁内莱斯基想出了不用木架的建法。它在 1436 年完工，至今仍是世界上最大的砖石拱顶。',
       'هیچ قالب چوبی‌ای نمی‌توانست گنبدی به این بزرگی را نگه دارد، پس برونلسکی راهی پیدا کرد که بدون آن بسازدش. در ۱۴۳۶ تمام شد و هنوز بزرگ‌ترین طاق آجری و سنگی جهان است.',
-      'لم يكن أي هيكل خشبي ليحمل قبة بهذا الحجم، فوجد برونليسكي طريقة لبنائها من دونه. اكتملت عام 1436 وما زالت أكبر قبو من البناء الحجري في العالم.'] },
+      'لم يكن أي هيكل خشبي ليحمل قبة بهذا الحجم، فوجد برونليسكي طريقة لبنائها من دونه. اكتملت عام 1436 وما زالت أكبر قبة مبنية من الطوب والحجر في العالم.'] },
   venice: { at: [45.438, 12.327], c: 'Italy', src: 'https://whc.unesco.org/en/list/394/',
     n: ['Venice', 'Venise', 'Venecia', 'Venezia', 'Венеция', '威尼斯', 'ونیز', 'البندقية'],
     s: ['Venice was founded in the 5th century and is spread over 118 small islands. There are no wrong turns here, only longer ways round. Put the map away for an hour.',
@@ -193,7 +193,7 @@ export const CITIES = {
       'En un café vienés, el café llega con un vaso de agua. Dicen que allí se va por el tiempo y el espacio, y que en la cuenta solo aparece el café. Pide uno y quédate un rato.',
       "In una caffetteria viennese il caffè arriva con un bicchiere d'acqua. Si dice che ci si vada per il tempo e lo spazio, e che sul conto ci sia solo il caffè. Ordinane uno e resta un po'.",
       'В венской кофейне кофе подают со стаканом воды. Говорят, туда приходят за временем и пространством, а в счёте – только кофе. Закажите чашку и посидите подольше.',
-      '在维也纳咖啡馆，咖啡总会配上一杯水。人们说，在这里消磨的是时间和空间，账单上却只有咖啡。点一杯，多坐一会儿吧。',
+      '在维也纳咖啡馆，咖啡总会配上一杯水。人们说，在这里消费的是时间和空间，账单上却只有咖啡。点一杯，多坐一会儿吧。',
       'در کافه‌های وین، قهوه با یک لیوان آب می‌آید. می‌گویند مردم برای زمان و فضا به آنجا می‌روند و در صورت‌حساب فقط قهوه نوشته می‌شود. یکی سفارش بدهید و کمی بمانید.',
       'في مقاهي فيينا تأتي القهوة مع كوب ماء. يقال إن الناس يقصدونها من أجل الوقت والمكان، ولا يظهر في الفاتورة سوى القهوة. اطلبوا فنجانًا وابقوا قليلًا.'] },
   berlin: { at: [52.517, 13.389], c: 'Germany', src: 'https://www.visitberlin.de/en/brandenburg-gate',
@@ -249,6 +249,6 @@ export const CITIES = {
 };
 const R = Math.PI / 180;
 export const km = (a, b) => { const x = Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(x))); };
-export function cityFor(lat, lng) {   // the listed city this place is in, or ''
+export function cityFor(lat, lng, r = 18) {   // the listed city this place is in, or ''; r = how far out still counts, in km
   if (!Number.isFinite(+lat) || !Number.isFinite(+lng)) return ''; let best = '', d = 1e9;
-  for (const k in CITIES) { const x = km(CITIES[k].at, [+lat, +lng]); if (x < d && x <= (CITIES[k].r || 18)) { d = x; best = k; } } return best; }
+  for (const k in CITIES) { const x = km(CITIES[k].at, [+lat, +lng]); if (x < d && x <= Math.max(r, CITIES[k].r || 0)) { d = x; best = k; } } return best; }
