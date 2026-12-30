@@ -41,10 +41,11 @@ JS = r"""
     document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
     const close = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 320); };
     c.querySelector('.fcx').onclick = () => { mark('closed'); close(); };
-    const send = c.querySelector('.fcsend');
+    const send = c.querySelector('.fcsend'), nt = c.querySelector('.fcn'); let told = fbSentWith();
+    const tick = setInterval(() => { if (!c.isConnected) return clearInterval(tick); const n = fbSentWith(); if (n !== told) { told = n; nt.innerHTML = fbNoteHtml(); } }, 1000);   // the page stays usable behind the card: keep the line true if the person signs in or changes the trip
     send.onclick = async () => { const m = c.querySelector('#fcMsg').value.trim(); if (m.length < 3) return toast('Write a few words first');
       send.disabled = true;
-      try { const r = await sendFeedback('[first trip] ' + m, (S.account && S.account.email) || '', 'typed');
+      try { const r = await sendFeedback('[first trip] ' + m, (fbSigned() && S.account && S.account.email) || '', 'typed');   // no address box here, so the address goes only when the line says so
         if (!r.ok) throw 0; mark('sent'); close(); if (typeof window.fbThanks === 'function') window.fbThanks(); else toast('Thanks — feedback sent'); }
       catch (e) { send.disabled = false; toast('Could not send. Check your connection and try again.'); } };
   }

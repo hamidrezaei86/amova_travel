@@ -26,7 +26,7 @@ if (LANG === 'fa' || LANG === 'ar') { const f = document.createElement('link'); 
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
-window.AMOVA_V = 'b-926b502644';
+window.AMOVA_V = 'b-6706ce91ce';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://api.amovatravel.com/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -304,7 +304,7 @@ html.glass body #panel #planOut .ti .bx,html.glass[data-theme="dark"] body #pane
 
 <script id="core" src="assets/app.7738c3621c.js"></script>
 
-<script src="assets/app.8ec74fec32.js"></script>
+<script src="assets/app.64cc92e488.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -646,10 +646,11 @@ window.askTipsFor = function () {
     document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
     const close = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 320); };
     c.querySelector('.fcx').onclick = () => { mark('closed'); close(); };
-    const send = c.querySelector('.fcsend');
+    const send = c.querySelector('.fcsend'), nt = c.querySelector('.fcn'); let told = fbSentWith();
+    const tick = setInterval(() => { if (!c.isConnected) return clearInterval(tick); const n = fbSentWith(); if (n !== told) { told = n; nt.innerHTML = fbNoteHtml(); } }, 1000);   // the page stays usable behind the card: keep the line true if the person signs in or changes the trip
     send.onclick = async () => { const m = c.querySelector('#fcMsg').value.trim(); if (m.length < 3) return toast('Write a few words first');
       send.disabled = true;
-      try { const r = await sendFeedback('[first trip] ' + m, (S.account && S.account.email) || '', 'typed');
+      try { const r = await sendFeedback('[first trip] ' + m, (fbSigned() && S.account && S.account.email) || '', 'typed');   // no address box here, so the address goes only when the line says so
         if (!r.ok) throw 0; mark('sent'); close(); if (typeof window.fbThanks === 'function') window.fbThanks(); else toast('Thanks — feedback sent'); }
       catch (e) { send.disabled = false; toast('Could not send. Check your connection and try again.'); } };
   }

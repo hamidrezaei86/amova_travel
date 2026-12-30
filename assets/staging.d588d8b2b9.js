@@ -664,14 +664,15 @@ $('#pace').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) retu
 // ================= feedback =================
 // What goes with a note, so a fault can be found again: the open trip's name, cities and dates, the screen, language, time zone and window size.
 // The server adds the account (from the session) and the device (from the browser). Never location, payments or fellow travelers. The privacy page lists it (#feedback).
-function fbTrip() { if (!cities().length) return null; try { const m = tripMeta(tripSnap()), row = S.tripId && TLIB.find(x => x.id === S.tripId); return { trip: String(row?.name || m.name || '').slice(0, 120), cities: cities().slice(0, 20).map(c => String(c.name || '').slice(0, 40)), start: m.start || '', end: m.start ? isoDay(new Date(Date.parse(m.start + 'T00:00:00Z') + (+m.nights || 0) * 864e5)) : '' }; } catch (e) { return { trip: '', cities: cities().slice(0, 20).map(c => String(c.name || '').slice(0, 40)) }; } }
+function fbTrip() { if (!cities().length) return {}; try { const m = tripMeta(tripSnap()), row = S.tripId && TLIB.find(x => x.id === S.tripId), names = cities().map(c => String(c.name || '')); return { trip: (m.start ? String(row?.name || m.name || '') : names.join(' + ')).slice(0, 120), cities: cities().slice(0, 20).map(c => String(c.name || '').slice(0, 40)), start: m.start || '', end: m.start ? isoDay(new Date(Date.parse(m.start + 'T00:00:00Z') + (+m.nights || 0) * 864e5)) : '' }; } catch (e) { return {}; } }   // a trip that can't be read never stops the note
+const fbSigned = () => { const t = cloudSess(); return !!t && +t.split('.')[1] > Date.now() / 1000; };   // signed in as the server sees it: a session that has not run out
 function sendFeedback(m, mail, via) {
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-  const ctx = { via: via || 'typed', lang: LANG, tz, view: innerWidth + 'x' + innerHeight, ...(window.AMOVA_EMBED && window.openai ? { host: 'chatgpt' } : {}), ...(TEST ? { test: 1 } : {}), ...(fbTrip() || {}) };
+  const ctx = { via: via || 'typed', lang: LANG, tz, view: innerWidth + 'x' + innerHeight, ...(window.AMOVA_EMBED && window.openai ? { host: 'chatgpt' } : {}), ...(TEST ? { test: 1 } : {}), ...fbTrip() };
   return apiFetch('/feedback', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m, mail: String(mail || '').slice(0, 120), v: window.AMOVA_V, step: S.step, cities: cities().length, ctx }) }, 15000);
 }
 function fbSentWith() {   // the line under the box: says what goes along, in the words that are true for this person
-  const me = !!cloudSess(), trip = cities().length > 0;
+  const me = fbSigned(), trip = cities().length > 0;
   return me && trip ? "Sent with your name and email, this trip, and the screen and device you're on." : me ? "Sent with your name and email, and the screen and device you're on." : trip ? "Sent with this trip, and the screen and device you're on." : "Sent with the screen and device you're on.";
 }
 const fbNoteHtml = () => `<span>${esc(fbSentWith())}</span> <a href="https://amovatravel.com/privacy.html#feedback" target="_blank" rel="noopener">See details</a>`;

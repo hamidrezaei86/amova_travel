@@ -52,7 +52,12 @@ test('Send feedback: the note goes with the trip, screen and session, says so in
   expect(JSON.stringify(got[1])).not.toMatch(/Ana|41\.8|12\.4/);   // no places, people or coordinates
   await page.evaluate(() => { document.querySelectorAll('#fbThanks').forEach(x => x.remove()); localStorage.removeItem('amova.fbask'); fbCardShow(); });
   await expect(page.locator('#fbCard .fcn')).toContainText('See details'); await page.fill('#fcMsg', 'Easy'); await page.click('#fbCard .fcsend');
-  await expect.poll(() => got.length).toBe(3); expect(got[2].m).toBe('[first trip] Easy'); expect(got[2].ctx.cities).toEqual(['Rome', 'Naples']);
+  await expect.poll(() => got.length).toBe(3); expect(got[2]).toMatchObject({ m: '[first trip] Easy', mail: 'sam@example.com' }); expect(got[2].auth).toContain('Bearer'); expect(got[2].ctx.cities).toEqual(['Rome', 'Naples']);
+  // the session has run out while the card is open: the line changes, and the address stays home. A trip that can't be read doesn't stop the note
+  await page.evaluate(() => { document.querySelectorAll('#fbThanks').forEach(x => x.remove()); localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig'); openFeedback(); localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.1000000000.sig'); });
+  expect(await page.evaluate(() => fbSentWith())).toBe("Sent with this trip, and the screen and device you're on.");
+  await page.evaluate(() => { tripSnap = () => { throw new Error('broken trip'); }; }); await page.fill('#fbMsg', 'Still sent'); await page.click('#fbSend');
+  await expect.poll(() => got.length).toBe(4); expect(got[3].m).toBe('Still sent'); expect(got[3].ctx.trip).toBeUndefined();
   expect(errors).toEqual([]);
 });
 
