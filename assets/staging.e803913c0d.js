@@ -2161,7 +2161,7 @@ async function saveOffline() {
     const st = await fetchT(STYLES[0], 15000).then(r => r.json());
     if (st.sprite) ['', '@2x'].forEach(x => ['.json', '.png'].forEach(ext => urls.add(st.sprite + x + ext)));
     const fonts = new Set(); st.layers.forEach(l => (l.layout?.['text-font'] || []).forEach(f => fonts.add(f)));
-    fonts.forEach(f => ['0-255', '256-511', '512-767', '768-1023', '1536-1791', '8192-8447'].forEach(r => urls.add(st.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r))));
+    fonts.forEach(f => ['0-255', '256-511', '512-767', '768-1023', '1536-1791', '8192-8447', '64256-64511', '64512-64767', '64768-65023', '65024-65279'].forEach(r => urls.add(st.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r))));
     // OpenFreeMap's terms: at most 3,000 tiles and 50 MB per download, at most 4 requests at once. Big trips drop the closest zoom levels to fit.
     let tiles; for (let top = maxz; top >= 10; top--) { tiles = new Set();
       for (const c of cities()) { const [w, so, e, n] = cityBox(c);
