@@ -16,7 +16,7 @@ their review is and thank you. The love icon is very good too"). Same words for 
 To go live: use reviewcard.convert in place of fbcard.convert on build.py's live line, and turn the test's stagingOnly off."""
 
 CSS = r"""
-#rvCard{position:fixed;z-index:40;inset-inline-end:24px;bottom:24px;box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 48px);overflow:auto;padding:20px 18px 18px;border:0;border-radius:26px;background:#FBF6ED;color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.24);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+#rvCard{position:fixed;z-index:36;inset-inline-end:24px;bottom:24px;box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 48px);overflow:auto;padding:20px 18px 18px;border:0;border-radius:26px;background:#FBF6ED;color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.24);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
 #rvCard.on{transform:none;opacity:1}
 #rvCard h2{margin:0;padding-inline-end:34px;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:inherit}
 #rvCard .rvp{margin:3px 0 0;font-size:14px;line-height:1.45;color:#4d6f72}
@@ -25,10 +25,10 @@ CSS = r"""
 #rvCard .rvs{display:flex;gap:2px;margin:12px -5px 12px;padding:0;border:0;min-width:0}
 #rvCard .rvs label{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;cursor:pointer}
 #rvCard .rvs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#rvCard .rvs svg{width:36px;height:36px;fill:rgba(27,156,148,.24);pointer-events:none;transition:fill .15s,transform .2s ease}
-#rvCard .rvs label.f svg{fill:#EE6A50}
+#rvCard .rvs svg{width:36px;height:36px;fill:#769290;pointer-events:none;transition:fill .15s,transform .2s ease}
+#rvCard .rvs label.f svg{fill:#E2563C}
 #rvCard .rvs label:hover svg{transform:scale(1.1)}
-#rvCard .rvs input:focus-visible+svg{transform:scale(1.14);filter:drop-shadow(0 0 5px rgba(15,76,82,.55))}
+#rvCard .rvs label:has(input:focus-visible){box-shadow:inset 0 0 0 3px #0F4C52}
 #rvCard .rvb{position:relative}
 #rvCard textarea{display:block;width:100%;box-sizing:border-box;min-height:74px;resize:none;border:0;outline:none;border-radius:16px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.4;background:rgba(27,156,148,.10);color:inherit}
 #rvCard .rvb.mic textarea{padding-inline-end:56px}
@@ -40,22 +40,29 @@ CSS = r"""
 #rvCard .rvm[hidden]{display:none}
 #rvCard .rvo{display:flex;align-items:center;gap:14px;width:100%;margin:8px 0 0;padding:8px 2px;border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1.4;font-weight:600;text-align:start;cursor:pointer}
 #rvCard .rvo span{flex:1;min-width:0}
-#rvCard .rvo i{flex:none;position:relative;width:42px;height:25px;border-radius:99px;background:rgba(15,76,82,.26);transition:background-color .2s}
+#rvCard .rvo i{flex:none;position:relative;width:42px;height:25px;border-radius:99px;background:#769290;transition:background-color .2s}
 #rvCard .rvo i::after{content:'';position:absolute;inset-inline-start:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:inset-inline-start .2s ease}
-#rvCard .rvo[aria-checked="true"] i{background:#1B9C94}
+#rvCard .rvo[aria-checked="true"] i{background:#0F7F78}
 #rvCard .rvo[aria-checked="true"] i::after{inset-inline-start:20px}
 #rvCard .rvsend{display:block;width:100%;margin:10px 0 0;padding:14px;border:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
 #rvCard .rvsend:hover{transform:scale(1.02)}
 #rvCard .rvsend:disabled{opacity:.6;cursor:default;transform:none}
-#rvCard :is(.rvx,.rvm,.rvo,.rvsend):focus-visible{outline:0;box-shadow:0 0 0 3px rgba(238,106,80,.45)}
+#rvCard :is(.rvx,.rvm,.rvsend):focus-visible{outline:0;box-shadow:0 0 0 3px #FBF6ED,0 0 0 6px #0F4C52}
+#rvCard .rvo:focus-visible{outline:0}
+#rvCard .rvo:focus-visible i{box-shadow:0 0 0 3px #FBF6ED,0 0 0 6px #0F4C52}
+#rvCard .rvlive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 html[data-theme="dark"] body:not(.nodark) #rvCard{background:#102226;color:#EAF4F2;box-shadow:0 18px 48px rgba(0,0,0,.5)}
 html[data-theme="dark"] body:not(.nodark) #rvCard .rvp{color:#A9C6C3}
 html[data-theme="dark"] body:not(.nodark) #rvCard textarea::placeholder{color:#A9C6C3!important}
 html[data-theme="dark"] body:not(.nodark) #rvCard textarea{background:rgba(92,198,189,.14)}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label:not(.f) svg{fill:rgba(143,220,212,.28)}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label:not(.f) svg{fill:#5F8783}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label.f svg{fill:#F0765D}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label:has(input:focus-visible){box-shadow:inset 0 0 0 3px #EAF4F2}
+html[data-theme="dark"] body:not(.nodark) #rvCard :is(.rvx,.rvm,.rvsend):focus-visible,html[data-theme="dark"] body:not(.nodark) #rvCard .rvo:focus-visible i{box-shadow:0 0 0 3px #102226,0 0 0 6px #EAF4F2}
 html[data-theme="dark"] body:not(.nodark) #rvCard .rvm:not(.on){background:#24474A;color:#EAF4F2}
 html[data-theme="dark"] body:not(.nodark) #rvCard .rvx:hover{background:rgba(255,255,255,.08)}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="false"] i{background:rgba(234,244,242,.28)}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="false"] i{background:#5F8783}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="true"] i{background:#2BB3A9}
 @media (max-width:820px){#rvCard{inset-inline:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}}
 /* the thank-you moment after a review: the feedback note's heart (round26), larger and with a screen of its own */
 #rvThanks{position:fixed;inset:0;z-index:60;box-sizing:border-box;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(120% 80% at 50% 30%,#FFF6E8 0%,#FBEAD6 45%,#CFE8E3 100%);color:#0F4C52;text-align:center;font-family:inherit;opacity:0;transition:opacity .35s ease}
@@ -76,7 +83,8 @@ html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="false"] i{b
 #rvThanks .tys{margin-top:16px;font-weight:700;color:#A93F2B}
 #rvThanks button{margin:30px 0 0;padding:15px 34px;border:0;outline:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
 #rvThanks button:hover{transform:scale(1.04)}
-#rvThanks button:focus-visible{box-shadow:0 0 0 4px rgba(238,106,80,.4)}
+#rvThanks button:focus-visible{box-shadow:0 0 0 3px #FBEAD6,0 0 0 6px #0F4C52}
+html[data-theme="dark"] body:not(.nodark) #rvThanks button:focus-visible{box-shadow:0 0 0 3px #12292D,0 0 0 6px #EAF4F2}
 html[data-theme="dark"] body:not(.nodark) #rvThanks{background:radial-gradient(120% 80% at 50% 30%,#1D4549 0%,#12292D 55%,#0B1B1E 100%);color:#EAF4F2}
 html[data-theme="dark"] body:not(.nodark) #rvThanks .tys{color:#FFB59F}
 @keyframes rvbeat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.13)}20%{transform:scale(1.02)}30%{transform:scale(1.09)}}
@@ -93,8 +101,8 @@ JS = r"""
     'Tap a star. A few words help even more.': ['Touchez une étoile. Quelques mots aident encore plus.', 'Toca una estrella. Unas palabras ayudan aún más.', 'روی یک ستاره بزنید. چند کلمه کمک بیشتری می‌کند.', 'اضغط على نجمة. بضع كلمات تساعد أكثر.'],
     'What helped, what didn’t': ["Ce qui a aidé, ce qui n'a pas aidé", 'Qué ayudó y qué no', 'چه چیزی کمک کرد، چه چیزی نه', 'ما الذي ساعد وما الذي لم يساعد'],
     'Your rating': ['Votre note', 'Tu valoración', 'امتیاز شما', 'تقييمك'],
-    '1 star': ['1 étoile', '1 estrella', '۱ ستاره', 'نجمة واحدة'], '2 stars': ['2 étoiles', '2 estrellas', '۲ ستاره', 'نجمتان'], '3 stars': ['3 étoiles', '3 estrellas', '۳ ستاره', '3 نجوم'],
-    '4 stars': ['4 étoiles', '4 estrellas', '۴ ستاره', '4 نجوم'], '5 stars': ['5 étoiles', '5 estrellas', '۵ ستاره', '5 نجوم'],
+    '1 star': ['1 étoile', '1 estrella', '1 ستاره', 'نجمة واحدة'], '2 stars': ['2 étoiles', '2 estrellas', '2 ستاره', 'نجمتان'], '3 stars': ['3 étoiles', '3 estrellas', '3 ستاره', '3 نجوم'],
+    '4 stars': ['4 étoiles', '4 estrellas', '4 ستاره', '4 نجوم'], '5 stars': ['5 étoiles', '5 estrellas', '5 ستاره', '5 نجوم'],
     'Amova can show this with my first name': ['Amova peut afficher ceci avec mon prénom', 'Amova puede mostrar esto con mi nombre de pila', 'Amova می‌تواند این را با نام کوچکم نشان دهد', 'يمكن لـ Amova عرض هذا مع اسمي الأول'],
     'Amova can show this without my name': ['Amova peut afficher ceci sans mon nom', 'Amova puede mostrar esto sin mi nombre', 'Amova می‌تواند این را بدون نامم نشان دهد', 'يمكن لـ Amova عرض هذا من دون اسمي'],
     'Your review means more to us than you know.': ['Votre avis compte pour nous plus que vous ne l’imaginez.', 'Tu reseña significa para nosotros más de lo que imaginas.', 'نظر شما بیش از آنچه فکر کنید برای ما ارزش دارد.', 'رأيك يعني لنا أكثر مما تتصور.'],
@@ -106,7 +114,7 @@ JS = r"""
   const K = 'amova.fbask';
   const done = () => { try { return !!localStorage.getItem(K); } catch (e) { return true; } };
   const mark = v => { try { localStorage.setItem(K, v); } catch (e) {} };
-  const busy = () => !!document.querySelector('.sheet.on, #fbThanks, #rvThanks, #acMenu, #langPop.on');
+  const busy = () => !!document.querySelector('.sheet.on, #fbThanks, #rvThanks, #acMenu, #langPop.on, #mapPick.on');
   const ready = () => typeof tbSaved === 'function' && tbSaved() && !!S.plans && (S.step === 'plan') && !document.body.classList.contains('ro');
   const first = () => { try { return cloudSess() ? String((S.account && S.account.name) || '').trim().split(/\s+/)[0].slice(0, 40) : ''; } catch (e) { return ''; } };
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
@@ -116,7 +124,7 @@ JS = r"""
   function thanks() { if (document.getElementById('rvThanks')) return; const n = first(), d = document.createElement('div'); d.id = 'rvThanks'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'tyH'); d.setAttribute('aria-describedby', 'tyP');
     d.innerHTML = `<div class="ty"><div class="tyh" aria-hidden="true"><i></i><u>${HEART}</u><u>${HEART}</u><u>${HEART}</u><b>${HEART}</b></div><h2 id="tyH"></h2><div id="tyP"><p>Your review means more to us than you know.</p><p>A real person reads every one, and yours will help make planning better for the next traveler.</p></div><p class="tys">With love, Amova</p><button type="button">Back to my trip</button></div>`;
     d.querySelector('h2').textContent = n ? 'Thank you, ' + n + '.' : 'Thank you.';
-    const back = document.activeElement, b = d.querySelector('button'), shut = () => { removeEventListener('keydown', key, true); d.classList.remove('on'); setTimeout(() => d.remove(), 360); try { back && back.isConnected && back.focus({ preventScroll: true }); } catch (e) {} };
+    const back = document.activeElement, b = d.querySelector('button'), shut = () => { removeEventListener('keydown', key, true); d.classList.remove('on'); setTimeout(() => d.remove(), 360); try { const f = back && back.isConnected && back !== document.body ? back : document.querySelector('.step.on'); f && f.focus({ preventScroll: true }); } catch (e) {} };
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } else if (e.key === 'Tab') { e.preventDefault(); b.focus(); } };   // one button, so focus stays on it
     b.onclick = shut; addEventListener('keydown', key, true); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => b.focus({ preventScroll: true }), 60); }
   let shown = false, waiting = null;
@@ -130,30 +138,34 @@ JS = r"""
       + `<button class="rvo" type="button" role="switch" aria-checked="false"><span>${name ? 'Amova can show this with my first name' : 'Amova can show this without my name'}</span><i aria-hidden="true"></i></button>`
       + '<button class="rvsend" type="button">Send</button>';
     c.querySelector('#rvH').textContent = one ? 'How was planning ' + one + '?' : 'How was planning your trip?';
-    document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
+    const say = document.createElement('span'); say.className = 'rvlive'; say.setAttribute('role', 'status'); c.appendChild(say); document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
+    setTimeout(() => { say.textContent = c.querySelector('#rvH').textContent; }, 300);   // screen readers hear the question; focus stays where the person was
+    const under = setInterval(() => { if (!c.isConnected) return clearInterval(under); c.inert = busy(); }, 400);   // a sheet opened later covers the card
     const ta = c.querySelector('#rvMsg'), L = [...c.querySelectorAll('.rvs label')], paint = n => L.forEach((l, i) => l.classList.toggle('f', i < n));
-    let stars = 0, rec = null;
+    let stars = 0, rec = null, mute = false, ended = null;
     const stop = () => { try { rec && rec.stop(); } catch (e) {} };
     const close = () => { stop(); c.classList.remove('on'); setTimeout(() => c.remove(), 320); };
     c.querySelector('.rvs').addEventListener('change', e => { stars = +e.target.value; paint(stars); });
     L.forEach((l, i) => { l.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) paint(i + 1); }); });
     c.querySelector('.rvs').addEventListener('mouseleave', () => paint(stars));
-    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, Math.max(74, ta.scrollHeight)) + 'px'; });
+    ta.addEventListener('input', e => { if (e.isTrusted && rec) { mute = true; stop(); }   // typing takes over from the voice
+      ta.style.height = 'auto'; ta.style.height = Math.min(180, Math.max(74, ta.scrollHeight)) + 'px'; });
     const sw = c.querySelector('.rvo'); sw.onclick = () => sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true'));
     c.querySelector('.rvx').onclick = () => { mark('closed'); close(); };
-    const esc = e => { if (!c.isConnected) return removeEventListener('keydown', esc); if (e.key === 'Escape' && !busy()) { removeEventListener('keydown', esc); mark('closed'); close(); } }; addEventListener('keydown', esc);
+    const esc = e => { if (!c.isConnected) return removeEventListener('keydown', esc, true); const at = document.activeElement; if (e.key === 'Escape' && !busy() && (!at || at === document.body || c.contains(at))) { removeEventListener('keydown', esc, true); mark('closed'); close(); } }; addEventListener('keydown', esc, true);   // before the page's own handler: Escape on a sheet closes only the sheet
     // voice: the browser's own speech recognition turns words into text in the box, to edit before sending. No audio is kept.
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = c.querySelector('.rvm');
     if (SR) { mic.hidden = false; mic.parentElement.classList.add('mic');
       mic.onclick = () => { if (rec) return stop();
-        rec = new SR(); rec.lang = (typeof LOC === 'string' && LOC) || navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true; const base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
-        rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = (base + t).slice(0, 2000); ta.dispatchEvent(new Event('input')); };
+        mute = false; rec = new SR(); rec.lang = (typeof LOC === 'string' && LOC) || navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true; const base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+        rec.onresult = e => { if (mute) return; let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = (base + t).slice(0, 2000); ta.dispatchEvent(new Event('input')); };
         rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Allow the microphone to speak your message'); };
-        rec.onend = () => { rec = null; mic.classList.remove('on'); mic.setAttribute('aria-label', 'Speak your message'); };
+        rec.onend = () => { rec = null; if (ended) ended(); mic.classList.remove('on'); mic.setAttribute('aria-label', 'Speak your message'); };
         try { rec.start(); mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop listening'); } catch (e) { rec = null; } }; }
     const send = c.querySelector('.rvsend');
-    send.onclick = async () => { const m = ta.value.trim(); if (!stars && m.length < 3) return toast('Tap a star or write a few words first');
-      stop(); send.disabled = true; const ok = sw.getAttribute('aria-checked') === 'true';
+    send.onclick = async () => { if (rec) { send.disabled = true; await new Promise(r => { ended = r; stop(); setTimeout(r, 1500); }); ended = null; mute = true; send.disabled = false; }   // let the last spoken words arrive
+      const m = ta.value.trim(); if (!stars && m.length < 3) return toast('Tap a star or write a few words first');
+      send.disabled = true; const ok = sw.getAttribute('aria-checked') === 'true';
       const body = { kind: 'review', m, stars, trip, show: ok, mail: (S.account && S.account.email) || '', v: window.AMOVA_V, step: S.step, cities: C.length };
       if (ok) { body.name = name; body.said = sw.textContent.trim().slice(0, 120); }   // what they agreed to, in the words they saw
       try { const r = await fetchT(API + '/feedback', 15000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
@@ -166,7 +178,7 @@ JS = r"""
       calm = ready() && !busy() ? calm + 1 : 0; if (calm >= 3) { clearInterval(waiting); waiting = null; show(); } }, 1500); }
   if (!window.AMOVA_EMBED) {
     if (typeof tbSave === 'function') { const t = tbSave; tbSave = function () { const r = t.apply(this, arguments); later(); return r; }; }
-    if (typeof go === 'function') { const g = go; go = function (s) { const r = g.apply(this, arguments); if (s === 'plan') try { if (tbSaved()) later(); } catch (e) {} return r; }; }
+    if (typeof go === 'function') { const g = go; go = function (s) { const r = g.apply(this, arguments); if (s === 'plan') later(); return r; }; }
   }
   window.rvCardShow = show; window.rvThanksShow = thanks;   // for checks
 })();
