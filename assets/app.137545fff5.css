@@ -1875,82 +1875,77 @@ html.glass body:not(#_):not(#__) .wal :is(ol,h3,.wback){color:var(--g-ink,#0F4C5
 html.glass body:not(#_):not(#__) .wal .wbtn.pri{background:#EE6A50!important;color:#fff!important}
 
 
-#rvCard{position:fixed;z-index:36;inset-inline-end:24px;bottom:24px;box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 48px);overflow:auto;padding:20px 18px 18px;border:0;border-radius:26px;background:#FBF6ED;color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.24);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
-#rvCard.on{transform:none;opacity:1}
-#rvCard h2{margin:0;padding-inline-end:34px;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:inherit}
-#rvCard .rvp{margin:3px 0 0;font-size:14px;line-height:1.45;color:#4d6f72}
-#rvCard .rvx{position:absolute;inset-inline-end:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:none;color:inherit;font-size:22px;line-height:1;opacity:.6;cursor:pointer;transition:opacity .2s,background-color .2s}
-#rvCard .rvx:hover{opacity:1;background:rgba(15,76,82,.08)}
-#rvCard .rvs{display:flex;gap:2px;margin:12px -5px 12px;padding:0;border:0;min-width:0}
-#rvCard .rvs label{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;cursor:pointer}
-#rvCard .rvs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#rvCard .rvs svg{width:36px;height:36px;fill:#8A918E;pointer-events:none;transition:fill .15s,transform .2s ease}
-#rvCard .rvs label.f svg{fill:#E2563C}
-#rvCard .rvs label:hover svg{transform:scale(1.1)}
-#rvCard .rvs label:has(input:focus-visible){box-shadow:inset 0 0 0 3px #0F4C52}
-#rvCard .rvb{position:relative}
-#rvCard textarea{display:block;width:100%;box-sizing:border-box;min-height:74px;resize:none;border:0;outline:none;border-radius:16px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.4;background:rgba(27,156,148,.10);color:inherit}
-#rvCard .rvb.mic textarea{padding-inline-end:56px}
-#rvCard textarea::placeholder{color:#4d6f72;opacity:1;font-size:14.5px}
-#rvCard textarea:focus{background:rgba(27,156,148,.17)}
-#rvCard .rvm{position:absolute;inset-inline-end:9px;bottom:9px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff;color:#0F4C52;cursor:pointer;transition:transform .2s ease}
-#rvCard .rvm:hover{transform:scale(1.06)}
-#rvCard .rvm.on{background:#EE6A50;color:#fff}
-#rvCard .rvm[hidden]{display:none}
-#rvCard .rvo{display:flex;align-items:center;gap:14px;width:100%;margin:8px 0 0;padding:8px 2px;border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1.4;font-weight:600;text-align:start;cursor:pointer}
-#rvCard .rvo span{flex:1;min-width:0}
-#rvCard .rvo i{flex:none;position:relative;width:42px;height:25px;border-radius:99px;background:#868C8A;transition:background-color .2s}
-#rvCard .rvo i::after{content:'';position:absolute;inset-inline-start:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:inset-inline-start .2s ease}
-#rvCard .rvo[aria-checked="true"] i{background:#0F7F78}
-#rvCard .rvo[aria-checked="true"] i::after{inset-inline-start:20px}
-#rvCard .rvsend{display:block;width:100%;margin:10px 0 0;padding:14px;border:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
-#rvCard .rvsend:hover{transform:scale(1.02)}
-#rvCard .rvsend:disabled{opacity:.6;cursor:default;transform:none}
-#rvCard :is(.rvx,.rvm,.rvsend):focus-visible{outline:0;box-shadow:0 0 0 3px #FBF6ED,0 0 0 6px #0F4C52}
-#rvCard .rvo:focus-visible{outline:0}
-#rvCard .rvo:focus-visible i{box-shadow:0 0 0 3px #FBF6ED,0 0 0 6px #0F4C52}
-#rvCard .rvlive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html[data-theme="dark"] body:not(.nodark) #rvCard{background:#102226;color:#EAF4F2;box-shadow:0 18px 48px rgba(0,0,0,.5)}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvp{color:#A9C6C3}
-html[data-theme="dark"] body:not(.nodark) #rvCard textarea::placeholder{color:#A9C6C3!important}
-html[data-theme="dark"] body:not(.nodark) #rvCard textarea{background:rgba(92,198,189,.14)}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label:not(.f) svg{fill:#66787A}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label.f svg{fill:#F0765D}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label:has(input:focus-visible){box-shadow:inset 0 0 0 3px #EAF4F2}
-html[data-theme="dark"] body:not(.nodark) #rvCard :is(.rvx,.rvm,.rvsend):focus-visible,html[data-theme="dark"] body:not(.nodark) #rvCard .rvo:focus-visible i{box-shadow:0 0 0 3px #102226,0 0 0 6px #EAF4F2}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvm:not(.on){background:#24474A;color:#EAF4F2}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvx:hover{background:rgba(255,255,255,.08)}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="false"] i{background:#6C7B7D}
-html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="true"] i{background:#2BB3A9}
-@media (max-width:820px){#rvCard{inset-inline:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}}
-/* the thank-you moment after a review: the feedback note's heart (round26), larger and with a screen of its own */
-#rvThanks{position:fixed;inset:0;z-index:60;box-sizing:border-box;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(120% 80% at 50% 30%,#FFF6E8 0%,#FBEAD6 45%,#CFE8E3 100%);color:#0F4C52;text-align:center;font-family:inherit;opacity:0;transition:opacity .35s ease}
-#rvThanks.on{opacity:1}
-#rvThanks .ty{width:min(420px,100%);transform:translateY(16px);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-#rvThanks.on .ty{transform:none}
-#rvThanks .tyh{position:relative;width:116px;height:116px;margin:0 auto 30px}
-#rvThanks .tyh b{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd9a8,#EE6A50);color:#fff;box-shadow:0 20px 44px -14px rgba(238,106,80,.65)}
-#rvThanks .tyh b svg{width:58px;height:58px;animation:rvbeat 2.4s ease-in-out .4s infinite}
-#rvThanks .tyh i{position:absolute;inset:0;border-radius:50%;background:rgba(238,106,80,.22);animation:rvring 2.4s ease-out .4s infinite}
-#rvThanks .tyh u{position:absolute;bottom:84px;color:#EE6A50;opacity:0;text-decoration:none;animation:rvrise 3.2s ease-out both}
-#rvThanks .tyh u svg{display:block;width:100%;height:auto}
-#rvThanks .tyh u:nth-of-type(1){left:0;width:24px;animation-delay:.5s}
-#rvThanks .tyh u:nth-of-type(2){left:49px;width:18px;animation-delay:.95s;color:#1B9C94}
-#rvThanks .tyh u:nth-of-type(3){left:88px;width:28px;animation-delay:.7s}
-#rvThanks h2{margin:0 0 12px;font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:inherit}
-#rvThanks p{margin:0 auto 8px;max-width:350px;text-wrap:balance;font-size:17px;line-height:1.55;color:inherit}
-#rvThanks .tys{margin-top:16px;font-weight:700;color:#A93F2B}
-#rvThanks button{margin:30px 0 0;padding:15px 34px;border:0;outline:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
-#rvThanks button:hover{transform:scale(1.04)}
-#rvThanks button:focus-visible{box-shadow:0 0 0 3px #FBEAD6,0 0 0 6px #0F4C52}
-html[data-theme="dark"] body:not(.nodark) #rvThanks button:focus-visible{box-shadow:0 0 0 3px #12292D,0 0 0 6px #EAF4F2}
-html[data-theme="dark"] body:not(.nodark) #rvThanks{background:radial-gradient(120% 80% at 50% 30%,#1D4549 0%,#12292D 55%,#0B1B1E 100%);color:#EAF4F2}
-html[data-theme="dark"] body:not(.nodark) #rvThanks .tys{color:#FFB59F}
-@keyframes rvbeat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.13)}20%{transform:scale(1.02)}30%{transform:scale(1.09)}}
-@keyframes rvring{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.55);opacity:0}}
-@keyframes rvrise{0%{opacity:0;transform:translateY(10px) scale(.6)}25%{opacity:1}60%{opacity:.9}100%{opacity:0;transform:translateY(-74px) scale(1)}}
-@media (prefers-reduced-motion:reduce){#rvThanks,#rvThanks .ty{transition:none}#rvThanks *{animation:none!important}#rvThanks .tyh :is(u,i){display:none}}
-@media (prefers-reduced-motion:reduce){#rvCard,#rvCard *{transition:none!important}}
+/* ===== Share > invite by email ===== */
+#invPop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:14px;overflow:auto;background:rgba(10,30,32,.5);opacity:0;transition:opacity .2s}
+#invPop.on{opacity:1}
+#invPop .ip{--i-ink:#0F4C52;--i-sub:#3F666A;--i-fill:#EAF3F0;--i-err:#A93B26;position:relative;width:min(440px,100%);padding:26px 24px 20px;border-radius:26px;background:#fffaf2;color:var(--i-ink);box-shadow:0 24px 60px rgba(10,30,32,.28);transform:translateY(10px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#invPop.on .ip{transform:none}
+html[data-theme="dark"] body:not(.nodark) #invPop{background:rgba(2,10,12,.66)}
+html[data-theme="dark"] body:not(.nodark) #invPop .ip{--i-ink:#EAF4F2;--i-sub:#A9C2C1;--i-fill:#1E3A3F;--i-err:#FFB3A3;background:#13282c}
+#invPop :is(h2,p,label,b,span){color:inherit}
+#invPop h2{margin:0 40px 4px 0;font-size:23px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
+#invPop .isub{margin:0 0 20px;font-size:15px;line-height:1.5;color:var(--i-sub)}
+#invPop .ix{position:absolute;top:18px;right:18px;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--i-fill);color:var(--i-ink);cursor:pointer;transition:transform .2s}
+#invPop .ix:hover{transform:scale(1.08)}
+#invPop .ix svg{width:14px;height:14px}
+#invPop .if{display:block;margin:0 0 14px}
+#invPop .if>span{display:block;margin:0 0 6px;font-size:13.5px;font-weight:700}
+#invPop .if :is(input,textarea){display:block;width:100%;margin:0;padding:13px 15px;border:0;border-radius:15px;background:var(--i-fill);color:var(--i-ink);font:inherit;font-size:16px;line-height:1.45;font-weight:500;box-shadow:none;outline:0}
+#invPop .if textarea{min-height:104px;max-height:220px;resize:none}
+html[data-theme] body:not(#_):not(#__) #invPop .ip :is(input,textarea)::placeholder{color:var(--i-sub)!important;opacity:.85}
+#invPop .ierr{margin:10px 2px 0;font-size:13.5px;line-height:1.45;font-weight:600;color:var(--i-err)}
+#invPop .ierr:empty{display:none}
+#invPop .irow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-2px 2px 16px;font-size:13.5px;color:var(--i-sub)}
+#invPop .irow label{display:flex;align-items:center;gap:8px}
+#invPop .irow select{border:0;border-radius:10px;padding:7px 10px;background:var(--i-fill);color:var(--i-ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;outline:0;max-width:150px;box-shadow:none!important;-webkit-appearance:none;appearance:none}
+#invPop .isel{position:relative;display:inline-flex}#invPop .isel select{padding-inline-end:30px}
+#invPop .isel::after{content:"";position:absolute;top:50%;inset-inline-end:13px;width:6px;height:6px;margin-top:-5px;border-right:2px solid var(--i-ink);border-bottom:2px solid var(--i-ink);transform:rotate(45deg);pointer-events:none}
+#invPop .icnt{font-variant-numeric:tabular-nums}
+#invPop .igo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:999px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s,background-color .2s}
+@media (hover:hover){#invPop .igo:hover{transform:scale(1.015);background:#b0462f}}
+@media (max-width:600px){#invPop .igo{min-height:46px;font-size:15px}}
+#invPop .igo[aria-busy="true"]{pointer-events:none;background:#b0462f}
+#invPop .ispin{width:17px;height:17px;border-radius:50%;background:conic-gradient(#fff,rgba(255,255,255,.15));-webkit-mask:radial-gradient(circle,transparent 5.5px,#000 6px);mask:radial-gradient(circle,transparent 5.5px,#000 6px);animation:ispin .8s linear infinite}
+@keyframes ispin{to{transform:rotate(1turn)}}
+#invPop .ifoot{margin:12px 6px 0;text-align:center;font-size:13px;line-height:1.5;color:var(--i-sub)}
+#invPop .ialt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin:10px 0 0}
+#invPop .ialt button,#invPop .idone .isec{border:0;border-radius:999px;padding:10px 14px;background:none;color:var(--i-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background-color .15s}
+#invPop .ialt button:hover,#invPop .idone .isec:hover{background:var(--i-fill)}
+#invPop .idone{padding:14px 0 4px;text-align:center}
+#invPop .idone h2{margin:18px 0 6px}
+#invPop .idone .isub b{display:block;word-break:break-word;color:var(--i-ink)}
+#invPop .itick{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#1B9C94;color:#fff}
+#invPop .itick svg{width:34px;height:34px}
+#invPop .itick path{stroke-dasharray:30;stroke-dashoffset:30;animation:itick .45s .12s ease-out forwards}
+@keyframes itick{to{stroke-dashoffset:0}}
+#invPop .idone .isec{margin-top:8px}
+#invPop :is(input,textarea,select,button):focus-visible{box-shadow:0 0 0 3px rgba(27,156,148,.45)!important;outline:0!important}
+[dir="rtl"] #invPop h2{margin:0 0 4px 40px}[dir="rtl"] #invPop .ix{right:auto;left:18px}[dir="rtl"] #invPop .idone h2,#invPop .idone h2{margin:18px 0 6px}
+#invPop input[type="email"]{direction:ltr}[dir="rtl"] #invPop input[type="email"]{text-align:right}
+/* the glass look and the generated dark theme restyle every field and button: these keep the window's own fills */
+html[data-theme] body:not(#_):not(#__) #invPop .ip :is(input,textarea,select){background:var(--i-fill)!important;color:var(--i-ink)!important;border:0!important}
+html[data-theme] body:not(#_):not(#__) #invPop .ip .igo{background:#C2503A!important;color:#fff!important}
+html[data-theme] body:not(#_):not(#__) #invPop .ip .igo *{color:#fff!important}
+@media (max-width:480px){#invPop .ip{padding:24px 18px 16px;border-radius:24px}#invPop .if textarea{min-height:92px}}
+@media (prefers-reduced-motion:reduce){#invPop,#invPop .ip,#invPop .igo,#invPop .ix{transition:none}#invPop .itick path{animation:none;stroke-dashoffset:0}#invPop .igo:hover,#invPop .ix:hover{transform:none}}
+
+
+#fbCard{position:fixed;z-index:40;right:24px;bottom:24px;width:min(360px,calc(100vw - 24px));padding:16px 16px 14px;border-radius:22px;background:rgba(251,246,237,.97);color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.22);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+#fbCard.on{transform:none;opacity:1}
+html[data-theme="dark"] body:not(.nodark) #fbCard{background:rgba(16,34,38,.97);color:#EAF4F2;box-shadow:0 18px 48px rgba(0,0,0,.45)}
+#fbCard .fch{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+#fbCard .fch b{flex:1;font-size:16px}
+#fbCard .fcx{border:0;background:none;color:inherit;font-size:20px;line-height:1;opacity:.55;cursor:pointer;padding:4px 6px;border-radius:50%;transition:opacity .2s,background-color .2s}
+#fbCard .fcx:hover{opacity:.9;background:rgba(15,76,82,.08)}
+#fbCard textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14.5px;background:rgba(27,156,148,.10);color:inherit;outline:none}
+#fbCard textarea:focus{background:rgba(27,156,148,.16)}
+html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,198,189,.14)}
+#fbCard .fcb{display:flex;justify-content:flex-end;margin-top:10px}
+#fbCard .fcsend{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:transform .15s}
+#fbCard .fcsend:hover{transform:scale(1.04)}
+#fbCard .fcsend:disabled{opacity:.6;cursor:default;transform:none}
+@media (max-width:820px){#fbCard{right:12px;left:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 92px)}}
+@media (prefers-reduced-motion:reduce){#fbCard{transition:none}}
 
 /* top Settings and feedback buttons, and their rail copies, give way to the account menu */
 #gear,#fbTop,body>#fbTop,#askTop,body>#askTop{display:none!important}
@@ -2018,35 +2013,3 @@ html body:not(#_):not(#__) #langPop .lb:not(.many) .fl svg{width:48px;height:32p
 /* the Settings sheet is solid, so nothing behind it shows through */
 html body:not(#_):not(#__) #setSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{background:rgba(12,30,33,.97)!important}
-
-/* Follow Amova: the social pages, in the account menu, not in Help */
-#acMenu .soc{padding:4px 12px 6px}
-#acMenu .soc small{display:block;font-size:12.5px;font-weight:600;opacity:.6;margin:2px 0 8px}
-#acMenu .soc .sr{display:flex;gap:10px}
-#acMenu .soc a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(27,156,148,.09);transition:transform .18s,background-color .18s}
-#acMenu .soc a:hover,#acMenu .soc a:focus-visible{transform:scale(1.08);background:rgba(27,156,148,.16);outline:none}
-html[data-theme="dark"] body:not(.nodark) #acMenu .soc a{background:rgba(234,244,242,.10)}
-html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover,html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:focus-visible{background:rgba(234,244,242,.18)}
-#acMenu .soc a:focus-visible{box-shadow:0 0 0 2px #1B9C94}
-#acMenu .soc svg{width:21px;height:21px;display:block}
-#acMenu .soc .tt{fill:#000}html[data-theme="dark"] body:not(.nodark) #acMenu .soc .tt{fill:#fff}
-@media (prefers-reduced-motion:reduce){#acMenu .soc a{transition:none}}
-
-/* Ask Amova glow (staging) */
-#acAsk{position:relative;overflow:visible;isolation:isolate}
-#acAsk::before{content:"";position:absolute;inset:-2px;border-radius:20px;pointer-events:none;z-index:-1;opacity:0;
-  box-shadow:0 0 18px 5px rgba(27,156,148,.55),0 0 5px 1px rgba(238,106,80,.30);animation:askGlow 7s ease-in-out 1.5s infinite;will-change:opacity}
-#acAsk::after{content:"";position:absolute;top:-6px;right:-6px;width:15px;height:15px;pointer-events:none;opacity:0;
-  background:#FFD27A;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
-  filter:drop-shadow(0 0 3px rgba(255,210,122,.9));animation:askStar 7s ease-in-out 1.5s infinite;will-change:transform,opacity}
-html[data-theme="dark"] body:not(.nodark) #acAsk::before{box-shadow:0 0 20px 6px rgba(92,198,189,.55),0 0 6px 1px rgba(238,106,80,.35)}
-@keyframes askGlow{0%,60%,100%{opacity:0}72%{opacity:1}84%{opacity:.25}92%{opacity:0}}
-@keyframes askStar{0%,62%,100%{opacity:0;transform:scale(.2) rotate(0deg)}74%{opacity:1;transform:scale(1) rotate(45deg)}86%{opacity:0;transform:scale(.5) rotate(90deg)}}
-/* rests while Ask Amova is open or someone is typing */
-body:has(#askSheet.on) #acAsk::before,body:has(#askSheet.on) #acAsk::after,
-body:has(input:focus,textarea:focus,[contenteditable="true"]:focus) #acAsk::before,body:has(input:focus,textarea:focus,[contenteditable="true"]:focus) #acAsk::after{animation:none;opacity:0}
-@media (prefers-reduced-motion:reduce){#acAsk::before{animation:none;opacity:.5}#acAsk::after{display:none}}
-/* B: steady highlight, no motion */
-body.glowB #acAsk::before,body.glowB #acAsk::after{display:none}
-body.glowB #acAsk{background:linear-gradient(135deg,rgba(27,156,148,.24),rgba(238,106,80,.18))!important;box-shadow:0 0 16px 2px rgba(27,156,148,.32)}
-html[data-theme="dark"] body.glowB:not(.nodark) #acAsk{background:linear-gradient(135deg,rgba(92,198,189,.26),rgba(238,106,80,.20))!important;box-shadow:0 0 16px 2px rgba(92,198,189,.30)}

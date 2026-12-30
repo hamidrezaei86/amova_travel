@@ -23,6 +23,7 @@ import askglow     # Ask Amova button glow, two options (staging only, Dec 29 20
 import reviewcard  # review card: stars, voice and a permission switch in place of fbcard's words-only card, Dec 29 (staging only until the owner says live)
 import acctmenu    # account button and menu at the bottom, language pop-up with flags, dark mode switch (live Dec 26, 2026: owner said "Yes, put it live")
 import wallet      # wallet in Settings and one invitation link per account, Dec 26 (live Dec 26, 2026: owner said "Yes. Make everything live.")
+import invitemail  # Share > invite by email, Dec 30 (shown only once the server's INVITE_POSTAL is set; before that Share works as before)
 import minimal     # minimal pass on the Plan screen, Dec 25 (live Dec 26, 2026: owner said "Yes. Make everything live.")
 import glass       # Amova Glass look from Hamid's Dec 24 reference (live Dec 25, 2026: "Yes, with icon A"; staging keeps the compare switch)
 import review23    # Dec 23 call review round: no outlines, side panel collapse/resize, settings icon A, paper checklist (live Dec 25, 2026)
@@ -31,7 +32,7 @@ import askicons    # Ask Amova icon Peak, light and dark versions (live Dec 26, 
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = acctmenu.convert(fbcard.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True)))))))   # Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
+src = acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))   # Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -66,6 +67,7 @@ def stage(s):
     s = signup.convert(s)   # sign-up round: save a shared plan, invite companions, quiet save line on Plan (staging until the owner says live)
     s = round26.convert(s)   # design round Dec 26 (live too)
     s = wallet.convert(s)   # wallet and invitation link (staging until the owner says live)
+    s = invitemail.convert(s)   # Share > invite by email (live too)
     s = reviewcard.convert(s)   # review card after the first plan, in place of fbcard (staging until the owner says live)
     s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (staging until the owner says live, Dec 29)
     s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (staging until the owner says live, Dec 29)
