@@ -1,10 +1,6 @@
 {
-<<<<<<< HEAD
- "text": {"Whole city": "Tutta la città", 
-=======
  "text": {
   "Use your Google account. Your trips stay safe and open on every device.": "Usa il tuo account Google. I tuoi viaggi restano al sicuro e si aprono su tutti i tuoi dispositivi.",
->>>>>>> origin/main
   "Add a Google account first": "Aggiungi prima un account Google",
   "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": "Accedi con Google e Amova trova nel tuo calendario i voli e gli hotel prenotati.",
   "Sign in on the Account tab to connect Google calendars.": "Accedi dalla scheda Account per collegare i calendari Google.",
@@ -339,7 +335,7 @@
   "Read it": "Leggi",
   "Ready when you are": "Si parte quando vuoi",
   "Rebuild plan": "Rifai il programma",
-  "Recommended": "Consigliati",
+  "Recommended": "Consigliati", "Whole city": "Tutta la città",
   "Reconnect": "Ricollega",
   "Relaxed": "Rilassato",
   "Remove": "Rimuovi",
