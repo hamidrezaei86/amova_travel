@@ -11,8 +11,8 @@ import json
 
 I18N = {
  "Invite a friend": ["Inviter un proche", "Invitar a alguien", "دعوت از یک دوست", "دعوة صديق"],
- "We'll email them your invite link with your note.": ["Nous leur enverrons votre lien d'invitation avec votre mot.", "Le enviaremos tu enlace de invitación con tu nota.", "پیوند دعوت شما را همراه یادداشتتان برایش ایمیل می‌کنیم.", "سنرسل إليه رابط دعوتك مع رسالتك."],
- "Their email": ["Son adresse e-mail", "Su correo", "ایمیل او", "بريده الإلكتروني"],
+ "We'll email them your invite link with your note.": ["Nous lui enverrons votre lien d'invitation avec votre mot.", "Le enviaremos tu enlace de invitación con tu nota.", "پیوند دعوت شما را همراه یادداشتتان برایش ایمیل می‌کنیم.", "سنرسل رابط دعوتك مع رسالتك بالبريد الإلكتروني."],
+ "Their email": ["Son adresse e-mail", "Su correo", "ایمیل او", "البريد الإلكتروني للمدعو أو المدعوة"],
  "Your full name": ["Votre nom complet", "Tu nombre completo", "نام کامل شما", "اسمك الكامل"],
  "Your note": ["Votre mot", "Tu nota", "یادداشت شما", "رسالتك"],
  "Email language": ["Langue de l'e-mail", "Idioma del correo", "زبان ایمیل", "لغة الرسالة"],
@@ -22,19 +22,20 @@ I18N = {
  "Copy link instead": ["Copier plutôt le lien", "Mejor copiar el enlace", "به‌جایش پیوند را کپی کنید", "انسخ الرابط بدلًا من ذلك"],
  "More ways to share": ["Autres façons de partager", "Otras formas de compartir", "راه‌های دیگر", "طرق أخرى للمشاركة"],
  "Invitation sent": ["Invitation envoyée", "Invitación enviada", "دعوت‌نامه فرستاده شد", "أُرسلت الدعوة"],
- "It's on its way to": ["Elle est en route vers", "Va en camino a", "در راه است به", "في طريقها إلى"],
+ "It's on its way to": ["Elle est en route vers", "Va en camino a", "فرستاده شد به", "أُرسلت إلى"],
  "Invite someone else": ["Inviter quelqu'un d'autre", "Invitar a otra persona", "دعوت از یک نفر دیگر", "دعوة شخص آخر"],
  "Close": ["Fermer", "Cerrar", "بستن", "إغلاق"],
  "Link copied": ["Lien copié", "Enlace copiado", "پیوند کپی شد", "نُسخ الرابط"],
  "Please check this email address.": ["Vérifiez cette adresse e-mail.", "Revisa esta dirección de correo.", "این نشانی ایمیل را بررسی کنید.", "يرجى التحقق من عنوان البريد هذا."],
  "That's your own address.": ["C'est votre propre adresse.", "Esa es tu propia dirección.", "این نشانی خود شماست.", "هذا عنوانك أنت."],
- "Please add your first and last name. They'll see who invited them.": ["Indiquez votre prénom et votre nom. La personne verra qui l'invite.", "Añade tu nombre y apellido. Verá quién le invita.", "نام و نام خانوادگی‌تان را بنویسید تا بداند چه کسی دعوتش کرده است.", "أضف اسمك الأول واسم العائلة ليعرف من دعاه."],
+ "Please add your first and last name. They'll see who invited them.": ["Indiquez votre prénom et votre nom. La personne verra qui l'invite.", "Añade tu nombre y apellido. Verá quién le invita.", "نام و نام خانوادگی‌تان را بنویسید تا بداند چه کسی دعوتش کرده است.", "أضف اسمك الأول واسم العائلة ليظهرا في الدعوة."],
  "Please leave out links and email addresses. Your invite link is already in the email.": ["Retirez les liens et adresses e-mail. Votre lien d'invitation est déjà dans l'e-mail.", "Quita los enlaces y correos. Tu enlace de invitación ya va en el mensaje.", "پیوند و نشانی ایمیل ننویسید. پیوند دعوت شما در ایمیل هست.", "يرجى حذف الروابط وعناوين البريد. رابط دعوتك موجود في الرسالة."],
  "We can't email an invitation to this address. You can copy your link and send it yourself.": ["Nous ne pouvons pas envoyer d'invitation à cette adresse. Vous pouvez copier votre lien et l'envoyer vous-même.", "No podemos enviar una invitación a esta dirección. Puedes copiar tu enlace y enviarlo tú.", "نمی‌توانیم به این نشانی دعوت‌نامه بفرستیم. می‌توانید پیوندتان را کپی کنید و خودتان بفرستید.", "لا يمكننا إرسال دعوة إلى هذا العنوان. يمكنك نسخ رابطك وإرساله بنفسك."],
  "You've sent all your invitations for today. You can still copy your link.": ["Vous avez envoyé toutes vos invitations du jour. Vous pouvez toujours copier votre lien.", "Ya enviaste todas tus invitaciones de hoy. Aún puedes copiar tu enlace.", "همهٔ دعوت‌نامه‌های امروزتان را فرستاده‌اید. هنوز می‌توانید پیوندتان را کپی کنید.", "أرسلت كل دعواتك لهذا اليوم. ما زال بإمكانك نسخ رابطك."],
  "You've sent all your invitations for this month. You can still copy your link.": ["Vous avez envoyé toutes vos invitations du mois. Vous pouvez toujours copier votre lien.", "Ya enviaste todas tus invitaciones de este mes. Aún puedes copiar tu enlace.", "همهٔ دعوت‌نامه‌های این ماهتان را فرستاده‌اید. هنوز می‌توانید پیوندتان را کپی کنید.", "أرسلت كل دعواتك لهذا الشهر. ما زال بإمكانك نسخ رابطك."],
  "Email invitations are full for today. Please try again tomorrow, or copy your link.": ["Le quota d'invitations par e-mail est atteint pour aujourd'hui. Réessayez demain ou copiez votre lien.", "Se acabaron las invitaciones por correo de hoy. Prueba mañana o copia tu enlace.", "ظرفیت دعوت‌نامه‌های ایمیلی امروز پر شده است. فردا دوباره امتحان کنید یا پیوندتان را کپی کنید.", "اكتمل عدد دعوات البريد لهذا اليوم. حاول غدًا أو انسخ رابطك."],
  "The invitation wasn't sent. Please try again in a moment, or copy your link.": ["L'invitation n'est pas partie. Réessayez dans un instant ou copiez votre lien.", "La invitación no se envió. Inténtalo en un momento o copia tu enlace.", "دعوت‌نامه فرستاده نشد. کمی بعد دوباره امتحان کنید یا پیوندتان را کپی کنید.", "لم تُرسل الدعوة. حاول بعد لحظات أو انسخ رابطك."],
+ "We couldn't confirm that it was sent. To be safe, copy your link and send it yourself.": ["Nous n'avons pas pu confirmer l'envoi. Par sécurité, copiez votre lien et envoyez-le vous-même.", "No pudimos confirmar el envío. Por si acaso, copia tu enlace y envíalo tú.", "نتوانستیم فرستاده شدنش را تأیید کنیم. برای اطمینان پیوندتان را کپی کنید و خودتان بفرستید.", "لم نتمكن من تأكيد الإرسال. للاحتياط، انسخ رابطك وأرسله بنفسك."],
  "Please sign in again to send an invitation.": ["Reconnectez-vous pour envoyer une invitation.", "Vuelve a iniciar sesión para enviar una invitación.", "برای فرستادن دعوت‌نامه دوباره وارد شوید.", "يرجى تسجيل الدخول مرة أخرى لإرسال دعوة."],
 }
 NOTE = {
@@ -108,9 +109,9 @@ JS = r"""
   const NAMES = { en: 'English', fr: 'Français', es: 'Español', fa: 'فارسی', ar: 'العربية' }, site = () => (NAMES[window.LANG || (typeof LANG === 'string' ? LANG : 'en')] ? (window.LANG || LANG) : 'en');
   const WHY = { email: 'Please check this email address.', self: "That's your own address.", name: "Please add your first and last name. They'll see who invited them.", link: 'Please leave out links and email addresses. Your invite link is already in the email.',
     taken: "We can't email an invitation to this address. You can copy your link and send it yourself.", day: "You've sent all your invitations for today. You can still copy your link.", month: "You've sent all your invitations for this month. You can still copy your link.",
-    busy: 'Email invitations are full for today. Please try again tomorrow, or copy your link.', signin: 'Please sign in again to send an invitation.', send: "The invitation wasn't sent. Please try again in a moment, or copy your link." };
+    busy: 'Email invitations are full for today. Please try again tomorrow, or copy your link.', unsure: "We couldn't confirm that it was sent. To be safe, copy your link and send it yourself.", signin: 'Please sign in again to send an invitation.', send: "The invitation wasn't sent. Please try again in a moment, or copy your link." };
   const FIELD = { email: 'ipTo', self: 'ipTo', taken: 'ipTo', name: 'ipName', link: 'ipNote' };
-  let pop = null, back = null, d = null, draft = null, busy = false;   // draft: what was typed stays if the window is closed by mistake
+  let pop = null, back = null, d = null, draft = null, whose = '', busy = false;   // draft: what was typed stays if the window is closed by mistake
   const $i = id => pop && pop.querySelector('#' + id);
   function close() { if (!pop || busy) return; const p = pop; pop = null; p.classList.remove('on'); setTimeout(() => p.remove(), 200); removeEventListener('keydown', keys, true); if (back && document.contains(back)) back.focus({ preventScroll: true }); }
   function keys(e) { if (!pop) return;
@@ -145,7 +146,7 @@ JS = r"""
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(to)) return say('ipTo', WHY.email);
     if (nm && name.split(/\s+/).filter(Boolean).length < 2) return say('ipName', WHY.name);
     const go = pop.querySelector('.igo'), here = pop; busy = true; go.setAttribute('aria-busy', 'true'); go.innerHTML = '<i class="ispin" aria-hidden="true"></i><span>Sending…</span>';
-    let why = 'send', ok = false;
+    let why = 'unsure', ok = false;
     try { const r = await apiFetch('/me/invite/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: to, note, name, lang: $i('ipLang').value }) }, 20000), j = await r.json().catch(() => ({})); ok = r.ok && j.ok; why = r.status === 401 ? 'signin' : WHY[j.why] ? j.why : 'send'; } catch (e) {}
     busy = false; if (pop !== here) return;
     if (ok) { draft = { ...(draft || {}), to: '' }; try { track('invite:email'); } catch (e) {} return done(to); }
@@ -157,7 +158,7 @@ JS = r"""
       <button class="igo" type="button" data-ix><span>Done</span></button><button class="isec" type="button" data-again>Invite someone else</button></div>`);
     pop.querySelector('.igo').focus({ preventScroll: true });
   }
-  window.openInviteMail = data => { if (pop || !data?.link) return; d = data; back = document.activeElement; const p = document.createElement('div'); p.id = 'invPop'; p.innerHTML = '<div class="ip" role="dialog" aria-modal="true" aria-labelledby="ipT"></div>'; document.body.appendChild(p); pop = p; form();
+  window.openInviteMail = data => { if (pop || !data?.link) return; d = data; back = document.activeElement; const who = cloudSess(); if (whose !== who) { draft = null; whose = who; } const p = document.createElement('div'); p.id = 'invPop'; p.innerHTML = '<div class="ip" role="dialog" aria-modal="true" aria-labelledby="ipT"></div>'; document.body.appendChild(p); pop = p; form();
     let down = null; p.addEventListener('pointerdown', e => { down = e.target; });
     p.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === p && down === p) return close(); if (!b) return;
       if (b.hasAttribute('data-ix')) close(); else if (b.hasAttribute('data-ic')) copy(); else if (b.hasAttribute('data-again')) form();

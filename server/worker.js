@@ -78,8 +78,8 @@ async function sendMail(env, to, m, once) {   // m = a template from emails.js; 
   if (typeof m === 'string') { m = { subject: m, html: once }; once = undefined; }   // older form: sendMail(env, to, subject, mailHtml({...}))
   to = [].concat(to || []).filter(Boolean); if (!env.RESEND_KEY || !to.length || !m) return false;   // once: an id (e.g. Stripe's event id) so a retried event is not emailed twice
   try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json', ...(once ? { 'Idempotency-Key': String(once).slice(0, 200) } : {}) }, body: JSON.stringify({ from: 'Amova Travel <support@amovatravel.com>', reply_to: 'support@amovatravel.com', to: to.slice(0, 20), subject: m.subject, html: m.html, text: m.text, headers: m.headers || undefined, tags: m.tag ? [{ name: 'type', value: m.tag }] : undefined }) });
-    if (r.ok) { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); }   // monthly count for the running-costs check (Resend free: 3,000 a month)
-    return r.ok; } catch (e) { return false; }
+    if (r.ok) try { EV['mail:sent'] = (EV['mail:sent'] || 0) + 1; const mk = 'mail:' + new Date().toISOString().slice(0, 7); await env.AMOVA.put(mk, String(+(await env.AMOVA.get(mk) || 0) + 1), { expirationTtl: 60 * 60 * 24 * 40 }); } catch (e) {}   // the email has gone, so a failed count must not read as a failed send   // monthly count for the running-costs check (Resend free: 3,000 a month)
+    return r.ok; } catch (e) { return null; }   // null: no answer, so it may or may not have gone
 }
 async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
   const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + sk(env), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
@@ -231,7 +231,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, invmail: 5, 'invmail-all': 40 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -1057,15 +1057,15 @@ export default {
         const [code, w, all] = await Promise.all([myRefCode(env, uid), walOf(env, uid), env.AMOVA.get('walall')]);
         return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: 0, paused: false, cashout: false, on: WALLET_ON, ...(imOn(env) ? { mail: true, from: fullName((JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}).name) } : {}) });   // max 0: no cap; mail: Share can send the link by email, from: the name the email will carry ('' = the app asks for it)
       }
-      if (p === '/invite-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return stopInvites(req, env, url, { hash: imHash(env) });   // the stop link in every emailed invitation
+      if (p === '/invite-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return overCap(req, 'invmail-stop') ? tooMany(req, 'invmail-stop') : await stopInvites(req, env, url, { hash: imHash(env) });   // the stop link in every emailed invitation
       if (p === '/me/invite/email' && req.method === 'POST') {   // Share > Send: one emailed invitation with the person's own note and link (rules and limits: invitemail.js)
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (overCap(req, 'invmail-try')) return tooMany(req, 'invmail-try');
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const t = await req.text(); if (t.length > 6000) return json(req, { error: 'long', why: 'long' }, 413);
         let b = {}; try { b = JSON.parse(t) || {}; } catch (x) {}
-        const me = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, as = k => ({ headers: { get: () => k } });
-        const out = await sendInvite(env, uid, me, b, { sendMail, hash: imHash(env), origin: url.origin, refLink: async () => REF_LINK + await myRefCode(env, uid), cap: k => overCap(as('u:' + uid), k), capAll: k => overCap(as('all'), k) });
+        const me = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null');
+        const out = await sendInvite(env, uid, me, b, { sendMail, hash: imHash(env), origin: url.origin, refLink: async () => REF_LINK + await myRefCode(env, uid) });
         const e = 'invmail:' + (out.body.ok ? 'sent' : out.body.why); EV[e] = (EV[e] || 0) + 1; return json(req, out.body, out.status);
       }
       if (p === '/me/ref' && req.method === 'POST') {   // a new account tells which invitation link brought it (the app sends it once, right after sign-in); recorded once, never credited here
@@ -1098,7 +1098,7 @@ export default {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:', 'imu:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

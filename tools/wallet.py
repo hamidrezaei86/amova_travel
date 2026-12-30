@@ -148,7 +148,7 @@ JS = r"""
   });
   /* closing Settings (Done, the backdrop) leaves the wallet, so Settings opens on its own tabs next time */
   try { new MutationObserver(() => { if (!sheet.classList.contains('on') && sheet.classList.contains('walon')) sheet.classList.remove('walon'); }).observe(sheet, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
-  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('walon') && sheet.classList.contains('on')) { e.stopPropagation(); close(); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('invPop') && sheet.classList.contains('walon') && sheet.classList.contains('on')) { e.stopPropagation(); close(); } }, true);
 })();
 """
 
