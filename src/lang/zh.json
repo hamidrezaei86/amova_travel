@@ -1,5 +1,5 @@
 {
- "text": {
+ "text": {"Whole city": "整个城市", 
   "Add a Google account first": "请先添加 Google 账号",
   "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": "用 Google 登录，Amova 会从你的日历中找出已订的航班和酒店。",
   "Sign in on the Account tab to connect Google calendars.": "在“账号”页登录后，即可连接 Google 日历。",
@@ -2439,7 +2439,7 @@
   "^🚕 (\\d+) min to your hotel$": "🚕 $1 分钟到酒店",
   "^🚕 (\\d+) min to the (airport|station)$": "🚕 $1 分钟到$2",
   "^🚕 (\\d+) min to (.+)$": "🚕 $1 分钟到 $2",
-  "^🚶 ~(\\d+) min to your picks$": "🚶 距所选地点约 $1 分钟",
+  "^🚶 ~(\\d+) min to your picks$": "🚶 距所选地点约 $1 分钟", "^🚶 ~(\\d+) min to (.+)$": "🚶 距 $2 约 $1 分钟", "^Near (.+)$": "$1 附近",
   "^🛏️ (\\d+) rooms$": "🛏️ $1 间房",
   "^(\\d+) rooms$": "$1 间房",
   "^Land in (.+)$": "抵达$1",

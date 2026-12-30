@@ -1,5 +1,5 @@
 {
- "text": {
+ "text": {"Whole city": "Весь город", 
   "Add a Google account first": "Сначала добавьте аккаунт Google",
   "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": "Войдите через Google – Amova найдёт в календаре забронированные рейсы и отели.",
   "Sign in on the Account tab to connect Google calendars.": "Войдите на вкладке «Аккаунт», чтобы подключить календарь Google.",
@@ -2439,7 +2439,7 @@
   "^🚕 (\\d+) min to your hotel$": "🚕 $1 мин до отеля",
   "^🚕 (\\d+) min to the (airport|station)$": "🚕 $1 мин до $2",
   "^🚕 (\\d+) min to (.+)$": "🚕 $1 мин до места: $2",
-  "^🚶 ~(\\d+) min to your picks$": "🚶 ~$1 мин до ваших мест",
+  "^🚶 ~(\\d+) min to your picks$": "🚶 ~$1 мин до ваших мест", "^🚶 ~(\\d+) min to (.+)$": "🚶 ~$1 мин до места: $2", "^Near (.+)$": "Рядом: $1",
   "^🛏️ (\\d+) rooms$": "🛏️ $1 {1:номер|номера|номеров}",
   "^(\\d+) rooms$": "$1 {1:номер|номера|номеров}",
   "^Land in (.+)$": "Прибытие: $1",
