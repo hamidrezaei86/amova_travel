@@ -11,6 +11,15 @@ keep_vars = true   # never wipe variables or secrets set in the dashboard (Strip
 binding = "AMOVA"
 id = "4ce4ec01a7aa4d7c87f5e21758a907f4"
 
+# the open Amova window in a chat app (live.js): one object per window, on Cloudflare's free plan
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveWindow"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveWindow"]
+
 # the feedback log (feedback.js; the table is in feedback.sql)
 [[d1_databases]]
 binding = "FB"

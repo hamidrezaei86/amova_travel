@@ -1,4 +1,7 @@
 import { mcp } from './mcp.js';
+import { WL_CONSENT, WL_CV } from './consent.js';
+import { liveRoute, LiveWindow } from './live.js';
+export { LiveWindow };   // the open Amova window in a chat (Durable Object, see wrangler.toml)
 import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
 import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed, hotelInfo } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
@@ -92,8 +95,6 @@ async function stripe(env, method, path, form) {   // a call to Stripe's API wit
 // ---- waiting list (launch news). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
 // a working unsubscribe link in every message, and the sender's name and address in every message (emails.js footer).
 // KV wl:<id> = { email, consent, cv, at, src, lang, confirmed, confirmedAt }; id = hash of the address, so one record per address. ----
-export const WL_CONSENT = 'Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.';
-export const WL_CV = 'wl-2026-12-11';
 const net64 = ip => { const [a, b = ''] = ip.split('::'), h = a.split(':').filter(Boolean), t = b.split(':').filter(Boolean); return (ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h).slice(0, 4).join(':'); };   // one home or phone gets a whole IPv6 /64, so it counts as one address
 const wlId = async e => (await sha('wl|' + e)).slice(0, 22);
 const wlSig = async (env, id, what) => (await hmac(await skey(env), 'wl.' + what + '.' + id)).slice(0, 32);
@@ -237,7 +238,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, 'trip-mail': 120, 'tripmail-stop': 30 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, 'trip-mail': 120, 'tripmail-stop': 30, window: 2500 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -335,7 +336,8 @@ export default {
         const who = req.method === 'POST' ? await bearer(req, await skey(env)) : null;
         // capped per signed-in person, not per address: every Claude user's calls come from Anthropic's servers
         if (who && overCap({ headers: { get: () => 'u:' + who.uid } }, 'mcp')) return tooMany(req, 'mcp');
-        return mcp(req, env, who, CHALLENGE); }
+        return mcp(req, Object.assign(Object.create(env), { WIN_KEY: await skey(env) }), who, CHALLENGE); }
+      if (p.startsWith('/window/')) { if (overCap(req, 'window')) return tooMany(req, 'window'); return liveRoute(req, env, url); }   // the open Amova window in a chat (live.js)
       if (p === '/ev' && req.method === 'POST') {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
