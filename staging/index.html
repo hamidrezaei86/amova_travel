@@ -24,12 +24,12 @@ window.LOC = { en: undefined, fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR-u-ca-gregory-
 document.documentElement.lang = LANG === 'zh' ? 'zh-Hans' : LANG; if (LANG === 'fa' || LANG === 'ar') document.documentElement.dir = 'rtl';
 // AT-19: the Farsi and Arabic fonts load only for those languages
 if (LANG === 'fa' || LANG === 'ar') { const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=' + (LANG === 'fa' ? 'Vazirmatn:wght@400;500;600;700' : 'Noto+Sans+Arabic:wght@400;600;700') + '&display=swap'; document.head.appendChild(f); }
-window.AMOVA_LX_V = '68fbb046';   // set by build.py: changes when a word list changes
+window.AMOVA_LX_V = '089fadee';   // set by build.py: changes when a word list changes
 if (/^(zh|ru|it)$/.test(LANG)) document.write('<script src="assets/lang/' + LANG + '.js?v=' + AMOVA_LX_V + '"><\/script>');   // before the app's own script, so the first drawing is already in the language
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
-window.AMOVA_V = 'b-921b7ef766-staging';
+window.AMOVA_V = 'b-50bc9304d5-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://api.amovatravel.com/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -166,18 +166,35 @@ html.embed.emb-narrow body #panel .body .cta,html.embed.emb-narrow body .bp-btn,
 html body .cta{text-align:center;text-wrap:balance}
 </style>
 
-<style id="amova-nowho">
-.steps .step[data-step="who"],#gRail [data-go="who"]{display:none!important}
-#v-where #whoBox{margin:14px 0 6px}
-#v-where.bp-fold:not(.bp-open)>#whoBox:not(#resume):not(#glance):not([hidden]){display:block!important}
-#v-where #whoBox[hidden]{display:none!important}
-button.bp-wt{border:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer}
-#whoBox .whohd{display:flex;align-items:center;gap:10px;margin:0 0 8px}
-#whoBox .whohd h2{font-size:18px;margin:0;flex:1}
-#whoBox .whohd .lead{display:none}
-#whoBox .whodone{border:0;background:none;color:inherit;font:inherit;font-weight:700;opacity:.75;cursor:pointer;padding:6px 8px;border-radius:12px}
-#whoBox .whodone:hover{opacity:1;background:rgba(15,76,82,.06)}
-html[data-theme="dark"] body:not(.nodark) </style>
+<style id="amova-triptitle">
+#tripBar .tt{display:flex;align-items:center;gap:10px;width:100%;border-radius:20px;padding:10px 12px;background:rgba(255,255,255,.55)}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt{background:rgba(255,255,255,.06)}
+html body #tripBar .tt .tbname,html[data-theme="dark"] body:not(.nodark) #tripBar .tt .tbname{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#tripBar .tt .ttic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--bp-teal-tint,rgba(27,156,148,.12));color:#0F7A74}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttic{background:rgba(92,198,189,.14);color:#8fe0d6}
+#tripBar .tt .ttx{flex:1;min-width:0}
+#tripBar .tt .ttn{display:flex;align-items:center;gap:6px;min-width:0}
+#tripBar .tt .ttn b{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#tripBar .tt .ttn .car{flex:none;font-size:12px;opacity:.55}
+#tripBar .tt .ttd{display:block;font-size:13px;font-weight:600;opacity:.8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripBar .tt .ttc{display:block;font-size:12px;opacity:.6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripBar .tt .ttover{display:block;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;opacity:.6;margin-bottom:1px}
+#tripBar .tt .ttact{flex:none;display:flex;align-items:center;gap:6px}
+#tripBar .tt .ttren{border:0;background:none;color:inherit;opacity:.55;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+#tripBar .tt .ttren:hover{opacity:.9;background:rgba(15,76,82,.07)}
+#tripBar .tt .ttsv{border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--bp-teal-tint,rgba(27,156,148,.12));color:#0F7A74;white-space:nowrap}
+#tripBar .tt .ttsv.no{background:#C2503A;color:#fff}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttsv:not(.no){background:rgba(92,198,189,.14);color:#8fe0d6}
+#tripBar .tt .ttchips{display:flex;gap:5px;margin-top:5px;overflow:hidden}
+#tripBar .tt .ttchips span{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(15,76,82,.07)}
+html[data-theme="dark"] body:not(.nodark) #tripBar .tt .ttchips span{background:rgba(255,255,255,.08)}
+#tripBar .tt.c .ttic{width:auto;height:auto;background:none!important;font-size:18px}
+#tripBar .tt.c .ttn b{font-size:17px}
+#tripBar .ttedit{display:flex;gap:8px;align-items:center;width:100%;border-radius:20px;padding:8px 10px;background:rgba(255,255,255,.7)}
+#tripBar .ttedit input{flex:1;min-width:0;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;font-weight:700;background:rgba(27,156,148,.08);color:inherit}
+html[data-theme="dark"] body:not(.nodark) #tripBar .ttedit{background:rgba(255,255,255,.06)}
+@media (max-width:420px){#tripBar .tt .ttn b{font-size:16.5px}#tripBar .tt .ttic{width:36px;height:36px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -333,7 +350,7 @@ html[data-theme="dark"] body:not(.nodark) </style>
 
 <script id="core" src="assets/staging.7738c3621c.js"></script>
 
-<script src="assets/staging.7c5d80e04d.js"></script>
+<script src="assets/staging.c593c09bf0.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -708,23 +725,47 @@ window.askTipsFor = function () {
 <script src="assets/staging.2ce48acc4c.js"></script>
 
 <script>
-(function () {   // Who's coming, on Where
-  // the section sits right after the trip details (#glance), never inside it: #glance is redrawn on every change
-  const V = () => document.getElementById('v-where'), B = () => document.getElementById('whoBox');
-  const place = () => { const v = V(), b = B(); if (!v || !b) return; const at = v.querySelector('#glance');
-    if (at && at.nextElementSibling !== b) at.insertAdjacentElement('afterend', b); else if (!at && b.parentElement !== v) v.appendChild(b); };
-  const full = renderWho;
-  renderWho = function () { const b = B(); if (!b) return; place();
-    // closed: nothing extra on Where; the trip pass already shows the travelers, and its Who's coming tile opens this section
-    if (!window.whoOpen) { b.innerHTML = ''; b.hidden = true; return; }
-    b.hidden = false; full(); b.querySelector('.bp-welcome')?.remove();
-    const hd = b.querySelector('.whohd'); if (hd && !hd.querySelector('.whodone')) hd.insertAdjacentHTML('beforeend', '<button type="button" class="whodone" data-whodone aria-expanded="true">Done</button>');
-    if (window.whoScroll) { window.whoScroll = false; setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } };
-  document.addEventListener('click', e => { if (e.target.closest('[data-whoopen]')) { window.whoOpen = true; window.whoScroll = true; renderWho(); return; }
-    if (e.target.closest('[data-whodone]')) { window.whoOpen = false; renderWho(); B()?.scrollIntoView({ block: 'nearest' }); return; }
-    // the welcome card's Start planning goes straight to the city box
-    if (e.target.closest('.bp-welcome [data-bpgo="where"]')) setTimeout(() => { const d = document.getElementById('dest'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.focus({ preventScroll: true }); } }, 80); });
-  try { renderWho(); } catch (e) {}   // the first draw ran before this script: put the section in its place on Where
+(function () {   // trip title: the look (A, B or C on staging) and Rename
+  try { const q = new URLSearchParams(location.search).get('title'); if (/^[abc]$/i.test(q || '')) localStorage.setItem('amova.tt', q.toUpperCase()); } catch (e) {}
+  const look = () => { try { return localStorage.getItem('amova.tt') || 'A'; } catch (e) { return 'A'; } };
+  const BAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18"/></svg>';
+  const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+  let editing = false;
+  if (typeof I18N === 'object') Object.assign(I18N, {
+    'Rename trip': ['Renommer le voyage', 'Cambiar nombre del viaje', 'تغییر نام سفر', 'إعادة تسمية الرحلة'],
+    'Rename this trip': ['Renommer ce voyage', 'Cambiar el nombre de este viaje', 'تغییر نام این سفر', 'إعادة تسمية هذه الرحلة'],
+    'Trip renamed': ['Voyage renommé', 'Nombre del viaje cambiado', 'نام سفر تغییر کرد', 'تمت إعادة تسمية الرحلة'],
+    'Using the automatic name': ['Nom automatique utilisé', 'Se usa el nombre automático', 'از نام خودکار استفاده می‌شود', 'يُستخدم الاسم التلقائي'],
+    'Your trip': ['Votre voyage', 'Tu viaje', 'سفر شما', 'رحلتك'],
+    'Business trip': ["Voyage d'affaires", 'Viaje de negocios', 'سفر کاری', 'رحلة عمل'],
+    'Trip name': ['Nom du voyage', 'Nombre del viaje', 'نام سفر', 'اسم الرحلة'],
+    'New trip': ['Nouveau voyage', 'Viaje nuevo', 'سفر جدید', 'رحلة جديدة'],
+    'Start by picking where you are going': ['Commencez par choisir votre destination', 'Empieza eligiendo tu destino', 'با انتخاب مقصدتان شروع کنید', 'ابدأ باختيار وجهتك'],
+    night: ['nuit', 'noche', 'شب', 'ليلة'] });
+  renderTripBar = function () { const el = $('#tripBar'); if (!el) return; const has = cities().length, sv = has && tbSaved(), L = look();
+    if (editing && has) { if ($('#ttIn')) return; el.innerHTML = `<form class="ttedit" data-ttform><input id="ttIn" maxlength="60" value="${esc(S.title || tripTitle(S))}" aria-label="${esc(t('Trip name'))}" placeholder="${esc(tripTitle({ ...S, title: '' }))}"><button class="mini teal" type="submit">${esc(t('Save'))}</button><button class="mini" type="button" data-ttcancel>${esc(t('Cancel'))}</button></form>`;
+      setTimeout(() => { const i = $('#ttIn'); if (i) { i.focus(); i.select(); } }, 0); return; }
+    const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S, L !== 'C') : t('Start by picking where you are going'), nights = has ? tripNightsLine(S) : '',
+      cs = cities().map(c => c.name), csLine = cs.join(' · '), biz = WS === 'biz';
+    const save = has ? `<button class="ttsv${sv ? '' : ' no'}" data-tbsave>${esc(sv ? t('Saved') + ' ✓' : t('Save'))}</button>` : '';
+    const ren = has ? `<button class="ttren" data-ttren aria-label="${esc(t('Rename trip'))}" title="${esc(t('Rename trip'))}">${PEN}</button>` : '';
+    const showCities = has && cs.length > 1 && !cs.every(c => name.includes(c));   // the cities, apart from the name, when the name doesn't already list them
+    let mid;
+    if (L === 'B') mid = `<span class="ttx"><span class="ttover">${esc(t(biz ? 'Business trip' : 'Your trip'))}</span><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${has ? `<span class="ttchips">${nights ? `<span>${esc(nights)}</span>` : ''}${showCities ? cs.slice(0, 2).map(c => `<span>${esc(c)}</span>`).join('') + (cs.length > 2 ? `<span>+${cs.length - 2}</span>` : '') : ''}</span>` : ''}</span>`;
+    else if (L === 'C') mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc([dates, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span></span>`;
+    else mid = `<span class="ttx"><span class="ttn"><b title="${esc(name)}">${esc(name)}</b><span class="car" aria-hidden="true">▾</span></span><span class="ttd">${esc(dates)}</span>${has ? `<span class="ttc">${esc([nights, showCities ? csLine : ''].filter(Boolean).join(' · '))}</span>` : ''}</span>`;
+    el.innerHTML = `<div class="tt ${L.toLowerCase()}"><button class="tbname" data-tbmenu aria-haspopup="dialog"><span class="ttic" aria-hidden="true">${L === 'C' ? '🧳' : BAG}</span>${mid}</button><span class="ttact">${L === 'C' ? '' : ren}${save}</span></div>`; };
+  document.addEventListener('click', e => { if (e.target.closest('[data-ttren]')) { e.preventDefault(); editing = true; renderTripBar(); return; }
+    if (e.target.closest('[data-ttcancel]')) { editing = false; renderTripBar(); } });
+  document.addEventListener('submit', e => { if (!e.target.closest('[data-ttform]')) return; e.preventDefault(); const v = ($('#ttIn')?.value || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60);
+    const auto = tripTitle({ ...S, title: '' }); if (v && v !== auto) S.title = v; else delete S.title; editing = false; save(); try { if (tbSaved()) tlKeep(); } catch (x) {} renderTripBar(); toast(v && v !== auto ? t('Trip renamed') : t('Using the automatic name')); });
+  // the trip menu gets Rename too
+  if (typeof openTripMenu === 'function') { const o = openTripMenu; openTripMenu = function () { o.apply(this, arguments); try { if (!cities().length) return; const a = $('#tbIn .tbacts'); if (a && !a.querySelector('[data-ttren]')) a.insertAdjacentHTML('beforeend', `<button class="cta ghost" data-ttren>${esc(t('Rename this trip'))}</button>`); } catch (x) {} }; }
+  document.addEventListener('click', e => { if (e.target.closest('#tbIn [data-ttren]')) { $('#tbSheet')?.classList.remove('on'); } }, true);
+  const fixNames = () => { try { let ch = 0; for (const x of TLIB) { if (!x || x.deleted || !x.trip || !(x.trip.cities || []).length) continue; const n = tripMeta(x.trip).name; if (n && n !== x.name) { x.name = n; ch = 1; } } if (ch) tlSave(false); } catch (e) {} };
+  fixNames();
+  if (typeof tlPull === 'function') { const p = tlPull; tlPull = async function () { const r = await p.apply(this, arguments); fixNames(); return r; }; }
+  try { renderTripBar(); } catch (e) {}
 })();
 </script>
 </body>

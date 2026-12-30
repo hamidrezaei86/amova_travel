@@ -2453,11 +2453,39 @@ async function unpackTrip(code) {
   const txt = code[0] === 'z' ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(raw);
   return JSON.parse(txt);
 }
+
+// trip title: the name the traveler typed, or one made from where the trip goes (Dec 29 2026)
+const TT_W = { en: { get: '{c} Getaway', pair: '{a} & {b}', land: '{k} Journey', route: '{a} to {b}', biz: 'Business Trip to {c}', bizm: 'Business Trip: {a} & {b}', bizr: 'Business Trip: {a} to {b}' },
+  fr: { get: 'Escapade à {c}', pair: '{a} et {b}', land: 'Voyage : {k}', route: 'De {a} à {b}', biz: "Voyage d'affaires à {c}", bizm: "Voyage d'affaires : {a} et {b}", bizr: "Voyage d'affaires : de {a} à {b}" },
+  es: { get: 'Escapada a {c}', pair: '{a} y {b}', land: 'Viaje por {k}', route: 'De {a} a {b}', biz: 'Viaje de negocios a {c}', bizm: 'Viaje de negocios: {a} y {b}', bizr: 'Viaje de negocios: de {a} a {b}' },
+  it: { get: 'Fuga a {c}', pair: '{a} e {b}', land: 'Viaggio: {k}', route: 'Da {a} a {b}', biz: 'Viaggio di lavoro a {c}', bizm: 'Viaggio di lavoro: {a} e {b}', bizr: 'Viaggio di lavoro: da {a} a {b}' },
+  ru: { get: '{c}: поездка', pair: '{a} и {b}', land: '{k}: путешествие', route: '{a} — {b}', biz: 'Командировка: {c}', bizm: 'Командировка: {a} и {b}', bizr: 'Командировка: {a} — {b}' },
+  zh: { get: '{c}之旅', pair: '{a}和{b}', land: '{k}之旅', route: '{a}至{b}', biz: '{c}商务行', bizm: '{a}和{b}商务行', bizr: '{a}至{b}商务行' },
+  fa: { get: 'سفر به {c}', pair: '{a} و {b}', land: 'سفر به {k}', route: 'از {a} تا {b}', biz: 'سفر کاری به {c}', bizm: 'سفر کاری: {a} و {b}', bizr: 'سفر کاری: از {a} تا {b}' },
+  ar: { get: 'رحلة إلى {c}', pair: '{a} و{b}', land: 'جولة في {k}', route: 'من {a} إلى {b}', biz: 'رحلة عمل إلى {c}', bizm: 'رحلة عمل: {a} و{b}', bizr: 'رحلة عمل: من {a} إلى {b}' } };
+function tripTitle(tr) { if (!tr) return ''; if (tr.title && typeof tr.title === 'string') return tr.title;
+  const C = (tr.cities || []).filter(c => c && c.name); if (!C.length) return '';
+  const W = TT_W[(typeof LANG === 'string' && LANG) || 'en'] || TT_W.en, f = (k, o) => W[k].replace(/\{(\w)\}/g, (_, x) => o[x] || '');
+  // the trip list keeps one list per section, so a trip listed while in Business is a business trip
+  const biz = WS === 'biz' || !!tr.purpose, nm = C.map(c => c.name), land = c => String(c.country || String(c.sub || '').split(',').map(x => x.trim()).filter(Boolean).pop() || '').trim();
+  const ks = [...new Set(C.map(land))], oneLand = ks.length === 1 && ks[0] && !nm.includes(ks[0]);
+  if (biz) return C.length === 1 ? f('biz', { c: nm[0] }) : C.length === 2 ? f('bizm', { a: nm[0], b: nm[1] }) : oneLand ? f('biz', { c: ks[0] }) : f('bizr', { a: nm[0], b: nm[nm.length - 1] });
+  if (C.length === 1) return f('get', { c: nm[0] });
+  if (C.length === 2) return f('pair', { a: nm[0], b: nm[1] });
+  if (oneLand) return f('land', { k: ks[0] });
+  return f('route', { a: nm[0], b: nm[nm.length - 1] }); }
+function tripDatesLine(tr, noNights) { const d = tr.settings?.startDate || ''; if (!d) return ''; const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
+  // full dates, kept short enough for a phone: the year once, at the end ("Dec 31 – Jan 3, 2027"; "May 10 – 16, 2027")
+  let r = d; try { const L = typeof LOC !== 'undefined' ? LOC : 'en', o = { month: 'short', day: 'numeric', timeZone: 'UTC' }, fy = new Intl.DateTimeFormat(L, { ...o, year: 'numeric' });
+    if (a.getUTCFullYear() === b.getUTCFullYear()) r = fy.formatRange ? fy.formatRange(a, b) : fy.format(a);
+    else r = new Intl.DateTimeFormat(L, o).format(a) + ' – ' + fy.format(b); } catch (e) {}
+  return noNights ? r : r + ' · ' + n + ' ' + t(n === 1 ? 'night' : 'nights'); }
+function tripNightsLine(tr) { const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0); return n ? n + ' ' + t(n === 1 ? 'night' : 'nights') : ''; }
 const autoTripName = t => { const cs = (t.cities || []).map(c => c.name); if (!cs.length) return ''; const d = t.settings?.startDate || (t.created ? isoDay(new Date(t.created)) : '');   // AT-14: "Paris · May 12–15, 2027"
-  if (!d) return cs.join(' + '); const n = (t.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
+  if (!d) return tripTitle(t); const n = (t.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
   let r = ''; try { const f = new Intl.DateTimeFormat(typeof LOC !== 'undefined' ? LOC : 'en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); r = f.formatRange ? f.formatRange(a, b) : f.format(a); } catch (e) { r = d; }
   if (typeof LI === 'number' && LI >= 2 && r && r !== d) r = '\u2067' + r + '\u2069';
-  return cs.join(' + ') + ' · ' + r; };
+  return tripTitle(t) + ' · ' + r; };
 const tripName = () => autoTripName(S) || 'my trip';
 // ---- Trip costs (checklist #66): what the trip will cost, split by category, and ways to save ----
 // Free: the trip total and the cost per day. Pro: the breakdown, ways to save and a CSV export.

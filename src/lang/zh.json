@@ -2299,7 +2299,14 @@
   "Toilets, pharmacies, cash": "洗手间、药店、取款机",
   "Zoom in to see these": "放大地图即可查看",
   "Zoom in for metro and tram lines": "放大地图可查看地铁和有轨电车线路",
-  "Everyone you travel with, saved once for all your trips. Pick who comes on each trip on the Where screen, under Who's coming. Amova plans every day around them: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.": "和你一起旅行的每个人，只需保存一次，所有行程通用。每次行程有谁同行，在“目的地”页的“谁同行”中选择即可。Amova 每天的安排都会照顾到大家：为小朋友少走路、多休息，午饭后留出午睡时间，晚餐早一点，还有每个人都会喜欢的景点和美食。"
+  "Everyone you travel with, saved once for all your trips. Pick who comes on each trip on the Where screen, under Who's coming. Amova plans every day around them: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.": "和你一起旅行的每个人，只需保存一次，所有行程通用。每次行程有谁同行，在“目的地”页的“谁同行”中选择即可。Amova 每天的安排都会照顾到大家：为小朋友少走路、多休息，午饭后留出午睡时间，晚餐早一点，还有每个人都会喜欢的景点和美食。",
+  "Rename trip": "重命名行程",
+  "Rename this trip": "重命名这次行程",
+  "Trip renamed": "行程已重命名",
+  "Using the automatic name": "使用自动名称",
+  "Your trip": "你的行程",
+  "Trip name": "行程名称",
+  "Start by picking where you are going": "先选择你要去哪里"
  },
  "patterns": {
   "^Remove (.+) from your picks$": "将 $1 移出你的选择",
