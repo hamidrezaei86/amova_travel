@@ -5,6 +5,7 @@ import { weather } from './weather.js';   // /wx: Open-Meteo weather through the
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
+import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail } from './triprun.js';   // emails at each stop of a trip and back home (off until TRIP_MAIL_LIVE)
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
@@ -23,6 +24,7 @@ import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio 
 // - /pay/checkout, /pay/portal, /pay/webhook, /me/pro: Amova Pro and Business through Stripe (branded checkout, the customer's own billing
 //   page, Stripe-signed webhooks that grant, renew, cancel and refund plans and email the customer) and the signed-in user's Pro status
 // - /me/invite/email, /invite-mail/stop: email one invitation with a personal note; the invited person can stop all of them (invitemail.js)
+// - /me/trip-mail, /trip-mail/stop: emails at each stop of a trip and back home, only for trips the traveler said yes to (triprun.js)
 // - /me/invite, /me/ref: the account's invitation link and wallet, and which link brought a new account (credit only once WALLET_ON is true)
 // - every busy route has an hourly cap per address (see CAPS) so one bad actor can't use up the free plan
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
@@ -233,7 +235,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, 'trip-mail': 120, 'tripmail-stop': 30 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -303,6 +305,7 @@ export async function specialDates(env, now = Date.now()) {
 }
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
+    ctx.waitUntil(tripRun(env, { sendMail, hash: imHash(env), origin: 'https://api.amovatravel.com' }).catch(e => console.error('trip emails: ' + e.message)));
     const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
@@ -696,6 +699,7 @@ export default {
           const j = JSON.parse(b); if (!Array.isArray(j.trips) || j.trips.length > 40 || !j.trips.every(x => x && typeof x.id === 'string' && x.id.length < 40 && okTrip(x.trip))) return json(req, { error: 'not Amova trips' }, 400);
           const prevT = await env.AMOVA.get(TK); if (prevT && JSON.stringify(JSON.parse(prevT).trips) === JSON.stringify(j.trips)) return json(req, { ok: true, same: true });   // unchanged: no write
           await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() }));
+          if (TK === 'trips:' + uid) later(tripsSaved(env, uid, j.trips));   // trip emails follow the plan's dates
           if (j.trips.some(x => x.trip.cities.length)) await refSaved(env, uid);   // invitations: a saved trip completes an invited sign-up (never changes this answer)
           return json(req, { ok: true });
         }
@@ -1063,6 +1067,11 @@ export default {
         return json(req, { code, link: REF_LINK + code, invited: w.invited, rewarded: w.rewarded, cents: w.cents, each: REF_CENTS, max: 0, paused: false, cashout: false, on: WALLET_ON, ...(imOn(env) ? { mail: true, from: fullName((JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}).name) } : {}) });   // max 0: no cap; mail: Share can send the link by email, from: the name the email will carry ('' = the app asks for it)
       }
       if (p === '/invite-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return overCap(req, 'invmail-stop') ? tooMany(req, 'invmail-stop') : await stopInvites(req, env, url, { hash: imHash(env) });   // the stop link in every emailed invitation
+      if (p === '/trip-mail/stop' && (req.method === 'GET' || req.method === 'POST')) return overCap(req, 'tripmail-stop') ? tooMany(req, 'tripmail-stop') : await tripMailStop(req, env, url, { hash: imHash(env) });   // the stop links in every trip email
+      if (p === '/me/trip-mail' && (req.method === 'GET' || req.method === 'PUT')) {   // Settings > Trips: which trips get emails (triprun.js)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401); if (overCap(req, 'trip-mail')) return tooMany(req, 'trip-mail');
+        const out = await tripMailApi(req, env, uid); return json(req, out.body, out.status);
+      }
       if (p === '/me/invite/email' && req.method === 'POST') {   // Share > Send: one emailed invitation with the person's own note and link (rules and limits: invitemail.js)
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         if (overCap(req, 'invmail-try')) return tooMany(req, 'invmail-try');
@@ -1104,7 +1113,7 @@ export default {
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
         if (env.FB) await forgetFeedback({ FB: env.FB, AMOVA: raw }, uid, gone.email);   // before the account record: if it fails, the account is still there and the person can try again
-        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid))); later(forgetTripMail({ AMOVA: raw }, uid));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

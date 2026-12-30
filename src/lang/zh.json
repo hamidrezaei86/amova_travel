@@ -2238,7 +2238,18 @@
   "Useful stops": "便民设施",
   "Toilets, pharmacies, cash": "洗手间、药店、取款机",
   "Zoom in to see these": "放大地图即可查看",
-  "Zoom in for metro and tram lines": "放大地图可查看地铁和有轨电车线路"
+  "Zoom in for metro and tram lines": "放大地图可查看地铁和有轨电车线路",
+  "Trip emails": "旅程邮件",
+  "A note and a stamp when you reach each stop, and one when you're back home. You choose for each trip.": "每到一站寄给你一段文字和一枚邮票，回到家时再寄一封。每次旅行由你决定。",
+  "Are you going on this trip?": "你会去这次旅行吗？",
+  "We'll email you a note and a stamp when you reach each stop, and one when you're back home. It follows your plan's dates, never your location.": "每到一站，我们会用邮件寄给你一段文字和一枚邮票，回到家时再寄一封。只依据你计划中的日期，从不使用你的位置。",
+  "Yes, I'm going": "是的，我要去",
+  "Emails on": "邮件已开启",
+  "Emails off": "邮件已关闭",
+  "Trip emails are on for this trip. You can turn them off in Settings, Trips.": "这次旅行的邮件已开启。你可以在“设置”的“行程”中关闭。",
+  "That wasn't saved. Please try again in a moment.": "没有保存成功，请稍后再试。",
+  "Sign in to see this trip.": "登录后即可查看这次行程。",
+  "This trip isn't in your account anymore.": "这次行程已不在你的账户中。"
  },
  "patterns": {
   "^(You|Partner or spouse|Child|Parent|Brother or sister|Grandparent|Other relative|Friend|Colleague|Another adult|Pet|Traveler): (.+) \\(([^()]+)\\)$": "$1：$2（$3）",
