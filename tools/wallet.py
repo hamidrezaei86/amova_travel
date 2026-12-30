@@ -116,7 +116,8 @@ JS = r"""
   function paint() {
     if (!data) { view.innerHTML = head + '<div class="wload">Loading your wallet…</div>'; return; }
     if (data.error) { view.innerHTML = head + '<div class="wsec"><p class="wline">Your wallet could not load right now. Please try again in a moment.</p><div class="wbtns"><button class="wbtn sec" type="button" data-walretry>Try again</button></div></div><button class="cta" type="button" data-close>Done</button>'; return; }
-    const d = data, each = (+d.each || 0) % 100 ? money(d.each) : '$' + (+d.each || 0) / 100, got = +d.rewarded || 0, share = !!navigator.share;
+    const d = data, each = (+d.each || 0) % 100 ? money(d.each) : '$' + (+d.each || 0) / 100, got = +d.rewarded || 0, share = !!(d.mail && window.openInviteMail) || !!navigator.share;   // Share emails an invitation once the server can (tools/invitemail.py); before that it opens the device's own share menu
+    
     view.innerHTML = head
       + `<div class="wbal"><small>Credit</small><b>${money(d.cents)}</b><small>US dollars, to use in Amova</small></div>`
       + `<div class="wsec"><h3>Invite friends</h3><p class="wline">You get ${esc(each)} of credit for each friend who signs up with your link.</p>`
@@ -143,7 +144,7 @@ JS = r"""
     if (b.hasAttribute('data-walback')) close();
     else if (b.hasAttribute('data-walretry')) load();
     else if (b.hasAttribute('data-walcopy') && data && data.link) { const ok = await copy(data.link); try { toast(ok ? 'Link copied' : 'Press and hold the link to copy it'); } catch (x) {} }
-    else if (b.hasAttribute('data-walshare') && data && data.link) { try { await navigator.share({ title: 'Amova Travel', text: 'Plan your trip day by day with Amova Travel', url: data.link }); } catch (x) {} }
+    else if (b.hasAttribute('data-walshare') && data && data.link) { if (data.mail && window.openInviteMail) return window.openInviteMail(data); try { await navigator.share({ title: 'Amova Travel', text: 'Plan your trip day by day with Amova Travel', url: data.link }); } catch (x) {} }
   });
   /* closing Settings (Done, the backdrop) leaves the wallet, so Settings opens on its own tabs next time */
   try { new MutationObserver(() => { if (!sheet.classList.contains('on') && sheet.classList.contains('walon')) sheet.classList.remove('walon'); }).observe(sheet, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
