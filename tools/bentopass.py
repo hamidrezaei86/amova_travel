@@ -171,7 +171,7 @@ function bpFields() { const F = [], st = S.settings, ds = tripDates();
   try { const P = famParty(), H = humans(P), pets = P.filter(isPet).length; let t = '';
     if (H.length) { const k = H.filter(m => KIDA.includes(m.age)).length, a = H.length - k; t = [a ? bpPl(a, 'adult') : '', k ? bpPl(k, 'kid') : ''].filter(Boolean).join(', '); }
     else if (+st.guests) t = bpPl(+st.guests, 'traveller');
-    if (pets) t += (t ? ', ' : '') + bpPl(pets, 'pet'); add('Travelers', t); } catch (e) {}
+    if (pets) t += (t ? ', ' : '') + bpPl(pets, 'pet'); add(window.AMOVA_LX ? 'Travelers on the pass' : 'Travelers', t); } catch (e) {}
   try { add('Pace', st.pace ? bpCap(st.pace) : ''); } catch (e) {}
   try { let I = [...new Set(famParty().flatMap(m => m.int || []))].map(k => FINT.find(f => f[0] === k)?.[2]).filter(Boolean);
     if (!I.length) I = (st.foods || []).map(f => bpCap(String(f).replace(/_/g, ' ')));
@@ -199,7 +199,7 @@ function bpGlance() { try { const cs = cities(); if (!cs.length) { document.getE
   const A = cs[0], Z = cs[cs.length - 1], code = c => `<b>${esc(bpCode(c.name))}</b><span>${esc(c.name)} · ${bpPl(nightsOf(c), 'night')}</span>`;
   const route = cs.length > 1 ? `<div class="bp-code">${code(A)}</div><div class="bp-mid"><svg viewBox="0 0 90 22" aria-hidden="true" focusable="false"><path d="M2 11 H76" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="M74 4 L88 11 L74 18 Z" fill="#fff"/></svg>${cs.length > 2 ? `<span>via ${bpPl(cs.length - 2, 'city')}</span>`.replace('citys', 'cities') : ''}</div><div class="bp-code r">${code(Z)}</div>` : `<div class="bp-code">${code(A)}</div><div class="bp-mid"></div>`;
   const s = bpSteps(), nx = s.L[0];
-  const stub = nx ? `<div><span>${s.L.length === 1 ? 'Last step' : 'Next step'}</span><b>${esc(nx.t)}</b></div><button class="bp-btn" data-bpgo="${nx.go}" data-bpc="${esc(nx.c || '')}">${s.L.length === 1 ? 'Finish' : 'Go'}</button>`
+  const stub = nx ? `<div><span>${s.L.length === 1 ? 'Last step' : 'Next step'}</span><b>${esc(nx.t)}</b></div><button class="bp-btn" data-bpgo="${nx.go}" data-bpc="${esc(nx.c || '')}">${s.L.length === 1 ? 'Finish' : window.AMOVA_LX ? 'Go (pass)' : 'Go'}</button>`
     : `<div><span>All set</span><b>Everything is ready</b></div><button class="bp-btn" data-bpgo="${todayIdx() >= 0 ? 'go' : 'plan'}" data-bpc="">${todayIdx() >= 0 ? 'Go' : 'Days'}</button>`;
   setTimeout(bpWire, 0); if (window.BP_R2) document.getElementById('v-where')?.classList.add('bp-fold');
   return `<div class="bp-pass" role="group" aria-label="Your trip pass"><div class="bp-band"><div class="bp-bhd"><span>Your trip pass</span><span>${esc(when)}</span></div><div class="bp-route">${route}</div></div>
@@ -229,9 +229,10 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
   card.classList.add('bp-spass'); card.insertAdjacentHTML('afterbegin', `<div class="bp-sband"><span>${sel ? 'Your stay pass' : 'Best match'}</span><span>${esc(c.name)} · ${bpPl(n, 'night')}</span></div>`);
   const stub = `<div class="bp-perf" aria-hidden="true"><i></i></div><div class="bp-sstub"><span>${typeof LI === 'number' && LI === 3 && n === 2 ? '<b>ليلتان</b>' : `<b>${n}</b> ${n === 1 ? 'night' : 'nights'}`}</span><span>${kids ? '<b>Family</b> room' : (typeof LI === 'number' && LI === 3 && rooms === 2 ? '<b>غرفتان</b>' : `<b>${rooms}</b> ${rooms === 1 ? 'room' : 'rooms'}`)}</span>${x?.rate?.refundable ? '<span class="ok">✓ Free cancellation</span>' : ''}</div>`;
   const btns = hb.querySelector('.hbtns'); if (btns) btns.insertAdjacentHTML('beforebegin', stub); else hb.insertAdjacentHTML('beforeend', stub);
-  const T = []; if (x && (x.walk != null || x.lat != null)) T.push(`<div class="bp-tile"><span>To your picks</span><b>${Math.max(1, Math.round((x.lat != null && typeof walkToPicks === 'function' ? walkToPicks(x) : x.walk || 1)))} min</b><span>on foot</span></div>`);
-  if (x?.rating) T.push(`<div class="bp-tile"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
+  const T = []; if (x && (x.walk != null || x.lat != null)) T.push(`<div class="bp-tile own"><span>To your picks</span><b>${Math.max(1, Math.round((x.lat != null && typeof walkToPicks === 'function' ? walkToPicks(x) : x.walk || 1)))} min</b><span>on foot</span></div>`);
+  if (x?.rating) T.push(`<div class="bp-tile own"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
   const bs = typeof budState === 'function' ? budState() : null; if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
+  const G = [...L.querySelectorAll('.hgrid>.hcard')], gi = G.indexOf(card); if (gi >= 0) G[gi ^ 1]?.classList.add('bp-mate');   // wide panel: the hotel beside this card
   if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
 // welcome pass on the first screen when there is no trip yet, with a sample trip to see the full design
 function bpWelcome() { try { if (cities().length) return '';

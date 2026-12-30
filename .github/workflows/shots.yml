@@ -1,0 +1,29 @@
+# Design pictures: takes the pictures in tests/*.shots.js on any branch and prints them into the job log (no files are stored),
+# so a design round can be shown before it goes live. Run by hand: Actions > Design pictures > Run workflow, pick the branch.
+name: Design pictures
+on:
+  workflow_dispatch:
+    inputs:
+      page: { description: "'' for the live page, staging/ for the staging copy", required: false, default: 'staging/' }
+      shots: { description: 'Only shots whose name matches this (regular expression)', required: false, default: '' }
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+        working-directory: tests
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: tests
+      - name: Take the pictures
+        run: npx playwright test -c shots.config.js
+        working-directory: tests
+        env: { CI: '1', AMOVA_PAGE: '${{ inputs.page }}', SHOTS: '${{ inputs.shots }}' }
+      - name: Print the pictures (base64, between SHOT markers)
+        if: ${{ !cancelled() }}
+        run: for f in tests/shots-out/*.png; do [ -f "$f" ] || continue; echo "SHOT-BEGIN $(basename "$f")"; base64 -w 4000 "$f"; echo "SHOT-END"; done

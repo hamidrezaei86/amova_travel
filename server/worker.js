@@ -1,11 +1,16 @@
 import { mcp } from './mcp.js';
+import { WL_CONSENT, WL_CV } from './consent.js';
+import { liveRoute, LiveWindow } from './live.js';
+export { LiveWindow };   // the open Amova window in a chat (Durable Object, see wrangler.toml)
 import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova from Claude and ChatGPT (OAuth for the /mcp connector)
 import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed, hotelInfo } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
+import { startState, startFinish, startForget } from './start.js';   // the first trip in four steps, and the two months of Pro for finishing it
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
+import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -88,8 +93,6 @@ async function stripe(env, method, path, form) {   // a call to Stripe's API wit
 // ---- waiting list (launch news). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
 // a working unsubscribe link in every message, and the sender's name and address in every message (emails.js footer).
 // KV wl:<id> = { email, consent, cv, at, src, lang, confirmed, confirmedAt }; id = hash of the address, so one record per address. ----
-export const WL_CONSENT = 'Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.';
-export const WL_CV = 'wl-2026-12-11';
 const net64 = ip => { const [a, b = ''] = ip.split('::'), h = a.split(':').filter(Boolean), t = b.split(':').filter(Boolean); return (ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h).slice(0, 4).join(':'); };   // one home or phone gets a whole IPv6 /64, so it counts as one address
 const wlId = async e => (await sha('wl|' + e)).slice(0, 22);
 const wlSig = async (env, id, what) => (await hmac(await skey(env), 'wl.' + what + '.' + id)).slice(0, 32);
@@ -233,7 +236,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, window: 2500 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -302,8 +305,9 @@ export async function specialDates(env, now = Date.now()) {
   return sent;
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
-    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
+  async scheduled(ev, env, ctx) { const t = ev?.scheduledTime || Date.now();
+    ctx.waitUntil(watch(env).catch(() => {}).then(() => new Date(t).getUTCHours() === PASS_HOUR ? null : linkWatch(env)).catch(() => {}));   // links last, and not in the hour that sends emails: all share the run's 50 requests
+    if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -329,7 +333,8 @@ export default {
         const who = req.method === 'POST' ? await bearer(req, await skey(env)) : null;
         // capped per signed-in person, not per address: every Claude user's calls come from Anthropic's servers
         if (who && overCap({ headers: { get: () => 'u:' + who.uid } }, 'mcp')) return tooMany(req, 'mcp');
-        return mcp(req, env, who, CHALLENGE); }
+        return mcp(req, Object.assign(Object.create(env), { WIN_KEY: await skey(env) }), who, CHALLENGE); }
+      if (p.startsWith('/window/')) { if (overCap(req, 'window')) return tooMany(req, 'window'); return liveRoute(req, env, url); }   // the open Amova window in a chat (live.js)
       if (p === '/ev' && req.method === 'POST') {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
@@ -426,14 +431,14 @@ export default {
       }
       if (p === '/admin/export') { if (overCap(req, 'export')) return tooMany(req, 'export');      // weekly off-site backup: users' trips, accounts and live trips, a page at a time (read-only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!(k && await sha(k) === ADMIN_HASH) && !(await githubBackupJob(req))) return json(req, { error: 'not allowed' }, 403);
-        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
+        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:', 'wal:', 'onb:', 'onbem:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
         const list = await raw.list({ prefix, limit: 200, cursor: url.searchParams.get('cursor') || undefined });
         const items = await Promise.all(list.keys.map(async x => ({ k: x.name, v: await raw.get(x.name), exp: x.expiration || null })));
         return json(req, { items, cursor: list.list_complete ? null : list.cursor });
       }
       if (p === '/admin/import' && req.method === 'POST') {   // restore from a backup (full admin key only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
-        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt|cfg):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
+        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt|cfg|wal|onb|onbem):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
         const onlyMissing = j.onlyMissing !== false; let n = 0;
         for (const x of items) { if (onlyMissing && await raw.get(x.k) != null) continue; await raw.put(x.k, x.v, x.exp && x.exp > Date.now() / 1000 + 60 ? { expiration: x.exp } : undefined); n++; }
         return json(req, { restored: n });
@@ -484,6 +489,10 @@ export default {
         }
         out.sort((a, b) => a.times[0].t - b.times[0].t);
         const res = json(req, { enabled: true, routes: out.slice(0, 12), attribution: 'Powered by Transit' }); res.headers.set('Cache-Control', 'public, max-age=90'); later(caches.default.put(ck, res.clone())); return res;
+      }
+      if (p === '/place-links/off' && req.method === 'GET') {   // official place links that stopped working (server/linkcheck.js); the card hides them
+        const ck = new Request('https://cache.amova/place-links-off'), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
+        const out = { off: await linksOff(env) }; later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } }))); return json(req, out);
       }
       if (p === '/tours' && req.method === 'GET') {   // tours and tickets for a city or place (Viator partner API: Amova earns 8% on bookings); off until the VIATOR_KEY secret is set
         if (overCap(req, 'tours')) return tooMany(req, 'tours');
@@ -590,7 +599,7 @@ export default {
         if (overCap(req, 'guide')) return tooMany(req, 'guide');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.json().catch(() => ({})), name = String(b.name || '').slice(0, 120).trim(), wid = /^\d{1,12}$/.test(String(b.wid || '')) ? String(b.wid) : '';
-        const lang = ['en', 'fr', 'es', 'fa', 'ar'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
+        const lang = ['en', 'fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
         if (!name) return json(req, { error: 'name needed' }, 400);
         const gk = 'guide2:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
         const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !env.ANTHROPIC_KEY || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
@@ -605,7 +614,7 @@ export default {
         if (!facts) return json(req, { error: 'nothing known about this place yet' }, 404);
         let text = '', by = 'wikipedia';
         if (env.ANTHROPIC_KEY) { try {
-          const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic' }[lang];
+          const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic', zh: 'Mandarin Chinese, in simplified characters (count about two characters for each word asked for)', ru: 'Russian', it: 'Italian' }[lang];
           const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions. Always finish your last sentence. If the notes are not about this place, reply with only the word NOMATCH.`;
           const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
           const j = await r.json(); let t = (j.content || []).map(c => c.text || '').join('').trim();
@@ -624,7 +633,7 @@ export default {
         if (!FREE_NOW) { const og = await orgOf(env, uid); if (!(await proOf(env, uid)) && !(og && (await bizPlan(env, og)).active)) return json(req, { error: 'Trip Pass or Pro', pro: false }, 402); }
         const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 3400).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
         // Hamid's own voices are Amova's brand voice and never narrate guides (his rule, 23 Dec 2026). Each kind of place has its own narrator and tone.
-        const v = GUIDE_VOICES[b.mood] || (b.lang === 'en' || !b.lang ? GUIDE_VOICES.default : null);
+        const v = ['zh', 'ru', 'it'].includes(b.lang) ? null : GUIDE_VOICES[b.mood] || (b.lang === 'en' || !b.lang ? GUIDE_VOICES.default : null);   // Chinese, Russian and Italian are never recorded: the phone's own voice reads them
         if (!v) return json(req, { error: 'no narrator for this language yet' }, 503);
         const voice = v.voice, model = GUIDE_VOICES[b.mood] ? 'eleven_v4' : 'eleven_multilingual_v2', ak = 'gaud:' + await sha(voice + '|' + model + '|' + text);
         const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });
@@ -1098,6 +1107,13 @@ export default {
         await refSaved(env, uid);   // signed up from the link: the person who invited them gets the credit now (once; refdone guards repeats)
         return json(req, { ok: true });
       }
+      if (p === '/me/start') {   // the first trip in four steps and its reward: GET says which steps the account has done, POST asks for the reward (start.js decides)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') return json(req, await startState(env, uid, sha));
+        if (req.method === 'POST') { if (overCap(req, 'start')) return tooMany(req, 'start'); if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+          const r = await startFinish(env, uid, sha); if (r.now) EV['start:done'] = (EV['start:done'] || 0) + 1; return json(req, r); }
+        return json(req, { error: 'not found' }, 404);
+      }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
@@ -1112,6 +1128,7 @@ export default {
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
         if (env.FB) await forgetFeedback({ FB: env.FB, AMOVA: raw }, uid, gone.email);   // before the account record: if it fails, the account is still there and the person can try again
         await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await startForget(env, uid, gone.email, sha);   // the first-trip reward goes with the account
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }
