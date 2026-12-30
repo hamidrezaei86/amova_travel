@@ -78,4 +78,16 @@ kv.set('mem:' + D, JSON.stringify({ memory: { sig: { start: 1, asked: 1 } } }));
 [s] = await call('DELETE', '/me', A); assert.equal(s, 200); assert.equal(kv.get('onb:' + A), undefined);
 user(A, 'saralind@gmail.com'); kv.set('mem:' + A, JSON.stringify({ memory: { sig: { start: 1 } } })); kv.set('trip:' + A, JSON.stringify({ trip: trip([pick(1), pick(2), pick(3)]) })); kv.set('aitrips:' + A + ':' + month, JSON.stringify(['t']));
 [s, j] = await call('POST', '/me/start', A, {}); assert.deepEqual([j.done, j.why], [false, 'already']);
+// one place three times isn't three places; odd stored data doesn't break the answer
+const E = 'google:e', F = 'microsoft:f'; user(E, 'e@example.com'); kv.set('trips:' + E, JSON.stringify({ trips: [{ id: 't', trip: trip([pick(1), pick(1), pick(1)]) }] })); [s, j] = await call('GET', '/me/start', E); assert.equal(j.places, 1);
+for (const bad of ['{"trips":{}}', '{"trips":5}', '{"trips":[null,{"trip":{"cities":[null],"places":[null,5]}}]}', 'null', '{']) { kv.set('trips:' + E, bad); [s, j] = await call('GET', '/me/start', E); assert.equal(s, 200); assert.equal(j.steps.places, false); }
+
+// an account with no address: deleted and opened again, still one reward
+const full = id => { kv.set('mem:' + id, JSON.stringify({ memory: { sig: { start: 1 } } })); kv.set('trip:' + id, JSON.stringify({ trip: trip([pick(1), pick(2), pick(3)]) })); kv.set('aitrips:' + id + ':' + month, '["t"]'); };
+user(F, ''); full(F); [s, j] = await call('POST', '/me/start', F, {}); assert.equal(j.done, true); await call('DELETE', '/me', F); user(F, ''); full(F); [s, j] = await call('POST', '/me/start', F, {}); assert.deepEqual([j.done, j.why], [false, 'already']);
+user(F, 'new@example.com'); [s, j] = await call('POST', '/me/start', F, {}); assert.equal(j.why, 'already');   // nor with another address on the same sign-in
+
+// two accounts with one address finishing at the same moment: one reward
+const G = 'google:g', H = 'microsoft:h'; user(G, 'same@example.com'); user(H, 'same@example.com'); full(G); full(H);
+const two = await Promise.all([call('POST', '/me/start', G, {}), call('POST', '/me/start', H, {})]); assert.equal(two.filter(x => x[1].done).length, 1);
 console.log('start: ok');

@@ -7,8 +7,8 @@ const NEW = { on: true, done: false, given: 2, months: 0, fresh: true, steps: { 
 async function signedIn(page, srv) {
   const errors = await offline(page), sess = 'google%3A1.' + (Math.floor(Date.now() / 1000) + 9e5) + '.x', posts = [];
   await page.route('**/api.amovatravel.com/me/start', r => { if (r.request().method() === 'POST') { posts.push(1); if (srv.finish) srv.state = { ...srv.state, done: true, months: 2, at: Date.now(), now: true, steps: { you: true, city: true, places: true, ask: true } }; } return J(r, srv.state); });
-  await page.addInitScript(([s, S]) => { const k = /staging/.test(location.pathname) ? 'roam_v2_staging' : 'roam_v2'; if (!localStorage.getItem('t0')) { localStorage.setItem('t0', '1'); localStorage.setItem('roam_v2_sess', s); localStorage.setItem(k + '_sess', s); localStorage.setItem(k, JSON.stringify(S)); } }, [sess, S0]);
-  await page.goto((process.env.AMOVA_PAGE || '') + '?test=1'); await page.waitForFunction(() => window.ftOpen && (window.ftOpen() || document.querySelector('#ftBar')), null, { timeout: 9000 });
+  await page.goto((process.env.AMOVA_PAGE || '') + '?test=1'); await page.waitForFunction(() => typeof go === 'function');
+  await page.evaluate(([s, S0]) => { localStorage.setItem(SESS_KEY, s); S = { ...S, ...S0, settings: S.settings }; saveNow(); }, [sess, S0]); await page.reload(); await page.waitForFunction(() => window.ftOpen && window.ftOpen(), null, { timeout: 12000 });
   return { errors, posts };
 }
 const city = p => p.evaluate(() => { addCity({ name: 'Rome', sub: 'Italy', lat: 41.89, lng: 12.48, country: 'Italy' }); });
@@ -16,7 +16,7 @@ const places = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) addPlace(
 
 test('a new account: the pass, the taps, the guide on each screen, then the reward once and in the wallet', async ({ page }) => {
   const srv = { state: { ...NEW }, finish: true }, { errors, posts } = await signedIn(page, srv);
-  await page.waitForFunction(() => window.ftOpen()); await page.evaluate(() => go('where'));
+  await page.evaluate(() => go('where'));
   await expect(page.locator('#ftPass')).toBeVisible(); await expect(page.locator('#ftPass')).toContainText('2 months of Amova Pro'); await expect(page.locator('#foot .cta')).toHaveText('Start');
   await page.locator('#foot .cta').click(); await expect(page.locator('#ftSheet')).toHaveClass(/\bon\b/); await expect(page.locator('[data-ftsave]')).toBeDisabled();
   await page.click('[data-ftq=who][data-ftv=kids]'); await expect(page.locator('#ft-kids')).toBeVisible(); await page.click('[data-ftq=kids][data-ftv=kid]'); await page.click('[data-ftq=pace][data-ftv=relaxed]'); await page.click('[data-ftsave]');
@@ -33,7 +33,7 @@ test('a new account: the pass, the taps, the guide on each screen, then the rewa
 });
 
 test('skipped and closed steps stay out of the way and wait in the account menu', async ({ page }) => {
-  const { errors } = await signedIn(page, { state: { ...NEW } }); await page.waitForFunction(() => window.ftOpen()); await page.evaluate(() => go('where'));
+  const { errors } = await signedIn(page, { state: { ...NEW } }); await page.evaluate(() => go('where'));
   await page.locator('#foot .cta').click(); await page.click('[data-ftskip]'); await expect(page.locator('#ftBar')).toContainText('Choose your first city');
   await page.click('[data-fthide]'); await expect(page.locator('#ftBar')).toBeHidden(); await expect(page.locator('#ftPass')).toBeHidden();
   await page.locator('#pRow').dispatchEvent('click'); await expect(page.locator('#acMenu .ftm')).toContainText('Your first trip'); await page.locator('#acMenu .ftm').click(); await expect(page.locator('#ftBar')).toBeVisible();
@@ -47,6 +47,6 @@ test('visitors and accounts with trips see nothing new on their own', async ({ p
 });
 
 test('an older account with a trip: no pass and no guide unless they open it', async ({ page }) => {
-  const { errors } = await signedIn(page, { state: { ...NEW, fresh: false } }); await page.waitForFunction(() => window.ftOpen()); await city(page); await page.evaluate(() => go('explore')); await page.waitForTimeout(2800);
+  const { errors } = await signedIn(page, { state: { ...NEW, fresh: false } }); await city(page); await page.evaluate(() => go('explore')); await page.waitForTimeout(2800);
   await expect(page.locator('#ftPass')).toBeHidden(); await expect(page.locator('#ftBar')).toBeHidden(); expect(errors).toEqual([]);
 });
