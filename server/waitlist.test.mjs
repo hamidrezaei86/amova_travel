@@ -1,6 +1,6 @@
 // Checks the waiting list without the network: node server/waitlist.test.mjs
 import assert from 'node:assert/strict';
-import worker, { WL_CONSENT } from './worker.js';
+import worker from './worker.js'; import { WL_CONSENT } from './consent.js';
 
 const kv = new Map(), sent = [], batches = [];
 const env = { RESEND_KEY: 're_test', SESSION_KEY: 'k', AMOVA: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); },
