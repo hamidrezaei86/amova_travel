@@ -20,6 +20,9 @@ test('Continue with Microsoft stays in place, says Coming soon and cannot be pre
   expect(await page.evaluate(() => window.__opened)).toBe(0);
   expect(await ms.evaluate(b => getComputedStyle(b.querySelector('.soonl')).borderTopWidth)).toBe('0px');
   expect(await page.locator('#welSheet').innerText()).not.toMatch(/Google or Microsoft/);
+  // the account sign-in sheet says Google only too
+  await page.evaluate(() => openPaywall('account'));
+  await expect(page.locator('.sheet.on')).toContainText('Use your Google account');
   expect(errors).toEqual([]);
 });
 

@@ -1,5 +1,10 @@
 {
+<<<<<<< HEAD
  "text": {"Whole city": "Весь город", 
+=======
+ "text": {
+  "Use your Google account. Your trips stay safe and open on every device.": "Войдите через Google. Поездки надёжно сохранятся и откроются на любом устройстве.",
+>>>>>>> origin/main
   "Add a Google account first": "Сначала добавьте аккаунт Google",
   "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": "Войдите через Google – Amova найдёт в календаре забронированные рейсы и отели.",
   "Sign in on the Account tab to connect Google calendars.": "Войдите на вкладке «Аккаунт», чтобы подключить календарь Google.",
