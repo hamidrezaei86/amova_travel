@@ -2298,7 +2298,8 @@
   "Useful stops": "Полезные места",
   "Toilets, pharmacies, cash": "Туалеты, аптеки, банкоматы",
   "Zoom in to see these": "Приблизьте карту, чтобы увидеть их",
-  "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая"
+  "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая",
+  "Everyone you travel with, saved once for all your trips. Pick who comes on each trip on the Where screen, under Who's coming. Amova plans every day around them: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.": "Добавьте всех, с кем путешествуете: один раз для всех поездок. На экране «Куда», в разделе «Кто едет», отметьте, кто едет в этот раз. Amova подстроит под них каждый день: меньше ходьбы и больше перерывов для малышей, дневной сон после обеда, ранний ужин, места и еда, которые понравятся каждому."
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Убрать из выбранного: $1",
