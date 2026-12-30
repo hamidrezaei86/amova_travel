@@ -825,7 +825,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   await expect(page.locator('#proIn')).toContainText('$39.99'); await expect(page.locator('#proIn')).toContainText('$9.99'); await expect(page.locator('#proIn .tier')).toHaveCount(3);
   let went = null; await page.route('https://buy.stripe.com/**', r => { went = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.click('#proIn [data-buy="pass"]');
-  await expect.poll(() => went).not.toBeNull();
+  await expect.poll(() => went).not.toBeNull(); await page.waitForURL(/buy\.stripe\.com/);   // arrived there, so going back does not race with the way there
   const u = new URL(went); expect(u.pathname).toBe('/test_pass');
   expect(Buffer.from(u.searchParams.get('client_reference_id'), 'base64url').toString()).toBe('google:42');
   expect(u.searchParams.get('prefilled_email')).toBe('a@b.com');
