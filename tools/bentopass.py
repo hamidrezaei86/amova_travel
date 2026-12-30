@@ -232,6 +232,7 @@ function bpStay() { try { const L = $('#stayList'), c = cur(); if (!L || !c) ret
   const T = []; if (x && (x.walk != null || x.lat != null)) T.push(`<div class="bp-tile own"><span>To your picks</span><b>${Math.max(1, Math.round((x.lat != null && typeof walkToPicks === 'function' ? walkToPicks(x) : x.walk || 1)))} min</b><span>on foot</span></div>`);
   if (x?.rating) T.push(`<div class="bp-tile own"><span>Guest rating</span><b>★ ${(+x.rating).toFixed(1)}</b><span>${x.reviewsN ? (+x.reviewsN).toLocaleString() + ' reviews' : 'reviews'}</span></div>`);
   const bs = typeof budState === 'function' ? budState() : null; if (bs && bs.b) { const pct = Math.min(100, Math.round(bs.T.total / bs.b * 100)); T.push(`<div class="bp-tile wide"><span>Trip budget · ${money(bs.b, myCurrency())}</span><div class="bp-meter${bs.over ? ' over' : ''}"><i style="width:${pct}%"></i></div><span>${bs.over ? 'Over by ' + money(-bs.left, myCurrency()) : money(bs.left, myCurrency()) + ' left for tours and meals'}</span></div>`); }
+  const G = [...L.querySelectorAll('.hgrid>.hcard')], gi = G.indexOf(card); if (gi >= 0) G[gi ^ 1]?.classList.add('bp-mate');   // wide panel: the hotel beside this card
   if (T.length) card.insertAdjacentHTML('afterend', `<div class="bp-tiles">${T.join('')}</div>`); } catch (e) {} }
 // welcome pass on the first screen when there is no trip yet, with a sample trip to see the full design
 function bpWelcome() { try { if (cities().length) return '';

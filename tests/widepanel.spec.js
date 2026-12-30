@@ -19,6 +19,8 @@ test.describe('wide side panel on a computer', () => {
     const r = await page.evaluate(s => { const C = [...document.querySelectorAll(s)], R = C.map(c => c.getBoundingClientRect()), bad = [];
       for (let i = 0; i + 1 < C.length; i += 2) { const b = k => C[k].querySelector('.hbtns').getBoundingClientRect().bottom, m = k => C[k].querySelector('.himg').getBoundingClientRect().bottom; if (Math.abs(R[i].top - R[i + 1].top) > 1 || Math.abs(b(i) - b(i + 1)) > 1 || Math.abs(m(i) - m(i + 1)) > 1 || R[i].left > R[i + 1].left) bad.push(i); if (i && R[i].top <= R[i - 1].top) bad.push('order ' + i); } return bad; }, HOTELS);
     expect(r).toEqual([]);
+    for (const k of [2, 3]) { await page.evaluate(k => { hFilter = 'near'; setBase(HB().list[k]); }, k);   // a chosen hotel lower in the list has a band above its photo: the photo beside it stays level
+      expect(await page.evaluate(k => { const C = [...document.querySelectorAll('#stayList .hgrid>.hcard')], b = i => C[i].querySelector('.himg').getBoundingClientRect().bottom; return C[k].classList.contains('bp-spass') && Math.abs(b(2) - b(3)) < 2; }, k)).toBe(true); }
     await drag(page, -230); expect(await cols(page, HOTELS)).toBe(1); await page.evaluate(() => go('explore')); expect(await cols(page, PLACES)).toBe(2);
     expect(errors).toEqual([]);
   });

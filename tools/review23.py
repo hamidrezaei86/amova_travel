@@ -34,15 +34,17 @@ body.rvdrag{cursor:ew-resize;user-select:none}
 /* 5. wide side panel: more columns */
 @media (min-width:821px){
   #exList,#stayList{container-type:inline-size}
+  #stayList .hgrid{margin-bottom:-14px}   /* the last card's own margin; a container keeps it inside */
   @container (min-width:450px){#exList .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @container (min-width:565px){#exList .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}}
-  @container (min-width:450px){#exList .card .t>b{overflow-wrap:anywhere;-webkit-line-clamp:3}#exList .card .t>small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}}   /* narrower cards: a long name may take three rows and the line under it two */
+  @container (min-width:450px){#exList .card .t>b{overflow-wrap:anywhere;-webkit-line-clamp:3}#exList .card .t>small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;overflow-wrap:anywhere}}   /* narrower cards: a long name may take three rows and the line under it two */
   @container (min-width:535px){
-    #stayList .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;grid-auto-flow:row dense}
+    #stayList .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;grid-auto-flow:row dense;margin-bottom:0}
     #stayList .hgrid>.hcard{margin:0;display:flex;flex-direction:column;min-width:0}
     #stayList .hgrid>.skel{margin:0!important}
     #stayList .hgrid>.hcard>.himg{flex:none}
-    #stayList .hgrid>.bp-spass:first-child+.hcard>.himg,#stayList .hgrid>.bp-spass:first-child+.bp-tiles+.hcard>.himg{height:184px}   /* level with the photo beside it, which has the "Best match" band above */
+    #stayList .hgrid>.bp-mate>.himg{height:184px}   /* level with the photo beside it, which has the "Best match" or "Your stay pass" band above */
+    #stayList .hgrid>.hcard>.hb>.hfit{align-self:flex-start}
     #stayList .hgrid>.cmprow{align-self:start}
     #stayList .hgrid .hrate em{margin-left:0;margin-right:0}
     #stayList .hgrid>.hcard>.hb{flex:1;display:flex;flex-direction:column;overflow-wrap:anywhere;min-width:0}
