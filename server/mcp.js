@@ -139,7 +139,7 @@ const APP_CSP = {
   baseUriDomains: ['https://amovatravel.com'],
   connectDomains: ['https://api.amovatravel.com', 'wss://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
     'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee', 'https://*.wikipedia.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org',
-    'https://api.open-meteo.com', 'https://api.adsbdb.com', 'https://query.wikidata.org', 'https://thumb.wikimedia.org', 'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://api.anthropic.com', 'https://api.openai.com', 'https://places.googleapis.com', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com'],
+    'https://api.open-meteo.com', 'https://api.adsbdb.com', 'https://query.wikidata.org', 'https://thumb.wikimedia.org', 'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://places.googleapis.com', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com'],
   resourceDomains: ['https://amovatravel.com', 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org', 'https://commons.wikimedia.org', 'https://static.cupid.travel',   // Wikipedia's small pictures and the hotels' photos
     'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com', 'https://places.googleapis.com'] };
 const RESOURCES = [

@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -191,16 +191,16 @@ function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new ma
 function pinCard(o) {   // o: { name, img, lat, lng, emoji, sub, desc, note }
   const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18).split(';').map(d => d + '!important').join(';') : '');   // !important: the dark theme's placeholder colour must not cover the picture
   return `<div class="pprev" data-pp="${esc(o.name || '')}"><div class="ppimg" style="${bg}">${o.img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}</div><div class="pptx"><b>${esc(o.name || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<p>${esc(o.desc)}</p>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</div></div>`; }
-let ppHide = 0;
-function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
+let ppHide = 0, ppStick = false;   // ppStick: the card was opened with a tap, so it stays when the map moves the pin away from under the pointer; a tap on the map closes it
+function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); ppStick = false; popup?.remove();
   popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop', focusAfterOpen: document.activeElement?.id !== 'rvGrip' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
   const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
   if ((!o.img || !o.desc) && o.find) { const mine = popup; o.find().then(r => { if (!r || popup !== mine) return; let ch = 0; if (r.img && !o.img) { o.img = r.img; ch = 1; } if (r.desc && !o.desc) { o.desc = r.desc; ch = 1; } if (ch) mine.setHTML(pinCard(o)); }).catch(() => {}); } }
-function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
+function pinHideSoon() { clearTimeout(ppHide); if (ppStick) return; ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
-  if (matchMedia('(hover:hover)').matches) { let t = 0; el.addEventListener('mouseenter', () => { clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
-  el.addEventListener('click', ev => { ev.stopPropagation(); show(); }); }
+  let t = 0; if (matchMedia('(hover:hover)').matches && !window.AMOVA_EMBED) { el.addEventListener('mouseenter', () => { if (ppStick && popup?.isOpen?.()) return; clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
+  el.addEventListener('click', ev => { ev.stopPropagation(); clearTimeout(t); show(); ppStick = true; }); }
 // a photo for a saved place that lost its picture (trips saved to the account keep no pictures): the suggestion it came from, else Wikipedia
 async function placePhoto(p) { if (p.img) return p.img;
   for (const L of Object.values(S.suggBy || {})) { const s = (L || []).find(x => (p.wid && x.wid === p.wid) || sameName(x.name, p.name) && Core.hav(x, p) < 120); if (s?.img) return (p.img = s.img); }
@@ -990,7 +990,7 @@ $('#exList').addEventListener('click', e => {
   const row = e.target.closest('[data-pid]'); if (row) { openPlace(row.dataset.pid); return; }
   const card = e.target.closest('[data-w]'); if (card) { const s = SG().find(x => String(x.wid) === card.dataset.w); focusSugg(s); }
 });
-function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); }
+function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); ppStick = true; }
 function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => ({ img: u ? (s.img = u) : '' })) }; }
 function togglePick(s) {
   if (isPicked(s)) { S.places = S.places.filter(p => !(p.wid === s.wid || Core.hav(p, s) < 15)); toast('Removed ' + s.name); memLearn('skip', s.cat); }
@@ -1031,7 +1031,7 @@ function parseLink(s) {
 const ASKLIKE = /\b(set|make|change|add|remove|drop|swap|move|budget|pace|relaxed|balanced|packed|nights?|days?|flights?|hotels?|cheaper|start|travell?ers?|people|kids?|plan|show me|find me|i want)\b/i;
 if (window.AMOVA_EMBED) { const qi = $('#q'); if (qi) qi.placeholder = 'Ask Amova, or search a place'; }
 $('#q').addEventListener('keydown', e => { const v0 = e.target.value.trim();
-  if (e.key === 'Enter' && window.AMOVA_EMBED && aiOn() && v0.split(/\s+/).length >= 3 && ASKLIKE.test(v0) && !/^https?:\/\//.test(v0)) { e.preventDefault(); e.stopImmediatePropagation(); e.target.value = ''; $('#qDrop').style.display = 'none'; openAsk(); $('#askQ').value = v0; askSend(); }
+  if (e.key === 'Enter' && window.AMOVA_EMBED && v0.split(/\s+/).length >= 3 && (ASKLIKE.test(v0) || /[?？؟]$/.test(v0)) && !/^https?:\/\//.test(v0)) { e.preventDefault(); e.stopImmediatePropagation(); e.target.value = ''; clearTimeout(qT); $('#qDrop').style.display = 'none'; askHost(v0); }
 }, true);
 $('#q').addEventListener('keydown', e => { const v = e.target.value.trim(); if (e.key === 'Enter' && v.length > 2 && !/^https?:\/\//.test(v)) memSearch(v); if (e.key === 'Enter' && aiOn() && v.length > 2 && !/^https?:\/\//.test(v)) { clearTimeout(qT); aiFind(v); } });
 let qT; $('#q').addEventListener('input', e => { clearTimeout(qT); const v = e.target.value.trim(); const D = $('#qDrop');
@@ -3140,7 +3140,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -4149,8 +4150,10 @@ const AI_PROV = {
 const aiCfg = () => ({});   // personal Claude/ChatGPT keys removed 15 Dec 2026 (Hamid): Amova AI is built in
 try { if (S && S.ai) S.ai = null; } catch (e) {}   // forget any key saved before
 // Amova's own AI (on Amova's server) is built in; a traveller can still connect their own Claude or ChatGPT key, which then takes over.
-let SRV_AI = false; const proNow = () => { try { return isPro(); } catch (e) { return false; } }, userAI = () => !!(aiCfg().key && aiCfg().prov), aiOn = () => userAI() || (SRV_AI && (FREE_NOW ? !!cloudSess() : proNow())), aiLocked = () => !userAI() && SRV_AI && !aiOn(), aiName = () => userAI() ? AI_PROV[aiCfg().prov].name : 'Amova AI';
-setTimeout(() => apiFetch('/ai', {}, 8000).then(r => r.json()).then(j => { SRV_AI = !!j.enabled; if (j.trips) window.AITRIPS = j.trips; if (SRV_AI) { if (typeof refresh === 'function' && S.step !== 'go') refresh(false); } }).catch(() => {}), 400);
+let SRV_AI = false; const proNow = () => { try { return isPro(); } catch (e) { return false; } }, userAI = () => !!(aiCfg().key && aiCfg().prov), aiOn = () => !window.AMOVA_EMBED && (userAI() || (SRV_AI && (FREE_NOW ? !!cloudSess() : proNow()))), aiLocked = () => !window.AMOVA_EMBED && !userAI() && SRV_AI && !aiOn(), aiName = () => userAI() ? AI_PROV[aiCfg().prov].name : 'Amova AI';
+// inside ChatGPT or Claude the person's own assistant does the thinking: a request typed in the window goes to their chat, never to Amova's AI
+const askHost = t => { t = String(t || '').trim(); if (t) window.AMOVA_ASKCHAT?.(t); };
+if (!window.AMOVA_EMBED) setTimeout(() => apiFetch('/ai', {}, 8000).then(r => r.json()).then(j => { SRV_AI = !!j.enabled; if (j.trips) window.AITRIPS = j.trips; if (SRV_AI) { if (typeof refresh === 'function' && S.step !== 'go') refresh(false); } }).catch(() => {}), 400);
 function tripContext() {
   const ctx = S.plans && S.matrix && S.planHash === planHash() ? buildCtx() : null, days = ctx ? buildDays() : [];
   return { trip: cities().map((c, i) => ({ city: c.name, nights: nightsOf(c), hotel: baseOf(c.id)?.name || null })), startDate: S.settings.startDate,
@@ -4295,7 +4298,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if (built) S.planHash = planHash(); saveNow(); openAskLog(); toast('Change undone'); const draw = () => { if (S.step === 'plan') renderPlan(false); else refresh(false); renderFoot(); try { renderBud(); } catch (x) {} }, gen = planGen; S.matrix = null; draw();
   if (built) { try { await getMatrix(); } catch (x) {} if (gen === planGen && S.planHash === planHash()) { save(); draw(); } } });   // the restored days show at once, then again with their travel times
 const ASK_TIPS = [['🛏️', 'Find us a well-located hotel'], ['🌿', 'Make day 2 more relaxed'], ['🎟️', 'Best tours to book here?'], ['🚗', 'We need a rental car'], ['🍷', 'A romantic dinner for our last night']];
-function openAsk(prefill) {
+function openAsk(prefill) { if (window.AMOVA_EMBED) { askHost(prefill); return; }
   const c = aiCfg(), started = aiHist.some(m => m.show);
   $('#askIn').innerHTML = `<div class="askhead"><span class="askic orbic" aria-hidden="true">${aOrb(42)}</span><div class="askht"><h2>Ask Amova</h2><small>${aiOn() ? 'Your trip assistant' + (userAI() ? ' · ' + esc(c.model || AI_PROV[c.prov].models[0]) : '') : aiLocked() ? 'Sign in to start' : 'Not available right now'}${aiOn() && !userAI() && aiLeftTxt() ? ` · <span class="aileft">${aiLeftTxt()}</span>` : ''}</small></div><button class="askx" data-close aria-label="Close">×</button></div>
     ${aiOn() ? '' : aiLocked() ? `<div class="warn askwarn">${FREE_NOW ? '✨ Sign in and plan by chat and voice: say your trip and Amova builds the days. <a href="#" data-pro-ai>Sign in</a>' : '✨ Planning by chat and voice comes with <b>Amova Pro</b>: say your trip and Amova plans it. <a href="#" data-pro-ai>See Amova Pro</a>'}</div>` : `<div class="warn askwarn">Amova AI is not available right now. Please try again in a little while.</div>`}
@@ -4309,7 +4312,7 @@ function openAsk(prefill) {
   $('#askMic') && ($('#askMic').onclick = askMic); $('#askGo').onclick = askSend; q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askSend(); } };
   $$('#askIn [data-tip]').forEach(b => b.onclick = () => { if (!aiOn()) { if (aiLocked()) openPaywall('ai'); else toast('Amova AI is not available right now'); return; } q.value = b.dataset.tip; askSend(); });   // signed out, a suggestion opens the sign-in sheet instead of doing nothing
 }
-async function askSend() {
+async function askSend() { if (window.AMOVA_EMBED) return;
   const q = $('#askQ').value.trim(); if (!q || !aiOn()) return; $('#askQ').value = '';
   const ctxMsg = `Current trip (JSON):\n${JSON.stringify(tripContext())}\n\nUser: ${q}`;
   aiHist.push({ role: 'user', content: ctxMsg, html: esc(q), show: true }); openAskLog(); const log = $('#askLog'); log.insertAdjacentHTML('beforeend', '<div class="msg assistant typing">Thinking…</div>'); log.scrollTop = 1e9; const ao = $('#askIn .askic .aorb'); if (ao) ao.dataset.state = 'think';
@@ -5370,7 +5373,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
