@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -191,16 +191,16 @@ function pop(lat, lng, html) { if (!map) return; popup?.remove(); popup = new ma
 function pinCard(o) {   // o: { name, img, lat, lng, emoji, sub, desc, note }
   const bg = o.img ? `background-image:url('${esc(o.img)}')!important` : (o.lat ? aerial(o.lat, o.lng, 18).split(';').map(d => d + '!important').join(';') : '');   // !important: the dark theme's placeholder colour must not cover the picture
   return `<div class="pprev" data-pp="${esc(o.name || '')}"><div class="ppimg" style="${bg}">${o.img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}</div><div class="pptx"><b>${esc(o.name || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<p>${esc(o.desc)}</p>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</div></div>`; }
-let ppHide = 0;
-function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); popup?.remove();
+let ppHide = 0, ppStick = false;   // ppStick: the card was opened with a tap, so it stays when the map moves the pin away from under the pointer; a tap on the map closes it
+function pinShow(o) { if (!map || !o) return; clearTimeout(ppHide); ppStick = false; popup?.remove();
   popup = new maplibregl.Popup({ offset: 20, closeButton: false, maxWidth: '270px', className: 'pppop', focusAfterOpen: document.activeElement?.id !== 'rvGrip' }).setLngLat([o.lng, o.lat]).setHTML(pinCard(o)).addTo(map);
   const pe = popup.getElement(); pe.addEventListener('mouseenter', () => clearTimeout(ppHide)); pe.addEventListener('mouseleave', pinHideSoon);
   if ((!o.img || !o.desc) && o.find) { const mine = popup; o.find().then(r => { if (!r || popup !== mine) return; let ch = 0; if (r.img && !o.img) { o.img = r.img; ch = 1; } if (r.desc && !o.desc) { o.desc = r.desc; ch = 1; } if (ch) mine.setHTML(pinCard(o)); }).catch(() => {}); } }
-function pinHideSoon() { clearTimeout(ppHide); ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
+function pinHideSoon() { clearTimeout(ppHide); if (ppStick) return; ppHide = setTimeout(() => { if (popup?.getElement()?.querySelector('.pprev')) popup.remove(); }, 260); }
 function pinPrev(m, info) {   // info() -> the card's content, read when shown so it is always current
   if (!m) return; const el = m.getElement(), show = () => pinShow(info());
-  if (matchMedia('(hover:hover)').matches) { let t = 0; el.addEventListener('mouseenter', () => { clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
-  el.addEventListener('click', ev => { ev.stopPropagation(); show(); }); }
+  let t = 0; if (matchMedia('(hover:hover)').matches && !window.AMOVA_EMBED) { el.addEventListener('mouseenter', () => { if (ppStick && popup?.isOpen?.()) return; clearTimeout(t); t = setTimeout(show, 140); }); el.addEventListener('mouseleave', () => { clearTimeout(t); pinHideSoon(); }); }   // a short pause before the card, so sweeping the pointer across a cluster of pins doesn't flash cards and make the pins jump
+  el.addEventListener('click', ev => { ev.stopPropagation(); clearTimeout(t); show(); ppStick = true; }); }
 // a photo for a saved place that lost its picture (trips saved to the account keep no pictures): the suggestion it came from, else Wikipedia
 async function placePhoto(p) { if (p.img) return p.img;
   for (const L of Object.values(S.suggBy || {})) { const s = (L || []).find(x => (p.wid && x.wid === p.wid) || sameName(x.name, p.name) && Core.hav(x, p) < 120); if (s?.img) return (p.img = s.img); }
@@ -978,7 +978,7 @@ $('#exList').addEventListener('click', e => {
   const row = e.target.closest('[data-pid]'); if (row) { openPlace(row.dataset.pid); return; }
   const card = e.target.closest('[data-w]'); if (card) { const s = SG().find(x => String(x.wid) === card.dataset.w); focusSugg(s); }
 });
-function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); }
+function focusSugg(s) { if (!map) return; map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 15), padding: pad() }); pinShow(suggInfo(s)); ppStick = true; }
 function suggInfo(s) { return { name: s.name, img: s.img, lat: s.lat, lng: s.lng, emoji: s.emoji, sub: CATS.find(c => c.k === s.cat)?.n || '', desc: s.desc, note: isPicked(s) ? 'In your trip ✓' : 'Tap + on its card to add it', find: s.img ? null : () => coverFor(s.name).then(u => ({ img: u ? (s.img = u) : '' })) }; }
 function togglePick(s) {
   if (isPicked(s)) { S.places = S.places.filter(p => !(p.wid === s.wid || Core.hav(p, s) < 15)); toast('Removed ' + s.name); memLearn('skip', s.cat); }
@@ -3125,8 +3125,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5352,7 +5351,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

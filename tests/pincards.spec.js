@@ -175,3 +175,15 @@ test('inside ChatGPT or Claude the narrow panel never scrolls sideways and amoun
   await page.getByText('Pace, getting around').first().click(); await page.waitForTimeout(400);
   const over = () => page.evaluate(() => { const b = document.querySelector('#panel .body'); return b.scrollWidth - b.clientWidth; });
   expect(await over()).toBeLessThanOrEqual(0); await page.setViewportSize({ width: 605, height: 721 }); await page.addStyleTag({ content: '*{font-family:"DejaVu Sans",monospace!important}' }); await page.waitForTimeout(300); expect(await over(), 'a wider font in the narrowest side panel').toBeLessThanOrEqual(0); });
+
+test.describe('with a mouse', () => { test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } });
+for (const [where, w, h, cls] of [['the site on a computer', 1280, 800, ''], ['a wide ChatGPT or Claude window', 830, 807, 'emb-side'], ['a narrow ChatGPT or Claude window', 477, 807, 'emb-narrow']])
+  test('a pin clicked with a mouse keeps its card open when the map moves: ' + where, async ({ page }) => {
+    if (cls) await page.addInitScript(() => { window.AMOVA_EMBED = 1; });
+    const errors = await offline(page); await fixtures(page); await page.setViewportSize({ width: w, height: h }); await open(page); await built(page); await demoTrip(page);
+    await page.evaluate(cls => { if (cls) document.documentElement.classList.add('embed', cls); go('explore'); }, cls); await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 }); await page.waitForTimeout(2500);
+    await page.evaluate(() => { drawExplore = () => {}; map.stop(); clearMk('pick'); clearMk('hotel'); clearMk('sugg'); const c = map.unproject([innerWidth - 90, 200]), s = { wid: '91', name: 'Test Sight', lat: c.lat, lng: c.lng, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' }; pinPrev(addMk('sugg', s.lat, s.lng, s.emoji, 'sugg', '', () => focusSugg(s), s.name), () => suggInfo(s)); });   // as the Explore map adds it
+    const pin = page.locator('.pin.sugg').first(); await expect(pin).toBeVisible(); const b = await pin.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); expect(await page.evaluate(() => matchMedia('(hover:hover)').matches)).toBe(true); await page.mouse.down(); await page.mouse.up();
+    await page.waitForTimeout(1800); const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();   // the pointer has not moved, the pin has
+    const c = await page.evaluate(() => { const r = document.querySelector('.pppop').getBoundingClientRect(); return [r.top, innerWidth - r.right, r.left]; }); expect(Math.min(...c)).toBeGreaterThanOrEqual(0);
+    expect(errors).toEqual([]); }); });
