@@ -2301,6 +2301,9 @@
   "Zoom in for metro and tram lines": "Ingrandisci la mappa per vedere le linee di metro e tram"
  },
  "patterns": {
+  "^Remove (.+) from your picks$": "Togli dalle tue scelte: $1",
+  "^Add (.+) to your picks$": "Aggiungi alle tue scelte: $1",
+  "^Part (\\d+)$": "Parte $1",
   "^Your first trip is ready, (.+)$": "$1, il tuo primo viaggio è pronto",
   "^(\\d) of 3 picked$": "Luoghi scelti: $1 di 3",
   "^(\\d) of 4$": "$1 di 4",
