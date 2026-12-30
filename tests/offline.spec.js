@@ -41,3 +41,9 @@ test('a Wi-Fi sign-in page is never kept as the app', async ({ page, context }) 
   await visit(page); swap = u => u === '/' ? { body: '<h1>Hotel Wi-Fi</h1>' } : null;
   await page.goto(base); await page.waitForTimeout(500); await context.setOffline(true);
   await page.goto(base); await tripShown(page); });
+
+test('the traveler\'s own language is there offline after one visit', async ({ page, context }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('amova_lang', 'it'); } catch (e) {} }); await visit(page); expect(await page.evaluate(() => LANG)).toBe('it');
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).active.postMessage({ keep: document.querySelector('script[src^="assets/lang/"]').src }));   // the page does this itself on https
+  await page.waitForFunction(async () => !!(await caches.match(document.querySelector('script[src^="assets/lang/"]').src)));
+  await context.setOffline(true); await page.goto(base); await tripShown(page); expect(await page.evaluate(() => !!LX)).toBe(true); });

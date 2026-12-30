@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -327,11 +327,14 @@ const SLOW_RAIL = /\b(portugal|greece|croatia|serbia|bosnia|montenegro|albania|n
 const slowRail = (a, b) => [a, b].some(c => SLOW_RAIL.test([c?.sub, c?.country, c?.name].filter(Boolean).join(' ')));   // either end: a long hop into Portugal or Poland leaves the fast lines at the border (Barcelona to Lisbon is 10 h or more, through Madrid)
 // Dec 30: in between, countries with quick but not 300 km/h trains, and hops over the Alps or the Pyrenees. Set against the quickest direct trains on
 // thetrainline.com, Dec 30: London-Edinburgh 4:05, Amsterdam-Berlin 5:30, Zurich-Milan 3:18, Vienna-Venice 6:52, Paris-Milan 6:42, Paris-Barcelona 6:50, Rome-Bari 4:14, Rome-Palermo 9:57
-const MID_RAIL = /\b(united kingdom|england|scotland|wales|germany|switzerland|austria|netherlands|the netherlands|sweden|denmark|luxembourg|liechtenstein|russia|israel)\b/i;
-const railMin = (km, a, b) => { const T = [a, b].map(c => [c?.sub, c?.country, c?.name].filter(Boolean).join(' ')), any = re => T.some(t => re.test(t)), one = re => re.test(T[0]) !== re.test(T[1]), dur = MODES.train.dur;
+const MID_RAIL = /\b(united kingdom|england|scotland|wales|germany|switzerland|austria|netherlands|sweden|denmark|luxembourg|liechtenstein|israel)\b/i;
+const railMin = (km, a, b) => { const T = [a, b].map(c => [c?.sub, c?.country, c?.name].filter(Boolean).join(' ')), any = re => T.some(t => re.test(t)), all = re => T.every(t => re.test(t)), one = re => any(re) && !all(re), dur = MODES.train.dur;
   if (slowRail(a, b)) return dur(km, true) * (one(/\b(sicily|sicilia)\b/i) ? 2 : 1);   // the train crosses to Sicily by ferry
-  const channel = any(/\blondon\b/i) && any(/\b(france|belgium)\b/i), min = any(MID_RAIL) && !channel ? 25 + km / 120 * 60 : dur(km);
-  return min * (one(/\bitaly\b/i) && any(/\b(switzerland|austria|germany|france)\b/i) ? 1.65 : one(/\bspain\b/i) && any(/\bfrance\b/i) ? 1.4 : 1); };
+  if (one(/\bitaly\b/i) && any(/\b(switzerland|austria|germany|france)\b/i)) return Math.min(25 + km * 1.5, 90 + km * 0.65);   // over or around the Alps
+  if (one(/\bspain\b/i) && any(/\bfrance\b/i)) return Math.min(25 + km * 1.5, 120 + km * 0.36);   // around the Pyrenees
+  if (any(/\blondon\b/i) && any(/\b(france|belgium)\b/i)) return dur(km);   // Eurostar
+  if (any(/\bgermany\b/i) && all(/\b(germany|france)\b/i)) return km < 120 ? dur(km) : 15 + km / 140 * 60;   // ICE and TGV lines
+  return any(MID_RAIL) ? 25 + km / 120 * 60 : dur(km); };
 // Dec 29: a long train hop across a border into or out of a slow-rail country, with no direct train (Madrid to Lisbon since 2020, Munich to Zagreb,
 // Paris to Lisbon) can't be guessed well: the Where tab shows no time there, and the plan uses a cautious hidden estimate so the travel day isn't overfilled
 const railCountry = c => String(c?.country || String(c?.sub || '').split(',').pop() || '').trim().toLowerCase();
@@ -341,8 +344,11 @@ function legFor(c) { const i = cityIndex(c.id); if (i <= 0) return null; const a
   const L = (S.legs ||= {})[c.id] ||= { mode: km > 700 ? 'flight' : 'train' };
   if (!MODES[L.mode]) L.mode = km > 700 ? 'flight' : 'train'; const M = MODES[L.mode]; if (!L.dep) L.dep = M.dep; const est = r5(legMin(L.mode, km, a, c)), own = !L.booked && !L.typed;
   // a train time Amova worked out by itself under an earlier rule (or its hidden estimate for another hop) is worked out again; a time the traveller typed stays
+  const moved = own && L.fk && L.fk !== a.id && L.dur !== est;   // the city before this one was removed or moved, so the time between them is another one
   const stale = L.mode === 'train' && own && L.dur !== est && (L.guess || [r5(M.dur(km)), r5(M.dur(km, true))].includes(L.dur));
-  if (!L.dur || L._m !== L.mode || stale) { if (L._m && L._m !== L.mode) delete L.typed; L.dur = est; L._m = L.mode; if (L.mode === 'train' && !L.booked && !L.typed && railUnsure(a, c, km)) L.guess = true; else delete L.guess; }
+  if (!L.dur || L._m !== L.mode || stale || moved) { const fits = stale && S.plans && S.planHash === planHash();   // days already planned stay: a better estimate is no reason to lose them
+    if (L._m && L._m !== L.mode) delete L.typed; L.dur = est; L._m = L.mode; L.fk = a.id; if (L.mode === 'train' && !L.booked && !L.typed && railUnsure(a, c, km)) L.guess = true; else delete L.guess;
+    if (fits) { S.planHash = planHash(); S.legFix = [...new Set([...(S.legFix || []), c.id])]; } }   // Plan fits the arrival day to the new time (ensurePlan)
   const unsure = L.mode === 'train' && !L.booked && !L.typed && L.dur === est && railUnsure(a, c, km);
   return { ...L, from: a, to: c, km, M, unsure }; }
 // AT-29: the main station of big rail cities, so the plan says "taxi to Roma Termini", not "to Rome"
@@ -1770,7 +1776,10 @@ const closedOn = (p, di) => { if (!p) return false; const h = hoursFor(p, tripDa
 let planGen = 0;   // goes up when Undo puts older days back, so a rebuild that was under way starts again instead of writing over them
 async function ensurePlan() {
   const gen = planGen;
-  if (S.plans && S.planHash === planHash() && PL().days.length === tripDates().length) return true;
+  if (S.plans && S.planHash === planHash() && PL().days.length === tripDates().length) {
+    const fix = S.legFix || [], now = new Date().toLocaleDateString('en-CA'); delete S.legFix;   // a train time was worked out better: fit the day of arrival to it, only on days still to come
+    for (const id of fix) { const di = tripDates().findIndex((d, i) => dayCity(i)?.id === id); if (di > 0 && tripDates()[di] > now) try { await replanDay(di); } catch (e) {} }
+    return true; }
   if (!stops().length) { $('#planOut').innerHTML = `<h2>Your days</h2><p style="color:var(--soft)">Pick a few places first.</p>`; return false; }
   const noBase = cities().filter(c => !baseOf(c.id));
   for (const c of noBase) { const cs = stops().filter(p => p.city === c.id), n = cs.length;   // no hotel yet: plan from the middle of the city's sights for now
@@ -1793,7 +1802,7 @@ async function ensurePlan() {
   un.forEach(k => { const p = pById(ctx.stops[k].id); if (p?.auto) p.skip = true; }); un = un.filter(k => !pById(ctx.stops[k].id)?.auto);
   const skipped = S.places.filter(p => p.skip && p.type !== 'base' && !p.auto).map(p => p.id);
   S.plans = [{ days: routes.map(seq => ({ seq: seq.map(k => ctx.stops[k].id), replan: null })), unassigned: un.map(k => ctx.stops[k].id).concat(skipped) }];
-  S.active = 0; S.planHash = planHash(); save(); rainShuffle(); nameDays();
+  S.active = 0; delete S.legFix; S.planHash = planHash(); save(); rainShuffle(); nameDays();
   if (!TEST && !ivOffered && ivDue()) { ivOffered = true; setTimeout(() => { if (!document.querySelector('.sheet.on')) openInterview(true); }, 6000); }   // AT-09: 'make it fit you better' comes after the first plan
   return true;
 }
@@ -3131,8 +3140,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3262,7 +3270,7 @@ function printCheck() { const L = checkItems(), D = S.checked || {}, groups = [.
     <h1>✅ ${e(tripName())}</h1><p class="s">${e(t('Trip checklist'))} · ${L.filter(x => D[x.k]).length} / ${L.length}</p>
     ${groups.map(g => `<h2>${e(t(g))}</h2>${L.filter(x => x.g === g).map(x => `<div class="i ${D[x.k] ? 'done' : ''}"><span class="b">${D[x.k] ? '✓' : ''}</span><div>${e(x.t)}${x.sub ? `<small>${e(x.sub)}</small>` : ''}${x.link && x.link !== '#book' ? `<small><a href="${e(x.link)}">${e(x.link)}</a></small>` : ''}</div></div>`).join('')}`).join('')}
     <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); track('check:print'); }
-const OFFICIAL = /^https:\/\/([\w-]+\.)*([\w-]+\.(gov|gov\.[a-z]{2}|go\.[a-z]{2}|gc\.ca|gouv\.[a-z]{2}|gob\.[a-z]{2}|govt\.nz|admin\.ch|gv\.at|europa\.eu)|gov\.[a-z]{2}|canada\.ca|europa\.eu|diplo\.de|esteri\.it)(\/|$)/i;   // government sites only
+const OFFICIAL = /^https:\/\/([\w-]+\.)*([\w-]+\.(gov|gov\.[a-z]{2}|go\.(jp|kr|th|id|ke|tz|ug|cr)|gc\.ca|gouv\.[a-z]{2}|gob\.[a-z]{2}|govt\.nz|admin\.ch|gv\.at|europa\.eu)|gov\.[a-z]{2}|gob\.[a-z]{2}|gub\.uy|canada\.ca|europa\.eu|diplo\.de|auswaertiges-amt\.de|esteri\.it|service-public\.fr|government\.nl|netherlandsworldwide\.nl|irishimmigration\.ie|migrationsverket\.se|udi\.no)([\/?#]|$)/i;   // government sites only
 const CHECK_SYS = `You write Amova's trip checklist. Given a trip (countries, dates, travellers by age group, pets, passport country), reply ONLY with JSON {"items":[{"g":"Entry rules|Health|Documents|Pet|Money|Local rules","t":"one specific, checkable item, max 20 words","sub":"why or when, max 15 words","link":"official government URL or empty"}]} with at most 12 items: visas or electronic travel authorisations (ETIAS, eTA, ESTA), passport validity, rules for children and pets entering, required vaccinations, customs limits, local driving permits. Only well-established rules; when unsure, say "check the official site". Never invent URLs: only official government domains you are sure of, otherwise empty.`;
 $('#checkIn').addEventListener('change', e => { const k = e.target.dataset.ck; if (!k) return; S.checked = S.checked || {}; if (e.target.checked) S.checked[k] = Date.now(); else delete S.checked[k]; save(); renderCheck(); const L = checkItems(); if (e.target.checked && L.length && L.every(x => S.checked[x.k])) toast('🎉 Everything on the list is done. Have a wonderful trip!'); });
 $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } const rm = e.target.closest('[data-ckrm]'); if (rm) { e.preventDefault(); const i = +rm.dataset.ckrm, M = S.checkMine || [], C = S.checked || {}; if (i >= 0 && i < M.length) { const was = M.map((_, j) => C['mine' + j]); M.splice(i, 1); was.splice(i, 1); Object.keys(C).filter(k => /^mine\d+$/.test(k)).forEach(k => delete C[k]); was.forEach((v, j) => { if (v) C['mine' + j] = v; }); S.checked = C; save(); renderCheck(); } return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
@@ -3270,8 +3278,8 @@ $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPr
   const b = e.target.closest('#ckAI'); if (!b) return; if (!aiOn()) { openPaywall('checkai'); return; } b.disabled = true; b.textContent = 'Checking the rules…';
   try { const raw = await aiCall([{ role: 'user', content: JSON.stringify({ countries: tripCountries(), cities: cities().map(c => c.name), start: S.settings.startDate, nights: cities().reduce((n, c) => n + nightsOf(c), 0), passport: passport() || 'unknown', travellers: famForAI() || [{ age: 'adult' }] }) }], CHECK_SYS);
     const body = raw.match(/\{[\s\S]*/)?.[0] || '{}'; let j; try { j = JSON.parse(body.match(/\{[\s\S]*\}/)?.[0] || '{}'); } catch (e) { const k = body.lastIndexOf('},'); j = k > 0 ? JSON.parse(body.slice(0, k + 1) + ']}') : { items: [] }; }   // a reply cut off mid-list keeps the items that came through whole
-    if (!(j.items || []).some(x => x?.t)) throw new Error('');   // nothing usable came back: say so, and keep the rules found before
-    S.checkAI = (j.items || []).slice(0, 12).map(x => ({ g: String(x.g || 'Entry rules').slice(0, 30), t: String(x.t || '').slice(0, 160), sub: String(x.sub || '').slice(0, 120), link: OFFICIAL.test(x.link || '') ? x.link : '' })).filter(x => x.t);
+    const items = (Array.isArray(j.items) ? j.items : []).filter(x => x?.t); if (!items.length) throw new Error('');   // nothing usable came back: say so, and keep the rules found before
+    S.checkAI = items.slice(0, 12).map(x => ({ g: String(x.g || 'Entry rules').slice(0, 30), t: String(x.t || '').slice(0, 160), sub: String(x.sub || '').slice(0, 120), link: OFFICIAL.test(x.link || '') ? x.link : '' })).filter(x => x.t);
     save(); track('check:ai'); } catch (x) { const m = String(x?.message || ''); toast(!m || /JSON|Unexpected|Expected|position/i.test(m) ? 'Could not check the rules right now. Try again in a moment.' : m); }   // never show a code message
   renderCheck(); });
 $('#checkIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ckAdd') $('#ckAddB').click(); });
@@ -4091,7 +4099,7 @@ async function applyBookings(items) {
     const cb = cityNear(B, isF ? 70 : 25), ca = A && cityNear(A, isF ? 70 : 25), mode = isF ? 'flight' : f.type;
     const depT = f.dep != null ? Core.fmt(f.dep) : null, mins = f.mins && f.mins > 0 ? f.mins : (f.dep != null && f.arr != null && f.arr > f.dep ? f.arr - f.dep : null);
     if (cb && ca && cb.id !== ca.id) {
-      S.legs[cb.id] = { ...(S.legs[cb.id] || {}), mode, dep: depT || MODES[mode].dep, dur: mins || r5(legMin(mode, Core.hav(ca, cb) / 1000, ca, cb)), _m: mode, fromHub: hubA?.name, toHub: hubB.name, no: f.no, booked: true };
+      S.legs[cb.id] = { ...(S.legs[cb.id] || {}), mode, dep: depT || MODES[mode].dep, dur: mins || r5(mode === 'train' ? railMin(Core.hav(ca, cb) / 1000, ca, cb) : MODES[mode].dur(Core.hav(ca, cb) / 1000)), _m: mode, fromHub: hubA?.name, toHub: hubB.name, no: f.no, booked: true };
       S.hubs[ca.id + ':' + mode] = [hubA, ...(S.hubs[ca.id + ':' + mode] || []).filter(h => h.name !== hubA.name)].slice(0, 3); S.hubs[cb.id + ':' + mode] = [hubB, ...(S.hubs[cb.id + ':' + mode] || []).filter(h => h.name !== hubB.name)].slice(0, 3);
       log.push(`${MODES[mode].e} ${f.no || MODES[mode].n} · ${ca.name} → ${cb.name}${depT ? ' · ' + depT : ''}`);
     } else if (cb && cities()[0]?.id === cb.id && !ca) {
@@ -4267,7 +4275,7 @@ let aiHist = [];
 const UNDO_KEYS = ['cities', 'cur', 'places', 'legs', 'hubs', 'settings', 'dayCfg', 'plans', 'active', 'planHash', 'picks', 'inbound', 'outbound'], askUndos = [];
 // What the traveler chose, for spotting changes made after the AI's: things Amova fills in by itself (suggested stops, city-centre bases, opening hours, travel times) are left out, so a rebuild of the days doesn't look like an edit.
 const undoMark = () => { const { gkey, ...st } = S.settings; return JSON.stringify([S.tripId || '', cities().map(c => [c.id, nightsOf(c)]), S.places.filter(p => !p.temp && (!p.auto || p.dismissed || p.priority === 'must' || (p.pin != null && p.pin !== ''))).map(p => [p.id, p.name, p.pin ?? '', p.auto ? !!p.dismissed : !!p.skip, p.duration, p.priority, p.fixed || '']),
-  cities().slice(1).map(c => { const { from, to, km, M, _m, dur, guess, unsure, ...L } = legFor(c); return [c.id, L, dur === r5(legMin(L.mode, km, from, to)) ? 0 : dur]; }),   // a travel time typed by hand counts, Amova's own estimate doesn't
+  cities().slice(1).map(c => { const { from, to, km, M, _m, fk, dur, guess, unsure, ...L } = legFor(c); return [c.id, L, dur === r5(legMin(L.mode, km, from, to)) ? 0 : dur]; }),   // a travel time typed by hand counts, Amova's own estimate doesn't
   S.picks, S.inbound || 0, S.outbound || 0, S.dayCfg, st, S.plans ? PL().days.reduce((n, d) => n + (d.replan?.done?.length || 0), 0) : 0]); };
 async function aiChange(acts) {   // apply the AI's changes and keep the plan as it was, for Undo
   if (!S.tripId && cities().length) tlKeep();   // the trip gets its id now, so Undo still knows it later
@@ -5360,7 +5368,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
