@@ -1,7 +1,6 @@
-// Map layers button (staging, Dec 29): five switches for map detail, native layers only, choices kept, nothing else on the map moves.
+// Map layers button (Dec 29): five switches for map detail, native layers only, choices kept, nothing else on the map moves.
 const { test, expect } = require('@playwright/test');
 const { offline, open } = require('./helpers');
-test.skip(({}) => !/staging/.test(process.env.AMOVA_PAGE || ''), 'staging-only feature (not published yet)');
 
 // the same shape as the real map style: one vector source with places and streets, and the style's own mixed place names
 const src = 'openmaptiles', name = (id, minzoom) => ({ id, type: 'symbol', source: src, 'source-layer': 'poi', minzoom, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'] } });

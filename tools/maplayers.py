@@ -1,4 +1,4 @@
-"""Map layers button (staging until Hamid has seen the pictures; Dec 29 2026: "there should be a layer button on map
+"""Map layers button (Dec 29 2026, live only on the owner's yes to the pictures: "there should be a layer button on map
 that user can add/remove layers from map details. up to 4-5 layers").
 - One small button under the map's zoom buttons opens a menu of five switches. Each switch shows or hides one kind of
   map detail at once; the open place card, the trip's pins, the route and the map position stay as they are.
