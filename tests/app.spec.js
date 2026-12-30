@@ -1846,3 +1846,31 @@ test('main coral buttons are one step smaller on phones and in the ChatGPT/Claud
   await page.evaluate(() => document.documentElement.classList.add('embed', 'emb-side')); await page.setViewportSize({ width: 1000, height: 700 }); await page.waitForTimeout(200);
   const emb = await size(); expect(emb).not.toBeNull(); expect(emb.fs).toBeLessThanOrEqual(15.5); expect(emb.h).toBeGreaterThanOrEqual(44);   // on screen, after the window's zoom
 });
+test('train times are close to real timetables: fast lines, quick countries, over the Alps, the south of Italy; an old estimate is worked out again and a typed time stays', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(() => { const C = { rome: ['Rome', 'Lazio, Italy', 41.90, 12.50], florence: ['Florence', 'Tuscany, Italy', 43.77, 11.25], milan: ['Milan', 'Lombardy, Italy', 45.46, 9.19], venice: ['Venice', 'Veneto, Italy', 45.44, 12.32], bari: ['Bari', 'Apulia, Italy', 41.12, 16.87], palermo: ['Palermo', 'Sicily, Italy', 38.12, 13.36],
+      zurich: ['Zurich', 'Switzerland', 47.37, 8.54], vienna: ['Vienna', 'Austria', 48.21, 16.37], paris: ['Paris', 'Ile-de-France, France', 48.86, 2.35], lyon: ['Lyon', 'France', 45.76, 4.84], barcelona: ['Barcelona', 'Catalonia, Spain', 41.39, 2.17], madrid: ['Madrid', 'Spain', 40.42, -3.70],
+      london: ['London', 'England, United Kingdom', 51.51, -0.13], edinburgh: ['Edinburgh', 'Scotland, United Kingdom', 55.95, -3.19], berlin: ['Berlin', 'Germany', 52.52, 13.40], amsterdam: ['Amsterdam', 'Netherlands', 52.37, 4.90], porto: ['Porto', 'Portugal', 41.15, -8.61], lisbon: ['Lisbon', 'Portugal', 38.72, -9.14] };
+    const c = k => ({ id: k, name: C[k][0], sub: C[k][1], lat: C[k][2], lng: C[k][3], nights: 2 }), t = (a, b) => legMin('train', Core.hav(c(a), c(b)) / 1000, c(a), c(b)), out = {};
+    for (const p of ['zurich-milan', 'vienna-venice', 'london-edinburgh', 'amsterdam-berlin', 'rome-bari', 'rome-palermo', 'paris-milan', 'paris-barcelona', 'rome-florence', 'paris-lyon', 'madrid-barcelona', 'london-paris', 'porto-lisbon']) { const [a, b] = p.split('-'); out[p] = [Math.round(t(a, b)), Math.round(t(b, a))]; }
+    S.cities = [c('zurich'), c('milan')]; const old = r5(MODES.train.dur(Core.hav(c('zurich'), c('milan')) / 1000)); S.legs = { milan: { mode: 'train', dep: '09:30', dur: old, _m: 'train' } }; const again = legFor(S.cities[1]).dur;
+    S.legs = { milan: { mode: 'train', dep: '09:30', dur: old, _m: 'train', typed: true } }; return { out, old, again, typed: legFor(S.cities[1]).dur }; });
+  // the quickest direct train of each route, in minutes (thetrainline.com, Dec 30 2026; Rome-Florence, Paris-Lyon, Madrid-Barcelona and London-Paris are the well-known fast ones)
+  const real = { 'zurich-milan': 198, 'vienna-venice': 412, 'london-edinburgh': 245, 'amsterdam-berlin': 330, 'rome-bari': 254, 'rome-palermo': 597, 'paris-milan': 402, 'paris-barcelona': 410, 'rome-florence': 95, 'paris-lyon': 120, 'madrid-barcelona': 150, 'london-paris': 137, 'porto-lisbon': 171 };
+  for (const [k, m] of Object.entries(real)) { expect(r.out[k][0], k).toBe(r.out[k][1]); expect(r.out[k][0], k).toBeGreaterThan(m * 0.9); expect(r.out[k][0], k).toBeLessThan(m * 1.4); }
+  expect(r.old).toBeLessThan(120); expect(r.again).toBeGreaterThan(180); expect(r.typed).toBe(r.old);
+  expect(errors).toEqual([]);
+});
+test('the entry-rules check: a cut-off answer keeps its whole items, an empty one keeps the earlier rules and says so, and only government links are shown', async ({ page }) => {
+  const errors = await offline(page); await openWho(page);
+  const r = await page.evaluate(async () => { S.cities = [{ id: 'cR', name: 'Rome', sub: 'Italy', nights: 3, lat: 41.9, lng: 12.5 }]; SRV_AI = true; localStorage.setItem(SESS_KEY, 'test'); const ask = async text => { aiCall = async () => text; openCheck(); const b = document.querySelector('#ckAI'); b.click(); for (let i = 0; i < 100 && document.querySelector('#ckAI') === b; i++) await new Promise(ok => setTimeout(ok, 50)); return { n: (S.checkAI || []).map(x => x.t), links: (S.checkAI || []).map(x => x.link), toast: document.querySelector('#toast').textContent, btn: document.querySelector('#ckAI').disabled }; };
+    const it = (t, link = '') => JSON.stringify({ g: 'Entry rules', t, sub: '', link });
+    return { cut: await ask('```json\n{"items":[' + it('One', 'https://travel.gc.ca/x') + ',' + it('Two', 'https://www.canada.ca/en') + ',' + it('Three', 'https://visa-help.example.com/gov') + ',{"g":"Pet","t":"Fo'), empty: await ask('{"items":[]}'), junk: await ask('Sorry, I cannot do that.') }; });
+  expect(r.cut.n).toEqual(['One', 'Two', 'Three']); expect(r.cut.links).toEqual(['https://travel.gc.ca/x', 'https://www.canada.ca/en', '']);
+  for (const x of [r.empty, r.junk]) { expect(x.n).toEqual(['One', 'Two', 'Three']); expect(x.toast).toContain('Could not check the rules right now'); expect(x.btn).toBe(false); }
+  expect(errors).toEqual([]);
+});
+test('every pop-up is solid enough to read over the map, in both looks', async ({ page }) => {
+  await offline(page); await open(page);
+  for (const th of ['light', 'dark']) { const bad = await page.evaluate(th => { document.documentElement.dataset.theme = th; return [...document.querySelectorAll('.sheet')].map(s => { s.classList.add('on'); const c = getComputedStyle(s.firstElementChild).backgroundColor.match(/[\d.]+/g).map(Number); s.classList.remove('on'); return [s.id, c.length < 4 ? 1 : c[3]]; }).filter(([, a]) => a < 0.95); }, th); expect(bad, th).toEqual([]); }
+});

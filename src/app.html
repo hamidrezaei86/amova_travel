@@ -283,7 +283,7 @@ html[data-theme="dark"] body .card .img{background-size:cover!important;backgrou
 html[data-theme="dark"] .fbbox textarea,html[data-theme="dark"] .fbf .fbmail{background:#17262c!important;color:#e9f1f0!important}.fbbox textarea,.fbf .fbmail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:not([data-theme="dark"]) .fbbox textarea,html:not([data-theme="dark"]) .fbf .fbmail{background:#fff!important}
 /* text boxes in sheets are solid enough to read, over the see-through glass (owner, Dec 26 2026) */
-html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.88)!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.9)!important}
+html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.97)!important}
 html.glass body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
 html.glass[data-theme] body .sheet .fbbox textarea:focus,html.glass[data-theme] body .sheet .fbf .fbmail:focus{box-shadow:0 0 0 3px rgba(15,122,116,.22)!important}
@@ -1973,19 +1973,25 @@ const MODES = { train: { e: '🚆', n: 'Train', dep: '09:30', before: 20, after:
   bus: { e: '🚌', n: 'Bus', dep: '09:00', before: 15, after: 10, dur: d => 20 + d / 95 * 60 }, car: { e: '🚗', n: 'Drive', dep: '09:30', before: 0, after: 0, dur: d => d * 1.25 / 85 * 60 } };
 const r5 = m => Math.max(15, Math.round(m / 5) * 5);
 // Countries whose long-distance trains are mostly conventional (no 300 km/h lines between big cities): there a long hop takes far longer than in France, Spain or Italy (Porto to Lisbon is about 3 hours, not under 2)
-const SLOW_RAIL = /\b(portugal|greece|croatia|serbia|bosnia|montenegro|albania|north macedonia|romania|bulgaria|hungary|slovakia|slovenia|ireland|norway|finland|estonia|latvia|lithuania|poland|czechia|czech republic|morocco|tunisia|egypt|india|vietnam|thailand|malaysia|indonesia|mexico|argentina|chile|peru|brazil|canada|united states|usa|australia|new zealand|south africa)\b/i;
+const SLOW_RAIL = /\b(portugal|greece|croatia|serbia|bosnia|montenegro|albania|north macedonia|romania|bulgaria|hungary|slovakia|slovenia|ireland|norway|finland|estonia|latvia|lithuania|poland|czechia|czech republic|morocco|tunisia|egypt|india|vietnam|thailand|malaysia|indonesia|mexico|argentina|chile|peru|brazil|canada|united states|usa|australia|new zealand|south africa|turkey|türkiye|ukraine|moldova|georgia|armenia|azerbaijan|sri lanka|pakistan|bangladesh|cambodia|myanmar|philippines|kenya|tanzania|colombia|ecuador|bolivia|cuba|calabria|puglia|apulia|basilicata|sicily|sicilia|sardinia|sardegna)\b/i;   // and the south of Italy, below the fast lines (Rome to Bari is over 4 hours)
 const slowRail = (a, b) => [a, b].some(c => SLOW_RAIL.test([c?.sub, c?.country, c?.name].filter(Boolean).join(' ')));   // either end: a long hop into Portugal or Poland leaves the fast lines at the border (Barcelona to Lisbon is 10 h or more, through Madrid)
-const slowRailOld = (a, b) => [a, b].every(c => SLOW_RAIL.test([c?.sub, c?.country, c?.name].filter(Boolean).join(' ')));   // the rule before Dec 29, only to spot a leg time it worked out by itself
+// Dec 30: in between, countries with quick but not 300 km/h trains, and hops over the Alps or the Pyrenees. Set against the quickest direct trains on
+// thetrainline.com, Dec 30: London-Edinburgh 4:05, Amsterdam-Berlin 5:30, Zurich-Milan 3:18, Vienna-Venice 6:52, Paris-Milan 6:42, Paris-Barcelona 6:50, Rome-Bari 4:14, Rome-Palermo 9:57
+const MID_RAIL = /\b(united kingdom|england|scotland|wales|germany|switzerland|austria|netherlands|the netherlands|sweden|denmark|luxembourg|liechtenstein|russia|israel)\b/i;
+const railMin = (km, a, b) => { const T = [a, b].map(c => [c?.sub, c?.country, c?.name].filter(Boolean).join(' ')), any = re => T.some(t => re.test(t)), one = re => re.test(T[0]) !== re.test(T[1]), dur = MODES.train.dur;
+  if (slowRail(a, b)) return dur(km, true) * (one(/\b(sicily|sicilia)\b/i) ? 2 : 1);   // the train crosses to Sicily by ferry
+  const channel = any(/\blondon\b/i) && any(/\b(france|belgium)\b/i), min = any(MID_RAIL) && !channel ? 25 + km / 120 * 60 : dur(km);
+  return min * (one(/\bitaly\b/i) && any(/\b(switzerland|austria|germany|france)\b/i) ? 1.65 : one(/\bspain\b/i) && any(/\bfrance\b/i) ? 1.4 : 1); };
 // Dec 29: a long train hop across a border into or out of a slow-rail country, with no direct train (Madrid to Lisbon since 2020, Munich to Zagreb,
 // Paris to Lisbon) can't be guessed well: the Where tab shows no time there, and the plan uses a cautious hidden estimate so the travel day isn't overfilled
 const railCountry = c => String(c?.country || String(c?.sub || '').split(',').pop() || '').trim().toLowerCase();
 const railUnsure = (a, b, km) => { const x = railCountry(a), y = railCountry(b); return !!x && !!y && x !== y && slowRail(a, b) && km >= 350; };
-const legMin = (mode, km, a, b) => mode !== 'train' ? MODES[mode].dur(km) : railUnsure(a, b, km) ? Math.max(480, MODES.train.dur(km, true) * 1.4) : MODES.train.dur(km, slowRail(a, b));
+const legMin = (mode, km, a, b) => mode !== 'train' ? MODES[mode].dur(km) : railUnsure(a, b, km) ? Math.max(480, MODES.train.dur(km, true) * 1.4) : railMin(km, a, b);
 function legFor(c) { const i = cityIndex(c.id); if (i <= 0) return null; const a = cities()[i - 1], km = Core.hav(a, c) / 1000;
   const L = (S.legs ||= {})[c.id] ||= { mode: km > 700 ? 'flight' : 'train' };
   if (!MODES[L.mode]) L.mode = km > 700 ? 'flight' : 'train'; const M = MODES[L.mode]; if (!L.dep) L.dep = M.dep; const est = r5(legMin(L.mode, km, a, c)), own = !L.booked && !L.typed;
   // a train time Amova worked out by itself under an earlier rule (or its hidden estimate for another hop) is worked out again; a time the traveller typed stays
-  const stale = L.mode === 'train' && own && L.dur !== est && (L.guess || [r5(M.dur(km, slowRailOld(a, c))), r5(M.dur(km, slowRail(a, c)))].includes(L.dur));
+  const stale = L.mode === 'train' && own && L.dur !== est && (L.guess || [r5(M.dur(km)), r5(M.dur(km, true))].includes(L.dur));
   if (!L.dur || L._m !== L.mode || stale) { if (L._m && L._m !== L.mode) delete L.typed; L.dur = est; L._m = L.mode; if (L.mode === 'train' && !L.booked && !L.typed && railUnsure(a, c, km)) L.guess = true; else delete L.guess; }
   const unsure = L.mode === 'train' && !L.booked && !L.typed && L.dur === est && railUnsure(a, c, km);
   return { ...L, from: a, to: c, km, M, unsure }; }
@@ -4905,6 +4911,7 @@ function printCheck() { const L = checkItems(), D = S.checked || {}, groups = [.
     <h1>✅ ${e(tripName())}</h1><p class="s">${e(t('Trip checklist'))} · ${L.filter(x => D[x.k]).length} / ${L.length}</p>
     ${groups.map(g => `<h2>${e(t(g))}</h2>${L.filter(x => x.g === g).map(x => `<div class="i ${D[x.k] ? 'done' : ''}"><span class="b">${D[x.k] ? '✓' : ''}</span><div>${e(x.t)}${x.sub ? `<small>${e(x.sub)}</small>` : ''}${x.link && x.link !== '#book' ? `<small><a href="${e(x.link)}">${e(x.link)}</a></small>` : ''}</div></div>`).join('')}`).join('')}
     <p class="f">amovatravel.com · ${e(t('Rules change: always confirm on the official government page before you travel.'))}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); track('check:print'); }
+const OFFICIAL = /^https:\/\/([\w-]+\.)*([\w-]+\.(gov|gov\.[a-z]{2}|go\.[a-z]{2}|gc\.ca|gouv\.[a-z]{2}|gob\.[a-z]{2}|govt\.nz|admin\.ch|gv\.at|europa\.eu)|gov\.[a-z]{2}|canada\.ca|europa\.eu|diplo\.de|esteri\.it)(\/|$)/i;   // government sites only
 const CHECK_SYS = `You write Amova's trip checklist. Given a trip (countries, dates, travellers by age group, pets, passport country), reply ONLY with JSON {"items":[{"g":"Entry rules|Health|Documents|Pet|Money|Local rules","t":"one specific, checkable item, max 20 words","sub":"why or when, max 15 words","link":"official government URL or empty"}]} with at most 12 items: visas or electronic travel authorisations (ETIAS, eTA, ESTA), passport validity, rules for children and pets entering, required vaccinations, customs limits, local driving permits. Only well-established rules; when unsure, say "check the official site". Never invent URLs: only official government domains you are sure of, otherwise empty.`;
 $('#checkIn').addEventListener('change', e => { const k = e.target.dataset.ck; if (!k) return; S.checked = S.checked || {}; if (e.target.checked) S.checked[k] = Date.now(); else delete S.checked[k]; save(); renderCheck(); const L = checkItems(); if (e.target.checked && L.length && L.every(x => S.checked[x.k])) toast('🎉 Everything on the list is done. Have a wonderful trip!'); });
 $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPrint')) { printCheck(); return; } const rm = e.target.closest('[data-ckrm]'); if (rm) { e.preventDefault(); const i = +rm.dataset.ckrm, M = S.checkMine || [], C = S.checked || {}; if (i >= 0 && i < M.length) { const was = M.map((_, j) => C['mine' + j]); M.splice(i, 1); was.splice(i, 1); Object.keys(C).filter(k => /^mine\d+$/.test(k)).forEach(k => delete C[k]); was.forEach((v, j) => { if (v) C['mine' + j] = v; }); S.checked = C; save(); renderCheck(); } return; } if (e.target.closest('[data-ckbook]')) { e.preventDefault(); $('#checkSheet').classList.remove('on'); openBook(); return; }
@@ -4912,7 +4919,8 @@ $('#checkIn').addEventListener('click', async e => { if (e.target.closest('#ckPr
   const b = e.target.closest('#ckAI'); if (!b) return; if (!aiOn()) { openPaywall('checkai'); return; } b.disabled = true; b.textContent = 'Checking the rules…';
   try { const raw = await aiCall([{ role: 'user', content: JSON.stringify({ countries: tripCountries(), cities: cities().map(c => c.name), start: S.settings.startDate, nights: cities().reduce((n, c) => n + nightsOf(c), 0), passport: passport() || 'unknown', travellers: famForAI() || [{ age: 'adult' }] }) }], CHECK_SYS);
     const body = raw.match(/\{[\s\S]*/)?.[0] || '{}'; let j; try { j = JSON.parse(body.match(/\{[\s\S]*\}/)?.[0] || '{}'); } catch (e) { const k = body.lastIndexOf('},'); j = k > 0 ? JSON.parse(body.slice(0, k + 1) + ']}') : { items: [] }; }   // a reply cut off mid-list keeps the items that came through whole
-    S.checkAI = (j.items || []).slice(0, 12).map(x => ({ g: String(x.g || 'Entry rules').slice(0, 30), t: String(x.t || '').slice(0, 160), sub: String(x.sub || '').slice(0, 120), link: /^https:\/\/[\w.-]+\.(gov|gc\.ca|gov\.uk|europa\.eu|gouv\.fr|gob\.es|admin\.ch|govt\.nz|gov\.au)(\/|$)/.test(x.link || '') ? x.link : '' })).filter(x => x.t);
+    if (!(j.items || []).some(x => x?.t)) throw new Error('');   // nothing usable came back: say so, and keep the rules found before
+    S.checkAI = (j.items || []).slice(0, 12).map(x => ({ g: String(x.g || 'Entry rules').slice(0, 30), t: String(x.t || '').slice(0, 160), sub: String(x.sub || '').slice(0, 120), link: OFFICIAL.test(x.link || '') ? x.link : '' })).filter(x => x.t);
     save(); track('check:ai'); } catch (x) { const m = String(x?.message || ''); toast(!m || /JSON|Unexpected|Expected|position/i.test(m) ? 'Could not check the rules right now. Try again in a moment.' : m); }   // never show a code message
   renderCheck(); });
 $('#checkIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ckAdd') $('#ckAddB').click(); });
@@ -5732,7 +5740,7 @@ async function applyBookings(items) {
     const cb = cityNear(B, isF ? 70 : 25), ca = A && cityNear(A, isF ? 70 : 25), mode = isF ? 'flight' : f.type;
     const depT = f.dep != null ? Core.fmt(f.dep) : null, mins = f.mins && f.mins > 0 ? f.mins : (f.dep != null && f.arr != null && f.arr > f.dep ? f.arr - f.dep : null);
     if (cb && ca && cb.id !== ca.id) {
-      S.legs[cb.id] = { ...(S.legs[cb.id] || {}), mode, dep: depT || MODES[mode].dep, dur: mins || r5(MODES[mode].dur(Core.hav(ca, cb) / 1000, slowRail(ca, cb))), _m: mode, fromHub: hubA?.name, toHub: hubB.name, no: f.no, booked: true };
+      S.legs[cb.id] = { ...(S.legs[cb.id] || {}), mode, dep: depT || MODES[mode].dep, dur: mins || r5(legMin(mode, Core.hav(ca, cb) / 1000, ca, cb)), _m: mode, fromHub: hubA?.name, toHub: hubB.name, no: f.no, booked: true };
       S.hubs[ca.id + ':' + mode] = [hubA, ...(S.hubs[ca.id + ':' + mode] || []).filter(h => h.name !== hubA.name)].slice(0, 3); S.hubs[cb.id + ':' + mode] = [hubB, ...(S.hubs[cb.id + ':' + mode] || []).filter(h => h.name !== hubB.name)].slice(0, 3);
       log.push(`${MODES[mode].e} ${f.no || MODES[mode].n} · ${ca.name} → ${cb.name}${depT ? ' · ' + depT : ''}`);
     } else if (cb && cities()[0]?.id === cb.id && !ca) {
@@ -5956,7 +5964,7 @@ async function askSend() {
 // ---- Voice: talk to Amova. Hands-free conversation: listen → the connected AI understands it, sets the trip up or changes it → Amova
 // re-plans → the answer is spoken → listen again. With ChatGPT connected, ChatGPT also turns speech into text (OpenAI transcription, the user's
 // own key). Claude's API takes no audio, so with Claude the browser's own speech service writes the words down and Claude does the rest.
-// Amova's server never receives the audio or what was said.
+// Amova's server never receives the audio; with Amova's own AI it does receive the words (the voice sheet and the privacy page say so).
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const BRIEF_SYS = `You turn a traveller's spoken trip description into settings for Amova, a day-by-day trip planner. The text is a speech transcript and may have recognition errors: read it charitably.
 Reply ONLY with JSON:
