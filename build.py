@@ -45,7 +45,7 @@ import ctasize   # smaller main coral buttons on phones and in the ChatGPT/Claud
 import nowho   # no Who tab: Who's coming on Where (Dec 29, 2026, owner asked; staging until the owner says live)
 import triptitle   # trip title: real trip names, rename, three looks to compare (Dec 29, 2026, owner asked; staging until the owner says live)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = ctasize.convert(firsttrip.convert(maplayers.convert(placelinks.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))))   # Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
+src = ctasize.convert(firsttrip.convert(maplayers.convert(placelinks.convert(askglow.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))), social=True))))))   # Ask Amova glow A and Follow Amova in the account menu: live on the owner's yes (pending); Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -82,9 +82,9 @@ def stage(s):
     s = wallet.convert(s)   # wallet and invitation link (staging until the owner says live)
     s = invitemail.convert(s)   # Share > invite by email (live too)
     s = fbcard.convert(s)   # feedback card after the first saved trip (live too)
-    s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (staging until the owner says live, Dec 29)
+    s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (live too, on the owner's yes)
     s = placelinks.convert(s)   # official website and ticket links on place cards (live too)
-    s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (staging until the owner says live, Dec 29)
+    s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (live too, on the owner's yes)
     s = maplayers.convert(s)   # map layers button (live too)
     s = firsttrip.convert(s)   # first trip steps and reward (live too)
     s = ctasize.convert(s)   # smaller main coral buttons on phones and in the ChatGPT/Claude window (live too)
