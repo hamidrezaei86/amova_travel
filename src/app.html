@@ -4249,7 +4249,7 @@ function memDownload(name, text, type) { const a = document.createElement('a'), 
 // a short written note in Amova's own words, when Amova AI is on; rewritten when the memory changes, at most every 6 hours
 async function memProse(force) { if (!aiOn()) return; const txt = memText(true); if (!txt) return; const h = txt.length + ':' + [...txt].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 0);
   const P = MEM.prose; if (P && P.h === h) return; if (!force && P && Date.now() - P.at < 6 * 3600e3) return;
-  try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 5000) }], 'You are Amova, a trip planner. Write 2 to 4 warm, plain sentences in the second person that sum up how this person travels, as a note you keep about them. No lists, no names of other people, no health details, no flattery. Reply with the sentences only.');
+  try { const raw = await aiCall([{ role: 'user', content: txt.slice(0, 5000) }], 'You are Amova, a trip planner. Write 2 to 4 warm, plain sentences in the second person that sum up how this person travels, as a note you keep about them. No lists, no names of other people, no health details, no flattery. Reply with the sentences only.' + (LX ? ' Write in ' + { zh: 'Simplified Chinese', ru: 'Russian', it: 'Italian' }[LANG] + '.' : ''));
     const t = String(raw || '').trim().slice(0, 700); if (t) { MEM.prose = { h, t, at: Date.now() }; memSave(); if ($('#memBox') && !$('#stab-memory').hidden) renderMemory(); } } catch (e) {} }
 const MEM_PROMPT = 'Please list everything you remember about how I like to travel: places and kinds of trips I enjoy, pace, budget, hotels, flights, food and diet, who I travel with (ages only, no names), things I avoid, and accessibility needs. One short line each, no names, no contact details.';
 const MEM_SRC = { you: 'You added', said: 'You told Amova', import: 'From another AI', iv: 'From an interview' };
@@ -4266,7 +4266,7 @@ function memRule(x) { let s = String(x || '').trim().replace(/^[-*•\d.)\s]+/, 
   if ((m = s.match(/^(?:i|we)\s+(\S+)(.*)$/i))) return memCap(mem3s(m[1])) + m[2];
   return memCap(s.replace(/^(please\s+)?(remember\s+(that\s+)?)/i, '')); }
 async function memStd(t) { t = String(t || '').trim(); if (!t) return [];
-  if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: t.slice(0, 6000) }], 'Rewrite what a traveller told their trip planner as memory notes in a standard form: short, no subject, present tense, capitalised, no full stop. Examples: "Avoids early flights", "Home airport: Vancouver (YVR)", "Vegetarian", "Prefers boutique hotels". One fact per note. Leave out names of other people, contact details and health details. Reply ONLY with JSON {"notes":["..."]}, at most 25 notes.');
+  if (aiOn()) { try { const raw = await aiCall([{ role: 'user', content: t.slice(0, 6000) }], 'Rewrite what a traveller told their trip planner as memory notes in a standard form: short, no subject, present tense, capitalised, no full stop. Examples: "Avoids early flights", "Home airport: Vancouver (YVR)", "Vegetarian", "Prefers boutique hotels". One fact per note. Leave out names of other people, contact details and health details. Reply ONLY with JSON {"notes":["..."]}, at most 25 notes.' + (LX ? ' Write the notes in ' + { zh: 'Simplified Chinese', ru: 'Russian', it: 'Italian' }[LANG] + '.' : ''));
     const n = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').notes; if (Array.isArray(n) && n.length) return n.map(memRule).filter(Boolean).slice(0, 25); } catch (e) {} }
   return t.split(/\n+|;\s*|(?<=[.!?])\s+/).map(memRule).filter(x => x && x.length < 200).slice(0, 25); }
 // adds notes, replacing a note about the same thing ("Home airport: …") instead of keeping both
@@ -4958,7 +4958,7 @@ function openCosts() {
     <div class="cdays">${T.perDay.map((v, d) => `<div><span>${ds[d] ? new Date(ds[d] + 'T12:00:00Z').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Day ' + (d + 1)}</span><b>${m(v)}</b></div>`).join('')}</div>`;
   if (pro) {
     const mx = Math.max(...Object.values(T.by));
-    h += `<div class="lbl">Where the money goes</div><div class="cbars">${Object.entries(T.by).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="cbar"><span>${esc(c)}</span><i style="width:${Math.max(3, v / mx * 100)}%"></i><b>${m(v)}</b></div>`).join('')}</div>`;
+    h += `<div class="lbl">Where the money goes</div><div class="cbars">${Object.entries(T.by).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="cbar"><span>${esc(LX && c === 'Food' ? 'Food costs' : c)}</span><i style="width:${Math.max(3, v / mx * 100)}%"></i><b>${m(v)}</b></div>`).join('')}</div>`;
     h += `<div class="lbl">Ways to save</div>` + (T.save.length ? T.save.map(x => `<div class="csave"><b>${esc(x.t)}</b><span>saves about ${m(x.s)}</span><small>${esc(x.how)}</small></div>`).join('')
       + `<p class="cnote">Up to <b>${m(T.save.reduce((s, x) => s + x.s, 0))}</b> less if you take them all.</p>` : '<p class="cnote">Nothing obvious to cut: this plan is already lean.</p>');
     const cats = [...new Set(T.lines.map(l => l.cat))];
@@ -4980,7 +4980,7 @@ function openCosts() {
     const keep = () => { const v = Math.max(0, Math.round(+String(i.value).replace(/[^\d.]/g, '') || 0)); if (l.own) { const x = (S.costCustom || []).find(y => y.id === l.own); if (x) x.amount = v; } else { S.costOver = { ...(S.costOver || {}), [l.k]: v }; } track('costs:edit'); sv(); };
     i.onkeydown = e => { if (e.key === 'Enter') keep(); if (e.key === 'Escape') openCosts(); }; i.onblur = keep; });
   $$('#costIn [data-crst]').forEach(b => b.onclick = () => { const k = b.dataset.crst; if (k.startsWith('own|')) S.costCustom = (S.costCustom || []).filter(x => 'own|' + x.id !== k); else if (S.costOver) delete S.costOver[k]; sv(); });
-  const ca = $('#cAddBtn'); if (ca) ca.onclick = () => { $('#cAdd').innerHTML = `<div class="cform"><input class="input" id="cLab" placeholder="What (e.g. travel insurance)"><input class="input" id="cVal" inputmode="decimal" placeholder="${esc(T.cur)}"><select class="input" id="cCat">${['Other', 'Stay', 'Travel between cities', 'Getting around', 'Food', 'Tickets', 'Car', 'Shopping'].map(c => `<option value="${c}">${c}</option>`).join('')}</select><button class="mini teal" id="cOk">Add</button></div>`;
+  const ca = $('#cAddBtn'); if (ca) ca.onclick = () => { $('#cAdd').innerHTML = `<div class="cform"><input class="input" id="cLab" placeholder="What (e.g. travel insurance)"><input class="input" id="cVal" inputmode="decimal" placeholder="${esc(T.cur)}"><select class="input" id="cCat">${['Other', 'Stay', 'Travel between cities', 'Getting around', 'Food', 'Tickets', 'Car', 'Shopping'].map(c => `<option value="${c}">${LX && c === 'Food' ? 'Food costs' : c}</option>`).join('')}</select><button class="mini teal" id="cOk">Add</button></div>`;
     $('#cLab').focus(); $('#cOk').onclick = () => { const v = Math.round(+String($('#cVal').value).replace(/[^\d.]/g, '') || 0), lab = $('#cLab').value.trim().slice(0, 80); if (!lab || !v) return toast('Add what it is and the amount');
       S.costCustom = [...(S.costCustom || []), { id: uid(), label: lab, amount: v, cat: $('#cCat').value }]; track('costs:add'); sv(); }; };
   const c = $('#costCsv'); if (c) c.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([costCsv(T)], { type: 'text/csv' })); a.download = 'amova-trip-costs.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
@@ -6624,7 +6624,7 @@ function reportEditor(d, local) { const o = ORG.org, tot = d.items.filter(i => i
     <button class="pill sm" data-xadd>+ Add an expense</button><div class="rtot"><span>Total</span><span>${money(tot, d.currency)}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${local ? '<button class="cta" data-rsave style="flex:1">Save report</button>' : `<button class="cta" data-rsend style="flex:1">Submit to ${esc(o?.name || 'company')}</button>`}<button class="pill" data-rprev>Preview PDF</button><button class="pill" data-rcancel>Cancel</button></div>`; }
 function repCard(x, owner, local) { return `<div class="rep"><div class="rh"><div><b>${esc(x.title)}</b><br><small style="color:var(--soft)">${owner ? esc(x.name) + ' · ' : ''}${esc(x.from || '')}${x.to ? ' to ' + esc(x.to) : ''} · ${x.items.length} expenses</small></div><div style="text-align:right"><b>${money(x.total, x.currency)}</b><br>${stBadge(x.status)}</div></div>${x.note ? `<small style="display:block;margin-top:6px">Note: ${esc(x.note)}</small>` : ''}
-  <div class="ra"><button class="mini" data-rpdf="${x.id}">Download PDF</button>${local ? `<button class="mini" data-rlcsv="${x.id}">CSV</button><button class="mini" data-rldel="${x.id}">Delete</button>` : ''}${owner && x.status !== 'paid' ? `${x.status !== 'approved' ? `<button class="mini" data-rst="${x.id}|approved">Approve</button>` : ''}<button class="mini" data-rst="${x.id}|paid">Mark paid</button>${x.status !== 'returned' ? `<button class="mini" data-rst="${x.id}|returned">Return</button>` : ''}` : ''}</div></div>`; }
+  <div class="ra"><button class="mini" data-rpdf="${x.id}">Download PDF</button>${local ? `<button class="mini" data-rlcsv="${x.id}">CSV</button><button class="mini" data-rldel="${x.id}">Delete</button>` : ''}${owner && x.status !== 'paid' ? `${x.status !== 'approved' ? `<button class="mini" data-rst="${x.id}|approved">Approve</button>` : ''}<button class="mini" data-rst="${x.id}|paid">Mark paid</button>${x.status !== 'returned' ? `<button class="mini" data-rst="${x.id}|returned">${LX ? 'Return report' : 'Return'}</button>` : ''}` : ''}</div></div>`; }
 function renderTeam() { const o = ORG.org, adm = isAdm(), main = ORG.role === 'owner', signed = !!cloudSess(), pending = localStorage.getItem(JOIN_KEY);
   let h = '<h2>Amova Business</h2>';
   if (teamTab === 'local') { const d = TEAMX.draft;
@@ -6830,7 +6830,7 @@ function aiSummary() { let t = `Here is my trip plan from Amova. Help me improve
   else t += '\nPlaces I picked: ' + stops().map(p => p.name).join(', ') + '\n';
   return t; }
 if (/[?&]dev=1/.test(location.search)) $('#gBox').style.display = '';   // developer-only: platform keys will live on the server
-function renderG() { $('#gKey').value = gkey() ? '••••••••' + gkey().slice(-4) : ''; $('#gState').innerHTML = gkey() ? '<span class="okc">On</span> — ratings, photos and reviews are shown.' : 'Off — free map data only.'; }
+function renderG() { $('#gKey').value = gkey() ? '••••••••' + gkey().slice(-4) : ''; $('#gState').innerHTML = gkey() ? '<span class="okc">' + (LX ? 'On now' : 'On') + '</span> — ratings, photos and reviews are shown.' : 'Off — free map data only.'; }
 $('#gSave').onclick = async () => { const v = $('#gKey').value.trim(); if (v.startsWith('••')) return; S.settings.gkey = v; save(); renderG(); for (const k in gCache) delete gCache[k];
   if (v) { try { await gNearby(cur() || cities()[0] || { lat: 41.9, lng: 12.5 }, ['cafe'], 300, 1); $('#gState').innerHTML = '<span class="okc">Key works ✓</span>'; Object.keys(S.hotelBy || {}).forEach(id => gHotels(id)); } catch (e) { $('#gState').innerHTML = '<span style="color:#a33a36">' + esc(e.message) + '</span>'; } } };
 
@@ -7435,13 +7435,20 @@ function ctry(n) { try { if (!CTRY) { CTRY = {}; const en = new Intl.DisplayName
 // In a translation $1 is the pattern's first piece (itself translated) and {1:ночь|ночи|ночей} picks the word form for that number: one form, two (1, other) or three (Russian).
 const lxForm = (n, f) => { const x = Math.abs(parseFloat(String(n).replace(',', '.'))); if (f.length < 2) return f[0]; if (f.length === 2) return f[x === 1 ? 0 : 1]; if (x % 1) return f[1]; const a = x % 10, b = x % 100; return a === 1 && b !== 11 ? f[0] : a > 1 && a < 5 && (b < 12 || b > 14) ? f[1] : f[2]; };
 const lxFill = (o, m, cy) => o.replace(/\{(\d):([^{}]*)\}|\$(\d)/g, (_, n, f, i) => n ? lxForm(m[n], f.split('|')) : cy && i === '1' ? ctry(m[i]) : t(m[i] || ''));
-let LXU = null, LXM = null;
-function lxT(s) { const k = s.trim(); if (!k) return s; const X = LX, put = v => s.replace(k, () => v), low = k.toLowerCase(), own = (o, x) => o && Object.prototype.hasOwnProperty.call(o, x) ? o[x] : null;
-  const w = own(X.text, k) ?? own(X.names, k) ?? own(X.text, low); if (w != null) return put(w);
-  for (const [re] of I18P) { const m = k.match(re), o = m && own(X.patterns, re.source); if (m) return o == null ? s : put(lxFill(o, m, CTRY_RE.test(re.source))); }
-  if (!LXM) LXM = Object.keys(X.patterns || {}).filter(p => !I18P.some(([re]) => re.source === p)).map(p => [new RegExp(p), X.patterns[p]]);   // patterns only these three languages have
-  for (const [re, o] of LXM) { const m = k.match(re); if (m) return put(lxFill(o, m)); }
+let LXU = null, LXP = null;
+// every pattern, the one with the most fixed words first, so "Back to the estimate for (.+)" wins over "Back (.+)"
+const lxPats = () => LXP || (LXP = Object.entries(LX.patterns || {}).map(([p, o]) => { let q = p; while (/\([^()]*\)/.test(q)) q = q.replace(/\([^()]*\)/g, ''); const own = I18P.find(([re]) => re.source === p); return { re: own ? own[0] : new RegExp(p), o, cy: CTRY_RE.test(p), n: q.replace(/\\.|[^\p{L}]/gu, '').length }; }).sort((a, b) => b.n - a.n || b.re.source.length - a.re.source.length));
+// small joins a word list can't know: a space between Chinese and Latin letters, "ad Amsterdam" and "al Cairo", "10 мая"
+const lxTidy = v => LANG === 'zh' ? v.replace(/([\u4e00-\u9fff])(?=[A-Za-z])/g, '$1 ').replace(/([A-Za-z])(?=[\u4e00-\u9fff])/g, '$1 ')
+  : LANG === 'it' ? v.replace(/(^|\s)a (?=A[a-z\u00e0-\u00ff])/g, '$1ad ').replace(/(^|\s)(a|da|di) Il (?=\p{Lu})/gu, (_, b, w) => b + { a: 'al', da: 'dal', di: 'del' }[w] + ' ') : v.replace(/(\d) май(?![а-яё])/g, '$1 мая');
+function lxT(s) { const k = s.trim(); if (!k) return s; const X = LX, low = k.toLowerCase(), own = (o, x) => o && Object.prototype.hasOwnProperty.call(o, x) ? o[x] : null, txt = x => own(X.text, x) ?? own(X.names, x) ?? own(X.text, x.toLowerCase());
+  const put = v => /^[,.:;，。：；、]/.test(v) ? s.trimStart().replace(k, () => v) : s.replace(k, () => v);
+  const w = txt(k); if (w != null) return put(w);
+  for (const { re, o, cy } of lxPats()) { const m = k.match(re); if (m) return put(lxTidy(lxFill(o, m, cy))); }
   const em = k.match(/^((?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D✓⚠])+\s+)(\S.*)$/u); if (em) { const r = lxT(em[2]); if (r !== em[2]) return put(em[1] + r); }   // an emoji in front of a known text
+  const note = k.match(/^([A-Z][^:]{2,40}): (.+)$/); if (note) { const h = txt(note[1]), P = note[2].split(', ').map(x => txt(x) ?? txt(x[0].toUpperCase() + x.slice(1))); if (h != null && P.every(x => x != null)) return put(h + (LANG === 'zh' ? '：' : ': ') + P.map(x => LANG === 'zh' ? x : x[0].toLowerCase() + x.slice(1)).join(LANG === 'zh' ? '、' : ', ')); }   // memory notes from the interview: "Packs: carry-on only"
+  const pre = k.startsWith('· ') ? '· ' : '', body = k.slice(pre.length), sep = body.includes(' · ') ? ' · ' : /^\d+ [^,]+(, \d+ [^,]+)+$/.test(body) ? ', ' : '';   // several facts in one line, each on its own
+  if (sep || pre) { const r = pre + (sep ? body.split(sep) : [body]).map(x => lxT(x)).join(sep === ', ' && LANG === 'zh' ? '，' : sep); if (r !== k) return put(r); }
   if (!/\d/.test(k)) return s; if (!LXU) LXU = (X.units || []).map(([r, f, o]) => [new RegExp(r, f), o]);
   let r = s; for (const [re, o] of LXU) r = r.replace(re, (...a) => lxFill(o, a)); return r; }
 // a city typed in the traveler's own language ("巴黎", "Париж", "Parigi") is searched under the name the map knows; the start of a name is enough
