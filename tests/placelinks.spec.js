@@ -56,8 +56,8 @@ test('a place saved without a page id gets its links from the Wikipedia page fou
   expect(errors).toEqual([]); });
 
 test('the links are in every language and stay inside the card, right to left too', async ({ page }) => {
-  await start(page);
-  for (const [l, t] of [['fr', 'Billetterie'], ['es', 'Entradas'], ['fa', 'خرید بلیت'], ['ar', 'شراء تذكرة']]) {
+  test.slow(); await start(page);
+  for (const [l, t] of [['fr', 'Billetterie'], ['es', 'Entradas'], ['fa', 'خرید بلیت'], ['ar', 'شراء تذكرة'], ['zh', '购票'], ['ru', 'Купить билет'], ['it', 'Acquista biglietto']]) {
     await page.evaluate(l => localStorage.setItem('amova_lang', l), l); await page.reload(); await page.waitForFunction(() => typeof go === 'function' && map && mapOK, null, { timeout: 15000 });
     await page.evaluate(() => go('explore')); await card(page, '11');
     await expect(page.locator('.pppop .plk a').nth(1)).toHaveText(t);

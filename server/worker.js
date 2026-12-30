@@ -596,7 +596,7 @@ export default {
         if (overCap(req, 'guide')) return tooMany(req, 'guide');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.json().catch(() => ({})), name = String(b.name || '').slice(0, 120).trim(), wid = /^\d{1,12}$/.test(String(b.wid || '')) ? String(b.wid) : '';
-        const lang = ['en', 'fr', 'es', 'fa', 'ar'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
+        const lang = ['en', 'fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it'].includes(b.lang) ? b.lang : 'en', kids = !!b.kids, city = String(b.city || '').slice(0, 80);
         if (!name) return json(req, { error: 'name needed' }, 400);
         const gk = 'guide2:' + lang + ':' + (kids ? 'k' : 'a') + ':' + (wid || await sha((name + '|' + city).toLowerCase()));
         const hit = await env.AMOVA.get(gk); if (hit) { try { const h = JSON.parse(hit); if (guideOk(h.text, lang, kids) && (h.by === 'claude' || !env.ANTHROPIC_KEY || Date.now() - (h.at || 0) < 6 * 3600e3) && (!wid || sameTitle(h.name, name))) return json(req, h); } catch (x) {} }   // a guide kept cut short, as plain Wikipedia text, as an error message or under another place's name is written again
@@ -611,7 +611,7 @@ export default {
         if (!facts) return json(req, { error: 'nothing known about this place yet' }, 404);
         let text = '', by = 'wikipedia';
         if (env.ANTHROPIC_KEY) { try {
-          const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic' }[lang];
+          const LN = { en: 'English', fr: 'French', es: 'Spanish', fa: 'Persian (Farsi)', ar: 'Arabic', zh: 'Mandarin Chinese, in simplified characters (count about two characters for each word asked for)', ru: 'Russian', it: 'Italian' }[lang];
           const sys = `You are Amova's audio guide. Write what a warm, expert local guide would say aloud at this place, in ${LN}. ${kids ? 'Listeners include young children: about 200 words, told as a story, with one simple "can you find…" game, and nothing frightening.' : 'About 330 words: the story behind the place, what to look at first, one detail most visitors miss, and one practical tip (where to stand, the best view or photo).'} Use only facts from the notes; never invent dates, names or numbers. Plain spoken prose: no headings, lists, symbols or stage directions. Always finish your last sentence. If the notes are not about this place, reply with only the word NOMATCH.`;
           const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: lang === 'en' ? 1400 : 2400, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: `Place: ${place}${city ? ', ' + city : ''}\n\nNotes (Wikipedia):\n${facts.slice(0, 5000)}` }] }) });   // Haiku 5.5 thinks by default and its thinking used up the old 900-token room, so guides stopped mid-sentence: thinking off (a plain writing job) and room for the whole guide (Farsi and Arabic need more tokens per word)
           const j = await r.json(); let t = (j.content || []).map(c => c.text || '').join('').trim();
@@ -630,7 +630,7 @@ export default {
         if (!FREE_NOW) { const og = await orgOf(env, uid); if (!(await proOf(env, uid)) && !(og && (await bizPlan(env, og)).active)) return json(req, { error: 'Trip Pass or Pro', pro: false }, 402); }
         const b = await req.json().catch(() => ({})), text = String(b.text || '').slice(0, 3400).trim(); if (text.length < 20) return json(req, { error: 'text needed' }, 400);
         // Hamid's own voices are Amova's brand voice and never narrate guides (his rule, 23 Dec 2026). Each kind of place has its own narrator and tone.
-        const v = GUIDE_VOICES[b.mood] || (b.lang === 'en' || !b.lang ? GUIDE_VOICES.default : null);
+        const v = ['zh', 'ru', 'it'].includes(b.lang) ? null : GUIDE_VOICES[b.mood] || (b.lang === 'en' || !b.lang ? GUIDE_VOICES.default : null);   // Chinese, Russian and Italian are never recorded: the phone's own voice reads them
         if (!v) return json(req, { error: 'no narrator for this language yet' }, 503);
         const voice = v.voice, model = GUIDE_VOICES[b.mood] ? 'eleven_v4' : 'eleven_multilingual_v2', ak = 'gaud:' + await sha(voice + '|' + model + '|' + text);
         const audioOut = buf => new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', ...cors(req) } });

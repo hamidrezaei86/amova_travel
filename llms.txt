@@ -1,6 +1,6 @@
 # Amova Travel
 
-> Amova Travel (amovatravel.com) is a web trip planner by Amova Solutions Inc. (North Vancouver, Canada). You add the cities you're visiting and your dates; Amova builds a day-by-day itinerary ordered around opening hours, travel times, meals and breaks, then guides you stop by stop, offline too. It works in any phone or computer browser, with an Android app, in English, French, Spanish, Farsi and Arabic.
+> Amova Travel (amovatravel.com) is a web trip planner by Amova Solutions Inc. (North Vancouver, Canada). You add the cities you're visiting and your dates; Amova builds a day-by-day itinerary ordered around opening hours, travel times, meals and breaks, then guides you stop by stop, offline too. It works in any phone or computer browser, with an Android app, in English, French, Spanish, Italian, Russian, simplified Chinese, Farsi and Arabic.
 
 Key facts:
 - Day-by-day plans: opening hours, rain-aware days, book-ahead warnings, guided days, printable day sheets, sharing and the full cost breakdown.
