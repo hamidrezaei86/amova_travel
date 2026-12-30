@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -664,13 +664,27 @@ $('#pace').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) retu
 
 
 // ================= feedback =================
+// What goes with a note, so a fault can be found again: the open trip's name, cities and dates, the screen, language, time zone and window size.
+// The server adds the account (from the session) and the device (from the browser). Never location, payments or fellow travelers. The privacy page lists it (#feedback).
+function fbTrip() { if (!cities().length) return {}; try { const m = tripMeta(tripSnap()), row = S.tripId && TLIB.find(x => x.id === S.tripId), names = cities().map(c => String(c.name || '')); return { trip: (m.start ? String(row?.name || m.name || '') : names.join(' + ')).slice(0, 120), cities: cities().slice(0, 20).map(c => String(c.name || '').slice(0, 40)), start: m.start || '', end: m.start ? isoDay(new Date(Date.parse(m.start + 'T00:00:00Z') + (+m.nights || 0) * 864e5)) : '' }; } catch (e) { return {}; } }   // a trip that can't be read never stops the note
+const fbSigned = () => { const t = cloudSess(); return !!t && +t.split('.')[1] > Date.now() / 1000; };   // signed in as the server sees it: a session that has not run out
+function sendFeedback(m, mail, via) {
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const ctx = { via: via || 'typed', lang: LANG, tz, view: innerWidth + 'x' + innerHeight, ...(window.AMOVA_EMBED && window.openai ? { host: 'chatgpt' } : {}), ...(TEST ? { test: 1 } : {}), ...fbTrip() };
+  return apiFetch('/feedback', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m, mail: String(mail || '').slice(0, 120), v: window.AMOVA_V, step: S.step, cities: cities().length, ctx }) }, 15000);
+}
+function fbSentWith() {   // the line under the box: says what goes along, in the words that are true for this person
+  const me = fbSigned(), trip = cities().length > 0;
+  return me && trip ? "Sent with your name and email, this trip, and the screen and device you're on." : me ? "Sent with your name and email, and the screen and device you're on." : trip ? "Sent with this trip, and the screen and device you're on." : "Sent with the screen and device you're on.";
+}
+const fbNoteHtml = () => `<span>${esc(fbSentWith())}</span> <a href="https://amovatravel.com/privacy.html#feedback" target="_blank" rel="noopener">See details</a>`;
 function openFeedback() {
-  const fbWhere = { where: 'Where', who: 'Who', explore: 'Explore', stay: 'Stay', plan: 'Plan', go: 'Go' }[S.step] || 'Amova';
+  let via = 'typed';
   $('#fbIn').innerHTML = `<h2>Send feedback</h2><p style="color:var(--soft);margin-top:-4px">Tell us what worked, what broke or what you wish Amova did. It goes straight to the person who builds it.</p>
     <div class="fbf"><label for="fbMsg">Your message</label>
     <div class="fbbox"><textarea id="fbMsg" rows="4" maxlength="2000" placeholder="What worked, what broke, what you wish it did"></textarea>
       <button class="fbmic" type="button" id="fbMic" aria-label="Speak your message" title="Speak your message" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
-    <small class="fbnote" id="fbNote">Sent with a note that you were on ${esc(fbWhere)}.</small>
+    <small class="fbnote" id="fbNote">${fbNoteHtml()}</small>
     <label for="fbMail">Email, if you'd like a reply (optional)</label><input id="fbMail" class="fbmail" type="email" autocomplete="email" value="${esc(S.account?.email || '')}"></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="cta teal" id="fbSend">Send</button><button class="cta ghost" data-close>Cancel</button></div>`;
   const ta = $('#fbMsg'), grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(320, Math.max(120, ta.scrollHeight)) + 'px'; }; ta.addEventListener('input', grow);
@@ -680,14 +694,14 @@ function openFeedback() {
     const stop = () => { try { rec && rec.stop(); } catch (e) {} };
     mic.onclick = () => { if (rec) return stop();
       rec = new SR(); rec.lang = (typeof LOC === 'string' && LOC) || navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true; base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
-      rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = (base + t).slice(0, 2000); grow(); };
+      rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = (base + t).slice(0, 2000); if (t.trim()) via = 'voice'; grow(); };
       rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Allow the microphone to speak your message'); };
-      rec.onend = () => { rec = null; mic.classList.remove('on'); mic.setAttribute('aria-label', 'Speak your message'); $('#fbNote').textContent = `Sent with a note that you were on ${fbWhere}.`; };
+      rec.onend = () => { rec = null; mic.classList.remove('on'); mic.setAttribute('aria-label', 'Speak your message'); $('#fbNote').innerHTML = fbNoteHtml(); };
       try { rec.start(); mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop listening'); $('#fbNote').textContent = 'Listening… tap the microphone to stop.'; } catch (e) { rec = null; } };
     $('#fbSheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) stop(); }); }
   $('#fbSend').onclick = async () => { const m = $('#fbMsg').value.trim(); if (m.length < 3) return toast('Write a few words first'); const fm = $('#fbMail').value.trim(); if (fm && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fm)) { $('#fbMail').focus(); return toast('Check the email address, or leave it empty'); }
     $('#fbSend').disabled = true;
-    try { const r = await fetchT(API + '/feedback', 15000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ m, mail: $('#fbMail').value.trim().slice(0, 120), v: window.AMOVA_V, step: S.step, cities: cities().length }) });
+    try { const r = await sendFeedback(m, $('#fbMail').value.trim(), via);
       if (!r.ok) throw 0; $('#fbSheet').classList.remove('on'); if (typeof window.fbThanks === 'function') window.fbThanks(); else toast('Thanks — feedback sent'); }
     catch (e) { $('#fbSend').disabled = false; toast('Could not send. Check your connection and try again.'); } };
   $('#fbSheet').classList.add('on'); setTimeout(() => $('#fbMsg')?.focus(), 80);
@@ -3111,7 +3125,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5337,7 +5352,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -5627,6 +5642,11 @@ add({
   'Could not check the rules right now. Try again in a moment.': ['Impossible de vérifier les règles pour le moment. Réessayez dans un instant.', 'No se pudieron revisar las normas ahora. Inténtalo de nuevo en un momento.', 'فعلاً نشد قوانین را بررسی کرد. چند لحظهٔ دیگر دوباره امتحان کنید.', 'تعذّر التحقق من القواعد الآن. حاول مجددًا بعد لحظة.'],
   // feedback
   'What worked, what broke, what you wish it did': ["Ce qui a marché, ce qui a cassé, ce que vous aimeriez qu'il fasse", 'Qué funcionó, qué falló, qué te gustaría que hiciera', 'چه چیزی خوب کار کرد، چه چیزی خراب شد، دوست داشتید چه کاری بکند', 'ما الذي نجح، وما الذي تعطّل، وما الذي تتمنى أن يفعله'],
+  "Sent with your name and email, this trip, and the screen and device you're on.": ["Envoyé avec votre nom et votre e-mail, ce voyage, ainsi que l'écran et l'appareil que vous utilisez.", 'Se envía con tu nombre y correo, este viaje, y la pantalla y el dispositivo que usas.', 'همراه با نام و ایمیل شما، این سفر، و صفحه و دستگاهی که از آن استفاده می‌کنید فرستاده می‌شود.', 'يُرسل مع اسمك وبريدك الإلكتروني وهذه الرحلة والشاشة والجهاز اللذين تستخدمهما.'],
+  "Sent with your name and email, and the screen and device you're on.": ["Envoyé avec votre nom et votre e-mail, ainsi que l'écran et l'appareil que vous utilisez.", 'Se envía con tu nombre y correo, y la pantalla y el dispositivo que usas.', 'همراه با نام و ایمیل شما، و صفحه و دستگاهی که از آن استفاده می‌کنید فرستاده می‌شود.', 'يُرسل مع اسمك وبريدك الإلكتروني والشاشة والجهاز اللذين تستخدمهما.'],
+  "Sent with this trip, and the screen and device you're on.": ["Envoyé avec ce voyage, ainsi que l'écran et l'appareil que vous utilisez.", 'Se envía con este viaje, y la pantalla y el dispositivo que usas.', 'همراه با این سفر، و صفحه و دستگاهی که از آن استفاده می‌کنید فرستاده می‌شود.', 'يُرسل مع هذه الرحلة والشاشة والجهاز اللذين تستخدمهما.'],
+  "Sent with the screen and device you're on.": ["Envoyé avec l'écran et l'appareil que vous utilisez.", 'Se envía con la pantalla y el dispositivo que usas.', 'همراه با صفحه و دستگاهی که از آن استفاده می‌کنید فرستاده می‌شود.', 'يُرسل مع الشاشة والجهاز اللذين تستخدمهما.'],
+  'See details': ['Voir le détail', 'Ver detalles', 'جزئیات', 'عرض التفاصيل'],
   'Speak your message': ['Dicter votre message', 'Dicta tu mensaje', 'پیامتان را بگویید', 'قل رسالتك بصوتك'],
   'Stop listening': ["Arrêter l'écoute", 'Dejar de escuchar', 'توقف شنیدن', 'إيقاف الاستماع'],
   'Listening… tap the microphone to stop.': ["À l'écoute… touchez le micro pour arrêter.", 'Escuchando… toca el micrófono para parar.', 'در حال شنیدن… برای توقف روی میکروفون بزنید.', 'جارٍ الاستماع… اضغط الميكروفون للإيقاف.'],
@@ -5725,7 +5745,6 @@ add({
   [/^(.+): airline-approved hard crate, direct flight if you can, and check summer heat rules for pets in the hold$/, ['$1 : caisse rigide homologuée par la compagnie, vol direct si possible, et vérifiez les règles de chaleur en été pour les animaux en soute', '$1: transportín rígido aprobado por la aerolínea, vuelo directo si puedes, y revisa las normas de calor en verano para mascotas en bodega', '$1: قفس سخت مورد تأیید شرکت هواپیمایی، در صورت امکان پرواز مستقیم، و قوانین گرمای تابستان برای حیوانات در انبار هواپیما را بررسی کنید', '$1: قفص صلب معتمد من شركة الطيران، ورحلة مباشرة إن أمكن، وتحقّق من قواعد حرّ الصيف للحيوانات في عنبر الشحن']],
   [/^(.+): food, bowls, leash, waste bags, and the vet's phone number$/, ['$1 : nourriture, gamelles, laisse, sacs à déjections et le numéro du vétérinaire', '$1: comida, cuencos, correa, bolsas para excrementos y el teléfono del veterinario', '$1: غذا، ظرف، قلاده، کیسهٔ فضولات و شمارهٔ دامپزشک', '$1: طعام وأوعية ومقود وأكياس فضلات ورقم الطبيب البيطري']],
   // feedback
-  [/^Sent with a note that you were on (.+)\.$/, ["Envoyé avec une note indiquant l'onglet : $1.", 'Se envía con una nota de la pestaña en la que estabas: $1.', 'همراه با یادداشتی دربارهٔ برگه‌ای که در آن بودید فرستاده می‌شود: $1.', 'يُرسل مع ملاحظة بالتبويب الذي كنت فيه: $1.']],
   [/^Thank you, (.+)\.$/, ['Merci, $1.', 'Gracias, $1.', 'سپاس، $1.', 'شكرًا لك يا $1.']],
   // Ask Amova
   [/^(\d+) of (\d+) AI requests left for this trip$/, ['$1 demandes IA sur $2 restantes pour ce voyage', 'Quedan $1 de $2 consultas de IA para este viaje', '$1 از $2 درخواست هوش مصنوعی برای این سفر باقی مانده', 'تبقّى $1 من $2 طلبات ذكاء اصطناعي لهذه الرحلة']],
@@ -6210,7 +6229,7 @@ function ppWiki(x) { const k = (x.wid || '') + '|' + x.name; if (PPW[k]) return 
         const co = pg.coordinates?.[0], byId = q.startsWith('pageids'); if (co ? Core.hav({ lat: co.lat, lng: co.lon }, x) > 1500 : !byId) continue;   // a page found by name counts only when Wikipedia places it here
         const intro = pg.extract.split(/\n==[^=]/)[0], m = pg.extract.match(/\n==\s*(History|Histoire|Historia|Storia|История|历史|歷史|تاریخچه|تاریخ|تاريخ)[^=\n]*==\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
         const hist = m ? m[2].replace(/^=+[^=\n]+=+\s*$/gm, '') : '';
-        return { about: ppSents(intro, 3, 520), history: ppSents(hist, 3, 560), url: pg.fullurl || '', lang: l }; } catch (e) {} }
+        return { about: ppSents(intro, 3, 520), history: ppSents(hist, 3, 560), url: pg.fullurl || '', lang: l, pid: l === 'en' ? pg.pageid : 0 }; } catch (e) {} }
     return null; })().then(r => { if (!r && !navigator.onLine) delete PPW[k]; return r; })); }
 async function ppGuideHistory(x) { try { if (LANG !== 'en' || typeof agFind !== 'function') return ''; const e = agFind({ ...x, city: x.city || cur()?.id }); if (!e) return ''; const g = await agLoad(e); if (!g?.script) return '';
   const ps = g.script.split(/\n\s*\n/).slice(1), score = p => (p.match(/\b(century|centuries|built|founded|BC|AD|emperor|king|queen|pope|rebuilt|ruled|years? ago|medieval|ancient)\b/gi) || []).length;
@@ -6245,7 +6264,7 @@ function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?
   const hx = o.ref?.x, rate = hx?.rate && !hx.rate.none ? `${money(hx.rate.night, hx.rate.cur)} per night` : '', hd = d?.h || {};
   const chips = o.pk === 'place' ? '' : [hd.rating ? `<span class="sc">${(+hd.rating).toFixed(1)} / 10</span>` : '', hd.reviewCount ? `<span>${(+hd.reviewCount).toLocaleString()} reviews</span>` : '', rate ? `<span>${esc(rate)}</span>` : '', hx?.walk ? `<span>🚶 ~${Math.max(1, hx.walk)} min to your picks</span>` : ''].filter(Boolean).join('');
   return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${body}</div>
+    <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${plkHtml(o)}${body}</div>
     <div class="pbfoot">${ppFootHtml(o)}</div></div>`; }
 async function ppOpen(o) { if (!ppIs(o)) return; const ae = document.activeElement; PPB.back = ae && !ae.closest?.('.pppop') && ae !== document.body ? ae : null; popup?.remove(); const sh = ppSheet(); PPB.o = o; PPB.d = null;
   $('#ppIn').innerHTML = ppBigHtml(o, null); sh.classList.add('on'); $('#ppIn').scrollTop = 0; setTimeout(() => $('#ppIn .pbx')?.focus({ preventScroll: true }), 50);
@@ -6255,5 +6274,47 @@ async function ppOpen(o) { if (!ppIs(o)) return; const ae = document.activeEleme
   if (PPB.o !== o) return; PPB.d = d; const sc = $('#ppIn').scrollTop; const hadF = $('#ppIn').contains(document.activeElement); $('#ppIn').innerHTML = ppBigHtml(o, d); $('#ppIn').scrollTop = sc; if (hadF) $('#ppIn .pbx')?.focus({ preventScroll: true }); }
 // buttons on the map card (the card is inside the map, so these run before the map sees the click)
 document.addEventListener('click', e => { const c = e.target.closest('.pppop .pprev.ppx'); if (!c || !PP) return; e.stopPropagation();
-  if (e.target.closest('[data-ppadd]')) return ppToggle(PP); if (e.target.closest('[data-ppstay]')) return ppStay(PP); if (e.target.closest('button[disabled]')) return; ppOpen(PP); }, true);
+  if (e.target.closest('[data-ppadd]')) return ppToggle(PP); if (e.target.closest('[data-ppstay]')) return ppStay(PP); if (e.target.closest('button[disabled],.plk a')) return; ppOpen(PP); }, true);
+
+// ===== official website and ticket links on place cards (tools/placelinks.py) =====
+const PLK_V = '1', PLK = { on: null, all: null };   // all: page id -> { n, w, t, b }
+function plkLoad() { if (PLK.on) return PLK.on;
+  const get = (u, ms) => fetchT(u, ms).then(r => r.ok ? r.json() : null).catch(() => null);
+  return (PLK.on = Promise.all([get('place-links.json?v=' + PLK_V, 12000), get(API + '/place-links/off', 4000)]).then(([a, off]) => {
+    if (!a?.places) { PLK.on = null; return; }   // offline or an error: no links now, tried again with the next card
+    const bad = new Set(off?.off || []), all = {};
+    for (const [k, p] of Object.entries(a.places)) { const w = bad.has(p.w) ? '' : p.w, t = p.t && !bad.has(p.t) ? p.t : ''; if (w || t) all[k] = { ...p, w, t }; }
+    PLK.all = all; })); }
+const plkSafe = u => { try { return new URL(u).protocol === 'https:' ? u : ''; } catch (e) { return ''; } };
+const plkNum = w => /^\d+$/.test(String(w || '')) ? String(w) : '';   // places from OpenStreetMap have ids of their own (o123)
+const PLK_ID = new WeakMap();   // a stop with no page id: the Wikipedia page found for it by name and spot
+function plkOf(x) { return x && x.type !== 'base' && PLK.all?.[String(plkNum(x.wid) || PLK_ID.get(x) || '')] || null; }
+const PLK_I = { w: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z"/></svg>',
+  t: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a1.9 1.9 0 0 0 0 3.8v1.6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a1.9 1.9 0 0 0 0-3.8z"/><path d="M14.5 7v1.5M14.5 11.25v1.5M14.5 15.5V17"/></svg>' };
+const plkSay = t => { if (typeof LX !== 'undefined' && LX) return LX.text?.[t] || t; const L = typeof I18N === 'object' && I18N[t], i = ['fr', 'es', 'fa', 'ar'].indexOf(LANG); return L && i >= 0 && L[i] || t; };   // the link's words with the place's name, for screen readers
+function plkRow(p) { if (!p) return ''; const a = (u, i, t) => (u = plkSafe(u)) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(plkSay(t) + ': ' + p.n)}">${PLK_I[i]}<span>${t}</span></a>` : '';
+  const h = a(p.w, 'w', 'Website') + a(p.t, 't', p.b ? 'Book a visit' : 'Buy ticket'); return h ? `<div class="plk">${h}</div>` : ''; }
+function plkHtml(o) { return o?.pk === 'place' ? plkRow(plkOf(ppSrc(o))) : ''; }
+// the small map card: the links sit just above its buttons
+const _plkCard = pinCard; pinCard = function (o) { const h = _plkCard.apply(this, arguments), l = plkHtml(o); return l ? h.replace('<div class="ppact">', () => l + '<div class="ppact">') : h; };
+const plkWait = (o, redo) => { if (PLK.all || o?.pk !== 'place') return; plkLoad().then(() => { if (plkHtml(o)) redo(); }); };
+// the map puts a new card in its place a moment after it is made: measured before that, it seemed to be at the top left and the map moved the wrong way
+const _plkFit = ppFit; ppFit = function () { requestAnimationFrame(() => requestAnimationFrame(() => _plkFit())); };
+const _plkShow = pinShow; pinShow = function (o) { const r = _plkShow.apply(this, arguments); plkHold(); plkWait(o, () => { ppUpdate(o); ppFit(); }); return r; };
+// On a phone the card always hangs above its pin, and is fitted again when it grows (links, a picture or a text that arrives later):
+// left to itself a taller card near the top turned under its pin, behind the trip panel.
+function plkHold() { if (!popup || !isMobile()) return; const mine = popup, el = mine.getElement(); if (!el || !mine.options) return;
+  Object.defineProperty(mine.options, 'anchor', { configurable: true, enumerable: true, get() { const x = map.project(mine.getLngLat()).x, w = el.offsetWidth / 2, W = map.getContainer().clientWidth; return 'bottom' + (x < w ? '-left' : x > W - w ? '-right' : ''); } });
+  mine.setOffset(20); if (!window.ResizeObserver) return;
+  let h = el.offsetHeight; const ro = new ResizeObserver(() => { if (mine !== popup || !el.isConnected) return ro.disconnect(); if (Math.abs(el.offsetHeight - h) > 1) { h = el.offsetHeight; ppFit(); } }); ro.observe(el); }
+// the larger card draws the links itself; when the list comes later they slip in under the name
+const _plkOpen = ppOpen; ppOpen = function (o) { const r = _plkOpen.apply(this, arguments);
+  plkWait(o, () => { const b = $('#ppIn .pbb'); if (PPB.o !== o || !b || b.querySelector('.plk')) return; (b.querySelector('.pbchips') || b.querySelector('.pbsub') || b.querySelector('h2')).insertAdjacentHTML('afterend', plkHtml(o)); }); return r; };
+const _plkWiki = ppWiki; ppWiki = async function (x) { const w = await _plkWiki.apply(this, arguments); if (w?.pid && !plkNum(x.wid)) PLK_ID.set(x, w.pid); return w; };
+// the place sheet opened from the plan
+const _plkPlace = openPlace; openPlace = function (id) { const r = _plkPlace.apply(this, arguments), p = pById(id);
+  const put = () => { const el = $('#placeIn'); if (!p || el.dataset.id !== String(id) || el.querySelector('.plk')) return; const l = plkRow(plkOf(p)); if (l) el.querySelector('h2')?.insertAdjacentHTML('afterend', l); };
+  put(); if (!PLK.all) plkLoad().then(put); return r; };
+setTimeout(() => (window.requestIdleCallback || setTimeout)(() => plkLoad()), 3000);   // ready before the first card opens
+if (typeof I18N === 'object') Object.assign(I18N, { 'Buy ticket': ['Billetterie', 'Entradas', 'خرید بلیت', 'شراء تذكرة'], 'Book a visit': ['Réserver', 'Reservar', 'رزرو بازدید', 'احجز زيارة'] });   // Website is there already
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
