@@ -27,7 +27,7 @@ JS = r"""
   const K = 'amova.fbask';
   const done = () => { try { return !!localStorage.getItem(K); } catch (e) { return true; } };
   const mark = v => { try { localStorage.setItem(K, v); } catch (e) {} };
-  const busy = () => !!document.querySelector('.sheet.on, #fbThanks');
+  const busy = () => !!document.querySelector('.sheet.on, #fbThanks') || !!window.ftOpen?.();   // the first-trip steps come first (tools/firsttrip.py)
   let shown = false;
   function show() {
     if (shown || done() || document.getElementById('fbCard')) return; shown = true;
