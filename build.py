@@ -10,6 +10,14 @@ apps copy index.html when they are synced (ios-app, npm run sync).
 import sys, re, pathlib, hashlib
 root = pathlib.Path(__file__).resolve().parent
 raw = (root / 'src/app.html').read_text(encoding='utf-8')
+# Chinese, Russian and Italian: src/lang/<code>.json -> assets/lang/<code>.js, loaded only by travellers who use that language.
+# The file name stays the same between releases (the copy inside chat apps may be older than the site); ?v= changes with the words.
+import json
+(root / 'assets/lang').mkdir(parents=True, exist_ok=True); _lx = ''
+for f in sorted((root / 'src/lang').glob('*.json')):
+    body = 'window.AMOVA_LX=' + json.dumps({'lang': f.stem, **json.loads(f.read_text(encoding='utf-8'))}, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    (root / 'assets/lang' / (f.stem + '.js')).write_text(body, encoding='utf-8'); _lx += body
+raw = raw.replace("window.AMOVA_LX_V = ''", f"window.AMOVA_LX_V = '{hashlib.sha256(_lx.encode()).hexdigest()[:8]}'", 1)
 # error reports carry the build they came from: a stamp made from the app source and the design files, so it changes only when the code does
 _v = hashlib.sha256((raw + ''.join((root / 'tools' / f).read_text(encoding='utf-8') for f in ('bentopass.py', 'darkmode.py'))).encode()).hexdigest()[:10]
 raw = re.sub(r"window\.AMOVA_V = '[^']*'", f"window.AMOVA_V = 'b-{_v}'", raw, count=1)
@@ -31,8 +39,9 @@ import aiorb       # Lagoon Aurora AI orb colours (live Dec 26, 2026: owner said
 import askicons    # Ask Amova icon Peak, light and dark versions (live Dec 26, 2026: owner said "Yes, make all of them live.")
 import audioguide   # Audio Guide in Explore, the place card and Plan, with checked guides from audio-guides/ (live Dec 23, 2026: owner said "Put it live")
 import pincards   # map pin cards: Add to plan / Stay here, a larger card with history or guest reviews (live Dec 23, 2026: owner said "Put it live")
+import ctasize   # smaller main coral buttons on phones and in the ChatGPT/Claude window (Dec 29, 2026, owner asked)
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = maplayers.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True)))))))))   # Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
+src = ctasize.convert(maplayers.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))   # Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -72,6 +81,7 @@ def stage(s):
     s = acctmenu.convert(s, social=True)   # account button and menu (live too); social=True: Follow Amova in the menu, social rows out of Help (staging until the owner says live, Dec 29)
     s = askglow.convert(s)   # Ask Amova button glow: ring with a star (A) or steady highlight (B, ?glow=steady) (staging until the owner says live, Dec 29)
     s = maplayers.convert(s)   # map layers button (live too)
+    s = ctasize.convert(s)   # smaller main coral buttons on phones and in the ChatGPT/Claude window (live too)
     def sub(old, new):
         nonlocal s
         if old not in s:

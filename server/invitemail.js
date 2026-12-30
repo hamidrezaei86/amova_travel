@@ -12,7 +12,7 @@ import { esc, SITE } from './emails.js';
 export const INVITE_POSTAL = '1500 Fern Street, North Vancouver, BC V7J 0E6, Canada';   // the mailing address shown in the email, the same one as in emails.js (owner's choice, Dec 29). EMPTY = the whole feature is off (the app then keeps the plain Share).
 export const IM = { day: 5, month: 20, all: 40, monthMail: 2400, note: 500 };   // per account per 24 hours and per 30 days; everyone per day (Resend's free plan: 100 a day, 3,000 a month, shared with welcome and launch emails); invitations stop once this many emails of any kind went out in the month
 export const imOn = env => !!(env.INVITE_POSTAL_TEST || INVITE_POSTAL) && env.INVITE_MAIL !== 'off' && !!env.RESEND_KEY;   // INVITE_MAIL=off in the Cloudflare dashboard stops it at once
-export const LANGS = ['en', 'fr', 'es', 'fa', 'ar'];
+export const LANGS = ['en', 'fr', 'es', 'it', 'ru', 'zh', 'fa', 'ar'];
 
 const JUNK = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu;   // control, direction and invisible characters (never the zero-width joiners Farsi and emoji need)
 export const tidy = (t, n) => [...String(t ?? '').normalize('NFKC').replace(/\r\n?/g, '\n').replace(JUNK, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()].slice(0, n).join('');
@@ -22,7 +22,7 @@ const sentence = m => /[.。]\p{Lu}\p{Ll}/u.test(m);   // "Nice.Then", "great.To
 export const hasLink = t => { const v = String(t || '').normalize('NFKC').replace(/[\p{Cf}\p{M}]/gu, ''); return L1.test(v) || [...v.matchAll(L2), ...v.matchAll(L3)].some(m => !sentence(m[0])); };
 const flat = t => String(t).replace(/([.。@])(?=[^\s.])/gu, (m, d, i, all) => /\d/.test(all[i - 1] || '') && /\d/.test(all[i + 1] || '') ? m : d + '\u200B');   // mail apps turn "word.word" into a link by themselves; an invisible gap stops that (9.30 stays as it is)
 export function fullName(n) {   // the inviter's name as it may appear in someone else's inbox, or '' when it can't be used
-  const v = tidy(n, 80).replace(/\s+/g, ' '); return !v || v.length > 60 || /amova/i.test(v) || hasLink(v) || /[@<>{}[\]\\/|"=]/.test(v) || (v.match(/\d/g) || []).length > 4 || !/\p{L}/u.test(v) || v.split(' ').length < 2 ? '' : v; }
+  const v = tidy(n, 80).replace(/\s+/g, ' '); return !v || v.length > 60 || /amova/i.test(v) || hasLink(v) || /[@<>{}[\]\\/|"=]/.test(v) || (v.match(/\d/g) || []).length > 4 || !/\p{L}/u.test(v) || (v.split(' ').length < 2 && !/^[\u4e00-\u9fff]{2,}$/.test(v)) ? '' : v; }   // a Chinese name is written with no space
 export function cleanEmail(e) {   // one plain address, or ''
   const v = String(e ?? '').trim().toLowerCase(); if (v.length > 200) return '';
   const m = /^([a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64})@((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9])$/.exec(v); return !m || /^\.|\.\.|\.$/.test(m[1]) ? '' : v; }
@@ -60,6 +60,21 @@ const T = {
     why: n => `وصلتك هذه الرسالة لأننا تلقّينا عنوانك من ${n} لدعوتك إلى Amova Travel. هذه هي الدعوة الوحيدة التي سنرسلها إليك، ولا نضيف عنوانك إلى أي قائمة بريدية.`,
     who: (n, stop) => `لا تعرف ${n}؟ يمكنك تجاهل هذه الرسالة أو ${stop}.`, stop: 'إيقاف كل الدعوات', stopT: 'إيقاف كل الدعوات', rep: f => `تصل الردود إلى فريق دعم Amova، وليس إلى ${f}.`, by: 'مطوّر Amova Travel: Amova Solutions Inc.\u200E', priv: 'الخصوصية',
     pg: ['إيقاف الدعوات؟', 'لن نرسل أي دعوة من Amova Travel إلى هذا العنوان مرة أخرى، أيًا كان من يطلب ذلك.', 'إيقاف الدعوات', 'تم', 'لن تُرسل أي دعوات أخرى من Amova Travel إلى هذا العنوان.', 'هذا الرابط غير مكتمل', 'افتح الرابط في الرسالة مرة أخرى، أو اكتب إلى support@amovatravel.com وسنقوم بذلك نيابة عنك.', 'الانتقال إلى Amova Travel', 'لم ينجح ذلك'] },
+  it: { s: n => `${n} ti invita su Amova Travel`, pre: 'Tutto il viaggio in un unico posto, con la tua IA.', tag: 'Invito', h: n => `${n} ti invita su Amova Travel`, from: 'Da', to: 'Per', you: 'Te', note: f => `Un messaggio di ${f}`,
+    p: 'Amova Travel organizza tutto il viaggio in un unico posto: dove dormire, cosa vedere e in che ordine, giorno per giorno. Funziona anche con la tua IA.', cta: 'Inizia a organizzare',
+    why: n => `Hai ricevuto questa email perché ${n} ci ha dato il tuo indirizzo per invitarti su Amova Travel. È l'unico invito che ti invieremo e non aggiungiamo il tuo indirizzo a nessuna mailing list.`,
+    who: (n, stop) => `Non conosci ${n}? Puoi ignorare questa email oppure ${stop}.`, stop: 'bloccare tutti gli inviti', stopT: 'Blocca tutti gli inviti', rep: f => `Le risposte arrivano all'assistenza di Amova, non a ${f}.`, by: 'Amova Travel è realizzato da Amova Solutions Inc.', priv: 'Privacy',
+    pg: ['Bloccare gli inviti?', 'Non invieremo mai più un invito di Amova Travel a questo indirizzo email, chiunque ce lo chieda.', 'Blocca gli inviti', 'Fatto', 'Non verranno più inviati inviti di Amova Travel a questo indirizzo email.', 'Questo link è incompleto', 'Apri di nuovo il link nell\'email, oppure scrivi a support@amovatravel.com e ci pensiamo noi.', 'Vai su Amova Travel', 'Non ha funzionato'] },
+  ru: { s: n => `${n} приглашает вас в Amova Travel`, pre: 'Вся поездка в одном месте – и с вашим собственным ИИ.', tag: 'Приглашение', h: n => `${n} приглашает вас в Amova Travel`, from: 'От кого', to: 'Кому', you: 'Вам', note: f => `${f} пишет вам`,
+    p: 'Amova Travel планирует всю поездку в одном месте: где остановиться, что посмотреть и как удобно выстроить каждый день. Работает и с вашим собственным ИИ.', cta: 'Начать планировать',
+    why: n => `Вы получили это письмо, потому что ${n} приглашает вас в Amova Travel. Ваш адрес нам сообщил отправитель приглашения. Это единственное приглашение, которое мы вам отправим, и мы не добавляем ваш адрес ни в какие рассылки.`,
+    who: (n, stop) => `Имя ${n} вам незнакомо? Просто не обращайте внимания на это письмо или ${stop}.`, stop: 'откажитесь от всех приглашений', stopT: 'Отказаться от всех приглашений', rep: f => `Ответы на это письмо получает служба поддержки Amova, а не ${f}.`, by: 'Amova Travel – продукт компании Amova Solutions Inc.', priv: 'Конфиденциальность',
+    pg: ['Больше не присылать приглашения?', 'Мы больше никогда не отправим приглашение в Amova Travel на этот адрес, кто бы об этом ни попросил.', 'Не присылать', 'Готово', 'Приглашения в Amova Travel на этот адрес больше приходить не будут.', 'Ссылка неполная', 'Откройте ссылку из письма ещё раз или напишите на support@amovatravel.com – мы всё сделаем за вас.', 'Перейти в Amova Travel', 'Не получилось'] },
+  zh: { s: n => `${n} 邀请你使用 Amova Travel`, pre: '整趟旅行一站式规划，还能搭配你自己的 AI。', tag: '邀请函', h: n => `${n} 邀请你使用 Amova Travel`, from: '邀请人', to: '受邀人', you: '你', note: f => `${f} 的留言`,
+    p: '用 Amova Travel，整趟旅行都能在一个地方规划好：住哪里、看什么，每天的先后顺序也安排得合理顺路。你还可以搭配自己的 AI 使用。', cta: '开始规划',
+    why: n => `你收到这封邮件，是因为 ${n} 向我们提供了你的邮箱地址，邀请你使用 Amova Travel。我们只会给你发送这一封邀请邮件，也不会把你的邮箱地址加入任何邮件列表。`,
+    who: (n, stop) => `不认识 ${n}？可以忽略这封邮件，或者${stop}。`, stop: '拒收所有邀请', stopT: '拒收所有邀请', rep: f => `回复会发送给 Amova 客服团队，而不是 ${f}。`, by: 'Amova Travel 由 Amova Solutions Inc. 开发。', priv: '隐私',
+    pg: ['不再接收邀请？', '今后无论谁想邀请你，我们都不会再向这个邮箱地址发送 Amova Travel 邀请。', '不再接收', '已完成', '以后不会再向这个邮箱地址发送 Amova Travel 邀请。', '这个链接不完整', '请重新打开邮件中的链接，或发邮件到 support@amovatravel.com，我们会帮你处理。', '前往 Amova Travel', '操作没有成功'] },
 };
 const first = n => { const w = n.split(' '); return /^(dr|mr|mrs|ms|mx|miss|prof|sir|eng|sr|sra|m|mme|دکتر|مهندس|د|م|أ)\.?$/i.test(w[0]) ? n : w[0]; };   // "Dr. Sam Rivera" stays whole
 const FONT = "Manrope,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Tahoma,Helvetica,Arial,sans-serif";

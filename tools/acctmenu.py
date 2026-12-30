@@ -5,7 +5,7 @@
   Sign up or sign in (signed out only), Settings, Language, Integrations, Help, Send feedback, and a dark mode switch
   that agrees with Settings > Appearance at all times.
 - Language opens a pop-up of square buttons, each with its flags and the language's own name:
-  English (US, Canada, UK), Español (Spain), Français (France), فارسی (Lion and Sun), العربية (UAE, Egypt, Morocco).
+  English (US, Canada, UK), Español (Spain), Français (France), Italiano (Italy), Русский (Russia), 简体中文 (China), فارسی (Lion and Sun), العربية (UAE, Egypt, Morocco).
   Flags are our own small drawings (emoji flags don't show on Windows).
 - The Settings and feedback buttons at the top, and their copies on the collapsed rail, go away; on the rail the
   picture at the bottom opens the same menu.
@@ -21,9 +21,12 @@ FLAG = {
  'ir': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#239F40"/><rect y="13.33" width="30" height="6.67" fill="#DA0000"/><g stroke="#E0A40A" stroke-width=".55" stroke-linecap="round"><path d="M17.6 4.6v-1M19.6 5.3l.7-.7M20.4 7.3h1M15.6 5.3l-.7-.7M14.8 7.3h-1M19.6 9.3l.7.7"/></g><circle cx="17.6" cy="7.3" r="2.2" fill="#F2B705"/><path fill="#C98A00" d="M10.6 13c.1-1.6 1.1-2.6 2.6-2.8l3-.3c.5-.8 1.3-1.3 2.2-1.2.9.1 1.4.8 1.3 1.7l-.4.8.8 1.8h-1l-.6-1.1-1.1.3.3.8h-1l-.3-.9-2.8.1-.5.8h-1l.3-.9c-.7.2-1.3.5-1.8 1z"/><path d="M11.4 10.6l-1.4-1.5" stroke="#C98A00" stroke-width=".7" stroke-linecap="round"/><path d="M19.1 9.6l2.9-4.4" stroke="#6b5a2a" stroke-width=".55" stroke-linecap="round"/></svg>',
  'ae': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#00732F"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#000"/><rect width="7.5" height="20" fill="#FF0000"/></svg>',
  'eg': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#CE1126"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#000"/><path fill="#C09300" d="M15 7.5c.6 0 1 .4 1 .9l1.6-.4-.6 1.2.6 1.3-1.6-.2v1.2h-2v-1.2l-1.6.2.6-1.3-.6-1.2 1.6.4c0-.5.4-.9 1-.9z"/></svg>',
+ 'cn': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DE2910"/><g fill="#FFDE00"><path d="M5 2l.67 2.07h2.18L6.09 5.35l.67 2.08L5 6.15 3.24 7.43l.67-2.08-1.76-1.28h2.18z"/><path d="M10 1l.22.69h.73l-.59.43.23.69-.59-.42-.59.42.23-.69-.59-.43h.73zM12 3l.22.69h.73l-.59.43.23.69-.59-.42-.59.42.23-.69-.59-.43h.73zM12 6l.22.69h.73l-.59.43.23.69-.59-.42-.59.42.23-.69-.59-.43h.73zM10 8l.22.69h.73l-.59.43.23.69-.59-.42-.59.42.23-.69-.59-.43h.73z"/></g></svg>',
+ 'ru': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#0039A6"/><rect y="13.33" width="30" height="6.67" fill="#D52B1E"/></svg>',
+ 'it': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>',
  'ma': '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><path d="M15 5.6l2.6 8-6.8-4.9h8.4l-6.8 4.9z" fill="none" stroke="#006233" stroke-width=".9" stroke-linejoin="round"/></svg>',
 }
-LANGS = [('en', 'English', ['us', 'ca', 'gb']), ('es', 'Español', ['es']), ('fr', 'Français', ['fr']), ('fa', 'فارسی', ['ir']), ('ar', 'العربية', ['ae', 'eg', 'ma'])]
+LANGS = [('en', 'English', ['us', 'ca', 'gb']), ('es', 'Español', ['es']), ('fr', 'Français', ['fr']), ('it', 'Italiano', ['it']), ('ru', 'Русский', ['ru']), ('zh', '简体中文', ['cn']), ('fa', 'فارسی', ['ir']), ('ar', 'العربية', ['ae', 'eg', 'ma'])]
 
 
 # Follow Amova (staging until the owner says live; Dec 29 2026, owner: "Social Media links should not be in Help. Separate them.
