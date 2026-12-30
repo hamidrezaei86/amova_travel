@@ -24,12 +24,12 @@ window.LOC = { en: undefined, fr: 'fr-FR', es: 'es-ES', fa: 'fa-IR-u-ca-gregory-
 document.documentElement.lang = LANG === 'zh' ? 'zh-Hans' : LANG; if (LANG === 'fa' || LANG === 'ar') document.documentElement.dir = 'rtl';
 // AT-19: the Farsi and Arabic fonts load only for those languages
 if (LANG === 'fa' || LANG === 'ar') { const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=' + (LANG === 'fa' ? 'Vazirmatn:wght@400;500;600;700' : 'Noto+Sans+Arabic:wght@400;600;700') + '&display=swap'; document.head.appendChild(f); }
-window.AMOVA_LX_V = 'aba2fe01';   // set by build.py: changes when a word list changes
+window.AMOVA_LX_V = 'bd13f42c';   // set by build.py: changes when a word list changes
 if (/^(zh|ru|it)$/.test(LANG)) document.write('<script src="assets/lang/' + LANG + '.js?v=' + AMOVA_LX_V + '"><\/script>');   // before the app's own script, so the first drawing is already in the language
 </script>
 <script>
 // Error reporting: if something breaks on a phone, a short note (the error message and where in Amova's code it happened — never trip contents or account details) goes to the Amova server so it can be fixed. At most 5 notes per visit.
-window.AMOVA_V = 'b-a47e100ac9-staging';
+window.AMOVA_V = 'b-ab075befda-staging';
 (() => { const seen = new Set(); let n = 0; const URL0 = 'https://api.amovatravel.com/err';
   const send = (m, st) => { try { m = String(m || '').slice(0, 300); if (!m || n >= 5 || seen.has(m) || /ResizeObserver loop|^Script error\.?$/.test(m)) return; seen.add(m); n++;
     const body = JSON.stringify({ m, s: String(st || '').split('\n').slice(0, 5).join('\n').slice(0, 700), v: window.AMOVA_V, t: /[?&]test=1/.test(location.search) ? 1 : 0, ua: navigator.userAgent.slice(0, 160) });
@@ -329,7 +329,7 @@ html body .cta{text-align:center;text-wrap:balance}
 
 <script id="core" src="assets/staging.a087db2b51.js"></script>
 
-<script src="assets/staging.23c78c38e0.js"></script>
+<script src="assets/staging.cabb9c3f9c.js"></script>
 <script>
 // Cloud nine: a soft bloom of light where a button is touched (skipped when the phone asks for less motion)
 (() => { const SEL = '.cta,.pill,.mini,.step,.prefbtn,.opt', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -703,5 +703,5 @@ window.askTipsFor = function () {
 <script src="assets/staging.7148923a77.js"></script>
 <script src="assets/staging.2ce48acc4c.js"></script>
 <script src="assets/staging.fea9c2688c.js"></script>
-<script id="amova-mssoon-t">if (typeof I18N === 'object') Object.assign(I18N, {"Coming soon": ["Bientôt", "Próximamente", "به‌زودی", "قريبًا"], "Add a Google account first": ["Ajoutez d'abord un compte Google", "Primero añade una cuenta de Google", "ابتدا یک حساب گوگل اضافه کنید", "أضف حساب Google أولًا"], "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": ["Connectez-vous avec Google et Amova trouve dans votre agenda les vols et hôtels réservés.", "Inicia sesión con Google y Amova encuentra en tu calendario los vuelos y hoteles reservados.", "با گوگل وارد شوید تا Amova پروازها و هتل‌های رزروشده را در تقویم شما پیدا کند.", "سجّل الدخول عبر Google وسيجد Amova الرحلات والفنادق المحجوزة في تقويمك."], "Sign in on the Account tab to connect Google calendars.": ["Connectez-vous dans l'onglet Compte pour relier vos agendas Google.", "Inicia sesión en la pestaña Cuenta para conectar tus calendarios de Google.", "برای اتصال تقویم Google در زبانهٔ «حساب» وارد شوید.", "سجّل الدخول من تبويب «الحساب» لربط تقويمات Google."], "They sign up with Google.": ["Elle s'inscrit avec Google.", "Se registra con Google.", "با گوگل ثبت‌نام می‌کند.", "يسجّل عبر Google."]});</script></body>
+<script id="amova-mssoon-t">if (typeof I18N === 'object') Object.assign(I18N, {"Coming soon": ["Bientôt", "Próximamente", "به‌زودی", "قريبًا"], "Add a Google account first": ["Ajoutez d'abord un compte Google", "Primero añade una cuenta de Google", "ابتدا یک حساب گوگل اضافه کنید", "أضف حساب Google أولًا"], "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": ["Connectez-vous avec Google et Amova trouve dans votre agenda les vols et hôtels réservés.", "Inicia sesión con Google y Amova encuentra en tu calendario los vuelos y hoteles reservados.", "با گوگل وارد شوید تا Amova پروازها و هتل‌های رزروشده را در تقویم شما پیدا کند.", "سجّل الدخول عبر Google وسيجد Amova الرحلات والفنادق المحجوزة في تقويمك."], "Sign in on the Account tab to connect Google calendars.": ["Connectez-vous dans l'onglet Compte pour relier vos agendas Google.", "Inicia sesión en la pestaña Cuenta para conectar tus calendarios de Google.", "برای اتصال تقویم Google در زبانهٔ «حساب» وارد شوید.", "سجّل الدخول من تبويب «الحساب» لربط تقويمات Google."], "Use your Google account. Your trips stay safe and open on every device.": ["Utilisez votre compte Google. Vos voyages restent en sécurité et s'ouvrent sur tous vos appareils.", "Usa tu cuenta de Google. Tus viajes quedan seguros y se abren en todos tus dispositivos.", "با حساب گوگل خود وارد شوید. سفرهایتان امن می‌ماند و روی همه دستگاه‌ها باز می‌شود.", "استخدم حسابك في Google. تبقى رحلاتك آمنة وتفتح على كل أجهزتك."], "They sign up with Google.": ["Elle s'inscrit avec Google.", "Se registra con Google.", "با گوگل ثبت‌نام می‌کند.", "يسجّل عبر Google."]});</script></body>
 </html>

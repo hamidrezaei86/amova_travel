@@ -1311,7 +1311,10 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
 
 test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio guide ask for Pro; Pro gets them', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
-  const errors = await offline(page); await open(page); await demoTrip(page);
+  const errors = await offline(page);
+  // the page asks the server whether Amova AI is on 0.4 s after it opens; wait for that answer so it can't switch SRV_AI back off mid-test
+  const aiAsked = page.waitForResponse(r => /\/ai(\?|$)/.test(r.url()), { timeout: 15000 }).catch(() => {});
+  await open(page); await demoTrip(page); await aiAsked;
   await page.evaluate(() => { SRV_AI = true; });
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
   await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
