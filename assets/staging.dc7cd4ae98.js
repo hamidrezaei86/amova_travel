@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -3125,7 +3125,8 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
+</body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -5351,7 +5352,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================
@@ -6187,14 +6188,14 @@ pinCard = function (o) { const h = _ppCard.apply(this, arguments); if (!ppIs(o))
   return h.replace('<div class="pprev"', '<div class="pprev ppx"').replace(/<\/div>$/, ppActs(o) + '</div>'); };
 const _ppShow = pinShow; pinShow = function (o) { PP = o || null; const r = _ppShow.apply(this, arguments); ppFit(); return r; };
 // on a phone the trip panel covers the lower part of the map: move the map so the whole card, buttons first, sits above it
-function ppFit() { const side = () => document.documentElement.classList.contains('emb-side'); if (!map || !popup || !(isMobile() || side())) return; const mine = popup;   // side: in a chat app the panel is beside the map, not over its lower part
+function ppFit() { const side = () => document.documentElement.classList.contains('emb-side'); if (!map || !popup || !(isMobile() || side())) return; const mine = popup; let tries = 4;   // side: in a chat app the panel is beside the map, not over its lower part
   const place = () => { if (map.isMoving()) return map.once('moveend', place); const el = mine === popup && mine.getElement(); if (!el) return;
     if (side()) { const r = el.getBoundingClientRect(), L = $('#panel').getBoundingClientRect().right + 8, R = innerWidth - 8, B = innerHeight - 34, dx = r.right - r.left > R - L || r.left < L ? r.left - L : r.right > R ? r.right - R : 0, dy = r.top < 52 ? r.top - 52 : r.bottom > B ? r.bottom - B : 0;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) map.panBy([dx, dy], { duration: 250 }); return; }
+      if ((Math.abs(dx) > 2 || Math.abs(dy) > 2) && tries-- > 0) { map.once('moveend', () => requestAnimationFrame(place)); map.panBy([dx, dy], { duration: 250 }); } return; }   // looked at again after the move: the card can turn to the pin's other side on the way
     const r = el.getBoundingClientRect(), pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight, lo = Math.min(pt, innerHeight) - 10, hi = 56;
     const dy = r.bottom > lo ? r.bottom - lo : r.top < hi ? r.top - hi : 0; if (Math.abs(dy) > 2) map.panBy([0, dy], { duration: 250 }); };
   requestAnimationFrame(() => { const el = mine === popup && mine.getElement(); if (!el) return; const pt = $('#panel')?.getBoundingClientRect().top ?? innerHeight;
-    if (side()) return place();
+    if (side()) { place(); let h = el.offsetHeight; const ro = new ResizeObserver(() => { if (mine !== popup || !el.isConnected) return ro.disconnect(); if (el.offsetHeight > h + 2) { h = el.offsetHeight; tries = Math.max(tries, 2); place(); } }); ro.observe(el); return; }   // the photo, text or website row can arrive later and make the card taller
     // the map card doesn't fit above the trip panel: lower the panel to its smallest height first (a tap on a pin means the person is looking at the map)
     if (pt - 66 < el.offsetHeight && typeof SIZES !== 'undefined' && sz !== 0) { sz = 0; $('#panel').style.setProperty('--sheet', SIZES[0]); setTimeout(place, 340); } else place(); }); }
 function ppRedraw() { const st = S.step;

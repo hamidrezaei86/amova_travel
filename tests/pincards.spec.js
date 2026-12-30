@@ -163,9 +163,8 @@ test('inside ChatGPT or Claude the card of a tapped pin stays on the map beside 
   await page.evaluate(() => { document.documentElement.classList.add('embed', 'emb-side'); go('explore'); }); await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 }); await page.waitForTimeout(1500);   // the first fit of the map is over
   for (const [x, y] of [[466, 520], [600, 120], [330, 680], [470, 300]]) {   // low, top right, bottom left, middle
     await page.evaluate(([x, y]) => { const c = cur(); popup?.remove(); map.jumpTo({ center: [c.lng, c.lat], zoom: 14 }); const p = map.unproject([x, y]); pinShow(suggInfo({ wid: '4242', name: 'Test Sight', lat: p.lat, lng: p.lng, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' })); }, [x, y]);
-    await expect(page.locator('.pppop .pprev')).toBeVisible(); await page.waitForTimeout(900);
-    const r = await page.evaluate(() => { const c = document.querySelector('.pppop').getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect(); return { l: c.left - p.right, r: innerWidth - c.right, t: c.top, b: innerHeight - c.bottom }; });
-    expect(r.l, 'beside the panel ' + x).toBeGreaterThanOrEqual(0); expect(r.r, 'right ' + x).toBeGreaterThanOrEqual(0); expect(r.t, 'top ' + x).toBeGreaterThanOrEqual(44); expect(r.b, 'bottom ' + x).toBeGreaterThanOrEqual(0); }
+    await expect(page.locator('.pppop .pprev')).toBeVisible();   // the map settles with the whole card beside the panel, clear of the buttons at the top
+    await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.pppop')?.getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect(); if (!c || map.isMoving()) return 'moving'; const o = [c.left - p.right < 0 && 'left', innerWidth - c.right < 0 && 'right', c.top < 44 && 'top', innerHeight - c.bottom < 0 && 'bottom'].filter(Boolean); return o.length ? 'outside: ' + o + ' ' + Math.round(c.left) + ',' + Math.round(c.top) : 'inside'; }), { timeout: 6000, message: 'pin at ' + x + ',' + y }).toBe('inside'); }
   expect(errors).toEqual([]); });
 
 test('inside ChatGPT or Claude the narrow panel never scrolls sideways and amounts stay in one piece', async ({ page }) => {
