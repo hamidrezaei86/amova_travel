@@ -19,5 +19,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(r => { if (r.ok && isApp && !url.search.includes('test=1')) { const c = r.clone(); caches.open(CACHE).then(x => x.put('./', c)); } return r; }).catch(() => isApp ? caches.match('./') : caches.match(req).then(hit => hit || caches.match('./'))));
     return;
   }
+  if (url.pathname.includes('/assets/lang/')) {                                     // a language's words change under the same file name and are told apart by ?v=, so an older version is used only when offline
+    e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(async r => {
+      if (r.ok) { const copy = r.clone(); await c.delete(req, { ignoreSearch: true }); await c.put(req, copy); } return r; }).catch(() => c.match(req, { ignoreSearch: true })))));
+    return; }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => { const net = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return r; }).catch(() => hit); return hit || net; }));
 });
