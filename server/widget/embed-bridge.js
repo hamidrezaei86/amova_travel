@@ -160,6 +160,10 @@
     return 'Couldn\'t do this one: ' + (a.name || a.city || a.key || a.type).toString().replace(/_/g, ' '); }
   function hhmm(t) { t = String(t || '').trim().toLowerCase(); if (WHEN[t]) return WHEN[t]; var m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/.exec(t); if (!m) return ''; var h = +m[1] % (m[3] ? 12 : 24) + (m[3] === 'pm' ? 12 : 0); return (h < 10 ? '0' : '') + h + ':' + (m[2] || '00'); }
   var WHEN = { morning: '09:30', noon: '12:00', afternoon: '14:00', evening: '18:00' };
+  // a stop with a set time (meetings at 9, a show at 21:00) outside the hours a day runs would be left out of the plan: the day runs longer, and the window says so
+  function fitDay() { var st = S.settings, ds = Core.toMin(st.dayStart), de = Core.toMin(st.dayEnd), lo = ds, hi = de, who = []; if (ds == null || de == null) return '';
+    S.places.forEach(function (p) { var f = p.type !== 'base' && !p.skip && Core.toMin(p.fixed); if (typeof f !== 'number') return; var b = baseOf(p.city), go = b && Core.hav(b, p) < 60 ? 0 : 45, a1 = Math.max(0, f - go), a2 = Math.min(23 * 60 + 45, f + (+p.duration || 60) + go); if (a1 < ds || a2 > de) who.push(p.name); lo = Math.min(lo, a1); hi = Math.max(hi, a2); });
+    if (!who.length) return ''; st.dayStart = Core.fmt(lo); st.dayEnd = Core.fmt(hi); return '⏰ Days now run ' + st.dayStart + ' to ' + st.dayEnd + ', so ' + who.slice(0, 2).join(' and ') + (who.length > 2 ? ' and others fit' : who.length > 1 ? ' fit' : ' fits'); }
   async function change(a) {
     var missing = function (list) { (Array.isArray(list) ? list : []).slice(0, 8).forEach(function (n) { if (!placeByName(n)) failed.push('Couldn\'t find ' + n + ' on the map'); }); };
     var acts = (Array.isArray(a.actions) ? a.actions : []).filter(function (x) { return x && typeof x === 'object' && typeof x.type === 'string'; }).slice(0, 20), done = [], failed = [], undo = null, again = false, stay = false, undone = false, needPlan = false, day = 0, sign = false;
@@ -212,7 +216,7 @@
         if (x.time && /^(add|move)_place$/.test(t) && !/^⚠️/.test(r[0] || '')) { var tm = hhmm(x.time), tp = placeByName(x.name); if (!tm) failed.push('What time should ' + x.name + ' be?'); else if (tp && !tp.many) { tp.fixed = tm; again = true; done.push('🕘 ' + tp.name + ' at ' + tm); } }
         if (+x.day && !/^⚠️/.test(r[0] || '')) day = +x.day;
       } catch (e) { failed.push(miss(x)); } }
-    if (again) S.planHash = null;   // one rebuild at the end, whatever the order was
+    if (again) { var fit = fitDay(); if (fit) done.push(fit); S.planHash = null; }   // one rebuild at the end, whatever the order was
     if (!fresh && done.length && trip0 === (S.tripId || '') && (before !== JSON.stringify(UNDO_KEYS.map(function (k) { return S[k] == null ? null : S[k]; })) || JSON.stringify(x0) !== JSON.stringify(more()))) { undo = uid(); askUndos.push({ id: undo, trip: trip0, before: before, after: undoMark(), sure: false, x: x0 }); if (askUndos.length > 10) askUndos.shift(); }
     save(); if (day) planDay = day - 1;
     if (stay && S.step === 'stay') { try { renderStay(); drawStay(); } catch (e) {} } else if (done.length) { if (S.step === 'plan' && !again) redraw(); else go(S.step === 'where' || S.step === 'who' ? S.step : 'plan'); refit(); }

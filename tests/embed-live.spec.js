@@ -19,6 +19,9 @@ test('requests, answers and undo happen in the open chat window', async ({ page 
   await expect.poll(() => sent.filter(m => m.t === 'state').length).toBeGreaterThan(0); expect(sent.find(m => m.t === 'state').rev).toBe(3);   // the change goes to the server, based on the copy this window had
   await card.getByRole('button', { name: 'Undo' }).click(); await expect.poll(() => f.evaluate(() => cities().map(c => c.name).join())).toBe('Prague,Vienna');
   t = await ask('amova_answer', { answer: 'About 1 km, a 15 minute walk. <b>x</b>', places: ['Prague Castle'], options: ['Show the way'] }, 'Is the castle far?'); await expect(card).toContainText('a 15 minute walk. <b>x</b>'); await expect(card.getByRole('button', { name: 'Show the way' })).toBeVisible();
+  // a set time before the day starts: the day starts earlier, so the meeting is on the plan and not quietly left out
+  t = await ask('amova_change_trip', { actions: [{ type: 'set_preference', key: 'dayStarts', value: '11:00' }, { type: 'block_time', day: 1, time: '9:00', until: '12:00', name: 'Meetings' }] }); expect(t).toMatch(/Days now run 09:00/);
+  await expect.poll(() => f.evaluate(() => PL().days[0].seq.some(i => pById(i)?.name === 'Meetings')), { timeout: 20000 }).toBe(true);
   t = await ask('amova_present', { show: 'day', day: 2 }); expect(await f.evaluate(() => planDay)).toBe(1); await expect(card).toBeHidden();
   // another device changed the trip: this window shows it
   sock.send(JSON.stringify({ t: 'trip', at: 5, rev: 99, updated: Date.now(), trip: { ...TRIP, cities: [{ ...TRIP.cities[0], nights: 5 }] } })); await expect.poll(() => f.evaluate(() => cities().map(c => c.name + c.nights).join())).toBe('Prague5');
