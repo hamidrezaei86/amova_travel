@@ -5,7 +5,7 @@ const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''
 // the live page gets this release after the staging check; until then these checks run on staging only
 const releaseOne = () => {};   // live since the second release (Dec 26 2026)
 
-const noMoney = /Amova Pro|Trip Pass|Upgrade|\$\d|pricing|Free plan/i;
+const noMoney = /Amova Pro|(?<!Your )Trip Pass|Upgrade|\$\d|pricing|Free plan/i;   // "Your trip pass" is the trip card's own heading (Bento Pass look), not the paid Trip Pass
 
 test('no plan, price or upgrade wording in Settings or on the page; Ask Amova asks a visitor to sign in', async ({ page }) => {
   releaseOne();
