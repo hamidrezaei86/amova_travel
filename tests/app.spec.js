@@ -1775,3 +1775,46 @@ test('dark theme: the estimated total in Confirm and book can be read (site test
   const c = await page.evaluate(() => { openBook(); const e = document.querySelector('#bookIn .budstat'), lum = x => { const [r, g, b] = x.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 255000; }; return [lum(getComputedStyle(e).backgroundColor), lum(getComputedStyle(e.querySelector('b')).color)]; });
   expect(Math.abs(c[0] - c[1])).toBeGreaterThan(.5);
 });
+
+test('switching Personal to Business never sends the Personal trip list to the Business section', async ({ page }) => {
+  await offline(page); const puts = [];
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { let ids = []; try { ids = (q.postDataJSON().trips || []).map(x => x.id); } catch (e) {} puts.push({ biz: /ws=biz/.test(u), ids }); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: '{"trips":[],"updated":0}' });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  const id = await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); BIZ.on = true;
+    S.account = { name: 'Roja', email: 'roja@amova.com' }; S.cities = [{ id: 'cP', name: 'Lisbon', lat: 38.7, lng: -9.1, nights: 2 }]; saveNow(); tlKeep(); return S.tripId; });
+  expect(id).toBeTruthy();
+  expect(await page.evaluate(() => !!tlT)).toBe(true);   // the Personal list upload is waiting (at least 5 s)
+  // what switchWS does just before its reload: WS becomes the new section, then the page is hidden and the waiting upload is sent
+  await page.evaluate(() => { WS = 'biz'; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
+  expect(puts.filter(p => p.biz && p.ids.includes(id))).toEqual([]);   // the Personal trip never reaches the Business list (the server replaces the whole list)
+  expect(puts.some(p => !p.biz && p.ids.includes(id))).toBe(true);    // it goes to the Personal list instead
+});
+
+test('a trip-list edit whose upload was cut off is sent the next time the list is read from the server', async ({ page }) => {
+  await offline(page); const puts = [];
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { puts.push(q.postDataJSON()); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ trips: [{ id: 'tX', name: 'Lisbon', updated: 1000, trip: { v: 2, cities: [] } }], updated: 1000 }) });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  await page.evaluate(async () => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig');
+    TLIB = [{ id: 'tX', name: 'Lisbon and Porto', updated: 2000, trip: { v: 2, cities: [] } }]; tlSave(false); await tlPull(); });   // same trip, newer edit on this device than on the server
+  await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
+  expect(puts[0].trips.find(x => x.id === 'tX').name).toBe('Lisbon and Porto');
+});
+
+test('three app errors seen on Dec 29 no longer stop the page (missing plan day, day without a hotel, plan cleared while day names load)', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  const r = await page.evaluate(async () => { const out = {};
+    try { out.a = dayPlaces(99).length; } catch (e) { out.a = 'ERR ' + e.message; }   // a day the plan does not have yet
+    const savedPlaces = S.places; try { S.places = S.places.filter(p => p.type !== 'base'); const ctx = buildCtx(), days = buildDays(); out.b = days[0].baseIdx >= 0 && typeof daySim(ctx, days, 0).sim; } catch (e) { out.b = 'ERR ' + e.message; } S.places = savedPlaces;   // the hotel or centre is gone and the old plan is drawn before it is rebuilt
+    const keep = S.plans; try { S.plans = null; await nameDays(); out.c = 'ok'; } catch (e) { out.c = 'ERR ' + e.message; } S.plans = keep;   // the plan is cleared while names load
+    return out; });
+  expect(r).toEqual({ a: 0, b: 'object', c: 'ok' });
+  expect(errors).toEqual([]);
+});
