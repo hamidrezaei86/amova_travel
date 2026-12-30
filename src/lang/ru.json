@@ -2404,7 +2404,7 @@
   "^A hotel under (.+) near my picks in (.+)$": "$2: отель до $1 рядом с моими местами",
   "^Which area of (.+) suits us best\\?$": "$1: какой район нам лучше подойдёт?",
   "^Make day (\\d+) more relaxed$": "Сделай день $1 спокойнее",
-  "^Add a sunset spot to day (\\d+)$": "Добавь в день $1 место, откуда хорошо виден закат",
+  "^Add a sunset spot to day (\\d+)$": "Добавь в день $1 место для заката",
   "^Change my hotel in (.+)$": "$1: поменяй мой отель",
   "^Tours and tickets worth booking in (.+)$": "$1: какие экскурсии купить заранее?",
   "^For ([A-Z][^:]*)$": "$1: подсказки",
