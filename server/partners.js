@@ -1,7 +1,7 @@
 // Amova's booking partners on the server: the same affiliate links the app builds (so hotels, tours and car rentals
 // recommended by the AI connector earn a commission too), plus the live tour and hotel searches behind /tours and /hotel-rates.
 // Partner codes are public (the owner saves them in the dashboard, KV cfg:partners); API keys are Cloudflare secrets.
-import { countGet, countSet } from './edgecache.js';
+import { sharedGet, sharedAdd } from './edgecache.js';
 
 const TP_DEFAULT = { marker: '815320', trs: '610013', klook: '4110', tiqets: '2074' };   // Travelpayouts programs approved 13 Dec 2026 (public codes); trs = the amovatravel project
 const TP_CAMPAIGN = { klook: '137', tiqets: '89' };   // Travelpayouts brand ids, as in the links its own link builder makes (checked 22 Dec 2026)
@@ -84,12 +84,13 @@ export async function searchTours(env, P, q, cur = 'USD') {
 // Daily stop on live hotel-price searches, shared by the app (/hotel-rates) and the AI connector (find_hotels).
 // Nuitée's free use assumes about 5,000 searches per booking, so 150 a day keeps a month under 5,000 even with one booking.
 export const HOTEL_RATES_DAILY_DEFAULT = 150;
-// Counted in the edge cache (edgecache.js), not KV: no storage write per search (the free plan has 1,000 a day). KV is still read for a count kept there before 31 Dec 2026.
+// Counted in the edge cache (edgecache.js), with each server copy adding its searches to a KV total every 10th search, so the stop holds across
+// data centres (within about 9 searches per other busy server copy) for about 15 KV writes a day at full use (the free plan has 1,000). KV is still read for a count kept there before 31 Dec 2026.
 export async function hotelRatesAllowed(env, kv, later = p => p) {
   if (!env.LITEAPI_KEY || !kv) return true;   // no key: no paid-plan search happens, nothing to count
-  const dk = 'hrday:' + new Date().toISOString().slice(0, 10), used = Math.max(await countGet(dk), +(await kv.get(dk) || 0)), cap = +env.HOTEL_RATES_DAILY || HOTEL_RATES_DAILY_DEFAULT;
+  const dk = 'hrday:' + new Date().toISOString().slice(0, 10), used = Math.max(await sharedGet(kv, dk), +(await kv.get(dk) || 0)), cap = +env.HOTEL_RATES_DAILY || HOTEL_RATES_DAILY_DEFAULT;
   if (used >= cap) return false;
-  await later(countSet(dk, used + 1, 172800));
+  await later(sharedAdd(kv, dk, used, 172800, 10));
   return true;
 }
 
