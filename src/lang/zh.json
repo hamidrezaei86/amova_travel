@@ -2298,7 +2298,14 @@
   "Useful stops": "便民设施",
   "Toilets, pharmacies, cash": "洗手间、药店、取款机",
   "Zoom in to see these": "放大地图即可查看",
-  "Zoom in for metro and tram lines": "放大地图可查看地铁和有轨电车线路"
+  "Zoom in for metro and tram lines": "放大地图可查看地铁和有轨电车线路",
+  "Rename trip": "重命名行程",
+  "Rename this trip": "重命名这次行程",
+  "Trip renamed": "行程已重命名",
+  "Using the automatic name": "使用自动名称",
+  "Your trip": "你的行程",
+  "Trip name": "行程名称",
+  "Start by picking where you are going": "先选择你要去哪里"
  },
  "patterns": {
   "^Remove (.+) from your picks$": "将 $1 移出你的选择",

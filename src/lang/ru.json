@@ -2298,7 +2298,14 @@
   "Useful stops": "Полезные места",
   "Toilets, pharmacies, cash": "Туалеты, аптеки, банкоматы",
   "Zoom in to see these": "Приблизьте карту, чтобы увидеть их",
-  "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая"
+  "Zoom in for metro and tram lines": "Приблизьте карту, чтобы увидеть линии метро и трамвая",
+  "Rename trip": "Переименовать поездку",
+  "Rename this trip": "Переименовать эту поездку",
+  "Trip renamed": "Поездка переименована",
+  "Using the automatic name": "Используется автоматическое название",
+  "Your trip": "Ваша поездка",
+  "Trip name": "Название поездки",
+  "Start by picking where you are going": "Начните с выбора места"
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Убрать из выбранного: $1",
