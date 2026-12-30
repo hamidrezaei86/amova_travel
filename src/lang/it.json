@@ -2298,7 +2298,8 @@
   "Useful stops": "Servizi utili",
   "Toilets, pharmacies, cash": "Bagni, farmacie, bancomat",
   "Zoom in to see these": "Ingrandisci la mappa per vederli",
-  "Zoom in for metro and tram lines": "Ingrandisci la mappa per vedere le linee di metro e tram"
+  "Zoom in for metro and tram lines": "Ingrandisci la mappa per vedere le linee di metro e tram",
+  "Everyone you travel with, saved once for all your trips. Pick who comes on each trip on the Where screen, under Who's coming. Amova plans every day around them: shorter walks and more breaks for little legs, nap time after lunch, earlier dinners, and sights and food each person will enjoy.": "Tutte le persone con cui viaggi, salvate una volta sola per tutti i tuoi viaggi. Scegli chi viene nella schermata Dove, sotto Chi viene. Amova organizza ogni giornata su misura per loro: camminate più brevi e più pause per i più piccoli, pisolino dopo pranzo, cene anticipate, visite e cibo che piaceranno a ciascuno."
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Togli dalle tue scelte: $1",
