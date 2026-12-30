@@ -157,3 +157,37 @@ test('Explore map: suggested places that would sit on top of one another are hid
   if (r.skip) test.skip(true, 'map not available in this run');
   expect(r.shown12).toBeLessThan(5); expect(r.shown18).toBeGreaterThan(r.shown12); expect(r.pick).toBe(true);
 });
+
+test('inside ChatGPT or Claude the card of a tapped pin stays on the map beside the panel, wherever the pin is', async ({ page }) => {
+  const errors = await offline(page); await fixtures(page); await page.setViewportSize({ width: 638, height: 721 }); await open(page); await built(page); await demoTrip(page);
+  await page.evaluate(() => { document.documentElement.classList.add('embed', 'emb-side'); go('explore'); }); await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 }); await page.waitForTimeout(1500);   // the first fit of the map is over
+  for (const [x, y] of [[466, 520], [600, 120], [330, 680], [470, 300]]) {   // low, top right, bottom left, middle
+    await page.evaluate(([x, y]) => { const c = cur(); popup?.remove(); map.jumpTo({ center: [c.lng, c.lat], zoom: 14 }); const p = map.unproject([x, y]); pinShow(suggInfo({ wid: '4242', name: 'Test Sight', lat: p.lat, lng: p.lng, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' })); }, [x, y]);
+    await expect(page.locator('.pppop .pprev')).toBeVisible();   // the map settles with the whole card beside the panel, clear of the buttons at the top
+    await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.pppop')?.getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect(); if (!c || map.isMoving()) return 'moving'; const o = [c.left - p.right < 0 && 'left', innerWidth - c.right < 0 && 'right', c.top < 44 && 'top', innerHeight - c.bottom < 0 && 'bottom'].filter(Boolean); return o.length ? 'outside: ' + o + ' ' + Math.round(c.left) + ',' + Math.round(c.top) : 'inside'; }), { timeout: 6000, message: 'pin at ' + x + ',' + y }).toBe('inside'); }
+  expect(errors).toEqual([]); });
+
+test('inside ChatGPT or Claude the narrow panel never scrolls sideways and amounts stay in one piece', async ({ page }) => {
+  await offline(page); await page.setViewportSize({ width: 638, height: 721 }); await open(page); await built(page); await demoTrip(page);
+  await page.evaluate(() => { document.documentElement.classList.add('embed', 'emb-side'); S.settings.budget = 10000; localStorage.setItem('amova.currency', 'CAD'); go('where'); }); await page.waitForTimeout(500);
+  const one = await page.evaluate(() => { const b = [...document.querySelectorAll('.bp-f')].find(e => /Budget/i.test(e.textContent)).querySelector('b'), r = document.createRange(); r.selectNodeContents(b); return { t: b.textContent, lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size }; });
+  expect(one.t).toContain('10,000'); expect(one.lines).toBe(1);
+  await page.getByText('Pace, getting around').first().click(); await page.waitForTimeout(400);
+  const over = () => page.evaluate(() => { const b = document.querySelector('#panel .body'); return b.scrollWidth - b.clientWidth; });
+  expect(await over()).toBeLessThanOrEqual(0); await page.setViewportSize({ width: 605, height: 721 }); await page.addStyleTag({ content: '*{font-family:"DejaVu Sans",monospace!important}' }); await page.waitForTimeout(300); expect(await over(), 'a wider font in the narrowest side panel').toBeLessThanOrEqual(0); });
+
+test.describe('with a mouse', () => { test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } });
+for (const [where, w, h, cls] of [['the site on a computer', 1280, 800, ''], ['a wide ChatGPT or Claude window', 830, 807, 'emb-side'], ['a narrow ChatGPT or Claude window', 477, 807, 'emb-narrow']])
+  test('a pin clicked with a mouse keeps its card open when the map moves: ' + where, async ({ page }) => {
+    if (cls) await page.addInitScript(() => { window.AMOVA_EMBED = 1; });
+    const errors = await offline(page); await fixtures(page); await page.setViewportSize({ width: w, height: h }); await open(page); await built(page); await demoTrip(page);
+    await page.evaluate(cls => { if (cls) document.documentElement.classList.add('embed', cls); go('explore'); }, cls); await page.waitForFunction(() => map && mapOK, null, { timeout: 15000 }); await page.waitForTimeout(2500);
+    await page.evaluate(() => { drawExplore = () => {}; map.stop(); clearMk('pick'); clearMk('hotel'); clearMk('sugg'); const c = map.unproject([innerWidth - 90, 200]), s = { wid: '91', name: 'Test Sight', lat: c.lat, lng: c.lng, emoji: '⛲', cat: (CATS[0] || {}).k, dur: 45, img: '', desc: 'square' }; pinPrev(addMk('sugg', s.lat, s.lng, s.emoji, 'sugg', '', () => focusSugg(s), s.name), () => suggInfo(s)); });   // as the Explore map adds it
+    const pin = page.locator('.pin.sugg').first(); await expect(pin).toBeVisible(); const b = await pin.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); expect(await page.evaluate(() => matchMedia('(hover:hover)').matches)).toBe(true); await page.mouse.down(); await page.mouse.up();
+    await page.waitForTimeout(1800); const card = page.locator('.pppop .pprev'); await expect(card).toBeVisible();   // the pointer has not moved, the pin has
+    const c = await page.evaluate(() => { const r = document.querySelector('.pppop').getBoundingClientRect(); return [r.top, innerWidth - r.right, r.left]; }); expect(Math.min(...c)).toBeGreaterThanOrEqual(0);
+    expect(errors).toEqual([]); });
+  test('in the chat window the collapse button sits on the edge of the panel', async ({ page }) => {
+    await page.addInitScript(() => { window.AMOVA_EMBED = 1; }); await offline(page); await page.setViewportSize({ width: 900, height: 807 }); await open(page); await page.evaluate(() => document.documentElement.classList.add('embed', 'emb-side')); await page.waitForTimeout(500);
+    const [edge, mid] = await page.evaluate(() => { const p = document.querySelector('#panel').getBoundingClientRect(), b = document.querySelector('#rvCol').getBoundingClientRect(); return [p.right, b.left + b.width / 2]; }); expect(Math.abs(mid - edge)).toBeLessThan(16); });
+});

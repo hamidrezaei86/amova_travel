@@ -27,3 +27,15 @@ for (const [sz, vp] of Object.entries(SIZES)) for (const theme of ['light', 'dar
     const box = await page.locator('#tripBar, .tripbar, [data-tbmenu]').first().boundingBox();
     await shot(page, `title-${tag}`, box ? { clip: { x: 0, y: Math.max(0, box.y - 24), width: Math.min(vp.width, 520), height: 160 } } : {}); });
 }
+
+// Microsoft as coming soon (Dec 30): the sign-in sheet and the Settings Add account row, live page
+for (const [tag, vp, theme, lang] of [['phone-light', SIZES.phone, 'light', ''], ['phone-dark', SIZES.phone, 'dark', ''], ['desktop-light', SIZES.desktop, 'light', ''], ['phone-fa', SIZES.phone, 'light', '&lang=fa']]) {
+  test(`mssoon sign-in ${tag}`, async ({ page }) => { test.skip(!want('mssoon')); await offline(page); await page.setViewportSize(vp); await open(page, lang);
+    await page.evaluate(t => { try { localStorage.setItem('amova.theme', t); applyTheme(); } catch (e) {} }, theme);
+    await page.evaluate(() => openPaywall('ai')); await page.waitForTimeout(900); await shot(page, `mssoon-signin-${tag}`); });
+}
+test('mssoon settings phone-light', async ({ page }) => { test.skip(!want('mssoon')); await offline(page); await page.setViewportSize(SIZES.phone); await open(page);
+  await page.evaluate(() => { S.account = { provider: 'google', email: 'traveler@example.com', name: 'Traveler' }; S.links = [{ prov: 'google', email: 'traveler@example.com', token: 'x', exp: Date.now() + 3e6, cal: true, calw: true }]; saveNow(); renderAccount(); });
+  await page.evaluate(() => { document.querySelector('#setSheet').classList.add('on'); setTab('int'); }); await page.waitForTimeout(700);
+  await page.evaluate(() => document.querySelector('#intAcct')?.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+  await shot(page, 'mssoon-settings-phone-light'); });

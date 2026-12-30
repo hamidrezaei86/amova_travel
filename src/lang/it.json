@@ -1,5 +1,9 @@
 {
  "text": {
+  "Add a Google account first": "Aggiungi prima un account Google",
+  "Sign in with Google and Amova finds the flights and hotels you booked in your calendar.": "Accedi con Google e Amova trova nel tuo calendario i voli e gli hotel prenotati.",
+  "Sign in on the Account tab to connect Google calendars.": "Accedi dalla scheda Account per collegare i calendari Google.",
+  "They sign up with Google.": "La persona si registra con Google.",
   "Your first trip": "Il tuo primo viaggio",
   "How you travel": "Come viaggi",
   "Your first city": "La tua prima città",
@@ -1215,6 +1219,7 @@
   "Ask for changes, places, hotels or tours. Amova changes the plan for you.": "Chiedi modifiche, luoghi, hotel o tour. Amova cambia il programma per te.",
   "Your trip assistant": "Il tuo assistente di viaggio",
   "Your trip assistant ·": "Il tuo assistente di viaggio ·",
+  "Sign in and Amova plans by chat and voice: say your trip and it builds the days.": "Accedi e Amova pianifica in chat e a voce: racconta il viaggio e organizza le giornate.",
   "Not available right now": "Non disponibile al momento",
   "Amova AI is not available right now. Please try again in a little while.": "Amova AI non è disponibile al momento. Riprova tra un po'.",
   "Amova AI is not available right now": "Amova AI non è disponibile al momento",
@@ -2298,7 +2303,18 @@
   "Useful stops": "Servizi utili",
   "Toilets, pharmacies, cash": "Bagni, farmacie, bancomat",
   "Zoom in to see these": "Ingrandisci la mappa per vederli",
-  "Zoom in for metro and tram lines": "Ingrandisci la mappa per vedere le linee di metro e tram"
+  "Zoom in for metro and tram lines": "Ingrandisci la mappa per vedere le linee di metro e tram",
+  "Trip emails": "Email di viaggio",
+  "A note and a stamp when you reach each stop, and one when you're back home. You choose for each trip.": "Una nota e un francobollo a ogni tappa, e un'ultima al ritorno a casa. Scegli tu per ogni viaggio.",
+  "Are you going on this trip?": "Farai questo viaggio?",
+  "We'll email you a note and a stamp when you reach each stop, and one when you're back home. It follows your plan's dates, never your location.": "Ti mandiamo una nota e un francobollo quando arrivi a ogni tappa, e un'ultima quando torni a casa. Segue le date del tuo programma, mai la tua posizione.",
+  "Yes, I'm going": "Sì, parto",
+  "Emails on": "Email attive",
+  "Emails off": "Email disattivate",
+  "Trip emails are on for this trip. You can turn them off in Settings, Trips.": "Le email sono attive per questo viaggio. Puoi disattivarle in Impostazioni, Viaggi.",
+  "That wasn't saved. Please try again in a moment.": "Non è stato salvato. Riprova tra un momento.",
+  "Sign in to see this trip.": "Accedi per vedere questo viaggio.",
+  "This trip isn't in your account anymore.": "Questo viaggio non è più nel tuo account."
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Togli dalle tue scelte: $1",
