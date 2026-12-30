@@ -136,6 +136,7 @@ const CSP = { connect_domains: [], resource_domains: [] };
 // The whole Amova app, shown inside Claude (MCP Apps). It runs from its own sandbox origin, so every host it reaches is listed here.
 const UI_APP = 'ui://amova/app-v6.html', UI_APP_OLD = ['ui://amova/app-v5.html', 'ui://amova/app-v4.html', 'ui://amova/app-v3.html'];   // new name per app change: ChatGPT caches the app by its address
 const APP_CSP = {
+  baseUriDomains: ['https://amovatravel.com'],
   connectDomains: ['https://api.amovatravel.com', 'wss://api.amovatravel.com', 'https://amovatravel.com', 'https://photon.komoot.io', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://router.project-osrm.org',
     'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee', 'https://*.wikipedia.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org',
     'https://api.open-meteo.com', 'https://tiles.openfreemap.org', 'https://tiles.versatiles.org', 'https://api.anthropic.com', 'https://api.openai.com', 'https://places.googleapis.com', 'https://tile.openstreetmap.org', 'https://server.arcgisonline.com'],
