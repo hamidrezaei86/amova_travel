@@ -219,8 +219,8 @@ export const reviewerCode = ({ code }) => mail(`Your Amova reviewer code: ${code
   lines: [`Enter <b style="font-size:22px;letter-spacing:3px">${esc(code)}</b> on the Amova sign-in page to connect the Amova Travel demo account.`, 'The code works once and expires in 15 minutes.'] }, 'reviewer-code');
 
 // a traveller's note from Send feedback, to the support inbox the owner reads (the person's own words, escaped; their email only if they gave it)
-export const feedbackIn = ({ m, mail: from, where, v }) => ({
+export const feedbackIn = ({ m, mail: from, account, where, v }) => ({   // account: the signed-in sender, checked; mail: what they typed in the form, not checked
   subject: 'Amova feedback' + (where ? ' from ' + where : '') + ': ' + String(m).replace(/\s+/g, ' ').slice(0, 60),
-  html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')} · Reply to: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
-  text: `${m}\n\nScreen: ${where || 'unknown'} · Reply to: ${from || 'not given'} · Version ${v || '?'}`,
+  html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')}${account ? ' · Account: ' + esc(account) : ''} · Address typed: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
+  text: `${m}\n\nScreen: ${where || 'unknown'}${account ? ' · Account: ' + account : ''} · Address typed: ${from || 'not given'} · Version ${v || '?'}`,
 });
