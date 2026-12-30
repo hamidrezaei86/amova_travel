@@ -34,15 +34,20 @@ function localTime(t, tz) {   // the sender's clock; an unknown zone name is dro
   try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, x.value])); return [`${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`, tz]; } catch (e) { return ['', '']; }
 }
 
+// a review from the card after the first plan (tools/reviewcard.py): whole stars 1 to 5, and the written permission to show it: the name, the words they agreed to and when.
+// No permission is '', and only a real true counts.
+const starsOf = n => (Number.isInteger(n) && n >= 1 && n <= 5 ? n : 0);
+export const permission = r => { try { return (r.review && JSON.parse(r.review)) || null; } catch (e) { return null; } };   // null: private
+
 // j: the request body. who: { uid, user } of the signed-in account, null for a visitor. told: the app said whether the person is signed in
 export function feedbackRow(j, { who, ua = '', origin = '', membership = '', now = Date.now() }) {
-  ua = line(ua, 160); const c = j.ctx && typeof j.ctx === 'object' && !Array.isArray(j.ctx) ? j.ctx : null, first = /^\[first trip\] /.test(typeof j.m === 'string' ? j.m : ''), u = who?.user || {};
+  ua = line(ua, 160); const c = j.ctx && typeof j.ctx === 'object' && !Array.isArray(j.ctx) ? j.ctx : null, first = /^\[first trip\] /.test(typeof j.m === 'string' ? j.m : ''), u = who?.user || {}, review = j.kind === 'review' && !first;
   const [at_local, tz] = c && line(c.tz, 60) ? localTime(now, line(c.tz, 60)) : ['', ''];
   const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
   return { id: 'fb-' + iso(now).slice(0, 10).replace(/-/g, '') + '-' + rnd, at: iso(now), at_local, tz,
-    kind: first ? 'first-trip' : 'feedback', message: words(first ? j.m.slice(13) : j.m, 2000), via: c ? (c.via === 'voice' ? 'voice' : 'typed') : '',
+    kind: first ? 'first-trip' : review ? 'review' : 'feedback', stars: review ? starsOf(j.stars) : 0, review: review && j.show === true ? JSON.stringify({ name: line(j.name, 40), said: line(j.said, 120), at: iso(now) }) : '', message: words(first ? j.m.slice(13) : j.m, 2000), via: c ? (c.via === 'voice' ? 'voice' : 'typed') : '',
     signed_in: who ? 1 : c ? 0 : null, uid: who ? who.uid : '', name: who ? line(u.name, 80) : '', email: who ? okMail(u.email) : '', joined: who && u.since ? iso(u.since) : '', membership: who ? membership : '',
-    reply_to: okMail(j.mail), lang: line(c?.lang, 8), screen: Object.hasOwn(SCREENS, String(j.step)) ? SCREENS[j.step] : '', trip: line(c?.trip, 120), cities: Array.isArray(c?.cities) ? c.cities.slice(0, 20).map(x => line(x, 40)).filter(Boolean).join(', ').slice(0, 300) : '',
+    reply_to: okMail(j.mail), lang: line(c?.lang, 8), screen: Object.hasOwn(SCREENS, String(j.step)) ? SCREENS[j.step] : '', trip: line(c?.trip || (review ? j.trip : ''), 120), cities: Array.isArray(c?.cities) ? c.cities.slice(0, 20).map(x => line(x, 40)).filter(Boolean).join(', ').slice(0, 300) : '',
     trip_start: date(c?.start), trip_end: date(c?.end), city_count: Math.max(0, Math.min(99, Math.floor(+j.cities) || 0)),
     ...deviceOf(ua), window_size: like(c?.view, /^\d{2,5}x\d{2,5}$/), ua, app_version: line(j.v, 40), source: sourceOf(origin, ua, c?.host), test: c?.test === 1 ? 1 : 0 };
 }
@@ -58,7 +63,7 @@ async function waiting(kv) {
 // reached the note waits whole in KV (fbq:) and sweepFeedback() brings it in; if that fails too this throws, and the form keeps the person's words.
 export async function saveFeedback(env, r) {
   try {
-    const t = Date.parse(r.at), c = await env.FB.prepare('SELECT (SELECT count(*) FROM feedback WHERE at > ?1 AND uid = ?4) AS n, (SELECT id FROM feedback WHERE at > ?2 AND message = ?3 AND uid = ?4 AND reply_to = ?5 AND ua = ?6 LIMIT 1) AS dup').bind(iso(t - 864e5), iso(t - 12e4), r.message, r.uid, r.reply_to, r.ua).first();
+    const t = Date.parse(r.at), c = await env.FB.prepare('SELECT (SELECT count(*) FROM feedback WHERE at > ?1 AND uid = ?4) AS n, (SELECT id FROM feedback WHERE at > ?2 AND message = ?3 AND uid = ?4 AND reply_to = ?5 AND ua = ?6 AND kind = ?7 AND stars = ?8 AND trip = ?9 LIMIT 1) AS dup').bind(iso(t - 864e5), iso(t - 12e4), r.message, r.uid, r.reply_to, r.ua, r.kind, r.stars, r.trip).first();
     if (c?.dup) return 'again'; if (c?.n >= (r.uid ? ACCOUNT_CAP : VISITOR_CAP)) return 'full';
     await put(env.FB, r);
   } catch (e) { console.error('feedback log: ' + e.message); await env.AMOVA.put('fbq:' + r.id, JSON.stringify(r), { expirationTtl: YEAR / 1000 }); }
@@ -80,5 +85,5 @@ export async function forgetFeedback(env, uid, mail) {
 // the owner dashboard's list, newest first
 export async function listFeedback(env, n = 100) {
   const { results } = await env.FB.prepare('SELECT * FROM feedback ORDER BY at DESC LIMIT ?').bind(n).all();
-  return results.map(r => ({ ...r, m: r.message, mail: r.reply_to || r.email, step: r.screen, cities: r.city_count, v: r.app_version, at: Date.parse(r.at) }));
+  return results.map(r => ({ ...r, m: r.message, mail: r.reply_to || r.email, step: r.screen, cities: r.city_count, v: r.app_version, show: permission(r), at: Date.parse(r.at) }));
 }

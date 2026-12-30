@@ -3,7 +3,7 @@ import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova fro
 import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed, hotelInfo } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
-import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
+import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback, permission } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
@@ -344,11 +344,11 @@ export default {
         let j; try { j = JSON.parse(b); } catch (x) { return json(req, { error: 'bad request' }, 400); } if (!j || typeof j !== 'object') return json(req, { error: 'bad request' }, 400);
         const uid = await session(req, env), look = async k => { try { return JSON.parse(await env.AMOVA.get(k + uid) || 'null'); } catch (e) { return null; } }, user = uid && await look('user:') || {}, plan = uid && await look('pro:');   // a profile that can't be read never costs the note
         const membership = [user.founding ? 'Founding traveler' : 'Member', plan?.until > Date.now() ? PLAN_NAME[plan.plan] || 'Amova Pro' : ''].filter(Boolean).join(', ');
-        const rec = feedbackRow(j, { who: uid ? { uid, user } : null, ua: req.headers.get('User-Agent') || '', origin: req.headers.get('Origin') || '', membership }); if (rec.message.length < 3) return json(req, { error: 'empty' }, 400);
+        const rec = feedbackRow(j, { who: uid ? { uid, user } : null, ua: req.headers.get('User-Agent') || '', origin: req.headers.get('Origin') || '', membership }); if (rec.message.length < 3 && !rec.stars) return json(req, { error: 'empty' }, 400);   // a review may be stars alone (tools/reviewcard.py)
         const kept = await saveFeedback(env, rec); if (kept === 'full') { if (!uid && !(await env.AMOVA.get('fbfull'))) { await env.AMOVA.put('fbfull', '1', { expirationTtl: 86400 }); later(sendMail(env, 'support@amovatravel.com', 'Amova: feedback is paused for visitors', mailHtml({ title: 'Feedback is paused for visitors', lines: ['More than 300 notes came from visitors in one day, so new ones are turned away until tomorrow. Signed-in travelers can still send feedback.'] }))); }
           return json(req, { error: 'too many messages, try again later' }, 429); }
         if (kept === 'again') return json(req, { ok: true });
-        later(sendMail(env, 'support@amovatravel.com', M.feedbackIn({ m: rec.message, mail: rec.reply_to, account: rec.email || rec.uid, where: rec.screen, v: rec.app_version })).then(ok => ok && markEmailed(env, rec.id)));   // each note also reaches the support inbox the owner reads (Dec 26 2026); the log keeps it whether or not this works
+        later(sendMail(env, 'support@amovatravel.com', rec.kind === 'review' ? M.reviewIn({ m: rec.message, stars: rec.stars, trip: rec.trip, show: permission(rec), mail: rec.reply_to, account: rec.email || rec.uid, v: rec.app_version }) : M.feedbackIn({ m: rec.message, mail: rec.reply_to, account: rec.email || rec.uid, where: rec.screen, v: rec.app_version })).then(ok => ok && markEmailed(env, rec.id)));   // each note also reaches the support inbox the owner reads (Dec 26 2026); the log keeps it whether or not this works
         USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/waitlist' && req.method === 'POST') {   // "Get notified": store the sign-up with its consent, then email a confirmation link (double opt-in)

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Feedback log checks (Node 22 has the SQLite they need; no network)
-        run: node --no-warnings feedback.test.mjs
+        run: node --no-warnings feedback.test.mjs && node --no-warnings review.test.mjs
         working-directory: server
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
