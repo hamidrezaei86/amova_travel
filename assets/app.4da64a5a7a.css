@@ -1964,6 +1964,8 @@ html[data-theme="dark"] body:not(.nodark) #fbCard{background:rgba(16,34,38,.97);
 #fbCard textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14.5px;background:rgba(27,156,148,.10);color:inherit;outline:none}
 #fbCard textarea:focus{background:rgba(27,156,148,.16)}
 html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,198,189,.14)}
+#fbCard .fcn{display:block;margin:8px 2px 0;font-size:12px;line-height:1.4;opacity:.75}
+#fbCard .fcn a{color:inherit}
 #fbCard .fcb{display:flex;justify-content:flex-end;margin-top:10px}
 #fbCard .fcsend{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:transform .15s}
 #fbCard .fcsend:hover{transform:scale(1.04)}
