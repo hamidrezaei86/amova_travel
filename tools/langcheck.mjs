@@ -24,6 +24,7 @@ export function corpus(page) {
   const text = new Set(), pats = new Set(), get = c => { try { return vm.runInNewContext('(' + c + ')', { FROLES: [], console }); } catch (e) { return null; } };
   const i0 = s.indexOf('const I18N = {'), rows = [get(lit(s, i0 + 13))];
   for (const m of s.matchAll(/Object\.assign\(I18N,\s*(?=\{)/g)) { const o = get(lit(s, m.index + m[0].length)); if (!o) throw new Error('langcheck: cannot read the words near: ' + s.slice(m.index, m.index + 90)); rows.push(o); }
+  for (const m of s.matchAll(/of Object\.entries\((?=\{)/g)) { const L = lit(s, m.index + m[0].length); if (/^\)\)[^;]{0,120}I18N\[k\] = v/.test(s.slice(m.index + m[0].length + L.length, m.index + m[0].length + L.length + 160))) rows.push(get(L)); }
   for (const m of s.matchAll(/const add = o => \{ for \(const k in o\) if \(!I18N\[k\]\) I18N\[k\] = o\[k\]; \};/g)) { let p = m.index + m[0].length, r; while ((r = /^\s*add\((?=\{)/.exec(s.slice(p, p + 200)))) { const L = lit(s, p + r[0].length); rows.push(get(L)); p += r[0].length + L.length + 2; } }
   for (const o of rows) for (const k in o) if (Array.isArray(o[k])) text.add(k);
   const pat = L => { const a = get(L); if (a) for (const r of a) if (r && r[0]?.source && Array.isArray(r[1]) && r[1].length === 4) pats.add(r[0].source); return !!a; };
