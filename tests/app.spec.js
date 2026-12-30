@@ -960,7 +960,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#wsBtn [data-ws]')).toHaveCount(0);   // the top only shows the trip type; it is picked on Who
   await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(600); await page.$eval('#whoBox [data-ws="biz"]', e => e.click()); await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true); await page.waitForTimeout(1200); await page.waitForTimeout(800);
   await expect(page.locator('#wsBtn')).toContainText('Business trip');
-  await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Who
+  await expect(page.locator(`.step[data-step="${/staging/.test(process.env.AMOVA_PAGE || '') ? 'where' : 'who'}"]`)).toHaveClass(/\bon\b/);   // switching to Business stays on Who (staging: Who's coming on Where)
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await page.evaluate(() => openTeam('book'));
@@ -1473,8 +1473,15 @@ test('Travel insurance: See price opens SafetyWing calculator filled with the tr
   expect(errors).toEqual([]);
 });
 
-test('opens on Who, and a new trip starts on Who', async ({ page }) => {
+test('opens on Who, and a new trip starts on Who (staging: no Who tab; Who\'s coming sits on Where)', async ({ page }) => {
   await offline(page); await openWho(page); await page.waitForTimeout(800);
+  if (/staging/.test(process.env.AMOVA_PAGE || '')) {
+    await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/); await expect(page.locator('.step[data-step="who"]')).toBeHidden();
+    await expect(page.locator('#v-where #whoBox')).toContainText("Who's coming");
+    await page.locator('#whoBox [data-whoopen]').click(); await expect(page.locator('#whoBox')).toContainText('Add a traveler');
+    await page.evaluate(() => go('who')); await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // old links to Who open Where
+    return;
+  }
   await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#whoBox')).toContainText("Who's coming?");
 });
