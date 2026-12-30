@@ -112,6 +112,9 @@
     var later = function (ms) { cardT = setTimeout(function () { if (d.matches(':hover') || d.contains(document.activeElement)) return later(4000); d.hidden = true; }, ms); }; if (!o.keep && !o.busy) later(14000);
   }
 
+  // a request typed in the window goes to the person's own assistant, as their message; what it does shows here through Amova's tools
+  window.AMOVA_ASKCHAT = function (t) { sayCard({ request: t, body: 'Asked in your chat. It shows here in a moment.' });
+    req('ui/message', { role: 'user', content: [{ type: 'text', text: t }] }).then(function (r) { if (r && r.isError) throw 0; }).catch(function () { sayCard({ request: t, body: 'Please type this in the chat, and it happens here.', keep: 1 }); }); };
   function hideCard() { var d = document.getElementById('embedSay'); if (d) d.hidden = true; }
 
   // ---- changes ----

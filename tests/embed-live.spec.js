@@ -27,5 +27,10 @@ test('requests, answers and undo happen in the open chat window', async ({ page 
   t = await ask('amova_present', { show: 'day', day: 2 }); expect(await f.evaluate(() => planDay)).toBe(1); await expect(card).toBeHidden();
   // another device changed the trip: this window shows it
   sock.send(JSON.stringify({ t: 'trip', at: 5, rev: 99, updated: Date.now(), trip: { ...TRIP, cities: [{ ...TRIP.cities[0], nights: 5 }] } })); await expect.poll(() => f.evaluate(() => cities().map(c => c.name + c.nights).join())).toBe('Prague5');
-  const log = await page.evaluate(() => LOG); expect(log.some(m => m.method === 'ui/message')).toBe(false); const ctx = log.filter(m => m.method === 'ui/update-model-context'); expect(ctx.every(m => m.params.content[0].annotations.audience[0] === 'assistant')).toBe(true); expect(errors.filter(x => !/base URI/.test(x))).toEqual([]);   // the test's chat app refuses our <base>, as the real ones do
+  // a request typed in the window goes to the person's own chat, and never to Amova's AI
+  expect(await page.evaluate(() => LOG.some(m => m.method === 'ui/message'))).toBe(false); const toAI = []; page.on('request', r => { if (/api\.amovatravel\.com\/ai|api\.(anthropic|openai)\.com/.test(r.url())) toAI.push(r.url()); });
+  await f.evaluate(() => { localStorage.setItem(SESS_KEY, 'u.9999999999.x'); SRV_AI = true; go('explore'); }); expect(await f.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, false]);   // even signed in to Amova
+  await f.locator('#q').fill('make the trip more relaxed'); await f.locator('#q').press('Enter'); await expect(card).toContainText('Asked in your chat'); await expect(f.locator('#askSheet')).not.toHaveClass(/\bon\b/);
+  expect(await page.evaluate(() => LOG.filter(m => m.method === 'ui/message').map(m => m.params.content[0].text))).toEqual(['make the trip more relaxed']); expect(toAI).toEqual([]);
+  const log = await page.evaluate(() => LOG); const ctx = log.filter(m => m.method === 'ui/update-model-context'); expect(ctx.every(m => m.params.content[0].annotations.audience[0] === 'assistant')).toBe(true); expect(errors.filter(x => !/base URI/.test(x))).toEqual([]);   // the test's chat app refuses our <base>, as the real ones do
 });
