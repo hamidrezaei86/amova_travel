@@ -37,7 +37,8 @@ SOC_CSS = r"""
 #acMenu .soc a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(27,156,148,.09);transition:transform .18s,background-color .18s}
 #acMenu .soc a:hover,#acMenu .soc a:focus-visible{transform:scale(1.08);background:rgba(27,156,148,.16);outline:none}
 html[data-theme="dark"] body:not(.nodark) #acMenu .soc a{background:rgba(234,244,242,.10)}
-html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover{background:rgba(234,244,242,.18)}
+html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover,html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:focus-visible{background:rgba(234,244,242,.18)}
+#acMenu .soc a:focus-visible{box-shadow:0 0 0 2px #1B9C94}
 #acMenu .soc svg{width:21px;height:21px;display:block}
 #acMenu .soc .tt{fill:#000}html[data-theme="dark"] body:not(.nodark) #acMenu .soc .tt{fill:#fff}
 @media (prefers-reduced-motion:reduce){#acMenu .soc a{transition:none}}
@@ -209,7 +210,10 @@ def convert(s, social=False):
         for a, b in [("'Amova changes to the language you pick.': [", "'Follow Amova': ['Suivre Amova', 'Sigue a Amova', 'Amova را دنبال کنید', 'تابع Amova'], 'Amova changes to the language you pick.': ["),
                      ("const FL = ", "const SOC = " + json.dumps(SOCIAL) + ", FL = "),
                      ('<span class="sw" aria-hidden="true"></span></button>`;', '<span class="sw" aria-hidden="true"></span></button>`'
-                      + ' + `<hr><div class="soc"><small>Follow Amova</small><div class="sr" data-notr>${SOC.map(([n, u, svg]) => `<a role="menuitem" href="${u}" target="_blank" rel="noopener" aria-label="${n}" title="${n}">${svg}</a>`).join(\'\')}</div></div>`;')]:
+                      + ' + `<hr><div class="soc"><small>Follow Amova</small><div class="sr" data-notr>${SOC.map(([n, u, svg]) => `<a role="menuitem" href="${u}" target="_blank" rel="noopener" aria-label="${n}" title="${n}">${svg}</a>`).join(\'\')}</div></div>`;'),
+                     # the taller menu scrolls on a short screen instead of running off its top, and a social link closes it
+                     ("m.style.bottom = (innerHeight - r.top + 8) + 'px';", "m.style.bottom = (innerHeight - r.top + 8) + 'px'; m.style.maxHeight = Math.max(160, r.top - 16) + 'px'; m.style.overflowY = 'auto';"),
+                     ("m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return;", "m.addEventListener('click', e => { if (e.target.closest('.soc a')) { setTimeout(close, 0); return; } const b = e.target.closest('[data-a]'); if (!b) return;")]:
             if a not in js: raise SystemExit('acctmenu: JS marker not found: ' + a[:40])
             js = js.replace(a, b, 1)
     if '</style>' not in s or '</body>' not in s:

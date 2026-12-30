@@ -38,9 +38,9 @@
       + `<button role="menuitemcheckbox" data-a="dark" aria-checked="${isDark()}">${IC.moon}Dark mode<span class="sw" aria-hidden="true"></span></button>` + `<hr><div class="soc"><small>Follow Amova</small><div class="sr" data-notr>${SOC.map(([n, u, svg]) => `<a role="menuitem" href="${u}" target="_blank" rel="noopener" aria-label="${n}" title="${n}">${svg}</a>`).join('')}</div></div>`;
     document.body.appendChild(m); menu = m; row.setAttribute('aria-expanded', String(from === row));
     const r = from.getBoundingClientRect(), mw = Math.max(240, from === row ? r.width : 240);
-    m.style.width = mw + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - mw - 8)) + 'px'; m.style.bottom = (innerHeight - r.top + 8) + 'px';
+    m.style.width = mw + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - mw - 8)) + 'px'; m.style.bottom = (innerHeight - r.top + 8) + 'px'; m.style.maxHeight = Math.max(160, r.top - 16) + 'px'; m.style.overflowY = 'auto';
     requestAnimationFrame(() => m.classList.add('on'));
-    m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    m.addEventListener('click', e => { if (e.target.closest('.soc a')) { setTimeout(close, 0); return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
       if (a === 'dark') { const d = !isDark(); try { localStorage.setItem('amova.theme', d ? 'dark' : 'light'); } catch (x) {} if (typeof applyTheme === 'function') applyTheme(); else document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'); b.setAttribute('aria-checked', String(isDark())); return; }
       close();
       if (a === 'sign') return typeof signInSheet === 'function' ? signInSheet('account') : goTab();

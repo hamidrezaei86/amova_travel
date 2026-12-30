@@ -1966,7 +1966,8 @@ html[data-theme="dark"] body:not(#_):not(#__):not(.nodark) #setSheet>.in{backgro
 #acMenu .soc a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(27,156,148,.09);transition:transform .18s,background-color .18s}
 #acMenu .soc a:hover,#acMenu .soc a:focus-visible{transform:scale(1.08);background:rgba(27,156,148,.16);outline:none}
 html[data-theme="dark"] body:not(.nodark) #acMenu .soc a{background:rgba(234,244,242,.10)}
-html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover{background:rgba(234,244,242,.18)}
+html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:hover,html[data-theme="dark"] body:not(.nodark) #acMenu .soc a:focus-visible{background:rgba(234,244,242,.18)}
+#acMenu .soc a:focus-visible{box-shadow:0 0 0 2px #1B9C94}
 #acMenu .soc svg{width:21px;height:21px;display:block}
 #acMenu .soc .tt{fill:#000}html[data-theme="dark"] body:not(.nodark) #acMenu .soc .tt{fill:#fff}
 @media (prefers-reduced-motion:reduce){#acMenu .soc a{transition:none}}
