@@ -19,7 +19,7 @@ test('glass look: frosted panel without outlines, and a tab rail when the panel 
   await expect(page.locator('#gRail [data-go="where"]')).toHaveClass(/on/);
   await page.locator('#gRail [data-go="who"]').dispatchEvent('click');
   await expect(page.locator('body')).not.toHaveClass(/rvcol/);
-  await expect(page.locator(`.steps .step[data-step="${/staging/.test(process.env.AMOVA_PAGE || '') ? 'where' : 'who'}"]`)).toHaveClass(/on/);   // staging: no Who tab, Who opens Where
+  await expect(page.locator('.steps .step[data-step="where"]')).toHaveClass(/on/);   // no Who tab: Who opens Where
   expect(errors).toEqual([]);
 });
 

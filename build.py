@@ -44,10 +44,10 @@ import pincards   # map pin cards: Add to plan / Stay here, a larger card with h
 import tripmail   # trip emails: the switch in Settings > Trips and one question per trip (Dec 30, 2026; hidden until the server turns it on, on the owner's yes)
 import mssoon   # Microsoft sign-in shows as coming soon, switched off (Dec 30, 2026, owner asked); remove from both chains to switch it back on
 import ctasize   # smaller main coral buttons on phones and in the ChatGPT/Claude window (Dec 29, 2026, owner asked)
-import triptitle   # trip title: real trip names, rename, three looks to compare (Dec 29, 2026, owner asked; staging until the owner says live)
-import nowho   # no Who tab: Who's coming on Where (Dec 29, 2026, owner asked; staging until the owner says live)
+import triptitle   # trip title: real trip names, rename, look A (Dec 29, 2026, owner asked; live Dec 30, owner: "Put all five live"; ?title=B/C still switch looks on staging)
+import nowho   # no Who tab: Who's coming on Where (Dec 29, 2026, owner asked; live Dec 30, owner: "Put all five live")
 import bentopass   # Bento Pass design (lagoon, coral, cream; Manrope) and the compass-in-the-o logo: round 1 live Dec 22; rounds 2-4 live Dec 23, 2026 (owner said "Put it live")
-src = mssoon.convert(ctasize.convert(tripmail.convert(firsttrip.convert(maplayers.convert(placelinks.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))))))   # Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
+src = nowho.convert(triptitle.convert(mssoon.convert(ctasize.convert(tripmail.convert(firsttrip.convert(maplayers.convert(placelinks.convert(acctmenu.convert(fbcard.convert(invitemail.convert(wallet.convert(round26.convert(signup.convert(minimal.convert(glass.convert(askbtn.convert(review23.convert(pincards.convert(askicons.convert(aiorb.lagoon(bentopass.dark(darkmode.build(audioguide.convert(bentopass.convert(raw, preview=True), player=True, moods=True)))))), live=True)), live=True))))))))))))))) )  # Dec 30, 2026: owner said "Put it live" to the website and ticket links; Dec 30, 2026: owner said "Put it live" to the map layers button; Dec 26, 2026: owner said "Yes, put it live" to the account button and menu; Dec 25, 2026: owner said "Yes, with icon A": the review round (no outlines, panel collapse/resize, icon A, paper checklist), the Ask Amova button and the glass look go live   # the dark theme is made from the design's own stylesheet; Audio Guide live Dec 23, 2026; player (chapters, progress bar, natural voice, Trip Pass and Pro) live Dec 23; narrators matched to each place (moods) live Dec 29, owner said "Put voices live"
 assets = root / 'assets'
 
 def split(s, prefix):
@@ -92,8 +92,8 @@ def stage(s):
     s = tripmail.convert(s)   # trip emails (hidden until the server turns them on)
     s = mssoon.convert(s)   # Microsoft coming soon (live too)
     s = ctasize.convert(s)   # smaller main coral buttons on phones and in the ChatGPT/Claude window (live too)
-    s = triptitle.convert(s)   # trip title looks A/B/C (?title=), rename (staging until the owner says live)
-    s = nowho.convert(s)   # no Who tab, Who's coming on Where (staging until the owner says live)
+    s = triptitle.convert(s)   # trip title look A, rename (live too)
+    s = nowho.convert(s)   # no Who tab, Who's coming on Where (live too)
     def sub(old, new):
         nonlocal s
         if old not in s:

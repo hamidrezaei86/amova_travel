@@ -429,7 +429,7 @@ test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in o
   expect(await page.evaluate(() => [t(' · coffee shop'), t(' · ★ 4.5 · coffee shop')])).toEqual([' · cafetería', ' · ★ 4,5 · cafetería']);
   await openWho(page, '&lang=fa');
   const n = await page.evaluate(() => autoTripName({ cities: [{ name: 'Lisbon', nights: 3 }, { name: 'Porto', nights: 2 }], settings: { startDate: '2027-01-06' } }));
-  expect(n.startsWith(/staging/.test(process.env.AMOVA_PAGE || '') ? 'Lisbon و Porto · \u2067' : 'Lisbon + Porto · \u2067')).toBe(true);   // staging: trip titles
+  expect(n.startsWith('Lisbon و Porto · \u2067')).toBe(true);   // staging: trip titles
   expect(n.endsWith('\u2069')).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -987,7 +987,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#wsBtn [data-ws]')).toHaveCount(0);   // the top only shows the trip type; it is picked on Who
   await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(600); await page.$eval('#whoBox [data-ws="biz"]', e => e.click()); await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true); await page.waitForTimeout(1200); await page.waitForTimeout(800);
   await expect(page.locator('#wsBtn')).toContainText('Business trip');
-  await expect(page.locator(`.step[data-step="${/staging/.test(process.env.AMOVA_PAGE || '') ? 'where' : 'who'}"]`)).toHaveClass(/\bon\b/);   // switching to Business stays on Who (staging: Who's coming on Where)
+  await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Where (no Who tab since Dec 30: Who's coming sits on Where)
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await page.evaluate(() => openTeam('book'));
@@ -1503,9 +1503,9 @@ test('Travel insurance: See price opens SafetyWing calculator filled with the tr
   expect(errors).toEqual([]);
 });
 
-test('opens on Who, and a new trip starts on Who (staging: no Who tab; Who\'s coming sits on Where)', async ({ page }) => {
+test('no Who tab: the app opens on Where, and Who\'s coming sits on Where', async ({ page }) => {
   await offline(page); await openWho(page); await page.waitForTimeout(800);
-  if (/staging/.test(process.env.AMOVA_PAGE || '')) {
+  {
     await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/); await expect(page.locator('.step[data-step="who"]')).toBeHidden();
     await page.evaluate(() => go('who')); await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // old links to Who open Where, with Who's coming open
     await expect(page.locator('#v-where #whoBox')).toBeVisible(); await expect(page.locator('#whoBox')).toContainText('Add a traveler');
