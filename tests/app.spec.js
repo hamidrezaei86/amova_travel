@@ -1825,6 +1825,31 @@ test('a trip-list edit whose upload was cut off is sent the next time the list i
   expect(puts[0].trips.find(x => x.id === 'tX').name).toBe('Lisbon and Porto');
 });
 
+test('a deleted trip stays deleted: a copy saved again in another browser is dropped, and the delete is sent with the list', async ({ page }) => {
+  await offline(page); const puts = []; let server = { trips: [], updated: 0 };
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { puts.push(q.postDataJSON()); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(server) });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  const now = Date.now(), row = (id, name, updated) => ({ id, name, updated, nights: 2, trip: { v: 2, cities: [{ name, nights: 2 }], places: [] } });
+  // the server holds the delete; this browser still has the trip, saved again after the delete
+  server = { trips: [row('tA', 'Paris', now - 9e5), { id: 'tB', deleted: true, updated: now - 6e5, name: 'Deleted trip', nights: 0, trip: { v: 2, cities: [], places: [] } }], updated: now };
+  const a = await page.evaluate(async r => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig');
+    TLIB = [r.a, r.b]; tlSave(false); await tlPull(); return TLIB.map(x => x.id).join(','); }, { a: row('tA', 'Paris', now - 9e5), b: row('tB', 'Prague', now) });
+  expect(a).toBe('tA');
+  // an old browser puts the trip back on the server: this browser drops it again and sends the delete
+  server = { trips: [row('tA', 'Paris', now - 9e5), row('tB', 'Prague', now + 1000)], updated: now };
+  const b = await page.evaluate(async () => { await tlPull(); return TLIB.map(x => x.id).join(','); });
+  expect(b).toBe('tA');
+  await expect.poll(() => puts.length, { timeout: 8000 }).toBeGreaterThan(0);
+  const last = puts[puts.length - 1].trips; expect(last.filter(x => !x.deleted).map(x => x.id)).toEqual(['tA']); expect(last.find(x => x.id === 'tB')?.deleted).toBe(true);
+  // deleting a trip here sends its delete too, and never more than 40 rows in all
+  const c = await page.evaluate(async () => { TLIB = Array.from({ length: 39 }, (_, i) => ({ id: 'k' + i, name: 'K' + i, updated: Date.now() - i, nights: 1, trip: { v: 2, cities: [{ name: 'K', nights: 1 }], places: [] } }));
+    await tlDelete('k5', false); const t = TLIB.concat(tlTombs()); return { n: t.length, gone: !TLIB.some(x => x.id === 'k5'), tomb: t.some(x => x.id === 'k5' && x.deleted) }; });
+  expect(c.gone).toBe(true); expect(c.tomb).toBe(true); expect(c.n).toBeLessThanOrEqual(40);
+});
+
 test('three app errors seen on Dec 29 no longer stop the page (missing plan day, day without a hotel, plan cleared while day names load)', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
