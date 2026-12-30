@@ -630,7 +630,7 @@ window.askTipsFor = function () {
   const K = 'amova.fbask';
   const done = () => { try { return !!localStorage.getItem(K); } catch (e) { return true; } };
   const mark = v => { try { localStorage.setItem(K, v); } catch (e) {} };
-  const busy = () => !!document.querySelector('.sheet.on, #fbThanks') || !!window.ftOpen?.();   // the first-trip steps come first (tools/firsttrip.py)
+  const busy = () => !!document.querySelector('.sheet.on, #fbThanks') || !!window.ftGuiding?.();   // the first-trip steps come first (tools/firsttrip.py)
   let shown = false;
   function show() {
     if (shown || done() || document.getElementById('fbCard')) return; shown = true;
@@ -663,6 +663,6 @@ window.askTipsFor = function () {
 (function () { try { if (/[?&]glow=steady/.test(location.search)) localStorage.setItem('amova.glow', 'steady'); if (/[?&]glow=ring/.test(location.search)) localStorage.removeItem('amova.glow');
   if (localStorage.getItem('amova.glow') === 'steady') document.body.classList.add('glowB'); } catch (e) {} })();
 </script>
-<script src="assets/staging.154d12d6f8.js"></script>
+<script src="assets/staging.abd47d435a.js"></script>
 </body>
 </html>

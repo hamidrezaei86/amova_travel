@@ -110,19 +110,19 @@ JS = r"""
   const kept = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && j.u === uid() ? j : {}; } catch (e) { return {}; } };
   const keep = o => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept(), ...o, u: uid() })); } catch (e) {} };
   const first = () => { const n = String((S.account && S.account.name) || '').trim().split(/\s+/)[0]; return n.includes('@') ? '' : n; };
-  let st = null, forU = '', busy = false, claiming = false, tries = 0, askedNow = false, wasStep = '';
+  let st = null, forU = '', busy = false, claiming = false, tries = 0, askedNow = false, wait = 0, fails = 0;
   const readOnly = () => (typeof viewOnly !== 'undefined' && viewOnly) || document.body.classList.contains('ro');
   const open = () => signed() && st && st.on && !st.done && WS !== 'biz' && !readOnly();   // the steps are open for this account
   window.ftOpen = open;
-  const mine = () => S.sample ? 0 : (S.places || []).filter(p => !p.auto && p.type !== 'base').length;
+  const mine = () => S.sample ? 0 : new Set((S.places || []).filter(p => !p.auto && p.type !== 'base').map(p => String(p.name).trim().toLowerCase())).size;   // different places, as the server counts them
   const sigs = () => { const g = (MEM && MEM.sig) || {}; return !!(g.start || Object.keys(g.pace || {}).length || Object.keys(g.int || {}).length); };
   // what is done: what the server already saw, or what is on this screen and about to be saved
   const done = () => ({ you: !!st.steps.you || sigs(), city: !!st.steps.city || (!S.sample && cities().length > 0), places: !!st.steps.places || mine() >= 3, ask: !!st.steps.ask || askedNow });
   const count = d => STEPS.filter(k => d[k]).length, nextOf = d => STEPS.find(k => !d[k] && !(k === 'you' && kept().asked && !(d.city && d.places && d.ask))) || '';   // a skipped first step waits until the others are done
   async function load() {
-    if (busy || !signed()) return; busy = true; const u = uid();
-    try { const r = await apiFetch('/me/start', {}, 10000); if (r.ok) { const j = await r.json(); if (u === uid()) { st = j; forU = u; if (j.done) keep({ done: 1 }); paint(); } } } catch (e) {}
-    busy = false; }
+    if (busy || !signed()) return; busy = true; const u = uid(); let ok = false;
+    try { const r = await apiFetch('/me/start', {}, 10000); if (r.ok) { const j = await r.json(); if (j && j.steps && typeof j.steps === 'object' && u === uid()) { st = j; forU = u; tries = 0; ok = true; if (j.done) keep({ done: 1 }); paint(); } } } catch (e) {}
+    fails = ok ? 0 : fails + 1; wait = ok ? 0 : Date.now() + Math.min(300, 5 * 2 ** fails) * 1000; busy = false; }   // no answer: ask again after 10, 20, 40 seconds, up to 5 minutes
   // ---- 1. the pass, first thing on the first screen ----
   const pass = document.createElement('div'); pass.id = 'ftPass'; pass.className = 'bp-pass'; pass.setAttribute('role', 'group'); pass.setAttribute('aria-label', 'Your first trip');
   const passOn = () => stay() && ['who', 'where'].includes(S.step) && !cities().length && !kept().asked && !done().you;
@@ -143,7 +143,8 @@ JS = r"""
     if (k === 'places') { const m = Math.min(3, mine()); return at === 'explore' ? { b: 'Pick 3 places you love', s: m + ' of 3 picked' } : at === 'where' ? { b: 'Pick 3 places you love', s: 'Check your dates here, then explore.' } : { b: 'Pick 3 places you love', s: 'Amova puts them in the best order.', go: 'Explore' }; }
     if (at !== 'plan') return { b: 'See your days', s: 'Your places are in. Amova has planned the rest.', go: 'See my days' };
     return aiOn() ? { b: 'Ask Amova to change something', s: 'Tap one, or ask in your own words.', chips: 1 } : { b: 'Plan with your own AI', s: gpt() ? 'Connect Amova to Claude or ChatGPT.' : 'Connect Amova to your Claude.', go: 'Connect' }; }
-  const stay = () => open() && !kept().hide && (st.fresh || kept().show || !cities().length);
+  function stay() { return open() && !kept().hide && (st.fresh || kept().show || !done().city); }   // new accounts, anyone who opened it, and accounts with no trip yet
+  window.ftGuiding = stay;
   let last = '', lastP = '';
   function paint() {
     if (st && forU !== uid()) { st = null; askedNow = false; }
@@ -175,7 +176,7 @@ JS = r"""
   const shown = k => k === 'kids' ? (A.who || []).includes('kids') : k === 'pet' ? (A.who || []).includes('pet') : true;
   function drawYou() { const sc = ftIn.scrollTop; ftIn.innerHTML = `<div class="ftask"><h2 id="ftH">How do you like to travel?</h2><p>Amova plans every trip around your answers.</p>${Q.filter(q => shown(q[0])).map(([k, t, many, o]) => `<h3 id="ft-${k}">${t}</h3><div class="ftopts" role="group" aria-labelledby="ft-${k}">${(typeof o === 'function' ? o() : o).map(([v, n]) => `<button type="button" class="fto" data-ftq="${k}" data-ftv="${v}" aria-pressed="${many ? (A[k] || []).includes(v) : A[k] === v}">${n}</button>`).join('')}</div>`).join('')}
       <div class="ftend"><button type="button" class="cta" data-ftsave ${A.pace || (A.int || []).length ? '' : 'disabled'}>${cities().length ? 'Save' : 'Next: choose a city'}</button><button type="button" class="linkbtn" data-ftskip>Skip for now</button></div></div>`; ftIn.scrollTop = sc; }
-  function askYou() { A = { pace: S.settings.pace && cities().length ? S.settings.pace : undefined }; const F = (FAM && FAM.members) || [], w = []; if (F.some(m => m.role === 'partner')) w.push('partner'); if (F.some(m => m.role === 'child')) w.push('kids'); if (F.some(m => m.role === 'friend')) w.push('friends'); if (F.some(m => m.role === 'elder' || m.role === 'parent')) w.push('parents'); if (F.some(isPet)) w.push('pet');
+  function askYou() { try { memPull(); } catch (e) {} A = { pace: S.settings.pace && cities().length ? S.settings.pace : undefined }; const F = (FAM && FAM.members) || [], w = []; if (F.some(m => m.role === 'partner')) w.push('partner'); if (F.some(m => m.role === 'child')) w.push('kids'); if (F.some(m => m.role === 'friend')) w.push('friends'); if (F.some(m => m.role === 'elder' || m.role === 'parent')) w.push('parents'); if (F.some(isPet)) w.push('pet');
     if (w.length) A.who = w; const ages = F.filter(m => m.role === 'child').map(m => m.age); if (ages.length) A.kids = [...new Set(ages)]; const me = F.find(m => m.role === 'me'); if (me?.int?.length) A.int = [...me.int];
     drawYou(); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'ftH'); sheet.classList.add('on'); try { track('start:you'); } catch (e) {} setTimeout(() => ftIn.querySelector('.fto')?.focus({ preventScroll: true }), 60); }
   function saveYou() { const a = A, me = famEnsureMe(), who = a.who || [];
@@ -187,16 +188,20 @@ JS = r"""
     if (PACE[a.pace]) { S.settings.pace = a.pace; memLearn('pace', a.pace); }
     MEM.sig.start = Date.now(); memSave(); if (who.includes('solo')) memNote('Often travels solo', 'you'); if (who.includes('friends')) memNote('Often travels with friends', 'you');
     famApply(); famLimits(); save(); S.plans = cities().length ? S.plans : null; }   // ages, interests and names stay as they always were: people on this device, the rest in the travel memory
-  // ---- 4. finish: save everything first, then ask the server ----
+  // ---- 4. finish: save what the server hasn't seen, then ask it ----
+  // read before writing, always: this device can know less than the account does (a new phone), and must never replace the account's trips or memory with an empty copy
+  async function share() { if (STEPS.every(k => st.steps[k])) return;
+    if (!st.steps.you || !st.steps.ask) { await memPull(); if (MEM.updated && (MEM.sig.start || MEM.sig.asked || sigs())) await memPush(); }
+    if ((!st.steps.city || !st.steps.places) && !S.sample && cities().length) { tlKeep(); await tlPull(); await new Promise(r => setTimeout(r, 1500)); } }   // tlPull merges both lists and sends this device's trip if the account lacks it
   async function claim() { if (claiming || !open() || tries > 6) return; claiming = true; tries++;
-    try { if (!S.sample && cities().length) { tlKeep(); await tlPush(); } await memPush();
+    try { await share(); if (!open()) { claiming = false; return; }
       const r = await apiFetch('/me/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }, 15000), j = r.ok ? await r.json() : null;
-      if (j && j.done) { st = j; keep({ done: 1 }); paint(); try { track('start:done'); } catch (e) {} finish(); claiming = false; return; }
+      if (j && j.done) { st = j; keep({ done: 1 }); const quiet = !st.fresh && !kept().show; paint(); try { track('start:done'); } catch (e) {} if (quiet) toast('2 months of Amova Pro are in your wallet'); else finish(); claiming = false; return; }   // someone who did it all before this existed gets a quiet line, not a sheet
       if (j && j.why === 'already') { st = { ...j, on: false }; keep({ done: 1 }); paint(); toast('This email already has its 2 months, on your other Amova account.'); claiming = false; return; }
       if (j) st = { ...st, steps: { ...st.steps, ...Object.fromEntries(Object.entries(j.steps || {}).filter(([, v]) => v)) } }; } catch (e) {}
     setTimeout(() => { claiming = false; paint(); }, 12000 * tries); }   // storage can take up to a minute to agree with itself: try again a few times, quietly
   const dateOf = t => new Date(t || Date.now()).toLocaleDateString(LOC, { month: 'long', day: 'numeric', year: 'numeric' });
-  function finish(n) { n = n || 0; if (document.querySelector('.sheet.on') && n < 40) return setTimeout(() => finish(n + 1), 1500);   // never on top of another sheet
+  function finish(n) { n = n || 0; if (document.querySelector('.sheet.on')) return n < 80 ? void setTimeout(() => finish(n + 1), 1500) : toast('2 months of Amova Pro are in your wallet');   // never on top of another sheet
     const nm = first(); ftIn.innerHTML = `<div class="ftdone"><div class="ftpass"><div class="fpb"><div class="fph"><span>Amova Pro</span><span>${STAR}<span>Founding traveler</span></span></div><div class="fpm">${LI === 3 ? '<b class="w" data-notr>شهران</b>' : '<b>2</b><span>months</span>'}</div><div class="fpn">In your wallet, for later</div></div><div class="fpp" aria-hidden="true"><i></i></div><div class="fpf"><div><small>Traveler</small><b data-notr>${esc((S.account && S.account.name) || 'You')}</b></div><div><small>Added</small><b data-notr>${dateOf(st.at)}</b></div></div></div>
       <h2 id="ftH">${nm ? `Your first trip is ready, ${esc(nm)}` : 'Your first trip is ready'}</h2><p>Thank you for being one of our first travelers. Your 2 months of Amova Pro are in your wallet.</p><button type="button" class="cta" data-ftend>Back to my trip</button><button type="button" class="linkbtn" data-ftwal>See my wallet</button></div>`;
     sheet.setAttribute('aria-labelledby', 'ftH'); sheet.classList.add('on'); setTimeout(() => ftIn.querySelector('[data-ftend]')?.focus({ preventScroll: true }), 80); }
@@ -208,25 +213,28 @@ JS = r"""
     c.innerHTML = `<span class="ftg">${GIFT}</span><span class="ftt"><b>2 months of Amova Pro</b><small>${has ? `Added ${dateOf(st.at)}, for later` : `${count(d)} of 4 steps done`}</small></span>${has ? '' : '<button type="button" class="wbtn pri" data-ftgo="next">Continue</button>'}`; b.after(c); }
   const wv = document.getElementById('walView'); if (wv) new MutationObserver(walletCard).observe(wv, { childList: true });
   new MutationObserver(L => { for (const m of L) for (const x of m.addedNodes) if (x.id === 'acMenu' && open()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ftm'; b.setAttribute('role', 'menuitem'); b.dataset.ftgo = 'next'; b.innerHTML = `${GIFT.replace('<svg', '<svg class="mi"')}<span>Your first trip</span><span class="mx">${count(done())} of 4</span>`; x.prepend(b); } }).observe(document.body, { childList: true });
+  const shut = () => { sheet.classList.remove('on'); setTimeout(() => (document.querySelector('#foot .cta:not([disabled])') || document.querySelector('#ftBar.on button'))?.focus({ preventScroll: true }), 30); };
   // ---- taps ----
-  document.addEventListener('click', e => { const g = e.target.closest('[data-ftgo]'); if (g) { e.preventDefault(); e.stopPropagation(); if (g.closest('#acMenu')) document.body.click(); return goStep(g.dataset.ftgo); }
+  document.addEventListener('click', e => { if (e.target === sheet) { e.stopPropagation(); shut(); return paint(); } const g = e.target.closest('[data-ftgo]'); if (g) { e.preventDefault(); e.stopPropagation(); if (g.closest('#acMenu')) document.body.click(); return goStep(g.dataset.ftgo); }
     if (e.target.closest('[data-fthide]')) { keep({ hide: 1 }); paint(); return toast('You can pick this up any time from your account menu'); }
     const q = e.target.closest('[data-ftask]'); if (q) { openAsk(q.dataset.ftask); return void setTimeout(() => askSend(), 250); }
     if (e.target.closest('[data-ftconn]')) return connect();
     const o = e.target.closest('[data-ftq]'); if (o) { const k = o.dataset.ftq, v = o.dataset.ftv, many = Q.find(x => x[0] === k)[2]; if (many) { let c = A[k] || []; c = c.includes(v) ? c.filter(x => x !== v) : k === 'who' && v === 'solo' ? ['solo'] : [...c.filter(x => !(k === 'who' && x === 'solo')), v]; A[k] = c; } else A[k] = v; drawYou(); ftIn.querySelector(`[data-ftq="${k}"][data-ftv="${v}"]`)?.focus({ preventScroll: true }); return; }
     if (e.target.closest('[data-ftsave]')) { saveYou(); sheet.classList.remove('on'); if (S.step === 'plan') { S.planHash = null; go('plan'); } else goStep('next'); return paint(); }
-    if (e.target.closest('[data-ftskip]')) { sheet.classList.remove('on'); if (!cities().length) go('where'); return paint(); }
-    if (e.target.closest('[data-ftend]')) { sheet.classList.remove('on'); setTimeout(() => { try { if (!document.querySelector('.sheet.on')) window.fbCardShow?.(); } catch (x) {} }, 9000); return; }
+    if (e.target.closest('[data-ftskip]')) { shut(); if (!cities().length) go('where'); return paint(); }
+    if (e.target.closest('[data-ftend]')) { shut(); setTimeout(() => { try { if (!document.querySelector('.sheet.on')) window.fbCardShow?.(); } catch (x) {} }, 9000); return; }
     if (e.target.closest('[data-ftwal]')) { sheet.classList.remove('on'); return openWallet(); } }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) { e.stopPropagation(); sheet.classList.remove('on'); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) { e.stopPropagation(); shut(); } }, true);
   // ---- hooks into the app ----
   if (typeof go === 'function') { const g = go; go = function () { const r = g.apply(this, arguments); paint(); return r; }; }
   for (const f of ['addCity', 'addPlace']) if (typeof window[f] === 'function') { const o = window[f]; window[f] = function () { const r = o.apply(this, arguments); setTimeout(paint, 30); return r; }; }
   if (typeof aiCall === 'function') { const a = aiCall; aiCall = async function () { const r = await a.apply(this, arguments); if (!askedNow && open()) { askedNow = true; if (userAI()) { MEM.sig.asked = Date.now(); memSave(); }   // their own key never passes our server, so the memory keeps the mark
       setTimeout(paint, 1200); } return r; }; }
-  if (typeof askLocation === 'function') { const l = askLocation; askLocation = function () {   // the location question waits for the trip itself (Go asks it)
-    if ((open() || (signed() && !st && !kept().done)) && S.step !== 'go') { document.getElementById('welSheet')?.classList.remove('on'); if (S.scanAfterLoc) { S.scanAfterLoc = false; try { scanBookings(null, false); } catch (e) {} } return; } return l.apply(this, arguments); }; }
-  const tick = () => { if (signed()) { if (forU !== uid()) { st = null; if (!busy) load(); } } else if (st) { st = null; forU = ''; askedNow = false; } paint(); };
+  if (typeof askLocation === 'function') { const l = askLocation; askLocation = function () { const me = this, a = arguments, t0 = Date.now(); if (S.step === 'go' || !signed() || kept().done) return l.apply(me, a);
+    (function w() { if (!st && !fails && Date.now() - t0 < 6000) return void setTimeout(w, 250);   // is this someone being guided?
+      if (!stay()) return l.apply(me, a); document.getElementById('welSheet')?.classList.remove('on');   // then the location question waits for the trip itself (Go asks it)
+      if (S.scanAfterLoc) { S.scanAfterLoc = false; try { scanBookings(null, false); } catch (e) {} } })(); }; }
+  const tick = () => { if (signed()) { if (forU !== uid()) { st = null; if (!busy && Date.now() > wait) load(); } } else if (st) { st = null; forU = ''; askedNow = false; wait = 0; } paint(); };
   setTimeout(tick, 700); setInterval(tick, 2500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && open() && nextOf(done()) === 'ask') load(); });   // back from Claude or ChatGPT: was Amova connected there?
 })();
@@ -290,6 +298,7 @@ I18N = {
  'Your first trip is ready': ['Votre premier voyage est prêt', 'Tu primer viaje está listo', 'اولین سفر شما آماده است', 'رحلتك الأولى جاهزة'],
  'Thank you for being one of our first travelers. Your 2 months of Amova Pro are in your wallet.': ["Merci d'être parmi nos premiers voyageurs. Vos 2 mois d'Amova Pro sont dans votre portefeuille.", 'Gracias por ser de nuestros primeros viajeros. Tus 2 meses de Amova Pro están en tu cartera.', 'ممنون که از اولین مسافران ما هستید. 2 ماه Amova Pro در کیف پول شماست.', 'شكرًا لأنك من أوائل مسافرينا. شهران من Amova Pro في محفظتك.'],
  'Back to my trip': ['Retour à mon voyage', 'Volver a mi viaje', 'بازگشت به سفرم', 'العودة إلى رحلتي'], 'See my wallet': ['Voir mon portefeuille', 'Ver mi cartera', 'دیدن کیف پول', 'عرض محفظتي'],
+ '2 months of Amova Pro are in your wallet': ["2 mois d'Amova Pro sont dans votre portefeuille", '2 meses de Amova Pro están en tu cartera', '2 ماه Amova Pro در کیف پول شماست', 'شهران من Amova Pro في محفظتك'],
  'You can pick this up any time from your account menu': ['Vous pouvez reprendre à tout moment depuis le menu de votre compte', 'Puedes retomarlo cuando quieras desde el menú de tu cuenta', 'هر وقت خواستید از منوی حساب ادامه دهید', 'يمكنك المتابعة في أي وقت من قائمة حسابك'],
  'This email already has its 2 months, on your other Amova account.': ['Cette adresse a déjà ses 2 mois, sur votre autre compte Amova.', 'Este correo ya tiene sus 2 meses, en tu otra cuenta de Amova.', 'این ایمیل قبلاً 2 ماه خود را در حساب دیگر Amova گرفته است.', 'حصل هذا البريد على شهريه في حسابك الآخر على Amova.'],
 }
