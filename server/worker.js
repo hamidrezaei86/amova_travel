@@ -6,9 +6,11 @@ import { oauth, bearer, CHALLENGE } from './oauth.js';   // sign in to Amova fro
 import { partnerCodes, searchTours, searchHotelRates, searchHotelPhotos, hotelRatesAllowed, hotelInfo } from './partners.js';   // booking partners: affiliate links and live tour and hotel searches
 import { weather } from './weather.js';   // /wx: Open-Meteo weather through the server (commercial key stays here)
 import * as M from './emails.js';   // every email Amova sends, in the website's midnight-and-gold design
+import { startState, startFinish, startForget } from './start.js';   // the first trip in four steps, and the two months of Pro for finishing it
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
+import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -234,7 +236,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, window: 2500 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, window: 2500 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -303,8 +305,9 @@ export async function specialDates(env, now = Date.now()) {
   return sent;
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
-    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
+  async scheduled(ev, env, ctx) { const t = ev?.scheduledTime || Date.now();
+    ctx.waitUntil(watch(env).catch(() => {}).then(() => new Date(t).getUTCHours() === PASS_HOUR ? null : linkWatch(env)).catch(() => {}));   // links last, and not in the hour that sends emails: all share the run's 50 requests
+    if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -428,14 +431,14 @@ export default {
       }
       if (p === '/admin/export') { if (overCap(req, 'export')) return tooMany(req, 'export');      // weekly off-site backup: users' trips, accounts and live trips, a page at a time (read-only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!(k && await sha(k) === ADMIN_HASH) && !(await githubBackupJob(req))) return json(req, { error: 'not allowed' }, 403);
-        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
+        const prefix = url.searchParams.get('prefix') || ''; if (!['trip:', 'trip-prev:', 'btrip:', 'user:', 'live:', 'pro:', 'cus:', 'org:', 'orgof:', 'orep:', 'obook:', 'rcpt:', 'cfg:', 'wal:', 'onb:', 'onbem:'].includes(prefix)) return json(req, { error: 'bad prefix' }, 400);
         const list = await raw.list({ prefix, limit: 200, cursor: url.searchParams.get('cursor') || undefined });
         const items = await Promise.all(list.keys.map(async x => ({ k: x.name, v: await raw.get(x.name), exp: x.expiration || null })));
         return json(req, { items, cursor: list.list_complete ? null : list.cursor });
       }
       if (p === '/admin/import' && req.method === 'POST') {   // restore from a backup (full admin key only)
         const k = req.headers.get('X-Admin-Key') || ''; if (!k || await sha(k) !== ADMIN_HASH) return json(req, { error: 'not allowed' }, 403);
-        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt|cfg):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
+        const j = JSON.parse(await req.text()), items = (j.items || []).filter(x => /^(trip|trip-prev|btrip|user|live|pro|cus|org|orgof|orep|obook|rcpt|cfg|wal|onb|onbem):/.test(x.k) && typeof x.v === 'string').slice(0, 200);
         const onlyMissing = j.onlyMissing !== false; let n = 0;
         for (const x of items) { if (onlyMissing && await raw.get(x.k) != null) continue; await raw.put(x.k, x.v, x.exp && x.exp > Date.now() / 1000 + 60 ? { expiration: x.exp } : undefined); n++; }
         return json(req, { restored: n });
@@ -486,6 +489,10 @@ export default {
         }
         out.sort((a, b) => a.times[0].t - b.times[0].t);
         const res = json(req, { enabled: true, routes: out.slice(0, 12), attribution: 'Powered by Transit' }); res.headers.set('Cache-Control', 'public, max-age=90'); later(caches.default.put(ck, res.clone())); return res;
+      }
+      if (p === '/place-links/off' && req.method === 'GET') {   // official place links that stopped working (server/linkcheck.js); the card hides them
+        const ck = new Request('https://cache.amova/place-links-off'), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
+        const out = { off: await linksOff(env) }; later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } }))); return json(req, out);
       }
       if (p === '/tours' && req.method === 'GET') {   // tours and tickets for a city or place (Viator partner API: Amova earns 8% on bookings); off until the VIATOR_KEY secret is set
         if (overCap(req, 'tours')) return tooMany(req, 'tours');
@@ -1093,6 +1100,13 @@ export default {
         await refSaved(env, uid);   // signed up from the link: the person who invited them gets the credit now (once; refdone guards repeats)
         return json(req, { ok: true });
       }
+      if (p === '/me/start') {   // the first trip in four steps and its reward: GET says which steps the account has done, POST asks for the reward (start.js decides)
+        const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') return json(req, await startState(env, uid, sha));
+        if (req.method === 'POST') { if (overCap(req, 'start')) return tooMany(req, 'start'); if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
+          const r = await startFinish(env, uid, sha); if (r.now) EV['start:done'] = (EV['start:done'] || 0) + 1; return json(req, r); }
+        return json(req, { error: 'not found' }, 404);
+      }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
@@ -1107,6 +1121,7 @@ export default {
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
         if (env.FB) await forgetFeedback({ FB: env.FB, AMOVA: raw }, uid, gone.email);   // before the account record: if it fails, the account is still there and the person can try again
         await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
+        await startForget(env, uid, gone.email, sha);   // the first-trip reward goes with the account
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }
