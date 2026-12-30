@@ -22,6 +22,8 @@ assert.equal((await checkLink('https://a.org/x', res(403))).state, 'unsure');
 assert.equal((await checkLink('https://a.org/x', res(503))).state, 'unsure');
 assert.equal((await checkLink('https://a.org/x', res(200, 'https://www.a.org/en/x'))).state, 'ok');
 assert.equal((await checkLink('https://a.org/x', res(200, 'https://parked.example/'))).state, 'moved');
+assert.equal((await checkLink('https://a.org/x', res(200, 'https://museum.queue-it.net/?c=museum'))).state, 'ok');   // a waiting room, not another site
+assert.equal((await checkLink('https://a.org/x', async () => { throw Object.assign(new Error('x'), { cause: { code: 'ERR_TLS_CERT_ALTNAME_INVALID' } }); })).state, 'gone');
 assert.equal((await checkLink('https://a.org/x', async () => { throw Object.assign(new Error('x'), { cause: { code: 'ENOTFOUND' } }); })).state, 'gone');
 assert.equal((await checkLink('https://a.org/x', async () => { throw Object.assign(new Error('x'), { name: 'TimeoutError' }); })).state, 'unsure');
 

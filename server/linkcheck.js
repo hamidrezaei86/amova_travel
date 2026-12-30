@@ -4,18 +4,19 @@
 // leads to a different site (sold or parked domains look like this). A site that blocks automated visits, is slow or has an error stays.
 const TWO = new Set(['co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'co.jp', 'or.jp', 'go.jp', 'lg.jp', 'gov.tr', 'gen.tr', 'gov.it', 'fi.it', 'gob.es', 'gov.pt', 'gv.at']);
 export const site = u => { const h = new URL(u).hostname.toLowerCase().split('.'); return h.slice(TWO.has(h.slice(-2).join('.')) ? -3 : -2).join('.'); };
+const WAIT = /(^|\.)queue-it\.net$/;   // a waiting room that busy places put in front of their own shop; it leads back there
 // { state: 'ok' | 'gone' | 'moved' | 'unsure', why }
-export async function checkLink(url, fetchFn = fetch, ms = 15000) {
+export async function checkLink(url, fetchFn = fetch, ms = 15000, read = null) {   // read: look at the page's text too (pull request check)
   try {
     const r = await fetchFn(url, { redirect: 'follow', headers: { 'User-Agent': 'Amova-linkcheck/1.0 (+https://amovatravel.com/)', Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(ms) });
-    try { await r.body?.cancel(); } catch (e) {}
+    if (read && r.ok) read(await r.text()); else try { await r.body?.cancel(); } catch (e) {}
     if (r.status === 404 || r.status === 410) return { state: 'gone', why: String(r.status) };
-    if (r.status === 530) return { state: 'gone', why: 'no such site' };   // Cloudflare's answer when a name doesn't resolve
-    if (r.url && site(r.url) !== site(url)) return { state: 'moved', why: 'leads to ' + new URL(r.url).hostname };
+    if (r.status === 530 || r.status === 526) return { state: 'gone', why: r.status === 530 ? 'no such site' : 'bad certificate' };   // Cloudflare's answers when a name doesn't resolve or the lock is broken
+    if (r.url && site(r.url) !== site(url) && !WAIT.test(new URL(r.url).hostname)) return { state: 'moved', why: 'leads to ' + new URL(r.url).hostname };
     return r.ok ? { state: 'ok', why: String(r.status) } : { state: 'unsure', why: String(r.status) };
   } catch (e) {
     const code = e?.cause?.code || e?.code || '';
-    return code === 'ENOTFOUND' ? { state: 'gone', why: 'no such site' } : { state: 'unsure', why: String(code || e?.name || 'error') };
+    return code === 'ENOTFOUND' || code === 'ERR_TLS_CERT_ALTNAME_INVALID' || code === 'CERT_HAS_EXPIRED' ? { state: 'gone', why: code === 'ENOTFOUND' ? 'no such site' : 'bad certificate' } : { state: 'unsure', why: String(code || e?.name || 'error') };
   }
 }
 export const linksOf = list => [...new Set(Object.values(list?.places || {}).flatMap(p => [p.w, p.t]).filter(Boolean))];
