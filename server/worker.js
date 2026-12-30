@@ -337,10 +337,11 @@ export default {
         if (Object.keys(FB_N).length > 5000) FB_N = {};
         const b = await req.text(); if (b.length > 5000) return json(req, { error: 'too long' }, 413);
         let j; try { j = JSON.parse(b); } catch (x) { return json(req, { error: 'bad request' }, 400); }
-        const m = String(j.m || '').trim().slice(0, 2000); if (m.length < 3) return json(req, { error: 'empty' }, 400);
-        const rec = { m, mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.mail || '') ? String(j.mail).slice(0, 120) : '', v: String(j.v || '').slice(0, 40), step: String(j.step || '').slice(0, 12), cities: +j.cities || 0, ua: String(req.headers.get('User-Agent') || '').slice(0, 160), at: Date.now() };
+        const review = j.kind === 'review', stars = review && Number.isInteger(j.stars) && j.stars >= 1 && j.stars <= 5 ? j.stars : 0;   // the review card (tools/reviewcard.py): stars alone are enough. show = their written permission, in the words they saw; null keeps it private
+        const m = String(j.m || '').trim().slice(0, 2000); if (m.length < 3 && !stars) return json(req, { error: 'empty' }, 400);
+        const rec = { ...(review ? { kind: 'review', stars, trip: String(j.trip || '').slice(0, 120), show: j.show === true ? { name: String(j.name || '').trim().slice(0, 40), said: String(j.said || '').slice(0, 120), at: Date.now() } : null } : {}), m, mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.mail || '') ? String(j.mail).slice(0, 120) : '', v: String(j.v || '').slice(0, 40), step: String(j.step || '').slice(0, 12), cities: +j.cities || 0, ua: String(req.headers.get('User-Agent') || '').slice(0, 160), at: Date.now() };
         await env.AMOVA.put('fb:' + (9e15 - Date.now()) + ':' + Math.random().toString(36).slice(2, 7), JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 365 });
-        later(Promise.resolve(sendMail(env, 'support@amovatravel.com', M.feedbackIn({ m: rec.m, mail: rec.mail, where: rec.step, v: rec.v }))).catch(() => {}));   // each note also reaches the support inbox the owner reads (Dec 26 2026)
+        later(Promise.resolve(sendMail(env, 'support@amovatravel.com', review ? M.reviewIn(rec) : M.feedbackIn({ m: rec.m, mail: rec.mail, where: rec.step, v: rec.v }))).catch(() => {}));   // each note also reaches the support inbox the owner reads (Dec 26 2026)
         USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/waitlist' && req.method === 'POST') {   // "Get notified": store the sign-up with its consent, then email a confirmation link (double opt-in)

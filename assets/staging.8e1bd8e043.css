@@ -1875,22 +1875,74 @@ html.glass body:not(#_):not(#__) .wal :is(ol,h3,.wback){color:var(--g-ink,#0F4C5
 html.glass body:not(#_):not(#__) .wal .wbtn.pri{background:#EE6A50!important;color:#fff!important}
 
 
-#fbCard{position:fixed;z-index:40;right:24px;bottom:24px;width:min(360px,calc(100vw - 24px));padding:16px 16px 14px;border-radius:22px;background:rgba(251,246,237,.97);color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.22);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
-#fbCard.on{transform:none;opacity:1}
-html[data-theme="dark"] body:not(.nodark) #fbCard{background:rgba(16,34,38,.97);color:#EAF4F2;box-shadow:0 18px 48px rgba(0,0,0,.45)}
-#fbCard .fch{display:flex;align-items:center;gap:10px;margin:0 0 10px}
-#fbCard .fch b{flex:1;font-size:16px}
-#fbCard .fcx{border:0;background:none;color:inherit;font-size:20px;line-height:1;opacity:.55;cursor:pointer;padding:4px 6px;border-radius:50%;transition:opacity .2s,background-color .2s}
-#fbCard .fcx:hover{opacity:.9;background:rgba(15,76,82,.08)}
-#fbCard textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14.5px;background:rgba(27,156,148,.10);color:inherit;outline:none}
-#fbCard textarea:focus{background:rgba(27,156,148,.16)}
-html[data-theme="dark"] body:not(.nodark) #fbCard textarea{background:rgba(92,198,189,.14)}
-#fbCard .fcb{display:flex;justify-content:flex-end;margin-top:10px}
-#fbCard .fcsend{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:#C2503A;color:#fff;cursor:pointer;transition:transform .15s}
-#fbCard .fcsend:hover{transform:scale(1.04)}
-#fbCard .fcsend:disabled{opacity:.6;cursor:default;transform:none}
-@media (max-width:820px){#fbCard{right:12px;left:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 92px)}}
-@media (prefers-reduced-motion:reduce){#fbCard{transition:none}}
+#rvCard{position:fixed;z-index:40;inset-inline-end:24px;bottom:24px;box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 48px);overflow:auto;padding:20px 18px 18px;border:0;border-radius:26px;background:#FBF6ED;color:#0F4C52;box-shadow:0 18px 48px rgba(10,30,32,.24);font-family:inherit;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+#rvCard.on{transform:none;opacity:1}
+#rvCard h2{margin:0;padding-inline-end:34px;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:inherit}
+#rvCard .rvp{margin:3px 0 0;font-size:14px;line-height:1.45;color:#4d6f72}
+#rvCard .rvx{position:absolute;inset-inline-end:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:none;color:inherit;font-size:22px;line-height:1;opacity:.6;cursor:pointer;transition:opacity .2s,background-color .2s}
+#rvCard .rvx:hover{opacity:1;background:rgba(15,76,82,.08)}
+#rvCard .rvs{display:flex;gap:2px;margin:12px -5px 12px;padding:0;border:0;min-width:0}
+#rvCard .rvs label{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;cursor:pointer}
+#rvCard .rvs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#rvCard .rvs svg{width:36px;height:36px;fill:rgba(27,156,148,.24);pointer-events:none;transition:fill .15s,transform .2s ease}
+#rvCard .rvs label.f svg{fill:#EE6A50}
+#rvCard .rvs label:hover svg{transform:scale(1.1)}
+#rvCard .rvs input:focus-visible+svg{transform:scale(1.14);filter:drop-shadow(0 0 5px rgba(15,76,82,.55))}
+#rvCard .rvb{position:relative}
+#rvCard textarea{display:block;width:100%;box-sizing:border-box;min-height:74px;resize:none;border:0;outline:none;border-radius:16px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.4;background:rgba(27,156,148,.10);color:inherit}
+#rvCard .rvb.mic textarea{padding-inline-end:56px}
+#rvCard textarea::placeholder{color:#4d6f72;opacity:1;font-size:14.5px}
+#rvCard textarea:focus{background:rgba(27,156,148,.17)}
+#rvCard .rvm{position:absolute;inset-inline-end:9px;bottom:9px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff;color:#0F4C52;cursor:pointer;transition:transform .2s ease}
+#rvCard .rvm:hover{transform:scale(1.06)}
+#rvCard .rvm.on{background:#EE6A50;color:#fff}
+#rvCard .rvm[hidden]{display:none}
+#rvCard .rvo{display:flex;align-items:center;gap:14px;width:100%;margin:8px 0 0;padding:8px 2px;border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1.4;font-weight:600;text-align:start;cursor:pointer}
+#rvCard .rvo span{flex:1;min-width:0}
+#rvCard .rvo i{flex:none;position:relative;width:42px;height:25px;border-radius:99px;background:rgba(15,76,82,.26);transition:background-color .2s}
+#rvCard .rvo i::after{content:'';position:absolute;inset-inline-start:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:inset-inline-start .2s ease}
+#rvCard .rvo[aria-checked="true"] i{background:#1B9C94}
+#rvCard .rvo[aria-checked="true"] i::after{inset-inline-start:20px}
+#rvCard .rvsend{display:block;width:100%;margin:10px 0 0;padding:14px;border:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
+#rvCard .rvsend:hover{transform:scale(1.02)}
+#rvCard .rvsend:disabled{opacity:.6;cursor:default;transform:none}
+#rvCard :is(.rvx,.rvm,.rvo,.rvsend):focus-visible{outline:0;box-shadow:0 0 0 3px rgba(238,106,80,.45)}
+html[data-theme="dark"] body:not(.nodark) #rvCard{background:#102226;color:#EAF4F2;box-shadow:0 18px 48px rgba(0,0,0,.5)}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvp{color:#A9C6C3}
+html[data-theme="dark"] body:not(.nodark) #rvCard textarea::placeholder{color:#A9C6C3!important}
+html[data-theme="dark"] body:not(.nodark) #rvCard textarea{background:rgba(92,198,189,.14)}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvs label:not(.f) svg{fill:rgba(143,220,212,.28)}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvm:not(.on){background:#24474A;color:#EAF4F2}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvx:hover{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] body:not(.nodark) #rvCard .rvo[aria-checked="false"] i{background:rgba(234,244,242,.28)}
+@media (max-width:820px){#rvCard{inset-inline:12px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}}
+/* the thank-you moment after a review: the feedback note's heart (round26), larger and with a screen of its own */
+#rvThanks{position:fixed;inset:0;z-index:60;box-sizing:border-box;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(120% 80% at 50% 30%,#FFF6E8 0%,#FBEAD6 45%,#CFE8E3 100%);color:#0F4C52;text-align:center;font-family:inherit;opacity:0;transition:opacity .35s ease}
+#rvThanks.on{opacity:1}
+#rvThanks .ty{width:min(420px,100%);transform:translateY(16px);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+#rvThanks.on .ty{transform:none}
+#rvThanks .tyh{position:relative;width:116px;height:116px;margin:0 auto 30px}
+#rvThanks .tyh b{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd9a8,#EE6A50);color:#fff;box-shadow:0 20px 44px -14px rgba(238,106,80,.65)}
+#rvThanks .tyh b svg{width:58px;height:58px;animation:rvbeat 2.4s ease-in-out .4s infinite}
+#rvThanks .tyh i{position:absolute;inset:0;border-radius:50%;background:rgba(238,106,80,.22);animation:rvring 2.4s ease-out .4s infinite}
+#rvThanks .tyh u{position:absolute;bottom:84px;color:#EE6A50;opacity:0;text-decoration:none;animation:rvrise 3.2s ease-out both}
+#rvThanks .tyh u svg{display:block;width:100%;height:auto}
+#rvThanks .tyh u:nth-of-type(1){left:0;width:24px;animation-delay:.5s}
+#rvThanks .tyh u:nth-of-type(2){left:49px;width:18px;animation-delay:.95s;color:#1B9C94}
+#rvThanks .tyh u:nth-of-type(3){left:88px;width:28px;animation-delay:.7s}
+#rvThanks h2{margin:0 0 12px;font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:inherit}
+#rvThanks p{margin:0 auto 8px;max-width:350px;text-wrap:balance;font-size:17px;line-height:1.55;color:inherit}
+#rvThanks .tys{margin-top:16px;font-weight:700;color:#A93F2B}
+#rvThanks button{margin:30px 0 0;padding:15px 34px;border:0;outline:0;border-radius:99px;background:#C2503A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .2s ease}
+#rvThanks button:hover{transform:scale(1.04)}
+#rvThanks button:focus-visible{box-shadow:0 0 0 4px rgba(238,106,80,.4)}
+html[data-theme="dark"] body:not(.nodark) #rvThanks{background:radial-gradient(120% 80% at 50% 30%,#1D4549 0%,#12292D 55%,#0B1B1E 100%);color:#EAF4F2}
+html[data-theme="dark"] body:not(.nodark) #rvThanks .tys{color:#FFB59F}
+@keyframes rvbeat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.13)}20%{transform:scale(1.02)}30%{transform:scale(1.09)}}
+@keyframes rvring{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.55);opacity:0}}
+@keyframes rvrise{0%{opacity:0;transform:translateY(10px) scale(.6)}25%{opacity:1}60%{opacity:.9}100%{opacity:0;transform:translateY(-74px) scale(1)}}
+@media (prefers-reduced-motion:reduce){#rvThanks,#rvThanks .ty{transition:none}#rvThanks *{animation:none!important}#rvThanks .tyh :is(u,i){display:none}}
+@media (prefers-reduced-motion:reduce){#rvCard,#rvCard *{transition:none!important}}
 
 /* top Settings and feedback buttons, and their rail copies, give way to the account menu */
 #gear,#fbTop,body>#fbTop,#askTop,body>#askTop{display:none!important}

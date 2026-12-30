@@ -224,3 +224,8 @@ export const feedbackIn = ({ m, mail: from, where, v }) => ({
   html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')} · Reply to: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
   text: `${m}\n\nScreen: ${where || 'unknown'} · Reply to: ${from || 'not given'} · Version ${v || '?'}`,
 });
+// a review from the card after the first plan (tools/reviewcard.py), to the same inbox: stars, the words, and whether it may be shown
+export const reviewIn = ({ m, stars, trip, show, mail: from, v }) => { const st = stars ? '★'.repeat(stars) + '☆'.repeat(5 - stars) : 'no stars', ok = show ? 'Yes, ' + (show.name ? 'as ' + show.name : 'without a name') : 'No, private';
+  return { subject: `Amova review: ${st}` + (trip ? ' · ' + String(trip).replace(/\s+/g, ' ').slice(0, 50) : ''),
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="font-size:22px;margin:0 0 8px;color:#C2503A">${st}</p><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m) || 'No words, stars only.'}</p><p style="color:#667;font-size:13px;margin:0">Trip: ${esc(trip || 'not given')} · May be shown: ${esc(ok)} · Reply to: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
+    text: `${st}\n\n${m || 'No words, stars only.'}\n\nTrip: ${trip || 'not given'} · May be shown: ${ok} · Reply to: ${from || 'not given'} · Version ${v || '?'}` }; };
