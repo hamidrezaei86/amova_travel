@@ -2436,22 +2436,24 @@ async function unpackTrip(code) {
 }
 
 // trip title: the name the traveler typed, or one made from where the trip goes (Dec 29 2026)
-const TT_W = { en: { get: '{c} Getaway', pair: '{a} & {b}', land: '{k} Journey', route: '{a} to {b}', biz: 'Business Trip to {c}', bizm: 'Business Trip: {a} & {b}' },
-  fr: { get: 'Escapade à {c}', pair: '{a} et {b}', land: 'Voyage : {k}', route: 'De {a} à {b}', biz: "Voyage d'affaires à {c}", bizm: "Voyage d'affaires : {a} et {b}" },
-  es: { get: 'Escapada a {c}', pair: '{a} y {b}', land: 'Viaje por {k}', route: 'De {a} a {b}', biz: 'Viaje de negocios a {c}', bizm: 'Viaje de negocios: {a} y {b}' },
-  it: { get: 'Fuga a {c}', pair: '{a} e {b}', land: 'Viaggio: {k}', route: 'Da {a} a {b}', biz: 'Viaggio di lavoro a {c}', bizm: 'Viaggio di lavoro: {a} e {b}' },
-  ru: { get: '{c}: поездка', pair: '{a} и {b}', land: '{k}: путешествие', route: '{a} — {b}', biz: 'Командировка: {c}', bizm: 'Командировка: {a} и {b}' },
-  zh: { get: '{c}之旅', pair: '{a}和{b}', land: '{k}之旅', route: '{a}至{b}', biz: '{c}商务行', bizm: '{a}和{b}商务行' },
-  fa: { get: 'سفر به {c}', pair: '{a} و {b}', land: 'سفر به {k}', route: 'از {a} تا {b}', biz: 'سفر کاری به {c}', bizm: 'سفر کاری: {a} و {b}' },
-  ar: { get: 'رحلة إلى {c}', pair: '{a} و{b}', land: 'جولة في {k}', route: 'من {a} إلى {b}', biz: 'رحلة عمل إلى {c}', bizm: 'رحلة عمل: {a} و{b}' } };
+const TT_W = { en: { get: '{c} Getaway', pair: '{a} & {b}', land: '{k} Journey', route: '{a} to {b}', biz: 'Business Trip to {c}', bizm: 'Business Trip: {a} & {b}', bizr: 'Business Trip: {a} to {b}' },
+  fr: { get: 'Escapade à {c}', pair: '{a} et {b}', land: 'Voyage : {k}', route: 'De {a} à {b}', biz: "Voyage d'affaires à {c}", bizm: "Voyage d'affaires : {a} et {b}", bizr: "Voyage d'affaires : de {a} à {b}" },
+  es: { get: 'Escapada a {c}', pair: '{a} y {b}', land: 'Viaje por {k}', route: 'De {a} a {b}', biz: 'Viaje de negocios a {c}', bizm: 'Viaje de negocios: {a} y {b}', bizr: 'Viaje de negocios: de {a} a {b}' },
+  it: { get: 'Fuga a {c}', pair: '{a} e {b}', land: 'Viaggio: {k}', route: 'Da {a} a {b}', biz: 'Viaggio di lavoro a {c}', bizm: 'Viaggio di lavoro: {a} e {b}', bizr: 'Viaggio di lavoro: da {a} a {b}' },
+  ru: { get: '{c}: поездка', pair: '{a} и {b}', land: '{k}: путешествие', route: '{a} — {b}', biz: 'Командировка: {c}', bizm: 'Командировка: {a} и {b}', bizr: 'Командировка: {a} — {b}' },
+  zh: { get: '{c}之旅', pair: '{a}和{b}', land: '{k}之旅', route: '{a}至{b}', biz: '{c}商务行', bizm: '{a}和{b}商务行', bizr: '{a}至{b}商务行' },
+  fa: { get: 'سفر به {c}', pair: '{a} و {b}', land: 'سفر به {k}', route: 'از {a} تا {b}', biz: 'سفر کاری به {c}', bizm: 'سفر کاری: {a} و {b}', bizr: 'سفر کاری: از {a} تا {b}' },
+  ar: { get: 'رحلة إلى {c}', pair: '{a} و{b}', land: 'جولة في {k}', route: 'من {a} إلى {b}', biz: 'رحلة عمل إلى {c}', bizm: 'رحلة عمل: {a} و{b}', bizr: 'رحلة عمل: من {a} إلى {b}' } };
 function tripTitle(tr) { if (!tr) return ''; if (tr.title && typeof tr.title === 'string') return tr.title;
   const C = (tr.cities || []).filter(c => c && c.name); if (!C.length) return '';
   const W = TT_W[(typeof LANG === 'string' && LANG) || 'en'] || TT_W.en, f = (k, o) => W[k].replace(/\{(\w)\}/g, (_, x) => o[x] || '');
-  const biz = tr === S ? WS === 'biz' : !!tr.purpose, nm = C.map(c => c.name), land = c => String(c.sub || '').split(',').map(x => x.trim()).filter(Boolean).pop() || '';
-  if (biz) return C.length === 1 ? f('biz', { c: nm[0] }) : f('bizm', { a: nm[0], b: nm.length > 2 ? nm[nm.length - 1] : nm[1] });
+  // the trip list keeps one list per section, so a trip listed while in Business is a business trip
+  const biz = WS === 'biz' || !!tr.purpose, nm = C.map(c => c.name), land = c => String(c.country || String(c.sub || '').split(',').map(x => x.trim()).filter(Boolean).pop() || '').trim();
+  const ks = [...new Set(C.map(land))], oneLand = ks.length === 1 && ks[0] && !nm.includes(ks[0]);
+  if (biz) return C.length === 1 ? f('biz', { c: nm[0] }) : C.length === 2 ? f('bizm', { a: nm[0], b: nm[1] }) : oneLand ? f('biz', { c: ks[0] }) : f('bizr', { a: nm[0], b: nm[nm.length - 1] });
   if (C.length === 1) return f('get', { c: nm[0] });
   if (C.length === 2) return f('pair', { a: nm[0], b: nm[1] });
-  const ks = [...new Set(C.map(land))]; if (ks.length === 1 && ks[0] && !nm.includes(ks[0])) return f('land', { k: ks[0] });
+  if (oneLand) return f('land', { k: ks[0] });
   return f('route', { a: nm[0], b: nm[nm.length - 1] }); }
 function tripDatesLine(tr, noNights) { const d = tr.settings?.startDate || ''; if (!d) return ''; const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
   // full dates, kept short enough for a phone: the year once, at the end ("Dec 31 – Jan 3, 2027"; "May 10 – 16, 2027")

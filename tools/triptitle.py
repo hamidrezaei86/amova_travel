@@ -48,8 +48,19 @@ JS = r"""
   const BAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18"/></svg>';
   const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
   let editing = false;
+  if (typeof I18N === 'object') Object.assign(I18N, {
+    'Rename trip': ['Renommer le voyage', 'Cambiar nombre del viaje', 'تغییر نام سفر', 'إعادة تسمية الرحلة'],
+    'Rename this trip': ['Renommer ce voyage', 'Cambiar el nombre de este viaje', 'تغییر نام این سفر', 'إعادة تسمية هذه الرحلة'],
+    'Trip renamed': ['Voyage renommé', 'Nombre del viaje cambiado', 'نام سفر تغییر کرد', 'تمت إعادة تسمية الرحلة'],
+    'Using the automatic name': ['Nom automatique utilisé', 'Se usa el nombre automático', 'از نام خودکار استفاده می‌شود', 'يُستخدم الاسم التلقائي'],
+    'Your trip': ['Votre voyage', 'Tu viaje', 'سفر شما', 'رحلتك'],
+    'Business trip': ["Voyage d'affaires", 'Viaje de negocios', 'سفر کاری', 'رحلة عمل'],
+    'Trip name': ['Nom du voyage', 'Nombre del viaje', 'نام سفر', 'اسم الرحلة'],
+    'New trip': ['Nouveau voyage', 'Viaje nuevo', 'سفر جدید', 'رحلة جديدة'],
+    'Start by picking where you are going': ['Commencez par choisir votre destination', 'Empieza eligiendo tu destino', 'با انتخاب مقصدتان شروع کنید', 'ابدأ باختيار وجهتك'],
+    night: ['nuit', 'noche', 'شب', 'ليلة'] });
   renderTripBar = function () { const el = $('#tripBar'); if (!el) return; const has = cities().length, sv = has && tbSaved(), L = look();
-    if (editing && has) { el.innerHTML = `<form class="ttedit" data-ttform><input id="ttIn" maxlength="60" value="${esc(S.title || tripTitle(S))}" aria-label="${esc(t('Trip name'))}" placeholder="${esc(tripTitle({ ...S, title: '' }))}"><button class="mini teal" type="submit">${esc(t('Save'))}</button><button class="mini" type="button" data-ttcancel>${esc(t('Cancel'))}</button></form>`;
+    if (editing && has) { if ($('#ttIn')) return; el.innerHTML = `<form class="ttedit" data-ttform><input id="ttIn" maxlength="60" value="${esc(S.title || tripTitle(S))}" aria-label="${esc(t('Trip name'))}" placeholder="${esc(tripTitle({ ...S, title: '' }))}"><button class="mini teal" type="submit">${esc(t('Save'))}</button><button class="mini" type="button" data-ttcancel>${esc(t('Cancel'))}</button></form>`;
       setTimeout(() => { const i = $('#ttIn'); if (i) { i.focus(); i.select(); } }, 0); return; }
     const name = has ? tripTitle(S) : t('New trip'), dates = has ? tripDatesLine(S, L !== 'C') : t('Start by picking where you are going'), nights = has ? tripNightsLine(S) : '',
       cs = cities().map(c => c.name), csLine = cs.join(' · '), biz = WS === 'biz';
@@ -68,6 +79,9 @@ JS = r"""
   // the trip menu gets Rename too
   if (typeof openTripMenu === 'function') { const o = openTripMenu; openTripMenu = function () { o.apply(this, arguments); try { if (!cities().length) return; const a = $('#tbIn .tbacts'); if (a && !a.querySelector('[data-ttren]')) a.insertAdjacentHTML('beforeend', `<button class="cta ghost" data-ttren>${esc(t('Rename this trip'))}</button>`); } catch (x) {} }; }
   document.addEventListener('click', e => { if (e.target.closest('#tbIn [data-ttren]')) { $('#tbSheet')?.classList.remove('on'); } }, true);
+  const fixNames = () => { try { let ch = 0; for (const x of TLIB) { if (!x || x.deleted || !x.trip || !(x.trip.cities || []).length) continue; const n = tripMeta(x.trip).name; if (n && n !== x.name) { x.name = n; ch = 1; } } if (ch) tlSave(false); } catch (e) {} };
+  fixNames();
+  if (typeof tlPull === 'function') { const p = tlPull; tlPull = async function () { const r = await p.apply(this, arguments); fixNames(); return r; }; }
   try { renderTripBar(); } catch (e) {}
 })();
 </script>
@@ -75,22 +89,24 @@ JS = r"""
 
 TITLE_FN = r"""
 // trip title: the name the traveler typed, or one made from where the trip goes (Dec 29 2026)
-const TT_W = { en: { get: '{c} Getaway', pair: '{a} & {b}', land: '{k} Journey', route: '{a} to {b}', biz: 'Business Trip to {c}', bizm: 'Business Trip: {a} & {b}' },
-  fr: { get: 'Escapade à {c}', pair: '{a} et {b}', land: 'Voyage : {k}', route: 'De {a} à {b}', biz: "Voyage d'affaires à {c}", bizm: "Voyage d'affaires : {a} et {b}" },
-  es: { get: 'Escapada a {c}', pair: '{a} y {b}', land: 'Viaje por {k}', route: 'De {a} a {b}', biz: 'Viaje de negocios a {c}', bizm: 'Viaje de negocios: {a} y {b}' },
-  it: { get: 'Fuga a {c}', pair: '{a} e {b}', land: 'Viaggio: {k}', route: 'Da {a} a {b}', biz: 'Viaggio di lavoro a {c}', bizm: 'Viaggio di lavoro: {a} e {b}' },
-  ru: { get: '{c}: поездка', pair: '{a} и {b}', land: '{k}: путешествие', route: '{a} — {b}', biz: 'Командировка: {c}', bizm: 'Командировка: {a} и {b}' },
-  zh: { get: '{c}之旅', pair: '{a}和{b}', land: '{k}之旅', route: '{a}至{b}', biz: '{c}商务行', bizm: '{a}和{b}商务行' },
-  fa: { get: 'سفر به {c}', pair: '{a} و {b}', land: 'سفر به {k}', route: 'از {a} تا {b}', biz: 'سفر کاری به {c}', bizm: 'سفر کاری: {a} و {b}' },
-  ar: { get: 'رحلة إلى {c}', pair: '{a} و{b}', land: 'جولة في {k}', route: 'من {a} إلى {b}', biz: 'رحلة عمل إلى {c}', bizm: 'رحلة عمل: {a} و{b}' } };
+const TT_W = { en: { get: '{c} Getaway', pair: '{a} & {b}', land: '{k} Journey', route: '{a} to {b}', biz: 'Business Trip to {c}', bizm: 'Business Trip: {a} & {b}', bizr: 'Business Trip: {a} to {b}' },
+  fr: { get: 'Escapade à {c}', pair: '{a} et {b}', land: 'Voyage : {k}', route: 'De {a} à {b}', biz: "Voyage d'affaires à {c}", bizm: "Voyage d'affaires : {a} et {b}", bizr: "Voyage d'affaires : de {a} à {b}" },
+  es: { get: 'Escapada a {c}', pair: '{a} y {b}', land: 'Viaje por {k}', route: 'De {a} a {b}', biz: 'Viaje de negocios a {c}', bizm: 'Viaje de negocios: {a} y {b}', bizr: 'Viaje de negocios: de {a} a {b}' },
+  it: { get: 'Fuga a {c}', pair: '{a} e {b}', land: 'Viaggio: {k}', route: 'Da {a} a {b}', biz: 'Viaggio di lavoro a {c}', bizm: 'Viaggio di lavoro: {a} e {b}', bizr: 'Viaggio di lavoro: da {a} a {b}' },
+  ru: { get: '{c}: поездка', pair: '{a} и {b}', land: '{k}: путешествие', route: '{a} — {b}', biz: 'Командировка: {c}', bizm: 'Командировка: {a} и {b}', bizr: 'Командировка: {a} — {b}' },
+  zh: { get: '{c}之旅', pair: '{a}和{b}', land: '{k}之旅', route: '{a}至{b}', biz: '{c}商务行', bizm: '{a}和{b}商务行', bizr: '{a}至{b}商务行' },
+  fa: { get: 'سفر به {c}', pair: '{a} و {b}', land: 'سفر به {k}', route: 'از {a} تا {b}', biz: 'سفر کاری به {c}', bizm: 'سفر کاری: {a} و {b}', bizr: 'سفر کاری: از {a} تا {b}' },
+  ar: { get: 'رحلة إلى {c}', pair: '{a} و{b}', land: 'جولة في {k}', route: 'من {a} إلى {b}', biz: 'رحلة عمل إلى {c}', bizm: 'رحلة عمل: {a} و{b}', bizr: 'رحلة عمل: من {a} إلى {b}' } };
 function tripTitle(tr) { if (!tr) return ''; if (tr.title && typeof tr.title === 'string') return tr.title;
   const C = (tr.cities || []).filter(c => c && c.name); if (!C.length) return '';
   const W = TT_W[(typeof LANG === 'string' && LANG) || 'en'] || TT_W.en, f = (k, o) => W[k].replace(/\{(\w)\}/g, (_, x) => o[x] || '');
-  const biz = tr === S ? WS === 'biz' : !!tr.purpose, nm = C.map(c => c.name), land = c => String(c.sub || '').split(',').map(x => x.trim()).filter(Boolean).pop() || '';
-  if (biz) return C.length === 1 ? f('biz', { c: nm[0] }) : f('bizm', { a: nm[0], b: nm.length > 2 ? nm[nm.length - 1] : nm[1] });
+  // the trip list keeps one list per section, so a trip listed while in Business is a business trip
+  const biz = WS === 'biz' || !!tr.purpose, nm = C.map(c => c.name), land = c => String(c.country || String(c.sub || '').split(',').map(x => x.trim()).filter(Boolean).pop() || '').trim();
+  const ks = [...new Set(C.map(land))], oneLand = ks.length === 1 && ks[0] && !nm.includes(ks[0]);
+  if (biz) return C.length === 1 ? f('biz', { c: nm[0] }) : C.length === 2 ? f('bizm', { a: nm[0], b: nm[1] }) : oneLand ? f('biz', { c: ks[0] }) : f('bizr', { a: nm[0], b: nm[nm.length - 1] });
   if (C.length === 1) return f('get', { c: nm[0] });
   if (C.length === 2) return f('pair', { a: nm[0], b: nm[1] });
-  const ks = [...new Set(C.map(land))]; if (ks.length === 1 && ks[0] && !nm.includes(ks[0])) return f('land', { k: ks[0] });
+  if (oneLand) return f('land', { k: ks[0] });
   return f('route', { a: nm[0], b: nm[nm.length - 1] }); }
 function tripDatesLine(tr, noNights) { const d = tr.settings?.startDate || ''; if (!d) return ''; const n = (tr.cities || []).reduce((x, c) => x + Math.max(1, +c.nights || 1), 0), a = new Date(d + 'T12:00:00Z'), b = new Date(a.getTime() + Math.max(0, n) * 864e5);
   // full dates, kept short enough for a phone: the year once, at the end ("Dec 31 – Jan 3, 2027"; "May 10 – 16, 2027")
