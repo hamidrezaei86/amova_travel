@@ -33,7 +33,8 @@ const Core = (() => {
     let lunchDone = !S.lunch || !!opts.lunchDone || (opts.startTime == null && day.start >= S.lunchEnd);
     let travel = 0, wait = 0;
     const ev = [];
-    const tt = (a, b) => a === -1 ? opts.curLeg[b] : ctx.dur[a][b] / 60;
+    // a day with no base (every place removed from a planned trip) starts and ends nowhere: no travel time, instead of a crash (Dec 29, Safari)
+    const tt = (a, b) => a === -1 ? (opts.curLeg ? opts.curLeg[b] ?? 0 : 0) : b < 0 ? 0 : ctx.dur[a][b] / 60;
     ev.push({ type: 'start', time: t, at: loc });
     for (const k of seq) {
       const st = ctx.stops[k];
