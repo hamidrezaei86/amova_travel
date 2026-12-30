@@ -247,7 +247,7 @@ html[data-theme="dark"] body .card .img{background-size:cover!important;backgrou
 html[data-theme="dark"] .fbbox textarea,html[data-theme="dark"] .fbf .fbmail{background:#17262c!important;color:#e9f1f0!important}.fbbox textarea,.fbf .fbmail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:not([data-theme="dark"]) .fbbox textarea,html:not([data-theme="dark"]) .fbf .fbmail{background:#fff!important}
 /* text boxes in sheets are solid enough to read, over the see-through glass (owner, Dec 26 2026) */
-html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.88)!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.9)!important}
+html.glass body:not(#_):not(#__) #fbSheet>.in{background:rgba(251,246,237,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.glass[data-theme="dark"] body:not(#_):not(#__) #fbSheet>.in{background:rgba(12,30,33,.97)!important}
 html.glass body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.glass[data-theme="dark"] body:not(#_):not(#__) .sheet :is(textarea:not(#askQ),.fbf .fbmail){background:rgba(16,34,38,.94)!important;color:#e9f1f0!important}
 html.glass[data-theme] body .sheet .fbbox textarea:focus,html.glass[data-theme] body .sheet .fbf .fbmail:focus{box-shadow:0 0 0 3px rgba(15,122,116,.22)!important}
