@@ -6,6 +6,7 @@ import * as M from './emails.js';   // every email Amova sends, in the website's
 import { feedbackRow, saveFeedback, markEmailed, sweepFeedback, forgetFeedback, listFeedback } from './feedback.js';   // the feedback log (D1)
 import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // Share > invite by email
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
+import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -302,8 +303,9 @@ export async function specialDates(env, now = Date.now()) {
   return sent;
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(watch(env).catch(() => {}));
-    const t = ev?.scheduledTime || Date.now(); if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
+  async scheduled(ev, env, ctx) { const t = ev?.scheduledTime || Date.now();
+    ctx.waitUntil(watch(env).catch(() => {}).then(() => new Date(t).getUTCHours() === PASS_HOUR ? null : linkWatch(env)).catch(() => {}));   // links last, and not in the hour that sends emails: all share the run's 50 requests
+    if (new Date(t).getUTCHours() === PASS_HOUR) { ctx.waitUntil(passEnding(env, t).catch(() => {})); ctx.waitUntil(specialDates(env, t).catch(() => {})); ctx.waitUntil(sweepFeedback(env, t).catch(e => console.error('feedback sweep: ' + e.message))); } },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -484,6 +486,10 @@ export default {
         }
         out.sort((a, b) => a.times[0].t - b.times[0].t);
         const res = json(req, { enabled: true, routes: out.slice(0, 12), attribution: 'Powered by Transit' }); res.headers.set('Cache-Control', 'public, max-age=90'); later(caches.default.put(ck, res.clone())); return res;
+      }
+      if (p === '/place-links/off' && req.method === 'GET') {   // official place links that stopped working (server/linkcheck.js); the card hides them
+        const ck = new Request('https://cache.amova/place-links-off'), hit = await caches.default.match(ck); if (hit) return json(req, await hit.json());
+        const out = { off: await linksOff(env) }; later(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } }))); return json(req, out);
       }
       if (p === '/tours' && req.method === 'GET') {   // tours and tickets for a city or place (Viator partner API: Amova earns 8% on bookings); off until the VIATOR_KEY secret is set
         if (overCap(req, 'tours')) return tooMany(req, 'tours');

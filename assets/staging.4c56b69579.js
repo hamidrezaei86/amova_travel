@@ -6229,7 +6229,7 @@ function ppWiki(x) { const k = (x.wid || '') + '|' + x.name; if (PPW[k]) return 
         const co = pg.coordinates?.[0], byId = q.startsWith('pageids'); if (co ? Core.hav({ lat: co.lat, lng: co.lon }, x) > 1500 : !byId) continue;   // a page found by name counts only when Wikipedia places it here
         const intro = pg.extract.split(/\n==[^=]/)[0], m = pg.extract.match(/\n==\s*(History|Histoire|Historia|Storia|История|历史|歷史|تاریخچه|تاریخ|تاريخ)[^=\n]*==\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
         const hist = m ? m[2].replace(/^=+[^=\n]+=+\s*$/gm, '') : '';
-        return { about: ppSents(intro, 3, 520), history: ppSents(hist, 3, 560), url: pg.fullurl || '', lang: l }; } catch (e) {} }
+        return { about: ppSents(intro, 3, 520), history: ppSents(hist, 3, 560), url: pg.fullurl || '', lang: l, pid: l === 'en' ? pg.pageid : 0 }; } catch (e) {} }
     return null; })().then(r => { if (!r && !navigator.onLine) delete PPW[k]; return r; })); }
 async function ppGuideHistory(x) { try { if (LANG !== 'en' || typeof agFind !== 'function') return ''; const e = agFind({ ...x, city: x.city || cur()?.id }); if (!e) return ''; const g = await agLoad(e); if (!g?.script) return '';
   const ps = g.script.split(/\n\s*\n/).slice(1), score = p => (p.match(/\b(century|centuries|built|founded|BC|AD|emperor|king|queen|pope|rebuilt|ruled|years? ago|medieval|ancient)\b/gi) || []).length;
@@ -6264,7 +6264,7 @@ function ppBigHtml(o, d) { const x = ppSrc(o), img = o.img || x.img || x.photos?
   const hx = o.ref?.x, rate = hx?.rate && !hx.rate.none ? `${money(hx.rate.night, hx.rate.cur)} per night` : '', hd = d?.h || {};
   const chips = o.pk === 'place' ? '' : [hd.rating ? `<span class="sc">${(+hd.rating).toFixed(1)} / 10</span>` : '', hd.reviewCount ? `<span>${(+hd.reviewCount).toLocaleString()} reviews</span>` : '', rate ? `<span>${esc(rate)}</span>` : '', hx?.walk ? `<span>🚶 ~${Math.max(1, hx.walk)} min to your picks</span>` : ''].filter(Boolean).join('');
   return `<div class="ppbig"><div class="pbimg" style="${bg}">${img ? '' : o.lat ? '<span class="haer">Aerial view</span>' : esc(o.emoji || '📍')}<button class="pbx" data-ppclose aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${body}</div>
+    <div class="pbb"><h2>${esc(o.name || '')}</h2>${o.sub ? `<span class="pbsub">${esc(o.sub)}</span>` : ''}${chips ? `<div class="pbchips">${chips}</div>` : ''}${plkHtml(o)}${body}</div>
     <div class="pbfoot">${ppFootHtml(o)}</div></div>`; }
 async function ppOpen(o) { if (!ppIs(o)) return; const ae = document.activeElement; PPB.back = ae && !ae.closest?.('.pppop') && ae !== document.body ? ae : null; popup?.remove(); const sh = ppSheet(); PPB.o = o; PPB.d = null;
   $('#ppIn').innerHTML = ppBigHtml(o, null); sh.classList.add('on'); $('#ppIn').scrollTop = 0; setTimeout(() => $('#ppIn .pbx')?.focus({ preventScroll: true }), 50);
@@ -6274,5 +6274,47 @@ async function ppOpen(o) { if (!ppIs(o)) return; const ae = document.activeEleme
   if (PPB.o !== o) return; PPB.d = d; const sc = $('#ppIn').scrollTop; const hadF = $('#ppIn').contains(document.activeElement); $('#ppIn').innerHTML = ppBigHtml(o, d); $('#ppIn').scrollTop = sc; if (hadF) $('#ppIn .pbx')?.focus({ preventScroll: true }); }
 // buttons on the map card (the card is inside the map, so these run before the map sees the click)
 document.addEventListener('click', e => { const c = e.target.closest('.pppop .pprev.ppx'); if (!c || !PP) return; e.stopPropagation();
-  if (e.target.closest('[data-ppadd]')) return ppToggle(PP); if (e.target.closest('[data-ppstay]')) return ppStay(PP); if (e.target.closest('button[disabled]')) return; ppOpen(PP); }, true);
+  if (e.target.closest('[data-ppadd]')) return ppToggle(PP); if (e.target.closest('[data-ppstay]')) return ppStay(PP); if (e.target.closest('button[disabled],.plk a')) return; ppOpen(PP); }, true);
+
+// ===== official website and ticket links on place cards (tools/placelinks.py) =====
+const PLK_V = '1', PLK = { on: null, all: null };   // all: page id -> { n, w, t, b }
+function plkLoad() { if (PLK.on) return PLK.on;
+  const get = (u, ms) => fetchT(u, ms).then(r => r.ok ? r.json() : null).catch(() => null);
+  return (PLK.on = Promise.all([get('place-links.json?v=' + PLK_V, 12000), get(API + '/place-links/off', 4000)]).then(([a, off]) => {
+    if (!a?.places) { PLK.on = null; return; }   // offline or an error: no links now, tried again with the next card
+    const bad = new Set(off?.off || []), all = {};
+    for (const [k, p] of Object.entries(a.places)) { const w = bad.has(p.w) ? '' : p.w, t = p.t && !bad.has(p.t) ? p.t : ''; if (w || t) all[k] = { ...p, w, t }; }
+    PLK.all = all; })); }
+const plkSafe = u => { try { return new URL(u).protocol === 'https:' ? u : ''; } catch (e) { return ''; } };
+const plkNum = w => /^\d+$/.test(String(w || '')) ? String(w) : '';   // places from OpenStreetMap have ids of their own (o123)
+const PLK_ID = new WeakMap();   // a stop with no page id: the Wikipedia page found for it by name and spot
+function plkOf(x) { return x && x.type !== 'base' && PLK.all?.[String(plkNum(x.wid) || PLK_ID.get(x) || '')] || null; }
+const PLK_I = { w: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z"/></svg>',
+  t: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a1.9 1.9 0 0 0 0 3.8v1.6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a1.9 1.9 0 0 0 0-3.8z"/><path d="M14.5 7v1.5M14.5 11.25v1.5M14.5 15.5V17"/></svg>' };
+const plkSay = t => { if (typeof LX !== 'undefined' && LX) return LX.text?.[t] || t; const L = typeof I18N === 'object' && I18N[t], i = ['fr', 'es', 'fa', 'ar'].indexOf(LANG); return L && i >= 0 && L[i] || t; };   // the link's words with the place's name, for screen readers
+function plkRow(p) { if (!p) return ''; const a = (u, i, t) => (u = plkSafe(u)) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(plkSay(t) + ': ' + p.n)}">${PLK_I[i]}<span>${t}</span></a>` : '';
+  const h = a(p.w, 'w', 'Website') + a(p.t, 't', p.b ? 'Book a visit' : 'Buy ticket'); return h ? `<div class="plk">${h}</div>` : ''; }
+function plkHtml(o) { return o?.pk === 'place' ? plkRow(plkOf(ppSrc(o))) : ''; }
+// the small map card: the links sit just above its buttons
+const _plkCard = pinCard; pinCard = function (o) { const h = _plkCard.apply(this, arguments), l = plkHtml(o); return l ? h.replace('<div class="ppact">', () => l + '<div class="ppact">') : h; };
+const plkWait = (o, redo) => { if (PLK.all || o?.pk !== 'place') return; plkLoad().then(() => { if (plkHtml(o)) redo(); }); };
+// the map puts a new card in its place a moment after it is made: measured before that, it seemed to be at the top left and the map moved the wrong way
+const _plkFit = ppFit; ppFit = function () { requestAnimationFrame(() => requestAnimationFrame(() => _plkFit())); };
+const _plkShow = pinShow; pinShow = function (o) { const r = _plkShow.apply(this, arguments); plkHold(); plkWait(o, () => { ppUpdate(o); ppFit(); }); return r; };
+// On a phone the card always hangs above its pin, and is fitted again when it grows (links, a picture or a text that arrives later):
+// left to itself a taller card near the top turned under its pin, behind the trip panel.
+function plkHold() { if (!popup || !isMobile()) return; const mine = popup, el = mine.getElement(); if (!el || !mine.options) return;
+  Object.defineProperty(mine.options, 'anchor', { configurable: true, enumerable: true, get() { const x = map.project(mine.getLngLat()).x, w = el.offsetWidth / 2, W = map.getContainer().clientWidth; return 'bottom' + (x < w ? '-left' : x > W - w ? '-right' : ''); } });
+  mine.setOffset(20); if (!window.ResizeObserver) return;
+  let h = el.offsetHeight; const ro = new ResizeObserver(() => { if (mine !== popup || !el.isConnected) return ro.disconnect(); if (Math.abs(el.offsetHeight - h) > 1) { h = el.offsetHeight; ppFit(); } }); ro.observe(el); }
+// the larger card draws the links itself; when the list comes later they slip in under the name
+const _plkOpen = ppOpen; ppOpen = function (o) { const r = _plkOpen.apply(this, arguments);
+  plkWait(o, () => { const b = $('#ppIn .pbb'); if (PPB.o !== o || !b || b.querySelector('.plk')) return; (b.querySelector('.pbchips') || b.querySelector('.pbsub') || b.querySelector('h2')).insertAdjacentHTML('afterend', plkHtml(o)); }); return r; };
+const _plkWiki = ppWiki; ppWiki = async function (x) { const w = await _plkWiki.apply(this, arguments); if (w?.pid && !plkNum(x.wid)) PLK_ID.set(x, w.pid); return w; };
+// the place sheet opened from the plan
+const _plkPlace = openPlace; openPlace = function (id) { const r = _plkPlace.apply(this, arguments), p = pById(id);
+  const put = () => { const el = $('#placeIn'); if (!p || el.dataset.id !== String(id) || el.querySelector('.plk')) return; const l = plkRow(plkOf(p)); if (l) el.querySelector('h2')?.insertAdjacentHTML('afterend', l); };
+  put(); if (!PLK.all) plkLoad().then(put); return r; };
+setTimeout(() => (window.requestIdleCallback || setTimeout)(() => plkLoad()), 3000);   // ready before the first card opens
+if (typeof I18N === 'object') Object.assign(I18N, { 'Buy ticket': ['Billetterie', 'Entradas', 'خرید بلیت', 'شراء تذكرة'], 'Book a visit': ['Réserver', 'Reservar', 'رزرو بازدید', 'احجز زيارة'] });   // Website is there already
 initMap(); let _ws1 = false; try { _ws1 = sessionStorage.getItem('amova.toWho') === '1'; sessionStorage.removeItem('amova.toWho'); } catch (e) {} go(_ws1 || !cities().length ? 'who' : (S.step || 'who')); openShared(); openLive(); addEventListener('hashchange', () => { openShared(); openLive(); }); window.openSharedCode = openShared; if (cities().length && todayIdx() >= 0 && S.step !== 'go' && !location.hash.includes('trip=')) go('go'); if (!location.hash.includes('trip=') && !CONNECTING && S.account) setTimeout(welcome, 600);   // AT-09: new travellers land straight on Where; sign-in is offered when they save, sync or share if (!location.hash.includes('trip=')) setTimeout(cloudStart, 1200);
