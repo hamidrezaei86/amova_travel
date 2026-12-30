@@ -825,7 +825,7 @@ test('Amova Pro: free until payments are switched on; then Pro features open the
   await expect(page.locator('#proIn')).toContainText('$39.99'); await expect(page.locator('#proIn')).toContainText('$9.99'); await expect(page.locator('#proIn .tier')).toHaveCount(3);
   let went = null; await page.route('https://buy.stripe.com/**', r => { went = r.request().url(); r.fulfill({ body: 'stripe' }); });
   await page.click('#proIn [data-buy="pass"]');
-  await expect.poll(() => went).not.toBeNull();
+  await expect.poll(() => went).not.toBeNull(); await page.waitForURL(/buy\.stripe\.com/);   // arrived there, so going back does not race with the way there
   const u = new URL(went); expect(u.pathname).toBe('/test_pass');
   expect(Buffer.from(u.searchParams.get('client_reference_id'), 'base64url').toString()).toBe('google:42');
   expect(u.searchParams.get('prefilled_email')).toBe('a@b.com');
@@ -1861,8 +1861,9 @@ test('train times are close to real timetables: fast lines, quick countries, ove
   expect(r.old).toBeLessThan(120); expect(r.again).toBeGreaterThan(180); expect(r.typed).toBe(r.old);
   expect(errors).toEqual([]);
 });
+const aiThere = page => page.route(/api\.amovatravel\.com\/ai$/, r => r.fulfill({ body: '{"enabled":true}', contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } }));   // the server says its AI is on
 test('the entry-rules check: a cut-off answer keeps its whole items, an empty one keeps the earlier rules and says so, and only government links are shown', async ({ page }) => {
-  const errors = await offline(page); await openWho(page);
+  const errors = await offline(page); await aiThere(page); await openWho(page);
   const r = await page.evaluate(async () => { S.cities = [{ id: 'cR', name: 'Rome', sub: 'Italy', nights: 3, lat: 41.9, lng: 12.5 }]; SRV_AI = true; localStorage.setItem(SESS_KEY, 'test'); const ask = async text => { aiCall = async () => text; openCheck(); const b = document.querySelector('#ckAI'); b.click(); for (let i = 0; i < 100 && document.querySelector('#ckAI') === b; i++) await new Promise(ok => setTimeout(ok, 50)); return { n: (S.checkAI || []).map(x => x.t), links: (S.checkAI || []).map(x => x.link), toast: document.querySelector('#toast').textContent, btn: document.querySelector('#ckAI').disabled }; };
     const it = (t, link = '') => JSON.stringify({ g: 'Entry rules', t, sub: '', link });
     return { cut: await ask('```json\n{"items":[' + it('One', 'https://travel.gc.ca/x') + ',' + it('Two', 'https://www.canada.ca/en') + ',' + it('Three', 'https://visa-help.example.com/gov') + ',{"g":"Pet","t":"Fo'), empty: await ask('{"items":[]}'), junk: await ask('Sorry, I cannot do that.'), odd: await ask('{"items":{"t":"x"}}'), hole: await ask('{"items":[null,' + it('Four', 'https://www.gov.uk?x=1') + ',' + it('Five', 'https://esta-gov.us/x') + ',' + it('Six', 'https://a.gov.evil.com/') + ']}') }; });
@@ -1887,3 +1888,9 @@ test('a better train time keeps the days already planned, fits the arrival day t
   expect(r.dur).toBeGreaterThan(r.old + 60); expect(r.kept).toBe(true); expect(r.same).toBe(true); expect(r.fix).toEqual(['m']); expect(r.after).toBe(true); expect(r.all).toBe('m1,m2,m3,z1,z2');
   expect(r.rv).toBeGreaterThan(r.fv + 40); expect(errors).toEqual([]);
 });
+test('signed out, Ask Amova asks for a sign-in in the traveler\'s own language, and a suggestion opens the sign-in sheet', async ({ page }) => {
+  await offline(page); await aiThere(page);
+  for (const l of ['fr', 'es', 'fa', 'ar', 'zh', 'ru', 'it']) { await openWho(page, '&lang=' + l);
+    const r = await page.evaluate(async () => { S.cities = [{ id: 'cR', name: 'Rome', sub: 'Italy', nights: 3, lat: 41.9, lng: 12.5 }]; SRV_AI = true; openAsk(); await new Promise(ok => setTimeout(ok, 200)); const head = document.querySelector('#askIn .askhead small').textContent;
+      document.querySelector('#askIn [data-tip]').click(); await new Promise(ok => setTimeout(ok, 200)); const w = document.querySelector('#welSheet'); return { head, on: w.classList.contains('on'), text: w.querySelector('h2').textContent + ' ' + w.querySelector('p').textContent }; });
+    expect(r.on, l).toBe(true); expect(r.head, l).not.toMatch(/Sign in|Not available/); expect(r.text, l).not.toMatch(/Sign in|plans by chat/); } });

@@ -20,7 +20,8 @@ assert head in app and '</body>' in app
 # a chat app runs the page on its own address and does not let it set another base (MCP Apps: base-uri 'self'), so every address on our site is written in full
 SITE = 'https://amovatravel.com/'
 app = re.sub(r'''((?:src|href)=\\?["'])(?=(?:icons|assets|guides)/|(?:about|help|privacy|terms)\.html|manifest\.json)''', lambda m: m.group(1) + SITE, app)
-full = 'window.AMOVA_EMBED=1;document.documentElement.classList.add("embed");(function(){var f=window.fetch;window.fetch=function(u,o){return f.call(window,typeof u==="string"&&!/^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(u)?"' + SITE + '"+u.replace(/^\\//,""):u,o)}})()'
+full = 'window.AMOVA_EMBED=1;document.documentElement.classList.add("embed");(function(){var f=window.fetch;window.fetch=function(u,o){return f.call(window,typeof u==="string"&&!/^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(u)?"' + SITE + '"+u.replace(/^\\//,""):u,o)};var P=JSON.parse;JSON.parse=function(t,r){return P.call(JSON,typeof t==="string"&&t.indexOf("//thumb.wikimedia.org/")>0?t.split("//thumb.wikimedia.org/").join("//upload.wikimedia.org/"):t,r)};var R=window.Response;if(R&&R.prototype)R.prototype.json=function(){return this.text().then(function(t){return JSON.parse(t)})}})()'
+# Wikipedia names its small pictures at thumb.wikimedia.org since Dec 2026; the published ChatGPT plugin lets the window load upload.wikimedia.org, which serves the same files
 app = app.replace(head, head + '<base href="' + SITE + '"><script>' + full + '</script>', 1)
 i = app.rindex('</body>')
 app = app[:i] + '<script>' + bridge.replace('</script', '<\\/script') + '</script>' + app[i:]
