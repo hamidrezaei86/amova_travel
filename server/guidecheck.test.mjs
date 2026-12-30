@@ -9,6 +9,9 @@ assert.equal(guideOk('Too short.', 'en', false), false, 'a stub fails');
 assert.equal(guideOk("I'm sorry, but the notes don't describe this place. " + whole, 'en', false), false, 'an apology fails');
 assert.equal(guideOk('Error: rate limit reached. ' + whole, 'en', false), false, 'an error message fails');
 assert.equal(guideOk('NOMATCH', 'en', false), false, 'the not-this-place answer fails');
+assert.equal(guideOk('这座教堂建于十二世纪，抬头就能看到彩色玻璃窗。'.repeat(12), 'zh', false), true, 'a Chinese guide is shorter in letters and ends with 。');
+assert.equal(guideOk('这座教堂建于十二世纪，抬头就能看到彩色玻璃窗。'.repeat(12) + '然后', 'zh', false), false, 'a Chinese guide cut short is caught');
+assert.equal(endAtSentence('你好。然后我们'), '你好。');
 assert.equal(guideOk('این مکان زیباست. '.repeat(40).trim(), 'fa', false), true, 'a Farsi guide ending with a full stop passes');
 assert.equal(guideOk('آیا می‌توانی برج را پیدا کنی؟ '.repeat(20).trim(), 'fa', true), true, 'a Farsi question mark ends a sentence');
 

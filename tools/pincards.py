@@ -132,16 +132,19 @@ function ppSheet() { let sh = $('#ppSheet'); if (sh) return sh; document.body.in
 function ppClose() { $('#ppSheet')?.classList.remove('on'); PPB.o = null; const b = PPB.back; PPB.back = null; try { (b?.isConnected ? b : $('#map'))?.focus?.({ preventScroll: true }); } catch (e) {} }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ppSheet')?.classList.contains('on')) ppClose(); });
 const ppSents = (t, n, max) => { t = String(t || ''); for (let i = 0; i < 4 && /\([^()]*\)/.test(t); i++) t = t.replace(/\s*\([^()]*\)/g, '');   // pronunciations and other asides, nested ones too
-  t = t.replace(/\s+([,.;:])/g, '$1').replace(/\s+/g, ' ').trim(); if (!t) return ''; const ss = t.match(/[^.!?]+[.!?]+["'\u201d\u2019)\]]*(\s|$)/g) || [t]; if (!t.startsWith(ss[0].trim().slice(0, 12))) return ''; let out = '';   // never start in the middle of a sentence
+  t = t.replace(/\s+([,.;:])/g, '$1').replace(/\s+/g, ' ').trim(); if (!t) return ''; if (/[\u4e00-\u9fff]/.test(t)) { const z = t.match(/[^。！？]+[。！？]+[”’）」]*/g) || [t]; let o = ''; for (const s of z.slice(0, n)) { if ((o + s).length > max / 2 && o) break; o += s; } return o.trim(); }   // Chinese: no space after a full stop, and about half the letters
+  const ss = t.match(/[^.!?]+[.!?]+["'\u201d\u2019)\]]*(\s|$)/g) || [t]; if (!t.startsWith(ss[0].trim().slice(0, 12))) return ''; let out = '';   // never start in the middle of a sentence
   for (const s of ss.slice(0, n)) { if ((out + s).length > max && out) break; out += s; } return out.trim(); };
+// the page's own title in Chinese, Russian or Italian, from the English page's language links
+async function ppLocal(x, l) { try { const j = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=langlinks&lllang=${l}&${/^\d+$/.test(String(x.wid || '')) ? 'pageids=' + (+x.wid) : 'titles=' + encodeURIComponent(x.name)}`, 10000)).json(); return Object.values(j.query?.pages || {})[0]?.langlinks?.[0]?.['*'] || ''; } catch (e) { return ''; } }
 const PPW = {};
 function ppWiki(x) { const k = (x.wid || '') + '|' + x.name; if (PPW[k]) return PPW[k];
-  return (PPW[k] = (async () => { const ls = [...new Set([['en', 'fr', 'es', 'fa', 'ar'].includes(LANG) ? LANG : 'en', 'en'])];
-    for (const l of ls) { const q = l === 'en' && /^\d+$/.test(String(x.wid || '')) ? 'pageids=' + (+x.wid) : 'titles=' + encodeURIComponent(x.name);
+  return (PPW[k] = (async () => { const ls = [...new Set([AMOVA_LANGS[LANG] ? LANG : 'en', 'en'])];
+    for (const l of ls) { const q = l === 'en' && /^\d+$/.test(String(x.wid || '')) ? 'pageids=' + (+x.wid) : 'titles=' + encodeURIComponent((l === 'zh' || l === 'ru' || l === 'it') && await ppLocal(x, l) || x.name) + (l === 'zh' ? '&variant=zh-cn' : '');
       try { const j = await (await fetchT(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&${q}&prop=extracts%7Cinfo%7Ccoordinates&inprop=url&colimit=1&explaintext=1&exsectionformat=wiki`, 10000)).json();
         const pg = Object.values(j.query?.pages || {})[0]; if (!pg || 'missing' in pg || !pg.extract || /may refer to:?\s*$/m.test(pg.extract.slice(0, 400))) continue;
         const co = pg.coordinates?.[0], byId = q.startsWith('pageids'); if (co ? Core.hav({ lat: co.lat, lng: co.lon }, x) > 1500 : !byId) continue;   // a page found by name counts only when Wikipedia places it here
-        const intro = pg.extract.split(/\n==[^=]/)[0], m = pg.extract.match(/\n==\s*(History|Histoire|Historia|Storia|تاریخچه|تاریخ|تاريخ)[^=\n]*==\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
+        const intro = pg.extract.split(/\n==[^=]/)[0], m = pg.extract.match(/\n==\s*(History|Histoire|Historia|Storia|История|历史|歷史|تاریخچه|تاریخ|تاريخ)[^=\n]*==\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
         const hist = m ? m[2].replace(/^=+[^=\n]+=+\s*$/gm, '') : '';
         return { about: ppSents(intro, 3, 520), history: ppSents(hist, 3, 560), url: pg.fullurl || '', lang: l }; } catch (e) {} }
     return null; })().then(r => { if (!r && !navigator.onLine) delete PPW[k]; return r; })); }
