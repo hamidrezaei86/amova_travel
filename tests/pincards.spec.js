@@ -189,7 +189,7 @@ for (const [where, w, h, cls] of [['the site on a computer', 1280, 800, ''], ['a
     expect(errors).toEqual([]); });
   test('in the chat window the collapse button sits on the edge of the panel', async ({ page }) => {
     await page.addInitScript(() => { window.AMOVA_EMBED = 1; }); await offline(page); await page.setViewportSize({ width: 900, height: 807 }); await open(page); await page.evaluate(() => document.documentElement.classList.add('embed', 'emb-side')); await page.waitForTimeout(500);
-    const [edge, mid] = await page.evaluate(() => { const p = document.querySelector('#panel').getBoundingClientRect(), b = document.querySelector('#rvCol').getBoundingClientRect(); return [p.right, b.left + b.width / 2]; }); expect(Math.abs(mid - edge)).toBeLessThan(16); });
+    await expect.poll(() => page.evaluate(() => { const p = document.querySelector('#panel').getBoundingClientRect(), b = document.querySelector('#rvCol').getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - p.right); })).toBeLessThan(16); });   // both glide to their place
 });
 test('a sight the map does not know by its English name is found on Wikipedia, near the city only and only when the title matches', async ({ page }) => {
   await offline(page); let asked = ''; const page_ = (title, index, lat, lon) => ({ title, index, coordinates: [{ lat, lon }] });
