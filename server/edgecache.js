@@ -5,6 +5,7 @@
 let MEM = new Map(), DELTA = new Map();
 const BUSY = new Set();
 const edge = () => { try { return (typeof caches !== 'undefined' && caches.default) || null; } catch (e) { return null; } };
+export const hasEdge = () => !!edge();
 const key = k => new Request('https://cache.amova/' + k.split('/').map(encodeURIComponent).join('/'));
 export async function edgeGet(k) { const c = edge(); if (!c) return null; try { const r = await c.match(key(k)); return r ? await r.text() : null; } catch (e) { return null; } }
 // never rejects, so it can go straight into ctx.waitUntil
