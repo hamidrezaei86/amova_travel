@@ -772,15 +772,22 @@ export default {
       if (p === '/me/trips') {   // the traveller's library of trips (planned, current and past), so every trip follows them between devices; ?ws=biz for the Business section
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
         const TK = (url.searchParams.get('ws') === 'biz' ? 'btrips:' : 'trips:') + uid;
+        // a deleted trip is kept as a small { id, deleted: true } row for 120 days, so a copy in another browser can't bring it back;
+        // only pages that know about deleted rows ask for them (?del=1), older pages never see them
+        const tombsOf = L => (Array.isArray(L) ? L : []).filter(x => x && x.deleted && +x.updated > Date.now() - 120 * 864e5);
         if (req.method === 'GET') { await userRepair(env, uid, later);   // an account record a busy day couldn't write at sign-in (the app pulls the library on load)
-          const t = await env.AMOVA.get(TK); return json(req, t ? JSON.parse(t) : { trips: [], updated: 0 }); }
+          const t = await env.AMOVA.get(TK), o = t ? JSON.parse(t) : { trips: [], updated: 0 }; if (url.searchParams.get('del') !== '1') o.trips = (o.trips || []).filter(x => x && !x.deleted); return json(req, o); }
         if (req.method === 'PUT') {
           if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
           const b = await req.text(); if (b.length > 4000000) return json(req, { error: 'too many trips to keep; delete some old ones' }, 413);
           const j = JSON.parse(b); if (!Array.isArray(j.trips) || j.trips.length > 40 || !j.trips.every(x => x && typeof x.id === 'string' && x.id.length < 40 && okTrip(x.trip))) return json(req, { error: 'not Amova trips' }, 400);
-          const prevT = await env.AMOVA.get(TK); if (prevT && JSON.stringify(JSON.parse(prevT).trips) === JSON.stringify(j.trips)) return json(req, { ok: true, same: true });   // unchanged: no write
-          await env.AMOVA.put(TK, JSON.stringify({ trips: j.trips, updated: +j.updated || Date.now() }));
-          if (TK === 'trips:' + uid) later(tripsSaved(env, uid, j.trips));   // trip emails follow the plan's dates
+          const prevT = await env.AMOVA.get(TK), prevL = prevT ? (JSON.parse(prevT).trips || []) : [];
+          // deletes win: drop any live copy of a deleted trip, and keep the deleted rows already stored that this upload left out (within 40 rows)
+          const gone = new Set(tombsOf(prevL).concat(tombsOf(j.trips)).map(x => x.id)), out = j.trips.filter(x => x.deleted ? +x.updated > Date.now() - 120 * 864e5 : !gone.has(x.id));
+          for (const x of tombsOf(prevL).sort((a, b) => b.updated - a.updated)) if (out.length < 40 && !out.some(y => y.id === x.id)) out.push(x);
+          if (prevT && JSON.stringify(prevL) === JSON.stringify(out)) return json(req, { ok: true, same: true });   // unchanged: no write
+          await env.AMOVA.put(TK, JSON.stringify({ trips: out, updated: +j.updated || Date.now() }));
+          if (TK === 'trips:' + uid) later(tripsSaved(env, uid, out.filter(x => !x.deleted)));   // trip emails follow the plan's dates (deleted trips get none)
           if (j.trips.some(x => x.trip.cities.length)) await refSaved(env, uid);   // invitations: a saved trip completes an invited sign-up (never changes this answer)
           return json(req, { ok: true });
         }

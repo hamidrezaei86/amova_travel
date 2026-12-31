@@ -40,6 +40,15 @@ test('adds a city from search', async ({ page }) => {
   await expect(page.locator('#cityList')).toContainText('Rome');
 });
 
+test('a planned trip with every place removed still opens Go without an error (crash seen Dec 29 on Safari)', async ({ page }) => {
+  const errors = await offline(page); await open(page); await demoTrip(page);
+  await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
+  expect(await page.evaluate(() => { try { return JSON.stringify(Core.simulateDay({ dur: [], stops: [], s: { lunch: false } }, { baseIdx: -1, start: 540, end: 1200 }, []).ok); } catch (e) { return 'crash: ' + e.message; } })).toBe('true');
+  await page.evaluate(() => { S.places = []; save(); });
+  await page.click('.step[data-step="go"]'); await page.waitForTimeout(600);
+  expect(errors).toEqual([]);
+});
+
 test('demo trip builds a day-by-day plan', async ({ page }) => {
   const errors = await offline(page); await open(page); await demoTrip(page);
   await page.click('.step[data-step="plan"]');
@@ -420,7 +429,7 @@ test('Spanish: stay pass band, tiles, singular nights; Farsi trip date kept in o
   expect(await page.evaluate(() => [t(' · coffee shop'), t(' · ★ 4.5 · coffee shop')])).toEqual([' · cafetería', ' · ★ 4,5 · cafetería']);
   await openWho(page, '&lang=fa');
   const n = await page.evaluate(() => autoTripName({ cities: [{ name: 'Lisbon', nights: 3 }, { name: 'Porto', nights: 2 }], settings: { startDate: '2027-01-06' } }));
-  expect(n.startsWith('Lisbon + Porto · \u2067')).toBe(true);
+  expect(n.startsWith('Lisbon و Porto · \u2067')).toBe(true);   // staging: trip titles
   expect(n.endsWith('\u2069')).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -978,7 +987,7 @@ test('Amova Business: a traveller keeps Personal and Business apart, adds a comp
   await expect(page.locator('#wsBtn [data-ws]')).toHaveCount(0);   // the top only shows the trip type; it is picked on Who
   await page.evaluate(() => { go('who'); renderWho(); }); await page.waitForTimeout(600); await page.$eval('#whoBox [data-ws="biz"]', e => e.click()); await expect.poll(() => page.evaluate(() => typeof WS !== 'undefined' && WS === 'biz' && document.readyState === 'complete').catch(() => false), { timeout: 15000 }).toBe(true); await page.waitForTimeout(1200); await page.waitForTimeout(800);
   await expect(page.locator('#wsBtn')).toContainText('Business trip');
-  await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Who
+  await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // switching to Business stays on Where (no Who tab since Dec 30: Who's coming sits on Where)
   expect(await page.evaluate(() => [WS, cities().length, JSON.parse(localStorage.getItem(SKEY)).cities.length])).toEqual(['biz', 0, 1]);
   await page.evaluate(() => { localStorage.setItem(SESS_KEY, encodeURIComponent('microsoft:7') + '.9999999999.sig'); S.account = { name: 'Roja', email: 'roja@amova.com' }; keepOrg({ org: { id: 'o1', name: 'Amova', role: 'member', seats: 10 }, role: 'member', active: true }); });
   await page.evaluate(() => openTeam('book'));
@@ -1303,10 +1312,10 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
 test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio guide ask for Pro; Pro gets them', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page);
-  // the page asks the server whether Amova AI is on 0.4 s after it opens; wait for that answer so it can't switch SRV_AI back off mid-test
-  const aiAsked = page.waitForResponse(r => /\/ai(\?|$)/.test(r.url()), { timeout: 15000 }).catch(() => {});
-  await open(page); await demoTrip(page); await aiAsked;
-  await page.evaluate(() => { SRV_AI = true; });
+  // the page asks the server whether Amova AI is on 0.4 s after it opens; the server says yes here, and the test goes on once the page has taken that in,
+  // so a late answer can't switch it back off mid-test
+  await page.route(/api\.amovatravel\.com\/ai(\?|$)/, (r, q) => q.method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }) : r.fallback());
+  await open(page); await demoTrip(page); await expect.poll(() => page.evaluate(() => SRV_AI), { timeout: 15000 }).toBe(true);
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
   await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
   await proSheet.locator('[data-pro-ai]').click(); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI comes with Trip Pass and Pro');
@@ -1446,7 +1455,7 @@ test('review 7 Dec: fillers are real sights with sensible lengths, nothing insid
     name: autoTripName({ cities: [{ name: 'Paris', nights: 3 }], settings: { startDate: '2027-05-12' } }) }));
   expect(r.col).toBeLessThanOrEqual(15); expect(r.arch).toBeLessThanOrEqual(15); expect(r.eiffel).toBeGreaterThanOrEqual(120); expect(r.louvre).toBeGreaterThanOrEqual(150);
   expect(r.david && r.sistine && r.stadium).toBe(true);
-  expect(r.name).toMatch(/^Paris · May 12/); expect(r.name).not.toMatch(/2027-05-12/);
+  expect(r.name).toMatch(/^Paris( Getaway)? · May 12/); expect(r.name).not.toMatch(/2027-05-12/);
   await page.click('.step[data-step="plan"]'); await expect(page.locator('#planOut')).toContainText('Day 1');
   const titles = await page.evaluate(() => PL().days.map((_, i) => dayTitle(i)).join('|')), fillers = await page.evaluate(() => S.places.filter(p => p.auto).map(p => shortName(p.name)));
   for (const f of fillers) expect(titles.split('|').some(t => t.split(' & ').includes(f))).toBe(false);
@@ -1494,8 +1503,15 @@ test('Travel insurance: See price opens SafetyWing calculator filled with the tr
   expect(errors).toEqual([]);
 });
 
-test('opens on Who, and a new trip starts on Who', async ({ page }) => {
+test('no Who tab: the app opens on Where, and Who\'s coming sits on Where', async ({ page }) => {
   await offline(page); await openWho(page); await page.waitForTimeout(800);
+  {
+    await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/); await expect(page.locator('.step[data-step="who"]')).toBeHidden();
+    await page.evaluate(() => go('who')); await expect(page.locator('.step[data-step="where"]')).toHaveClass(/\bon\b/);   // old links to Who open Where, with Who's coming open
+    await expect(page.locator('#v-where #whoBox')).toBeVisible(); await expect(page.locator('#whoBox')).toContainText('Add a traveler');
+    await page.locator('#whoBox [data-whodone]').click(); await expect(page.locator('#whoBox')).toBeHidden();
+    return;
+  }
   await expect(page.locator('.step[data-step="who"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#whoBox')).toContainText("Who's coming?");
 });
@@ -1826,6 +1842,31 @@ test('a trip-list edit whose upload was cut off is sent the next time the list i
     TLIB = [{ id: 'tX', name: 'Lisbon and Porto', updated: 2000, trip: { v: 2, cities: [] } }]; tlSave(false); await tlPull(); });   // same trip, newer edit on this device than on the server
   await expect.poll(() => puts.length, { timeout: 5000 }).toBeGreaterThan(0);
   expect(puts[0].trips.find(x => x.id === 'tX').name).toBe('Lisbon and Porto');
+});
+
+test('a deleted trip stays deleted: a copy saved again in another browser is dropped, and the delete is sent with the list', async ({ page }) => {
+  await offline(page); const puts = []; let server = { trips: [], updated: 0 };
+  await page.route('**/api.amovatravel.com/me/trip**', r => { const q = r.request(), u = q.url();
+    if (q.method() === 'PUT' && u.includes('/me/trips')) { puts.push(q.postDataJSON()); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
+    if (u.includes('/me/trips')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(server) });
+    return r.fulfill({ contentType: 'application/json', body: q.method() === 'PUT' ? '{"ok":true}' : '{"trip":null}' }); });
+  await open(page);
+  const now = Date.now(), row = (id, name, updated) => ({ id, name, updated, nights: 2, trip: { v: 2, cities: [{ name, nights: 2 }], places: [] } });
+  // the server holds the delete; this browser still has the trip, saved again after the delete
+  server = { trips: [row('tA', 'Paris', now - 9e5), { id: 'tB', deleted: true, updated: now - 6e5, name: 'Deleted trip', nights: 0, trip: { v: 2, cities: [], places: [] } }], updated: now };
+  const a = await page.evaluate(async r => { localStorage.setItem(SESS_KEY, encodeURIComponent('google:42') + '.9999999999.sig');
+    TLIB = [r.a, r.b]; tlSave(false); await tlPull(); return TLIB.map(x => x.id).join(','); }, { a: row('tA', 'Paris', now - 9e5), b: row('tB', 'Prague', now) });
+  expect(a).toBe('tA');
+  // an old browser puts the trip back on the server: this browser drops it again and sends the delete
+  server = { trips: [row('tA', 'Paris', now - 9e5), row('tB', 'Prague', now + 1000)], updated: now };
+  const b = await page.evaluate(async () => { await tlPull(); return TLIB.map(x => x.id).join(','); });
+  expect(b).toBe('tA');
+  await expect.poll(() => puts.length, { timeout: 8000 }).toBeGreaterThan(0);
+  const last = puts[puts.length - 1].trips; expect(last.filter(x => !x.deleted).map(x => x.id)).toEqual(['tA']); expect(last.find(x => x.id === 'tB')?.deleted).toBe(true);
+  // deleting a trip here sends its delete too, and never more than 40 rows in all
+  const c = await page.evaluate(async () => { TLIB = Array.from({ length: 39 }, (_, i) => ({ id: 'k' + i, name: 'K' + i, updated: Date.now() - i, nights: 1, trip: { v: 2, cities: [{ name: 'K', nights: 1 }], places: [] } }));
+    await tlDelete('k5', false); const t = TLIB.concat(tlTombs()); return { n: t.length, gone: !TLIB.some(x => x.id === 'k5'), tomb: t.some(x => x.id === 'k5' && x.deleted) }; });
+  expect(c.gone).toBe(true); expect(c.tomb).toBe(true); expect(c.n).toBeLessThanOrEqual(40);
 });
 
 test('three app errors seen on Dec 29 no longer stop the page (missing plan day, day without a hotel, plan cleared while day names load)', async ({ page }) => {

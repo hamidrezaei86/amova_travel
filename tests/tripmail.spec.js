@@ -6,8 +6,8 @@ const LIB = (n = 10) => { const d = k => new Date(Date.now() + k * 864e5).toISOS
   return [T('t1', 'Lisbon and Barcelona', n, [['Lisbon', 'Portugal', 38.72, -9.14], ['Barcelona', 'Spain', 41.39, 2.17]]), T('t2', 'Rome', n + 30, [['Rome', 'Italy', 41.9, 12.5]]), T('t0', 'Paris last year', -300, [['Paris', 'France', 48.86, 2.35]])]; };
 async function start(page, { mail = true, on = null, trips = {}, lang = '', fail = false, sess = true, q = '', cloud = LIB() } = {}) {
   const errors = await offline(page), sent = [], pushed = []; let st = { mail, on, trips: { ...trips } }; const o = { fail };
-  await page.route(/api\.amovatravel\.com\/me\/(trip-mail|trips)$/, route => { const r = route.request(), ok = b => route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(b) }); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    if (r.url().endsWith('/trips')) { if (r.method() === 'PUT') { pushed.push(r.postDataJSON()); return ok({ ok: true }); } return ok({ trips: cloud, updated: 1 }); }
+  await page.route(/api\.amovatravel\.com\/me\/(trip-mail|trips)(\?[^/]*)?$/, route => { const r = route.request(), ok = b => route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(b) }); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+    if (new URL(r.url()).pathname.endsWith('/trips')) { if (r.method() === 'PUT') { pushed.push(r.postDataJSON()); return ok({ ok: true }); } return ok({ trips: cloud, updated: 1 }); }
     if (r.method() === 'GET') return ok(mail ? st : { mail: false }); if (o.fail) return route.fulfill({ status: 500, headers: H, body: '{}' });
     const b = r.postDataJSON(); sent.push(b); if (typeof b.on === 'boolean') st.on = b.on; if (b.trip) { st.trips[b.trip] = b.go; if (b.go) st.on = true; } return ok(st); });
   await page.addInitScript(([l, s]) => { if (l) localStorage.setItem('amova_lang', l); if (s) localStorage.setItem('roam_v2_test_sess', 'u.9999999999.x'); }, [lang, sess]);

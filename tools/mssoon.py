@@ -37,6 +37,8 @@ TEXTS = [
     ('Sign in on the Account tab to connect Google or Microsoft calendars.', 'Sign in on the Account tab to connect Google calendars.', True),
     ('Sign in with your <b>work</b> Google or Microsoft account', 'Sign in with your <b>work</b> Google account', True),
     ('They sign up with Google or Microsoft.', 'They sign up with Google.', False),
+    ('Use your Google or Microsoft account. Your trips stay safe and open on every device.',
+     'Use your Google account. Your trips stay safe and open on every device.', True),
 ]
 
 # fr, es, fa, ar (Chinese, Russian and Italian are in src/lang/*.json)
@@ -53,6 +55,11 @@ I18N = {
         'Inicia sesión en la pestaña Cuenta para conectar tus calendarios de Google.',
         'برای اتصال تقویم Google در زبانهٔ «حساب» وارد شوید.',
         'سجّل الدخول من تبويب «الحساب» لربط تقويمات Google.'],
+    'Use your Google account. Your trips stay safe and open on every device.': [
+        "Utilisez votre compte Google. Vos voyages restent en sécurité et s'ouvrent sur tous vos appareils.",
+        'Usa tu cuenta de Google. Tus viajes quedan seguros y se abren en todos tus dispositivos.',
+        'با حساب گوگل خود وارد شوید. سفرهایتان امن می‌ماند و روی همه دستگاه‌ها باز می‌شود.',
+        'استخدم حسابك في Google. تبقى رحلاتك آمنة وتفتح على كل أجهزتك.'],
     'They sign up with Google.': ["Elle s'inscrit avec Google.", 'Se registra con Google.', 'با گوگل ثبت‌نام می‌کند.', 'يسجّل عبر Google.'],
 }
 

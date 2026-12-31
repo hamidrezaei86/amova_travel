@@ -5,7 +5,7 @@ const stagingOnly = () => test.skip(!/staging/.test(process.env.AMOVA_PAGE || ''
 // the live page gets this release after the staging check; until then these checks run on staging only
 const releaseOne = () => {};   // live since the second release (Dec 26 2026)
 
-const noMoney = /Amova Pro|Trip Pass|Upgrade|\$\d|pricing|Free plan/i;
+const noMoney = /Amova Pro|(?<!Your )Trip Pass|Upgrade|\$\d|pricing|Free plan/i;   // "Your trip pass" is the trip card's own heading (Bento Pass look), not the paid Trip Pass
 
 test('no plan, price or upgrade wording in Settings or on the page; Ask Amova asks a visitor to sign in', async ({ page }) => {
   releaseOne();
@@ -67,8 +67,7 @@ test('Help rows use each brand logo and line icons, no emoji; Company cards sit 
   releaseOne();
   const errors = await offline(page); await open(page); await page.locator('#gear').dispatchEvent('click'); await page.click('#stb-help');
   const t = await page.locator('#stab-help').innerText(); expect(t).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
-  const stg = /staging/.test(process.env.AMOVA_PAGE || '');   // staging: the social pages moved to the account menu (owner, Dec 29 2026), so Help has none
-  await expect(page.locator('#stab-help .hi.brand')).toHaveCount(stg ? 0 : 3);
+  await expect(page.locator('#stab-help .hi.brand')).toHaveCount(0);   // the social pages moved to the account menu (owner, Dec 29 2026), so Help has none
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#stab-help .hrow')).borderTopWidth)).toBe('0px');
   await page.click('#stb-account'); await expect(page.locator('#payOpen')).toBeHidden();
   expect(errors).toEqual([]);
@@ -88,8 +87,8 @@ test('design round (staging): feedback button at the top opens the form; a store
   expect(errors).toEqual([]);
 });
 
-test('account menu (staging): Follow Amova links Instagram, TikTok, YouTube and Facebook, and Help keeps no social rows', async ({ page }) => {
-  stagingOnly();   // owner, Dec 29 2026: "Social Media links should not be in Help. Separate them. ... dropdown list when user clicks on its name and image"
+test('account menu: Follow Amova links Instagram, TikTok, YouTube and Facebook, and Help keeps no social rows', async ({ page }) => {
+  // owner, Dec 29 2026: "Social Media links should not be in Help. Separate them. ... dropdown list when user clicks on its name and image"
   const errors = await offline(page); await open(page);
   await page.evaluate(() => window.acMenuOpen());
   const links = page.locator('#acMenu .soc a');
@@ -105,12 +104,23 @@ test('account menu (staging): Follow Amova links Instagram, TikTok, YouTube and 
   expect(errors).toEqual([]);
 });
 
-test('Ask Amova glow (staging): a soft ring with a star that rests while Ask Amova is open; ?glow=steady shows the still highlight', async ({ page }) => {
-  stagingOnly();   // owner, Dec 29 2026: "a glowing ring around the button that glows like a start periodically, or make it look slightly more highlighted"
+test('Ask Amova glow: a soft ring with a star that rests while Ask Amova is open; ?glow=steady shows the still highlight', async ({ page }) => {
+  // owner, Dec 29 2026: "a glowing ring around the button that glows like a start periodically, or make it look slightly more highlighted"
   const errors = await offline(page); await open(page);
   const anim = sel => page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s), p).animationName, sel);
   expect(await anim(['#acAsk', '::before'])).toBe('askGlow'); expect(await anim(['#acAsk', '::after'])).toBe('askStar');
   await page.evaluate(() => document.body.classList.add('glowB'));
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#acAsk'), '::before').display)).toBe('none');
+  expect(errors).toEqual([]);
+});
+
+test('the feedback card steps aside while a sheet is open, so the trip menu stays usable, and comes back after', async ({ page }) => {
+  const errors = await offline(page); await open(page);
+  await page.evaluate(() => { localStorage.removeItem('amova.fbask'); fbCardShow(); });
+  await expect(page.locator('#fbCard')).toHaveClass(/\bon\b/); await expect(page.locator('#fbCard')).toBeVisible();
+  await page.evaluate(() => document.getElementById('tbSheet').classList.add('on'));
+  await expect(page.locator('#fbCard')).toBeHidden();
+  await page.evaluate(() => document.getElementById('tbSheet').classList.remove('on'));
+  await expect(page.locator('#fbCard')).toBeVisible();
   expect(errors).toEqual([]);
 });
