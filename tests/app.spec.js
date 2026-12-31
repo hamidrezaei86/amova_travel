@@ -1312,10 +1312,10 @@ test('Voice conversation: speak the trip, the connected AI sets it up, Amova pla
 test('Free and Pro: Amova AI, a third trip, Fit my budget and a fourth audio guide ask for Pro; Pro gets them', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('amova.paidtest', '1'));   // the paid screens are switched off for now (FREE_NOW); this test checks them for later
   const errors = await offline(page);
-  // the page asks the server whether Amova AI is on 0.4 s after it opens; wait for that answer so it can't switch SRV_AI back off mid-test
-  const aiAsked = page.waitForResponse(r => /\/ai(\?|$)/.test(r.url()), { timeout: 15000 }).catch(() => {});
-  await open(page); await demoTrip(page); await aiAsked;
-  await page.evaluate(() => { SRV_AI = true; });
+  // the page asks the server whether Amova AI is on 0.4 s after it opens; the server says yes here, and the test goes on once the page has taken that in,
+  // so a late answer can't switch it back off mid-test
+  await page.route(/api\.amovatravel\.com\/ai(\?|$)/, (r, q) => q.method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: '{"enabled":true}' }) : r.fallback());
+  await open(page); await demoTrip(page); await expect.poll(() => page.evaluate(() => SRV_AI), { timeout: 15000 }).toBe(true);
   expect(await page.evaluate(() => [aiOn(), aiLocked()])).toEqual([false, true]);
   await page.evaluate(() => openVoice ? openVoice() : openAsk()); const proSheet = page.locator('.sheet.on', { hasText: 'comes with Amova Pro' }); await expect(proSheet).toBeVisible();
   await proSheet.locator('[data-pro-ai]').click(); await expect(page.locator('#proIn')).toContainText('Planning with Amova AI comes with Trip Pass and Pro');
