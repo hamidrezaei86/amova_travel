@@ -211,30 +211,41 @@ function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...
 // adds counts (and events, at most 120 kinds a day) into a usage record
 function tally(into, add, ev) { for (const x in add) if (x !== 'ev') into[x] = (into[x] || 0) + (+add[x] || 0); into.ev = into.ev || {};
   for (const e in ev || {}) if (into.ev[e] != null || Object.keys(into.ev).length < 120) into.ev[e] = (into.ev[e] || 0) + ev[e]; return into; }
-// The usage counter (use:<day>). Each server copy counts in memory and adds its counts to its data centre's buffer in the edge cache, which
-// has no write limit; the buffer goes to KV once it is 10 minutes old, at 300 requests, on feedback, or when /admin or /status asks.
-// Before this every new server copy spent a KV write on its second request: on Dec 31 the day's 147 KV writes matched its 147 Amova window
-// (MCP) calls, nearly all landing on fresh copies. The counts stay approximate: the cache may drop a buffer early, two copies adding at the
-// same moment can lose (or, as the buffer turns 10 minutes old, double) one copy's share, and a buffer's last minutes of a day can be lost.
-// Without an edge cache (tests, local runs) a copy writes its own counts at most every 10 minutes, as before.
+// The usage counter (use:<day>). Each server copy counts in memory and, after a request that wrote to KV or logged an event, adds its counts
+// to its data centre's buffer in the edge cache, which has no write limit. The buffer goes to KV once it is 30 minutes old, at 300 requests,
+// on feedback, or when /admin or /status asks: about 48 writes a day at most for each busy data centre, plus those. Before this every new
+// server copy spent a KV write on its second request (Dec 31: the day's 147 KV writes matched its 147 Amova window calls). The counts stay
+// approximate: the cache may drop a buffer, two copies adding or writing at the same moment can lose or double one copy's share, and what a
+// data centre's buffer holds when its traffic stops for the day is never written. /status adds this data centre's buffer to what it shows.
+// Without a working edge cache (tests, local runs, *.workers.dev, where the cache keeps nothing) a copy writes its own counts at most every
+// 10 minutes, as before. When the day's KV writes are used up, the counts go back to the buffer (or memory) for a later try.
+const USE_BUF_MS = 30 * 6e4; let USE_FAIL_AT = 0;
+const useBufKey = () => 'usebuf/' + day();
+async function useBuf() { let b = null; try { b = JSON.parse(await edgeGet(useBufKey())); } catch (e) {} return b && b.at > 0 && b.c && typeof b.c === 'object' ? b : { at: Date.now(), c: {} }; }
 // force: true writes now; 'due' (from /status) also looks at the buffer when this copy has nothing new
 async function flushUse(env, force) {
-  const urgent = force === true || USE.feedback || USE.requests >= 300, edge = hasEdge(), some = USE.kvWrites || Object.keys(EV).length;
+  const urgent = force === true || USE.feedback || USE.requests >= 300, edge = !env.noEdge && hasEdge(), some = USE.kvWrites || Object.keys(EV).length;
   if (!urgent && !some && !(force === 'due' && edge)) return;
-  if (!urgent && !edge && Date.now() - USE_AT < 600000) return;   // a fresh copy has USE_AT 0, so without an edge cache it writes on its second request
+  const own = () => urgent || Date.now() - USE_AT >= 600000;   // a fresh copy has USE_AT 0
+  if (!edge && !own()) return;
   const add = USE, ev = EV; USE = { requests: 0, kvReads: 0, kvWrites: 0 }; EV = {};
-  let c = tally({}, add, ev);
+  const toMemory = x => { for (const k in x) if (k !== 'ev' && k !== 'feedback') USE[k] = (USE[k] || 0) + x[k]; for (const e in x.ev || {}) EV[e] = (EV[e] || 0) + x.ev[e]; };
+  let c = tally({}, add, ev), emptied = false, bufAt = Date.now();
   if (edge) {
-    const bk = 'usebuf/' + day(); let b = null; try { b = JSON.parse(await edgeGet(bk)); } catch (e) {}
-    if (!b || !(b.at > 0) || !b.c || typeof b.c !== 'object') b = { at: Date.now(), c: {} };
-    c = tally(b.c, add, ev);
-    if (!urgent && (c.requests || 0) < 300 && Date.now() - b.at < 600000 && await edgePut(bk, JSON.stringify({ at: b.at, c }), 86400)) return;
-    await edgePut(bk, JSON.stringify({ at: Date.now(), c: {} }), 86400);   // empty the buffer before writing, so the next copy starts a new one
+    const b = await useBuf(); c = tally(b.c, add, ev); bufAt = b.at;
+    if (!urgent && (c.requests || 0) < 300 && (Date.now() - b.at < USE_BUF_MS || Date.now() - USE_FAIL_AT < 600000) && await edgePut(useBufKey(), JSON.stringify({ at: b.at, c }), 86400)) return;
+    emptied = await edgePut(useBufKey(), JSON.stringify({ at: Date.now(), c: {} }), 86400);   // empty it first, so another copy starts a new buffer rather than writing this one again
+    if (!emptied && !own()) return toMemory(c);   // the cache isn't keeping anything: keep the counts here and write at most every 10 minutes
   }
   USE_AT = Date.now();
-  const k = 'use:' + day(), cur = JSON.parse(await env.AMOVA.get(k) || '{}'); c.kvReads = (c.kvReads || 0) + 1; c.kvWrites = (c.kvWrites || 0) + 1;
-  tally(cur, c, c.ev);
-  await env.AMOVA.put(k, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 400 });
+  const k = 'use:' + day();
+  try { const cur = JSON.parse(await env.AMOVA.get(k) || '{}'); c.kvReads = (c.kvReads || 0) + 1;
+    await env.AMOVA.put(k, JSON.stringify(tally(cur, { ...c, kvWrites: (c.kvWrites || 0) + 1 }, c.ev)), { expirationTtl: 60 * 60 * 24 * 400 }); }
+  catch (e) {   // the day's writes are used up (or KV is down): keep the counts for a later try
+    EV['kv:fail'] = (EV['kv:fail'] || 0) + 1; USE_FAIL_AT = Date.now();   // this copy tries again in 10 minutes at the earliest
+    if (emptied) { const b = await useBuf(); if (await edgePut(useBufKey(), JSON.stringify({ at: Math.min(b.at, bufAt), c: tally(b.c, c, c.ev) }), 86400)) return; }   // keeps its age, so the next copy writes it
+    toMemory(c);
+  }
 }
 async function flushErrs(env, force) {
   const keys = Object.keys(ERRS); if (!keys.length || (!force && (Date.now() - ERR_AT < 60000 || (Date.now() - ERR_AT < 600000 && !keys.some(h => ERRS[h].fresh))))) return;   // at most one write a minute per server copy
@@ -361,6 +372,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const raw = env.AMOVA; env = { ...env, AMOVA: wrapKV(raw) }; USE.requests++;
     const later = f => ctx?.waitUntil ? ctx.waitUntil(f.catch(() => {})) : f.catch(() => {});
+    const noEdge = url.hostname.endsWith('.workers.dev');   // the edge cache keeps nothing there
     try {
       // the compass logo, so apps that show this server's icon (Claude's connector list) find the current one
       const FAVICONS = { '/favicon.ico': 'favicon.ico', '/favicon.svg': 'favicon.svg', '/favicon.png': 'icon-192.png', '/apple-touch-icon.png': 'icon-180.png', '/icon.png': 'icon-512.png' };
@@ -380,8 +392,8 @@ export default {
         const who = req.method === 'POST' ? await bearer(req, await skey(env)) : null;
         // capped per signed-in person, not per address: every Claude user's calls come from Anthropic's servers
         if (who && overCap({ headers: { get: () => 'u:' + who.uid } }, 'mcp')) return tooMany(req, 'mcp');
-        return mcp(req, Object.assign(Object.create(env), { WIN_KEY: await skey(env) }), who, CHALLENGE); }
-      if (p.startsWith('/window/')) { if (overCap(req, 'window')) return tooMany(req, 'window'); return liveRoute(req, env, url); }   // the open Amova window in a chat (live.js)
+        return await mcp(req, Object.assign(Object.create(env), { WIN_KEY: await skey(env) }), who, CHALLENGE); }   // awaited, so the usage count after this request includes its writes
+      if (p.startsWith('/window/')) { if (overCap(req, 'window')) return tooMany(req, 'window'); return await liveRoute(req, env, url); }   // the open Amova window in a chat (live.js)
       if (p === '/ev' && req.method === 'POST') {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
@@ -401,7 +413,7 @@ export default {
           return json(req, { error: 'too many messages, try again later' }, 429); }
         if (kept === 'again') return json(req, { ok: true });
         later(sendMail(env, 'support@amovatravel.com', M.feedbackIn({ m: rec.message, mail: rec.reply_to, account: rec.email || rec.uid, where: rec.screen, v: rec.app_version })).then(ok => ok && markEmailed(env, rec.id)));   // each note also reaches the support inbox the owner reads (Dec 26 2026); the log keeps it whether or not this works
-        USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
+        USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw, noEdge })); return json(req, { ok: true });
       }
       if (p === '/waitlist' && req.method === 'POST') {   // "Get notified": store the sign-up with its consent, then email a confirmation link (double opt-in)
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
@@ -451,7 +463,7 @@ export default {
       if (p === '/admin') {
         if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
         const n = Math.max(1, Math.min(60, +url.searchParams.get('days') || 30)), days = [...Array(n)].map((_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
-        await flushUse({ AMOVA: raw }, true);
+        await flushUse({ AMOVA: raw, noEdge }, true);
         const use = await Promise.all(days.map(async d => ({ day: d, ...JSON.parse(await raw.get('use:' + d) || '{}') })));
         const fb = await listFeedback(env).catch(e => { console.error('feedback list: ' + e.message); return [{ m: 'The feedback log could not be read just now. Try again in a minute.', at: Date.now(), cities: 0 }]; });
         return json(req, { days: use, feedback: fb, month: await monthUse(raw), monthFree: MONTH_FREE, keys: { transit: !!(env.TRANSIT_KEY || env.TRANSIENT_KEY), viator: !!env.VIATOR_KEY, liteapi: !!env.LITEAPI_KEY, stripe: !!env.STRIPE_KEY, email: !!env.RESEND_KEY } });
@@ -499,9 +511,10 @@ export default {
         e.n++; e.last = now; later(flushErrs({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/status') {
-        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw }, USE_AT > 0 || 'due'), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
+        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw, noEdge }, USE_AT > 0 || 'due'), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
         const d = url.searchParams.get('day') || day(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: 'bad day' }, 400);
-        const use = JSON.parse(await raw.get('use:' + d) || '{}'), errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
+        const use = JSON.parse(await raw.get('use:' + d) || '{}'); if (d === day() && !noEdge && hasEdge()) { const b = await useBuf(); tally(use, b.c, b.c.ev); }   // plus this data centre's counts not yet written
+        const errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
         const pct = Object.fromEntries(Object.keys(LIMITS).map(k => [k, Math.round((use[k] || 0) / LIMITS[k] * 100)]));
         const month = await monthUse(raw); for (const k in MONTH_FREE) pct[k + 'ThisMonth'] = Math.round(month[k] / MONTH_FREE[k] * 100);   // the hourly check opens an issue at 70%
         return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, month, monthFree: MONTH_FREE, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
@@ -1219,6 +1232,6 @@ export default {
       }
       return json(req, { error: 'not found' }, 404);
     } catch (e) { return json(req, { error: 'server error' }, 500); }
-    finally { later(flushUse({ AMOVA: raw })); }   // after the request, so its own counts are kept even when it is the copy's last
+    finally { later(flushUse({ AMOVA: raw, noEdge })); }   // after the request, so its own counts are kept even when it is the copy's last
   }
 };
