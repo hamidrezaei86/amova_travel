@@ -78,7 +78,8 @@ let [s, j] = await yes('g:a', 't1'); assert.deepEqual([s, j.on, j.trips], [200, 
 user('g:b'); await put('g:b', [row('t1', trip())]); await yes('g:b', 't1'); { await tripRun(env, h, Date.now() + 2 * H); const n0 = next('g:b'); await put('g:b', [row('t1', trip({ settings: { startDate: day(12) } }))]); assert.equal(next('g:b'), n0, 'a later date costs no write: the early look finds the new time'); await tripRun(env, h, n0 + 1000); assert.equal(Math.round((next('g:b') - n0) / DAY), 2, 'a moved date moves the email'); await put('g:b', [row('t1', trip({ settings: { startDate: day(8) } }))]); assert.ok(next('g:b') < n0, 'an earlier date is noticed at once'); }
 await put('g:b', []); assert.equal((await runTo(Date.now() + 9 * DAY, Date.now() + 20 * DAY)).length, 0, 'a deleted trip sends nothing');
 await put('g:b', [row('t1', trip({ cities: [BCN] }))]); { const l = await runTo(Date.now() + 9 * DAY, Date.now() + 16 * DAY); assert.deepEqual(l.map(x => x[1].tag), ['trip-first', 'trip-home']); }
-user('g:late'); await put('g:late', [row('t1', trip({ settings: { startDate: day(-2) } }))]); await yes('g:late', 't1'); { const l = await runTo(Date.now(), Date.now() + 6 * DAY); assert.deepEqual(l.map(x => x[1].tag), ['trip-later', 'trip-home'], 'a stop that is already over gets nothing'); }
+user('g:late'); await put('g:late', [row('t1', trip({ settings: { startDate: day(-3) } }))]);   // three days, not two: an email may go up to 24 hours late, so before 11 AM UTC the first stop's was still allowed
+  await yes('g:late', 't1'); { const l = await runTo(Date.now(), Date.now() + 6 * DAY); assert.deepEqual(l.map(x => x[1].tag), ['trip-later', 'trip-home'], 'a stop that is already over gets nothing'); }
 user('g:biz'); await yes('g:biz', 't1'); await call('PUT', '/me/trips?ws=biz', 'g:biz', { trips: [row('t1', trip())], updated: 1 }); assert.equal((await runTo(Date.now() + 9 * DAY, Date.now() + 17 * DAY)).length, 0, 'Business trips get none');
 
 // ---- answers, language, home ----
@@ -96,7 +97,7 @@ user('g:s'); await put('g:s', [row('t1', trip()), row('t2', trip({ settings: { s
   r = await raw('POST', all.replace(/t=[^&]+/, 't=nope')); assert.ok((await r.text()).includes(PG.en[9])); assert.equal(rec('g:s').on, true); r = await raw('POST', one.replace('trip=t1', 'trip=t2')); assert.equal(rec('g:s').trips.t2.go, true, 'a link stops only its own trip');
   r = await raw('POST', all, undefined, undefined, { ...env, TRIP_MAIL: 'off' }); assert.equal(rec('g:s').on, false, 'the stop links work even when the feature is off'); assert.equal((await runTo(Date.now() + 12 * DAY, Date.now() + 28 * DAY)).length, 0);
   { const R = rec('g:s'); R.on = true; R.trips.t2.go = true; kv.set('tm:g:s', JSON.stringify(R)); look('g:s', 1); assert.equal((await runTo(Date.now() + 19 * DAY, Date.now() + 22 * DAY)).length, 0, 'an old copy of the record never undoes a stop'); }
-  assert.equal((await yes('g:s', 't2'))[1].on, true); assert.ok(!kv.has('tmx:g:s:all') && kv.has('tmx:g:s:t1')); assert.equal((await runTo(Date.now() + 19 * DAY, Date.now() + 21 * DAY)).length, 1, 'saying yes again starts them again'); }
+  assert.equal((await yes('g:s', 't2'))[1].on, true); assert.ok(!kv.has('tmx:g:s:all') && kv.has('tmx:g:s:t1')); assert.equal((await runTo(Date.now() + 19 * DAY, Date.now() + 22 * DAY)).length, 1, 'saying yes again starts them again'); }
 
 // ---- limits and failures ----
 kv.clear(); meta.clear(); sent.length = 0; const many = 70, near = { name: 'Madrid', lat: 40.49, lng: -3.57 }, one = [row('t', trip({ cities: [LIS], settings: { startDate: day(10) } }))]; for (let i = 0; i < many; i++) { user('g:m' + i); await put('g:m' + i, one); await yes('g:m' + i, 't', { home: near }); }
