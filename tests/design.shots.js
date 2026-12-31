@@ -68,3 +68,14 @@ test('mssoon settings phone-light', async ({ page }) => { test.skip(!want('mssoo
   await page.evaluate(() => { document.querySelector('#setSheet').classList.add('on'); setTab('int'); }); await page.waitForTimeout(700);
   await page.evaluate(() => document.querySelector('#intAcct')?.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
   await shot(page, 'mssoon-settings-phone-light'); });
+
+// Dec 31: the released glow and account menu, live page
+for (const [tag, vp, theme] of [['phone-light', SIZES.phone, 'light'], ['phone-dark', SIZES.phone, 'dark'], ['desktop-light', SIZES.desktop, 'light']]) {
+  test(`glow ${tag}`, async ({ page }) => { test.skip(!want('glow')); await offline(page); await page.setViewportSize(vp); await open(page);
+    await page.evaluate(t => { try { localStorage.setItem('amova.theme', t); applyTheme(); } catch (e) {} }, theme); await demo(page); await page.evaluate(() => go('where'));
+    await page.addStyleTag({ content: '#acAsk::before,#acAsk::after{animation-delay:-5.1s!important;animation-play-state:paused!important}' }); await page.waitForTimeout(800);
+    await shot(page, `glow-${tag}`); });
+  test(`menu ${tag}`, async ({ page }) => { test.skip(!want('menu')); await offline(page); await page.setViewportSize(vp); await open(page);
+    await page.evaluate(t => { try { localStorage.setItem('amova.theme', t); applyTheme(); } catch (e) {} }, theme); await demo(page); await page.evaluate(() => go('where'));
+    await page.click('#pRow'); await page.waitForSelector('#acMenu', { state: 'visible' }); await page.waitForTimeout(500); await shot(page, `menu-${tag}`); });
+}
