@@ -6,6 +6,10 @@ import worker from './worker.js';
 import { tripRun, planTrip, moment, tmOn, tmFor, TM, TM_CRON, TRIP_MAIL_LIVE } from './triprun.js';
 import { tripMail, TM_LANGS, PG, T } from './tripmail.js';
 import { CITIES, cityFor } from './tripcities.js';
+// The checks below place trips a whole number of days from now and expect the first note of a stop at 11 AM local time, so they hold
+// only from about noon UTC. Run them on today's date at 12:00 UTC, whatever the hour (they failed before 11 AM Lisbon time, Dec 31).
+{ const RD = Date, d = new RD(); d.setUTCHours(12, 0, 0, 0); const off = d.getTime() - RD.now();
+  globalThis.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }; }
 
 const H = 36e5, DAY = 864e5, kv = new Map(), meta = new Map(), sent = [], asked = []; let mailOk = true, writes = 0, zones = { '38.722': 'Europe/Lisbon', '41.387': 'Europe/Madrid', '49.283': 'America/Vancouver', '35.677': 'Asia/Tokyo', '-36.848': 'Pacific/Auckland' };
 const AM = { get: async k => kv.get(k) ?? null, put: async (k, v, o) => { writes++; kv.set(k, v); meta.set(k, o?.metadata); }, delete: async k => { kv.delete(k); meta.delete(k); }, list: async ({ prefix }) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: meta.get(name) })), list_complete: true }) };
