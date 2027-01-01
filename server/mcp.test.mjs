@@ -1,6 +1,7 @@
 // Checks the AI connector's booking tools without the network: node server/mcp.test.mjs
 import assert from 'node:assert/strict';
 import { mcp } from './mcp.js';
+import { forgetCounts } from './edgecache.js';
 
 const codes = { booking: { aid: '1234567' }, expedia: { params: 'siteid=1&affcid=AMOVA' }, viator: { pid: 'P00999', mcid: '42383' }, gyg: { pid: 'GYG1' }, dcars: { aid: 'DC77' } };
 const mkKV = () => { const m = new Map([['cfg:partners', JSON.stringify(codes)]]); return { get: async k => m.has(k) ? m.get(k) : null, put: async (k, v) => { m.set(k, v); }, m }; };
@@ -41,7 +42,8 @@ assert.match(r.structuredContent.hotels[0].book[0].url, /aid=1234567/); assert.m
 assert.match(r.content[0].text, /Hotel Artemide/);
 
 // daily stop on live hotel searches is shared with the app: counted per day, and past the stop the connector falls back to plain searches
-assert.equal(kv.m.get('hrday:' + new Date().toISOString().slice(0, 10)), '1');
+assert.equal(kv.m.has('hrday:' + new Date().toISOString().slice(0, 10)), false);   // counted in the edge cache (edgecache.js), never a KV write
+forgetCounts();
 const capped = { AMOVA: mkKV(), LITEAPI_KEY: 'k', HOTEL_RATES_DAILY: '1' };
 r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, true); assert.equal(r.structuredContent.hotels.length, 2);
 r = await call(capped, 'find_hotels', { city: 'Rome', checkin: '2027-05-01', checkout: '2027-05-04' }); assert.equal(r.structuredContent.live, false); assert.equal(r.structuredContent.hotels.length, 0); assert.equal(r.structuredContent.search.length, 3);

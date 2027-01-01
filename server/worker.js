@@ -12,6 +12,7 @@ import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // 
 import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON } from './triprun.js';   // emails at each stop of a trip and back home (switch: TRIP_MAIL_LIVE)
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
+import { hasEdge, edgeGet, edgePut, edgeDel, countGet, countSet, sharedGet, sharedAdd, trimOldest } from './edgecache.js';   // day counters and map look-ups in the edge cache: few KV writes (the free plan has 1,000 a day)
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -137,7 +138,7 @@ const GUIDE_CREDIT_RESERVE = 1000;
 const GUIDE_RECORD_FROM = Date.parse('2027-01-01T08:00:00Z');
 async function voiceCreditsLeft(env) { try { const c = await env.AMOVA.get('el:credits'); if (c) return +c;
   const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': env.ELEVENLABS_KEY }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
-  const j = await r.json(), left = (+j.character_limit || 0) - (+j.character_count || 0); await env.AMOVA.put('el:credits', String(left), { expirationTtl: 600 }); return left; } catch (e) { return null; } }
+  const j = await r.json(), left = (+j.character_limit || 0) - (+j.character_count || 0); await env.AMOVA.put('el:credits', String(left), { expirationTtl: 7200 }).catch(() => {}); return left; } catch (e) { return null; } }   // kept 2 hours, longer than the hourly check, so the check doesn't rewrite it every hour; each new recording clears it
 async function compPro(env, uid) { if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, e = String(who.email || '').trim().toLowerCase(); return !!e && (OWNER_PRO.includes(e) || (await compList(env)).includes(e)); }
 async function proOf(env, uid) { if (!uid) return null; if (await compPro(env, uid)) return { plan: 'year', until: Date.now() + 365 * 864e5, comp: true }; const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); return r && r.until > Date.now() ? r : null; }
 // Owner dashboard access: the admin key, or being signed in to Amova with one of Amova's own accounts (OWNER_PRO)
@@ -184,14 +185,67 @@ const PARTNER_FIELDS = { booking: ['aid', 'awinmid', 'awinaffid'], expedia: ['ca
   kiwi: ['awinmid', 'awinaffid'], tp: ['marker', 'kiwi', 'trip', 'klook', 'tiqets'], uber: ['client_id'] };
 function cleanPartners(j) { const out = {}; for (const [k, fs] of Object.entries(PARTNER_FIELDS)) { out[k] = {}; for (const f of fs) { const v = String(j?.[k]?.[f] ?? '').trim().slice(0, 200); if (v && !/^[\w.:=&%-]+$/.test(v)) throw new Error(`${k}.${f} has characters a partner code never has`); if (v) out[k][f] = v; } } return out; }
 const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/https?:\/\/[^\s)'"]+/g, u => u.replace(/[?#].*?(?=(:\d+:\d+)?$)/, '')).replace(/\b(eyJ|ya29\.|sk-|AIza)[\w.-]+/g, '<token>').replace(/\d{6,}/g, '<n>');
+// a storage write that may fail without failing the request (once the day's 1,000 KV writes are used up, every put throws)
+async function tryPut(kv, ...a) { try { await kv.put(...a); return true; } catch (e) { EV['kv:fail'] = (EV['kv:fail'] || 0) + 1; return false; } }
+// A first sign-in whose account record could not be written still gets its session (sessions are signed tokens, nothing stored).
+// The record waits in this server copy's memory and in this data centre's edge cache for 3 days, and is written, with the welcome email, on the
+// person's next visit that reads their trip, their trip library (what the app pulls on load) or Pro status, or reports the invitation link that
+// brought them (/me/ref). A later sign-in writes it too. The record is not carried in the session token: changing the token's format would touch
+// every saved session and the connector's sign-in (oauth.js), so a visit served by another data centre within those days finds no record to write.
+const PEND_U = new Map();
+async function userLater(rec) { PEND_U.delete(rec.id); PEND_U.set(rec.id, rec); trimOldest(PEND_U, 500, 100); await edgePut('pendu/' + rec.id, JSON.stringify(rec), 3 * 86400, 'application/json'); }
+async function userWaiting(uid) { let rec = PEND_U.get(uid); if (!rec) { try { rec = JSON.parse(await edgeGet('pendu/' + uid) || 'null'); } catch (e) {} } return rec && rec.id === uid ? rec : null; }
+async function userForget(uid) { PEND_U.delete(uid); await edgeDel('pendu/' + uid); }   // DELETE /me: a record still waiting is never written afterwards
+// the invitation link a waiting account reported (/me/ref): recorded, and credited to the person who invited them, once the account record exists
+async function refApply(env, uid, r) { if (!r?.by || await env.AMOVA.get('ref:' + uid)) return;
+  await env.AMOVA.put('ref:' + uid, JSON.stringify({ by: r.by, at: r.at || Date.now() }));
+  const w = await walOf(env, r.by); w.invited++; await env.AMOVA.put('wal:' + r.by, JSON.stringify(w)); await refSaved(env, uid); }
+async function userRepair(env, uid, later) {
+  const rec = await userWaiting(uid); if (!rec) return;
+  const done = () => { PEND_U.delete(uid); later(edgeDel('pendu/' + uid)); }, { ref, ...keep } = rec;
+  if (await env.AMOVA.get('user:' + uid)) { done(); if (ref) later(refApply(env, uid, ref)); return; }   // written meanwhile (signed in again)
+  if (!(await tryPut(env.AMOVA, 'user:' + uid, JSON.stringify(keep)))) return; done();
+  if (rec.email) later(sendMail(env, rec.email, M.welcome({ name: rec.name }), 'welcome:' + uid)); later(myRefCode(env, uid));
+  if (ref) later(refApply(env, uid, ref)); }
 function wrapKV(kv) { return { get: (...a) => { USE.kvReads++; return kv.get(...a); }, put: (...a) => { USE.kvWrites++; const w = 'w:' + String(a[0]).split(/[:.]/)[0].slice(0, 12); EV[w] = (EV[w] || 0) + 1; return kv.put(...a); }, delete: (...a) => { USE.kvWrites++; return kv.delete(...a); } }; }
+// adds counts (and events, at most 120 kinds a day) into a usage record
+function tally(into, add, ev) { for (const x in add) if (x !== 'ev') into[x] = (into[x] || 0) + (+add[x] || 0); into.ev = into.ev || {};
+  for (const e in ev || {}) if (into.ev[e] != null || Object.keys(into.ev).length < 120) into.ev[e] = (into.ev[e] || 0) + ev[e]; return into; }
+// The usage counter (use:<day>). Each server copy counts in memory and, after a request that wrote to KV or logged an event, adds its counts
+// to its data centre's buffer in the edge cache, which has no write limit. The buffer goes to KV once it is 30 minutes old, at 300 requests,
+// on feedback, or when /admin or /status asks: about 48 writes a day at most for each busy data centre, plus those. Before this every new
+// server copy spent a KV write on its second request (Dec 31: the day's 147 KV writes matched its 147 Amova window calls). The counts stay
+// approximate: the cache may drop a buffer, two copies adding or writing at the same moment can lose or double one copy's share, and what a
+// data centre's buffer holds when its traffic stops for the day is never written. /status adds this data centre's buffer to what it shows.
+// Without a working edge cache (tests, local runs, *.workers.dev, where the cache keeps nothing) a copy writes its own counts at most every
+// 10 minutes, as before. When the day's KV writes are used up, the counts go back to the buffer (or memory) for a later try.
+const USE_BUF_MS = 30 * 6e4; let USE_FAIL_AT = 0;
+const useBufKey = () => 'usebuf/' + day();
+async function useBuf() { let b = null; try { b = JSON.parse(await edgeGet(useBufKey())); } catch (e) {} return b && b.at > 0 && b.c && typeof b.c === 'object' ? b : { at: Date.now(), c: {} }; }
+// force: true writes now; 'due' (from /status) also looks at the buffer when this copy has nothing new
 async function flushUse(env, force) {
-  // a fresh server copy has USE_AT 0 (Cloudflare's clock reads 0 while a copy starts), so without the second test every new copy spent a write on its first request
-  if (!force && USE.requests < 300 && !USE.feedback && (Date.now() - USE_AT < 600000 || !(USE.kvWrites || Object.keys(EV).length))) return; const add = USE, ev = EV; USE = { requests: 0, kvReads: 0, kvWrites: 0 }; EV = {}; USE_AT = Date.now();
-  const k = 'use:' + day(), cur = JSON.parse(await env.AMOVA.get(k) || '{}'); add.kvReads++; add.kvWrites++;
-  for (const x in add) cur[x] = (cur[x] || 0) + add[x];
-  cur.ev = cur.ev || {}; for (const e in ev) if (cur.ev[e] != null || Object.keys(cur.ev).length < 120) cur.ev[e] = (cur.ev[e] || 0) + ev[e];
-  await env.AMOVA.put(k, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 400 });
+  const urgent = force === true || USE.feedback || USE.requests >= 300, edge = !env.noEdge && hasEdge(), some = USE.kvWrites || Object.keys(EV).length;
+  if (!urgent && !some && !(force === 'due' && edge)) return;
+  const own = () => urgent || Date.now() - USE_AT >= 600000;   // a fresh copy has USE_AT 0
+  if (!edge && !own()) return;
+  const add = USE, ev = EV; USE = { requests: 0, kvReads: 0, kvWrites: 0 }; EV = {};
+  const toMemory = x => { for (const k in x) if (k !== 'ev' && k !== 'feedback') USE[k] = (USE[k] || 0) + x[k]; for (const e in x.ev || {}) EV[e] = (EV[e] || 0) + x.ev[e]; };
+  let c = tally({}, add, ev), emptied = false, bufAt = Date.now();
+  if (edge) {
+    const b = await useBuf(); c = tally(b.c, add, ev); bufAt = b.at;
+    if (!urgent && (c.requests || 0) < 300 && (Date.now() - b.at < USE_BUF_MS || Date.now() - USE_FAIL_AT < 600000) && await edgePut(useBufKey(), JSON.stringify({ at: b.at, c }), 86400)) return;
+    emptied = await edgePut(useBufKey(), JSON.stringify({ at: Date.now(), c: {} }), 86400);   // empty it first, so another copy starts a new buffer rather than writing this one again
+    if (!emptied && !own()) return toMemory(c);   // the cache isn't keeping anything: keep the counts here and write at most every 10 minutes
+  }
+  USE_AT = Date.now();
+  const k = 'use:' + day();
+  try { const cur = JSON.parse(await env.AMOVA.get(k) || '{}'); c.kvReads = (c.kvReads || 0) + 1;
+    await env.AMOVA.put(k, JSON.stringify(tally(cur, { ...c, kvWrites: (c.kvWrites || 0) + 1 }, c.ev)), { expirationTtl: 60 * 60 * 24 * 400 }); }
+  catch (e) {   // the day's writes are used up (or KV is down): keep the counts for a later try
+    EV['kv:fail'] = (EV['kv:fail'] || 0) + 1; USE_FAIL_AT = Date.now();   // this copy tries again in 10 minutes at the earliest
+    if (emptied) { const b = await useBuf(); if (await edgePut(useBufKey(), JSON.stringify({ at: Math.min(b.at, bufAt), c: tally(b.c, c, c.ev) }), 86400)) return; }   // keeps its age, so the next copy writes it
+    toMemory(c);
+  }
 }
 async function flushErrs(env, force) {
   const keys = Object.keys(ERRS); if (!keys.length || (!force && (Date.now() - ERR_AT < 60000 || (Date.now() - ERR_AT < 600000 && !keys.some(h => ERRS[h].fresh))))) return;   // at most one write a minute per server copy
@@ -318,7 +372,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const raw = env.AMOVA; env = { ...env, AMOVA: wrapKV(raw) }; USE.requests++;
     const later = f => ctx?.waitUntil ? ctx.waitUntil(f.catch(() => {})) : f.catch(() => {});
-    later(flushUse({ AMOVA: raw }));
+    const noEdge = url.hostname.endsWith('.workers.dev');   // the edge cache keeps nothing there
     try {
       // the compass logo, so apps that show this server's icon (Claude's connector list) find the current one
       const FAVICONS = { '/favicon.ico': 'favicon.ico', '/favicon.svg': 'favicon.svg', '/favicon.png': 'icon-192.png', '/apple-touch-icon.png': 'icon-180.png', '/icon.png': 'icon-512.png' };
@@ -338,8 +392,8 @@ export default {
         const who = req.method === 'POST' ? await bearer(req, await skey(env)) : null;
         // capped per signed-in person, not per address: every Claude user's calls come from Anthropic's servers
         if (who && overCap({ headers: { get: () => 'u:' + who.uid } }, 'mcp')) return tooMany(req, 'mcp');
-        return mcp(req, Object.assign(Object.create(env), { WIN_KEY: await skey(env) }), who, CHALLENGE); }
-      if (p.startsWith('/window/')) { if (overCap(req, 'window')) return tooMany(req, 'window'); return liveRoute(req, env, url); }   // the open Amova window in a chat (live.js)
+        return await mcp(req, Object.assign(Object.create(env), { WIN_KEY: await skey(env) }), who, CHALLENGE); }   // awaited, so the usage count after this request includes its writes
+      if (p.startsWith('/window/')) { if (overCap(req, 'window')) return tooMany(req, 'window'); return await liveRoute(req, env, url); }   // the open Amova window in a chat (live.js)
       if (p === '/ev' && req.method === 'POST') {
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const b = await req.text(); let e = ''; try { e = String(JSON.parse(b).e || ''); } catch (x) {}
@@ -359,7 +413,7 @@ export default {
           return json(req, { error: 'too many messages, try again later' }, 429); }
         if (kept === 'again') return json(req, { ok: true });
         later(sendMail(env, 'support@amovatravel.com', M.feedbackIn({ m: rec.message, mail: rec.reply_to, account: rec.email || rec.uid, where: rec.screen, v: rec.app_version })).then(ok => ok && markEmailed(env, rec.id)));   // each note also reaches the support inbox the owner reads (Dec 26 2026); the log keeps it whether or not this works
-        USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw })); return json(req, { ok: true });
+        USE.feedback = (USE.feedback || 0) + 1; later(flushUse({ AMOVA: raw, noEdge })); return json(req, { ok: true });
       }
       if (p === '/waitlist' && req.method === 'POST') {   // "Get notified": store the sign-up with its consent, then email a confirmation link (double opt-in)
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
@@ -409,7 +463,7 @@ export default {
       if (p === '/admin') {
         if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
         const n = Math.max(1, Math.min(60, +url.searchParams.get('days') || 30)), days = [...Array(n)].map((_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
-        await flushUse({ AMOVA: raw }, true);
+        await flushUse({ AMOVA: raw, noEdge }, true);
         const use = await Promise.all(days.map(async d => ({ day: d, ...JSON.parse(await raw.get('use:' + d) || '{}') })));
         const fb = await listFeedback(env).catch(e => { console.error('feedback list: ' + e.message); return [{ m: 'The feedback log could not be read just now. Try again in a minute.', at: Date.now(), cities: 0 }]; });
         return json(req, { days: use, feedback: fb, month: await monthUse(raw), monthFree: MONTH_FREE, keys: { transit: !!(env.TRANSIT_KEY || env.TRANSIENT_KEY), viator: !!env.VIATOR_KEY, liteapi: !!env.LITEAPI_KEY, stripe: !!env.STRIPE_KEY, email: !!env.RESEND_KEY } });
@@ -457,9 +511,10 @@ export default {
         e.n++; e.last = now; later(flushErrs({ AMOVA: raw })); return json(req, { ok: true });
       }
       if (p === '/status') {
-        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw }, USE_AT > 0), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
+        if (Date.now() - USE_AT > 300000) await Promise.all([flushUse({ AMOVA: raw, noEdge }, USE_AT > 0 || 'due'), flushErrs({ AMOVA: raw }, true)]);   // status checks write at most once every 5 minutes per server copy
         const d = url.searchParams.get('day') || day(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: 'bad day' }, 400);
-        const use = JSON.parse(await raw.get('use:' + d) || '{}'), errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
+        const use = JSON.parse(await raw.get('use:' + d) || '{}'); if (d === day() && !noEdge && hasEdge()) { const b = await useBuf(); tally(use, b.c, b.c.ev); }   // plus this data centre's counts not yet written
+        const errs = Object.values(JSON.parse(await raw.get('err:' + d) || '{}')).sort((a, b) => b.n - a.n);
         const pct = Object.fromEntries(Object.keys(LIMITS).map(k => [k, Math.round((use[k] || 0) / LIMITS[k] * 100)]));
         const month = await monthUse(raw); for (const k in MONTH_FREE) pct[k + 'ThisMonth'] = Math.round(month[k] / MONTH_FREE[k] * 100);   // the hourly check opens an issue at 70%
         return json(req, { ok: true, v: 7, day: d, usage: use, freePlanLimits: LIMITS, usedPercent: pct, month, monthFree: MONTH_FREE, note: 'usage counts are approximate; Cloudflare\'s dashboard is the exact figure',
@@ -478,10 +533,11 @@ export default {
         if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180) || (!lat && !lon)) return json(req, { error: 'bad request' }, 400);
         const ck = new Request(`https://cache.amova/tr/${lat.toFixed(3)},${lon.toFixed(3)}`);   // one answer per ~100 m square for 90 s
         const hit = await caches.default.match(ck); if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
-        const mk = 'transit:' + new Date().toISOString().slice(0, 7), used = +(await env.AMOVA.get(mk) || 0);
+        // the month's count: exact in the edge cache, saved to KV every 5th call (a month is too long to trust the cache alone; the 1,400 stop leaves room for a few lost counts)
+        const mk = 'transit:' + new Date().toISOString().slice(0, 7), used = Math.max(await countGet(mk), +(await env.AMOVA.get(mk) || 0));
         const minute = Math.floor(Date.now() / 60000); if (TRM.m !== minute) { TRM.m = minute; TRM.n = 0; }
         if (used >= (+env.TRANSIT_MONTHLY || 1400) || TRM.n >= 4) { EV['transit:budget'] = (EV['transit:budget'] || 0) + 1; return json(req, { enabled: true, routes: [], busy: true }); }
-        TRM.n++; await env.AMOVA.put(mk, String(used + 1), { expirationTtl: 60 * 60 * 24 * 40 });
+        TRM.n++; later(countSet(mk, used + 1, 60 * 60 * 24 * 40)); if ((used + 1) % 5 === 0) await tryPut(env.AMOVA, mk, String(used + 1), { expirationTtl: 60 * 60 * 24 * 40 });
         const r = await fetch(`https://external.transitapp.com/v3/public/nearby_routes?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&max_distance=600`, { headers: { apiKey: TKEY, 'Accept-Language': 'en' } });
         EV['transit:call'] = (EV['transit:call'] || 0) + 1;
         if (!r.ok) return json(req, { enabled: true, routes: [], error: 'transit ' + r.status }, 502);
@@ -578,15 +634,19 @@ export default {
         if (overCap(req, 'auth')) return tooMany(req, 'auth');
         const { provider, token, id_token, from } = await req.json(); const u = await verify(provider, token, id_token); if (!u) return json(req, { error: 'sign-in could not be verified' }, 401);
         const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90, uid = encodeURIComponent(u.id), sess = uid + '.' + exp + '.' + await hmac(await skey(env), uid + '.' + exp);
-        const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'); if (!prev || Date.now() - (prev.last || 0) > 86400000) await env.AMOVA.put('user:' + u.id, JSON.stringify({ ...u, since: prev?.since || Date.now(), last: Date.now(), ...(prev?.freeUntil || FREE_NOW ? { freeUntil: prev?.freeUntil || Date.now() + FREE_MONTHS_MS } : {}), ...(prev?.founding || FREE_NOW ? { founding: true } : {}) }));   // founding: made before paid plans start, kept as a badge later   // freeUntil: end of the first six months, set once (accounts from before Dec 26 2026 count from their next sign-in)
-        if (!prev && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email
-        if (!prev) later(myRefCode(env, u.id));   // every new account gets its own invitation link when its profile is made
+        const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'), wait = prev ? null : await userWaiting(u.id), old = prev || wait; let made = !!prev;   // wait: a first sign-in's record still waiting to be written
+        if (!prev || Date.now() - (prev.last || 0) > 86400000) { const rec = { ...u, since: old?.since || Date.now(), last: Date.now(), ...(old?.freeUntil || FREE_NOW ? { freeUntil: old?.freeUntil || Date.now() + FREE_MONTHS_MS } : {}), ...(old?.founding || FREE_NOW ? { founding: true } : {}) };   // founding: made before paid plans start, kept as a badge later   // freeUntil: end of the first six months, set once (accounts from before Dec 26 2026 count from their next sign-in)
+          made = await tryPut(env.AMOVA, 'user:' + u.id, JSON.stringify(rec)) || made; if (!made) await userLater(wait?.ref ? { ...rec, ref: wait.ref } : rec); }   // a failed write never fails the sign-in: the new record is written on a later visit (userRepair)
+        if (wait && made) { later(userForget(u.id)); if (wait.ref) later(refApply(env, u.id, wait.ref)); }   // written now: the waiting copy goes, and the invitation it reported is recorded
+        if (!prev && made && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email (with a record still to write, it goes when the record is written)
+        if (!prev && made) later(myRefCode(env, u.id));   // every new account gets its own invitation link when its profile is made
         if (!prev && from) { const s = 'signup:' + String(from).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); EV[s] = (EV[s] || 0) + 1; }   // new accounts per day by where the visitor came from (sent only when the browser allows usage counts; nothing about the person)
         return json(req, { session: sess, user: u, new: !prev });
       }
       if (p === '/me/trip' || p === '/me/trip/previous') {   // ?ws=biz is the Business section of the account; without it, the Personal one
         const WP = url.searchParams.get('ws') === 'biz' ? 'b' : '';
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        if (req.method === 'GET') await userRepair(env, uid, later);   // an account record a busy day couldn't write at sign-in
         if (req.method === 'GET') { const t = await env.AMOVA.get(WP + (p.endsWith('previous') ? 'trip-prev:' : 'trip:') + uid); return json(req, t ? JSON.parse(t) : { trip: null, updated: 0 }); }
         if (req.method === 'PUT' && p === '/me/trip') {
           if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
@@ -629,7 +689,7 @@ export default {
           if (guideOk(t, lang, kids)) { text = t; by = 'claude'; } } catch (x) {} }
         if (!text) { const ss = facts.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g) || [facts]; text = ''; for (const x of ss) { if ((text + x).length > (kids ? 900 : 1600)) break; text += x; } text = text.trim(); }
         const out = { name: place, lang, kids, text, by, at: Date.now(), source: page?.title ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) : '' };
-        if (!chat) await env.AMOVA.put(gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
+        if (!chat) await tryPut(env.AMOVA, gk, JSON.stringify(out), { expirationTtl: by === 'claude' ? 60 * 60 * 24 * 180 : 60 * 60 * 6 }); return json(req, out);   // not kept on a day the writes ran out: the guide is still read, and written again next time   // plain Wikipedia text (the writing step failed) is kept only six hours, so the written guide replaces it soon
       }
       if (p === '/guide/audio' && req.method === 'POST') {   // Trip Pass and Pro: the guide read by an ElevenLabs narrator matched to the place; each text is voiced once and kept, so cost follows places, not listeners
         if (overCap(req, 'guide-audio')) return tooMany(req, 'guide-audio');
@@ -677,25 +737,32 @@ export default {
         // Amova AI is a Pro feature (yearly or Trip Pass; free plans plan by hand, or with their own key in the app).
         // Allowance: AI_TRIP requests (default 100) per named trip, plus a quiet daily safety ceiling per account (AI_DAILY, default 300) against runaway use
         const uid = await session(req, env), pr = uid ? await proOf(env, uid) : null, pro = !!pr;
-        if (FREE_NOW) {   // open to every signed-in account; a daily share per account and a daily stop for the whole service
+        if (FREE_NOW) {   // open to every signed-in account; a daily share per account and a daily stop for the whole service (both checked below)
           if (!uid) return json(req, { error: 'Sign in to plan with Amova AI.', signin: true }, 401);
-          const day = new Date().toISOString().slice(0, 10), gk = 'aiall:' + day, gn = +(await env.AMOVA.get(gk) || 0);
-          if (gn >= FREE_AI_ALL_DAY) { EV['ai:daystop'] = (EV['ai:daystop'] || 0) + 1; return json(req, { error: 'Amova AI is resting for today. Keep planning by hand, and it will be ready again tomorrow.', limit: true }, 429); }
-          const fk = 'aiuse:' + day + ':' + await sha('u:' + uid), fn = +(await env.AMOVA.get(fk) || 0);
-          if (fn >= FREE_AI_ACCOUNT_DAY && !pro) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
-          later(env.AMOVA.put(gk, String(gn + 1), { expirationTtl: 60 * 60 * 36 }));
         } else if (!pro) return json(req, { error: 'Amova AI comes with Amova Pro.', pro: true }, 402);
         const tid = String(b.trip?.id || ''); if (!/^[\w-]{3,40}$/.test(tid)) return json(req, { error: 'Name your trip first, so Amova can keep its planning together.', needTrip: true }, 400);
         const cap = +env.AI_TRIP || 100, tk = 'aitrip:' + uid + ':' + tid, dcap = +env.AI_DAILY || 300, dk = 'aiuse:' + new Date().toISOString().slice(0, 10) + ':' + await sha('u:' + uid);
         // AI trips: a Trip Pass covers 1 trip; Pro (yearly, Business) covers AI_TRIPS_MONTH trips a calendar month (default 3)
         const pass = pr?.plan === 'pass', tcap = pass ? 1 : (+env.AI_TRIPS_MONTH || 3), lk = 'aitrips:' + uid + ':' + (pass ? 'pass' + (pr.at || pr.until) : new Date().toISOString().slice(0, 7));
-        const tl = JSON.parse(await env.AMOVA.get(lk) || '[]');
-        if (!tl.includes(tid)) { if (tl.length >= tcap && !FREE_NOW) return   /* while FREE_NOW, no monthly trip count: the daily shares are the only limit */ json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
-          tl.push(tid); await env.AMOVA.put(lk, JSON.stringify(tl), { expirationTtl: 60 * 60 * 24 * 400 }); }
-        const [used, dused] = await Promise.all([env.AMOVA.get(tk), env.AMOVA.get(dk)]).then(a => a.map(x => +(x || 0)));
+        const tl = JSON.parse(await env.AMOVA.get(lk) || '[]'), newTrip = !tl.includes(tid);
+        if (newTrip && tl.length >= tcap && !FREE_NOW) return   /* while FREE_NOW, no monthly trip count: the daily shares are the only limit */ json(req, { error: pass ? 'Your Trip Pass covers one trip with Amova AI. Keep planning this one, or plan by hand.' : `You have planned ${tcap} trips with Amova AI this month. Your trips reset on the 1st; you can still plan by hand.`, limit: true, trips: { used: tl.length, cap: tcap } }, 429);
+        // per trip and per account a day: exact counts in the edge cache, and few KV writes (free plan: 1,000 a day), so other data centres see them too
+        const [used, dused] = await Promise.all([tk, dk].map(async k => Math.max(await countGet(k), +(await env.AMOVA.get(k) || 0))));
+        const dlim = FREE_NOW && !pro ? Math.min(FREE_AI_ACCOUNT_DAY, dcap) : dcap;   // while FREE_NOW, the free daily share per account
         if (used >= cap) return json(req, { error: `This trip has used its ${cap} Amova AI requests. Keep planning by hand, or start a new trip.`, limit: true, left: 0 }, 429);
-        if (dused >= dcap) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
-        later(Promise.all([env.AMOVA.put(tk, String(used + 1), { expirationTtl: 60 * 60 * 24 * 400 }), env.AMOVA.put(dk, String(dused + 1), { expirationTtl: 60 * 60 * 36 })]));
+        if (dused >= dlim) return json(req, { error: 'That is a lot of planning for one day. Amova will be ready again tomorrow.', limit: true }, 429);
+        if (FREE_NOW) {   // the whole service's day, counted only for a message that passed every other check: edge cache, plus a KV total every 20 messages per server copy (edgecache.js)
+          const gk = 'aiall:' + new Date().toISOString().slice(0, 10), gn = await sharedGet(env.AMOVA, gk);
+          if (gn >= FREE_AI_ALL_DAY) { EV['ai:daystop'] = (EV['ai:daystop'] || 0) + 1; return json(req, { error: 'Amova AI is resting for today. Keep planning by hand, and it will be ready again tomorrow.', limit: true }, 429); }
+          later(sharedAdd(env.AMOVA, gk, gn, 60 * 60 * 36, 20));
+        }
+        if (newTrip) { tl.push(tid); await tryPut(env.AMOVA, lk, JSON.stringify(tl), { expirationTtl: 60 * 60 * 24 * 400 }); }   // not kept on a day the writes ran out: tried again on the next message
+        later(countSet(tk, used + 1, 60 * 60 * 24 * 400)); later(countSet(dk, dused + 1, 60 * 60 * 36));
+        // KV: the day's share is always saved when it runs out (a new trip's first message too, so new trip names can't get round it in another
+        // data centre), and every 10th message, so a dropped edge entry loses at most 9; otherwise the trip's count every 5th message and at its cap.
+        // A new trip's list write takes the turn of those two.
+        const save = dused + 1 >= dlim ? [dk, dused + 1, 60 * 60 * 36] : newTrip ? null : (dused + 1) % 10 === 0 ? [dk, dused + 1, 60 * 60 * 36] : (used + 1) % 5 === 0 || used + 1 >= cap ? [tk, used + 1, 60 * 60 * 24 * 400] : null;
+        if (save) later(tryPut(env.AMOVA, save[0], String(save[1]), { expirationTtl: save[2] }));
         const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 6000, system: sys, messages: msgs }) });   // the model thinks before it answers and that counts against max_tokens: at 1,800 the checklist's JSON was cut off mid-list (site test, Dec 29)
         const j = await r.json().catch(() => ({})); EV['ai:call'] = (EV['ai:call'] || 0) + 1;
         if (!r.ok) { EV['ai:fail'] = (EV['ai:fail'] || 0) + 1; return json(req, { error: 'Amova\'s AI is busy, try again in a moment' }, 502); }
@@ -708,7 +775,8 @@ export default {
         // a deleted trip is kept as a small { id, deleted: true } row for 120 days, so a copy in another browser can't bring it back;
         // only pages that know about deleted rows ask for them (?del=1), older pages never see them
         const tombsOf = L => (Array.isArray(L) ? L : []).filter(x => x && x.deleted && +x.updated > Date.now() - 120 * 864e5);
-        if (req.method === 'GET') { const t = await env.AMOVA.get(TK), o = t ? JSON.parse(t) : { trips: [], updated: 0 }; if (url.searchParams.get('del') !== '1') o.trips = (o.trips || []).filter(x => x && !x.deleted); return json(req, o); }
+        if (req.method === 'GET') { await userRepair(env, uid, later);   // an account record a busy day couldn't write at sign-in (the app pulls the library on load)
+          const t = await env.AMOVA.get(TK), o = t ? JSON.parse(t) : { trips: [], updated: 0 }; if (url.searchParams.get('del') !== '1') o.trips = (o.trips || []).filter(x => x && !x.deleted); return json(req, o); }
         if (req.method === 'PUT') {
           if (overCap(req, 'trip-put')) return tooMany(req, 'trip-put');
           const b = await req.text(); if (b.length > 4000000) return json(req, { error: 'too many trips to keep; delete some old ones' }, 413);
@@ -1048,6 +1116,8 @@ export default {
         if (req.method !== 'PUT' || !okOrigin(req)) return json(req, { error: 'not found' }, 404);
         let b = {}; try { b = await req.json(); } catch (x) {}
         const dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, 20).map(x => ({ k: String(x.k || '').slice(0, 24).replace(/[^\w-]/g, ''), occ: ['anniversary', 'birthday', 'mybirthday', 'petday', 'graduation', 'milestone', 'other'].includes(x.occ) ? x.occ : 'other', what: String(x.what || '').replace(/[^a-z]/g, '').slice(0, 16), who: ['me', 'partner', 'child', 'pet', 'adult', 'elder'].includes(x.who) ? x.who : 'adult', md: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.md || '') ? x.md : '' })).filter(x => x.k && x.md);
+        const was = JSON.parse(await env.AMOVA.get('dates:' + uid) || 'null') || { on: false, dates: [] };
+        if (was.on === !!b.on && JSON.stringify(was.dates) === JSON.stringify(dates)) return json(req, { ok: true, count: dates.length, same: true });   // unchanged: no write (free plan: 1,000 a day)
         await env.AMOVA.put('dates:' + uid, JSON.stringify({ on: !!b.on, dates, updated: Date.now() })); return json(req, { ok: true, count: dates.length });
       }
       if (p === '/fam/invite') {   // a traveller invites a fellow adult traveller by email to add their own preferences (the address is used once, not kept)
@@ -1106,15 +1176,18 @@ export default {
         if (overCap(req, 'ref')) return tooMany(req, 'ref');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        await userRepair(env, uid, later);   // the app sends this right after sign-in: write an account record a busy day couldn't write
         const b = await req.json().catch(() => ({})), code = String(b.code || '').toLowerCase();
         if (!/^[0-9a-f]{8}([0-9a-f]{4})?$/.test(code)) return json(req, { ok: false, why: 'bad code' });
         const by = await env.AMOVA.get('refcode:' + code); if (!by) return json(req, { ok: false, why: 'unknown' });
         if (by === uid) return json(req, { ok: false, why: 'self' });
-        const had = JSON.parse(await env.AMOVA.get('ref:' + uid) || 'null'); if (had) return json(req, had.by === by ? { ok: true, already: true } : { ok: false, why: 'already' });
-        const u = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null'), t = JSON.parse(await env.AMOVA.get('trip:' + uid) || 'null');
+        const wait = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') ? null : await userWaiting(uid);   // still waiting: a new account all the same
+        const had = JSON.parse(await env.AMOVA.get('ref:' + uid) || 'null') || wait?.ref; if (had) return json(req, had.by === by ? { ok: true, already: true } : { ok: false, why: 'already' });
+        const u = wait || JSON.parse(await env.AMOVA.get('user:' + uid) || 'null'), t = JSON.parse(await env.AMOVA.get('trip:' + uid) || 'null');
         // only a new account counts: first sign-in within REF_NEW_MS, and no trip kept on the account from before it (older accounts got `since` on a later sign-in)
         if (!u || !(Date.now() - (u.since || 0) <= REF_NEW_MS) || (t?.saved && t.saved < (u.since || 0) - 60000)) return json(req, { ok: false, why: 'not new' });
         const back = JSON.parse(await env.AMOVA.get('ref:' + by) || 'null'); if (back && back.by === uid) return json(req, { ok: false, why: 'loop' });
+        if (wait) { await userLater({ ...wait, ref: { by, at: Date.now() } }); return json(req, { ok: true, waiting: true }); }   // kept with the waiting record; recorded and credited when it is written (refApply)
         await env.AMOVA.put('ref:' + uid, JSON.stringify({ by, at: Date.now() }));
         const w = await walOf(env, by); w.invited++; await env.AMOVA.put('wal:' + by, JSON.stringify(w));
         await refSaved(env, uid);   // signed up from the link: the person who invited them gets the credit now (once; refdone guards repeats)
@@ -1129,6 +1202,7 @@ export default {
       }
       if (p === '/me/pro') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        await userRepair(env, uid, later);   // an account record a busy day couldn't write at sign-in
         const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};   // Amova's own accounts get Pro (testing, demos, app review)
         if (await compPro(env, uid)) return json(req, { pro: true, plan: 'yearly', until: Date.now() + 365 * 864e5, canceled: false, comp: true });
         const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); if (r && r.until > Date.now()) return json(req, { pro: true, plan: r.plan, until: r.until, canceled: !!r.canceled });
@@ -1137,6 +1211,7 @@ export default {
       }
       if (p === '/me' && req.method === 'DELETE') {
         const uid = await session(req, env); if (!uid) return json(req, { error: 'not signed in' }, 401);
+        await userForget(uid);   // an account record still waiting to be written (a busy day's sign-in) is never written now
         const og = await orgOf(env, uid); if (og && og.owner !== uid) { og.members = og.members.filter(m => m.uid !== uid); await env.AMOVA.put('org:' + og.id, JSON.stringify(og)); }
         const gone = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {};
         if (env.FB) await forgetFeedback({ FB: env.FB, AMOVA: raw }, uid, gone.email);   // before the account record: if it fails, the account is still there and the person can try again
@@ -1150,18 +1225,20 @@ export default {
         if (overCap(req, 'overpass')) return tooMany(req, 'overpass');
         if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);
         const q = await req.text(); if (q.length > 20000 || !/^\s*\[out:json\]/.test(q)) return json(req, { error: 'bad query' }, 400);
-        const key = 'op:' + await sha(q), hit = await env.AMOVA.get(key);
-        if (hit) return new Response(hit, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'hit', ...cors(req) } });
+        // kept 14 days in the edge cache (no KV write per look-up: the free plan has 1,000 a day); KV still serves answers it kept before 31 Dec 2026
+        const qh = await sha(q), key = 'op:' + qh, ek = 'op/' + qh, near = await edgeGet(ek), hit = near || await env.AMOVA.get(key);
+        if (hit) { if (!near) later(edgePut(ek, hit, 60 * 60 * 24 * 14, 'application/json')); return new Response(hit, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'hit', ...cors(req) } }); }
         const body = 'data=' + encodeURIComponent(q);
         // Look up and store in the background too, so a slow Overpass answer is still cached when the app has stopped waiting: its "Try again" is then instant
         // every mirror gets 45 s; once one answers, the others are stopped so they don't use up the Worker's time
         const stops = OVERPASS.map(() => new AbortController()), stopAll = () => stops.forEach(a => { try { a.abort(); } catch (e) {} }), tm = setTimeout(stopAll, 45000);
         const job = Promise.any(OVERPASS.map((u, i) => fetch(u, { method: 'POST', body, signal: stops[i].signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Amova/1.0 (+https://amovatravel.com/)', Accept: 'application/json' } }).then(async r => { const t = await r.text(); return r.ok && t.trimStart().startsWith('{') ? t : Promise.reject(r.status); })))
-          .then(async r => { clearTimeout(tm); stopAll(); if (r.length < 1000000) await env.AMOVA.put(key, r, { expirationTtl: 60 * 60 * 24 * 14 }).catch(() => {}); return r; });
+          .then(async r => { clearTimeout(tm); stopAll(); if (r.length < 1000000) await edgePut(ek, r, 60 * 60 * 24 * 14, 'application/json'); return r; });
         later(job); let r; try { r = await job; } catch (e) { clearTimeout(tm); return json(req, { error: 'map data is busy, try again' }, 504); }   // every mirror failed or stalled: say so, rather than a server error
         return new Response(r, { headers: { 'Content-Type': 'application/json', 'X-Cache': 'miss', ...cors(req) } });
       }
       return json(req, { error: 'not found' }, 404);
     } catch (e) { return json(req, { error: 'server error' }, 500); }
+    finally { later(flushUse({ AMOVA: raw, noEdge })); }   // after the request, so its own counts are kept even when it is the copy's last
   }
 };
