@@ -80,7 +80,7 @@ export class LiveWindow {
     const st = this.state.storage; if (!m || typeof m !== 'object') return; me.last = Date.now(); save();
     if (m.t === 'join' || m.t === 'here') {
       const was = me.at || 0; me.w = String(m.w || me.w || '').slice(0, 40); me.at = +m.at || 0; me.large = !!m.large; me.seen = !!m.seen; me.passive = !!m.passive; me.ready = !!m.ready; save();
-      if (m.t === 'join') { const [latest, trip] = [await st.get('latest') || 0, await st.get('trip')]; send({ t: 'hello', latest, trip: trip?.trip || null, at: trip?.at || 0, rev: trip?.rev || 0, updated: trip?.updated || 0 }); }
+      if (m.t === 'join') { const [latest, trip, moved] = [await st.get('latest') || 0, await st.get('trip'), await st.get('moved')]; send({ t: 'hello', latest, ...(moved ? { moved } : {}), trip: trip?.trip || null, at: trip?.at || 0, rev: trip?.rev || 0, updated: trip?.updated || 0 }); }
       if (me.at > was && !me.passive) this.windows().forEach(w => { if (w.w !== me.w && w.at < me.at) try { w.send({ t: 'newer', at: me.at }); } catch (e) {} });
       if (me.ready && !me.passive && me.at >= (await st.get('latest') || 0)) { const q = await st.get('queue'); if (q?.length) { await st.delete('queue'); q.filter(x => Date.now() - x.at < QUEUE_MS).forEach(x => send(x.cmd)); } }
       return; }

@@ -29,6 +29,7 @@ await post(env, ref, 'z', { t: 'here', w: 'z', at: at - 5 }, { t: 'state', trip:
 r = await post(env, ref, 'c', { t: 'join', w: 'c', at: at + 50 }); assert.equal(r.msgs[0].trip.cities[0].name, 'Oslo'); r = await post(env, ref, 'a'); assert.ok(r.msgs.some(m => m.t === 'newer' && m.at === at + 50));
 // a window that is still loading isn't given work, and one that works under a newer id is followed there
 const ref3 = newRef(), ref4 = newRef(); await liveOpen(env, ref3, at); await liveOpen(env, ref4, at); await post(env, ref3, 'm', { t: 'join', w: 'm', at }, { t: 'moved', to: ref4 }, { t: 'here', w: 'm', at, passive: true }); await post(env, ref4, 'm', { t: 'join', w: 'm', at, ready: true });
+r = await post(env, ref3, 'n2', { t: 'join', w: 'n2', at }); assert.equal(r.msgs[0].moved, ref4);   // a chat opened again: this copy knows the trip went on elsewhere
 run = liveRun(env, ref3, { name: 'x', args: {} }); await new Promise(s => setTimeout(s, 50)); r = await post(env, ref4, 'm'); await post(env, ref4, 'm', { t: 'ans', id: r.msgs[0].id, result: { ok: 1 } }); r = await run; assert.equal(r.ref, ref4); assert.equal(r.result.ok, 1);
 assert.deepEqual(await liveRun(env, newRef(), { name: 'x', args: {}, wait: true }), { open: false, unknown: true });
 assert.ok(env.M.get(ref).st.alarm > Date.now() + 29 * 864e5); await env.M.get(ref).alarm(); assert.equal(env.M.get(ref).st.m.size, 0);
