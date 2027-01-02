@@ -2339,7 +2339,8 @@
   "Enter the 6-digit code from the email.": "请输入邮件中的 6 位验证码。",
   "Signing in…": "正在登录…",
   "The code has expired. Send a new one.": "验证码已过期。请重新获取。",
-  "Use your Google account or your email address. Your trips stay safe and open on every device.": "使用你的 Google 账号或邮箱地址登录。行程会安全保存，在任何设备上都能打开。"
+  "Use your Google account or your email address. Your trips stay safe and open on every device.": "使用你的 Google 账号或邮箱地址登录。行程会安全保存，在任何设备上都能打开。",
+  "Choose the same Google account you signed in with.": "请选择你登录时使用的同一个 Google 账号。"
  },
  "patterns": {
   "^Remove (.+) from your picks$": "将 $1 移出你的选择",

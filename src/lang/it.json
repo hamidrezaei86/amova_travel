@@ -2339,7 +2339,8 @@
   "Enter the 6-digit code from the email.": "Inserisci il codice di 6 cifre dell'email.",
   "Signing in…": "Accesso in corso…",
   "The code has expired. Send a new one.": "Il codice è scaduto. Richiedine uno nuovo.",
-  "Use your Google account or your email address. Your trips stay safe and open on every device.": "Usa il tuo account Google o il tuo indirizzo email. I tuoi viaggi restano al sicuro e si aprono su tutti i tuoi dispositivi."
+  "Use your Google account or your email address. Your trips stay safe and open on every device.": "Usa il tuo account Google o il tuo indirizzo email. I tuoi viaggi restano al sicuro e si aprono su tutti i tuoi dispositivi.",
+  "Choose the same Google account you signed in with.": "Scegli lo stesso account Google con cui hai effettuato l'accesso."
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Togli dalle tue scelte: $1",

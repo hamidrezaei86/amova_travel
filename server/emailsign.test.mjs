@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 
 let now = Date.UTC(2027, 0, 2, 12); Date.now = () => now;
 const store = new Map(); let puts = 0, dels = 0;
-const AMOVA = { get: async k => store.get(k) ?? null, put: async (k, v) => { puts++; store.set(k, v); }, delete: async k => { dels++; store.delete(k); }, list: async () => ({ keys: [] }) };
-const env = { AMOVA, RESEND_KEY: 'test', SESSION_KEY: 'test-session-key' };
+const W = []; const AMOVA = { get: async k => store.get(k) ?? null, put: async (k, v) => { puts++; W.push(k); store.set(k, v); }, delete: async k => { dels++; store.delete(k); }, list: async () => ({ keys: [] }) };
+const { EmailGate } = await import('./emailsign.js');
+const gates = new Map(), fakeState = () => { const m = new Map(); let alarm = 0; return { storage: { get: async k => m.get(k), put: async (k, v) => { m.set(k, structuredClone(v)); }, deleteAll: async () => m.clear(), setAlarm: async t => { alarm = t; } }, get alarm() { return alarm; } }; };
+const GATE = { idFromName: n => n, get: id => ({ fetch: async (u, init) => { if (!gates.has(id)) gates.set(id, new EmailGate(fakeState())); return gates.get(id).fetch(new Request(u, init)); } }) };
+const env = { AMOVA, GATE, RESEND_KEY: 'test', SESSION_KEY: 'test-session-key' };
 const sent = [], google = { sub: '111', email: 'sam.rivera@gmail.com', email_verified: true, name: 'Sam Rivera', picture: 'https://p/x.png' };
 globalThis.fetch = async (u, init = {}) => { u = String(u);
   if (u.startsWith('https://api.resend.com/emails')) { sent.push(JSON.parse(init.body)); return new Response('{"id":"x"}', { status: 200 }); }
@@ -17,14 +20,14 @@ const hit = async (path, body, { auth, method = 'POST', addr } = {}) => { const 
   const r = await w.fetch(new Request('https://api.amovatravel.com' + path, { method, headers: { 'Content-Type': 'application/json', Origin: 'https://amovatravel.com', 'CF-Connecting-IP': addr || '10.0.0.' + ip, ...(auth ? { Authorization: 'Bearer ' + auth } : {}) }, body: body ? JSON.stringify(body) : undefined }), env, { waitUntil: p => wait.push(p) });
   await Promise.all(wait); return { status: r.status, j: await r.json().catch(() => ({})) }; };
 const lastCode = () => /(\d{6})/.exec(sent.at(-1).text)[1];
-const codeSignIn = async (email, code) => { const s = await hit('/auth/email/start', { email, lang: 'en' }); assert.equal(s.status, 200, JSON.stringify(s.j)); return hit('/auth/email/verify', { ch: s.j.ch, code: code ?? lastCode() }); };
+const codeSignIn = async (email, code) => { ip++; const s = await hit('/auth/email/start', { email, lang: 'en' }); assert.equal(s.status, 200, JSON.stringify(s.j)); return hit('/auth/email/verify', { ch: s.j.ch, code: code ?? lastCode() }); };
 
 // a bad address is refused before anything is sent
 assert.equal((await hit('/auth/email/start', { email: 'not-an-address' })).status, 400); assert.equal(sent.length, 0);
 
 // a new person: a code is emailed from support@, and only the code signs them in
 await hit('/me', null, { method: 'GET' });   // warm-up
-puts = 0; dels = 0;
+puts = 0; dels = 0; W.length = 0;
 const s1 = await hit('/auth/email/start', { email: 'Lee.Park@example.com', lang: 'fr' });
 assert.equal(s1.status, 200); assert.ok(s1.j.ch); assert.equal(sent.length, 1);
 assert.match(sent[0].from, /support@amovatravel\.com/); assert.deepEqual(sent[0].to, ['Lee.Park@example.com']); assert.match(sent[0].subject, /^Votre code de connexion Amova: \d{6}$/);
@@ -36,8 +39,8 @@ v = await hit('/auth/email/verify', { ch: s1.j.ch, code }); assert.equal(v.statu
 const lee = v.j.session; assert.ok(lee); assert.match(v.j.user.id, /^email:[\w-]{32}$/); assert.equal(v.j.user.email, 'Lee.Park@example.com'); assert.equal(v.j.new, true); assert.equal(v.j.user.via, undefined);
 const rec = JSON.parse(store.get('user:' + v.j.user.id)); assert.ok(rec.founding); assert.ok(rec.freeUntil > now + 180 * 864e5);
 assert.ok(sent.some(m => /Welcome to Amova Travel/.test(m.subject)), 'the welcome email goes as after Google');
-const writes = puts + dels; console.log('KV writes for one email sign-up (one wrong try included):', writes);
-assert.ok(writes <= 7, 'one email sign-up stays within 7 writes: ' + writes);
+const writes = W.filter(k => !k.startsWith('use:')).length + dels;   // the usage counter is buffered in the edge cache on Cloudflare (usage.test.mjs), so it isn't this sign-up's cost console.log('KV writes for one email sign-up (one wrong try included):', writes, W.map(k => k.split(':')[0]).join(' '));
+assert.ok(writes <= 5, 'one email sign-up stays within 5 KV writes, a wrong code costs none: ' + writes);
 
 // the trip saved on one device opens on another with a new code
 const trip = { v: 2, cities: [{ id: 'c1', name: 'Rome' }], places: [], settings: {} };
@@ -46,8 +49,7 @@ const lee2 = (await codeSignIn('lee.park@example.com')).j;
 assert.equal(lee2.user.id, v.j.user.id, 'the same mailbox written differently is the same account'); assert.equal(lee2.new, false);
 const got = await hit('/me/trip', null, { auth: lee2.session, method: 'GET' }); assert.equal(got.j.trip?.cities?.[0]?.name, 'Rome');
 
-// a code works once (same data centre) and ends after 10 minutes
-{ const globalCache = new Map(); globalThis.caches = { default: { match: async r => { const e = globalCache.get(r.url); return e && e.exp > now ? new Response(e.body) : undefined; }, put: async (r, res) => { const a = /max-age=(\d+)/.exec(res.headers.get('Cache-Control') || ''); globalCache.set(r.url, { body: await res.text(), exp: now + (+a?.[1] || 0) * 1000 }); }, delete: async r => globalCache.delete(r.url) } }; }
+// a code works once (from any data centre) and ends after 10 minutes
 { const s = await hit('/auth/email/start', { email: 'lee.park@example.com' }), c = lastCode();
   assert.equal((await hit('/auth/email/verify', { ch: s.j.ch, code: c })).status, 200);
   const again = await hit('/auth/email/verify', { ch: s.j.ch, code: c }); assert.equal(again.status, 401); assert.ok(again.j.expired);
@@ -60,11 +62,27 @@ const got = await hit('/me/trip', null, { auth: lee2.session, method: 'GET' }); 
 // at most 10 codes an hour from one connection
 { now += 36e5; let st; for (let i = 0; i < 11; i++) st = await hit('/auth/email/start', { email: `p${i}@example.com` }, { addr: '10.9.9.9' }); assert.equal(st.status, 429); }
 
-// 10 wrong codes an hour stop that address, even with a right code and new challenges from other connections
-{ now += 36e5; const s = await hit('/auth/email/start', { email: 'guess@example.com' }), c = lastCode(), bad = String((+c + 7) % 1e6).padStart(6, '0');
-  for (let i = 0; i < 10; i++) { ip++; assert.equal((await hit('/auth/email/verify', { ch: s.j.ch, code: bad })).status, 401); }
-  ip++; const r = await hit('/auth/email/verify', { ch: s.j.ch, code: c }); assert.equal(r.status, 429);
-  now += 36e5 + 1000; ip++; const s3 = await hit('/auth/email/start', { email: 'guess@example.com' }); ip++; assert.equal((await hit('/auth/email/verify', { ch: s3.j.ch, code: lastCode() })).status, 200, 'an hour later it works again'); }
+// one code gets 5 tries; 10 wrong codes an hour stop that address, even with a right code, from other connections and with no KV write
+{ now += 36e5; W.length = 0; const chs = [];
+  for (let k = 0; k < 2; k++) { ip++; const s = await hit('/auth/email/start', { email: 'guess@example.com' }); chs.push([s.j.ch, lastCode()]); }
+  const bad = c => String((+c + 7) % 1e6).padStart(6, '0');
+  for (let i = 0; i < 5; i++) { ip++; assert.equal((await hit('/auth/email/verify', { ch: chs[0][0], code: bad(chs[0][1]) })).status, 401); }
+  ip++; const sixth = await hit('/auth/email/verify', { ch: chs[0][0], code: chs[0][1] }); assert.equal(sixth.status, 401, 'a 6th try on one code fails even when right'); assert.ok(sixth.j.expired);
+  for (let i = 0; i < 5; i++) { ip++; assert.equal((await hit('/auth/email/verify', { ch: chs[1][0], code: bad(chs[1][1]) })).status, 401); }
+  ip++; const s3 = await hit('/auth/email/start', { email: 'guess@example.com' }), c3 = lastCode();
+  ip++; const r = await hit('/auth/email/verify', { ch: s3.j.ch, code: c3 }); assert.equal(r.status, 429, 'locked after 10 wrong codes'); assert.deepEqual(W.filter(k => !/^(mail|use):/.test(k)), [], 'wrong codes cost no KV write (only the monthly email count for the codes sent)');
+  now += 36e5 + 1000; ip++; const s4 = await hit('/auth/email/start', { email: 'guess@example.com' }); ip++; assert.equal((await hit('/auth/email/verify', { ch: s4.j.ch, code: lastCode() })).status, 200, "an hour later it works again"); }
+
+// all code emails together stop at 60 a day
+{ now = Date.UTC(2027, 0, 5, 12); let st, n = 0; for (let i = 0; i < 70; i++) { ip++; st = await hit('/auth/email/start', { email: `d${i}@example.net` }); if (st.status === 200) n++; } assert.equal(n, 60); assert.equal(st.status, 429); assert.ok(st.j.day); now += 864e5; }
+
+// without the gate, email sign-in is busy and never signs in unchecked
+{ const s = await hit('/auth/email/start', { email: 'nogate@example.com' }), c = lastCode(); delete env.GATE;
+  assert.equal((await hit('/auth/email/verify', { ch: s.j.ch, code: c })).status, 503); assert.equal((await hit('/auth/email/start', { email: 'nogate@example.com' })).status, 503); env.GATE = GATE; }
+
+// a+tag@ is another mailbox outside Gmail: another account
+{ const a = (await codeSignIn('pat@corp.example')).j, b = (await codeSignIn('pat+x@corp.example')).j; assert.notEqual(a.user.id, b.user.id);
+  const c = (await codeSignIn('PAT@Corp.Example')).j; assert.equal(c.user.id, a.user.id, 'capitals are the same mailbox'); }
 
 // Google with a verified address records it, so a later code sign-in reaches the same Google account
 { const g = await hit('/auth', { provider: 'google', token: 't' }); assert.equal(g.status, 200); assert.equal(g.j.user.id, 'google:111'); assert.equal(g.j.user.verified, undefined);

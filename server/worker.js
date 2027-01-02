@@ -13,7 +13,8 @@ import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
 import { hasEdge, edgeGet, edgePut, edgeDel, countGet, countSet, sharedGet, sharedAdd, trimOldest } from './edgecache.js';
-import { emailStart, emailVerify, googleAccount, acctKey } from './emailsign.js';   // sign in with an email address and a one-time code; one account per mailbox   // day counters and map look-ups in the edge cache: few KV writes (the free plan has 1,000 a day)
+import { emailStart, emailVerify, googleAccount, acctKey, EmailGate } from './emailsign.js';   // sign in with an email address and a one-time code; one account per mailbox
+export { EmailGate };   // counts email codes and tries per address (Durable Object, see wrangler.toml)   // day counters and map look-ups in the edge cache: few KV writes (the free plan has 1,000 a day)
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -37,7 +38,7 @@ import { emailStart, emailVerify, googleAccount, acctKey } from './emailsign.js'
 // - /status: public health page: server version, approximate use of the free plan today, and today's app errors
 const ORIGINS = ['https://amovatravel.com', 'https://www.amovatravel.com', 'capacitor://localhost', 'http://localhost', 'http://localhost:8080'];
 const GOOGLE_CLIENTS = ['233536196878-843has094vmppelok2i589uvv33ub158.apps.googleusercontent.com', '233536196878-vlslvl02cq3n8ir3t198h6nm5bv3nmfv.apps.googleusercontent.com'];
-const MS_CLIENT = '34a6eda6-18b0-4109-8f99-d64b5dc01647';
+const MS_CLIENT = '34a6eda6-18b0-4109-8f99-d64b5dc01647', MS_SIGNIN = false;
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -168,7 +169,10 @@ async function verify(provider, token, idt) {
     const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + token } }); if (!r.ok) return null; const u = await r.json();
     return u.sub && { id: 'google:' + u.sub, email: u.email, name: u.name || u.email, picture: u.picture || '', verified: u.email_verified === true };   // verified: Google checked the address (joins an email account, emailsign.js)
   }
-  if (provider === 'microsoft') return msIdToken(idt);                                                   // signed by Microsoft for Amova's app id
+  // Microsoft sign-in is "Coming soon" in the app (owner, Dec 30 2026), so the server takes none either: a Microsoft address can be one the
+  // person's own company typed in without checking, and Amova's owner and free-Pro checks go by the address. Switch on with MS_SIGNIN when
+  // Microsoft comes back, together with a check that the address is verified (the xms_edov claim).
+  if (provider === 'microsoft') return MS_SIGNIN ? msIdToken(idt) : null;                                 // signed by Microsoft for Amova's app id
   return null;
 }
 
@@ -638,7 +642,7 @@ export default {
         return await signedIn(req, env, u, from, ga.acct);
       }
       if ((p === '/auth/email/start' || p === '/auth/email/verify') && req.method === 'POST') {
-        const b = await req.json().catch(() => ({})), h = { key: await skey(env), overCap: k => overCap(req, k), mail: (to, code, lang) => sendMail(env, to, M.signinCode({ code, lang })) };
+        const ip64 = net64(req.headers.get('CF-Connecting-IP') || '?'), b = await req.json().catch(() => ({})), h = { key: await skey(env), overCap: k => overCap({ headers: { get: () => ip64 } }, k), mail: (to, code, lang) => sendMail(env, to, M.signinCode({ code, lang })) };   // overCap: a whole IPv6 /64 counts as one connection
         const [st, out] = p === '/auth/email/start' ? await emailStart(env, b, h) : await emailVerify(env, b, h);
         if (st === 429) EV['limit:' + (p === '/auth/email/start' ? 'email-code' : 'email-verify')] = (EV['limit:' + (p === '/auth/email/start' ? 'email-code' : 'email-verify')] || 0) + 1;
         if (st !== 200 || !out.u) return json(req, out, st);
