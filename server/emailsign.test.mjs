@@ -59,8 +59,12 @@ const got = await hit('/me/trip', null, { auth: lee2.session, method: 'GET' }); 
 // at most 5 codes an hour to one address
 { now += 36e5; ip++; let st; for (let i = 0; i < 6; i++) { ip++; st = await hit('/auth/email/start', { email: 'flood@example.com' }); if (i < 5) assert.equal(st.status, 200); }
   assert.equal(st.status, 429); }
-// at most 10 codes an hour from one connection
-{ now += 36e5; let st; for (let i = 0; i < 11; i++) st = await hit('/auth/email/start', { email: `p${i}@example.com` }, { addr: '10.9.9.9' }); assert.equal(st.status, 429); }
+// at most 5 codes an hour and 15 a day from one connection (a whole IPv6 /64 counts as one)
+{ now += 36e5; let st, n = 0; for (let i = 0; i < 6; i++) { st = await hit('/auth/email/start', { email: `p${i}@example.com` }, { addr: '10.9.9.9' }); if (st.status === 200) n++; } assert.equal(n, 5); assert.equal(st.status, 429);
+  n = 0; for (let i = 0; i < 6; i++) { st = await hit('/auth/email/start', { email: `q${i}@example.com` }, { addr: '2001:db8:1:2:' + i + '::9' }); if (st.status === 200) n++; } assert.equal(n, 5, 'one /64');
+  for (let h = 0; h < 3; h++) { now += 36e5; for (let i = 0; i < 5; i++) st = await hit('/auth/email/start', { email: `r${h}${i}@example.com` }, { addr: '10.9.9.9' }); } assert.equal(st.status, 429, '15 a day'); }
+// only Amova's pages can start one
+{ const r = await w.fetch(new Request('https://api.amovatravel.com/auth/email/start', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://evil.example' }, body: JSON.stringify({ email: 'x@example.com' }) }), env, { waitUntil() {} }); assert.equal(r.status, 403); }
 
 // one code gets 5 tries; 10 wrong codes an hour stop that address, even with a right code, from other connections and with no KV write
 { now += 36e5; W.length = 0; const chs = [];
@@ -83,6 +87,9 @@ const got = await hit('/me/trip', null, { auth: lee2.session, method: 'GET' }); 
 // a+tag@ is another mailbox outside Gmail: another account
 { const a = (await codeSignIn('pat@corp.example')).j, b = (await codeSignIn('pat+x@corp.example')).j; assert.notEqual(a.user.id, b.user.id);
   const c = (await codeSignIn('PAT@Corp.Example')).j; assert.equal(c.user.id, a.user.id, 'capitals are the same mailbox'); }
+
+// an unverified Google address is kept but marked, so it can't count as the owner's
+{ Object.assign(google, { sub: '555', email: 'hamid@nexenbiosystems.com', email_verified: false }); const g = await hit('/auth', { provider: 'google', token: 't' }); assert.equal(JSON.parse(store.get('user:google:555')).unverified, true); Object.assign(google, { sub: '111', email: 'sam.rivera@gmail.com', email_verified: true }); }
 
 // Google with a verified address records it, so a later code sign-in reaches the same Google account
 { const g = await hit('/auth', { provider: 'google', token: 't' }); assert.equal(g.status, 200); assert.equal(g.j.user.id, 'google:111'); assert.equal(g.j.user.verified, undefined);

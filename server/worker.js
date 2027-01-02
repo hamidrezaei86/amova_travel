@@ -141,11 +141,11 @@ const GUIDE_RECORD_FROM = Date.parse('2027-01-01T08:00:00Z');
 async function voiceCreditsLeft(env) { try { const c = await env.AMOVA.get('el:credits'); if (c) return +c;
   const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': env.ELEVENLABS_KEY }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
   const j = await r.json(), left = (+j.character_limit || 0) - (+j.character_count || 0); await env.AMOVA.put('el:credits', String(left), { expirationTtl: 7200 }).catch(() => {}); return left; } catch (e) { return null; } }   // kept 2 hours, longer than the hourly check, so the check doesn't rewrite it every hour; each new recording clears it
-async function compPro(env, uid) { if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, e = String(who.email || '').trim().toLowerCase(); return !!e && (OWNER_PRO.includes(e) || (await compList(env)).includes(e)); }
+async function compPro(env, uid) { if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}, e = String(who.email || '').trim().toLowerCase(); return !!e && !who.unverified && (OWNER_PRO.includes(e) || (await compList(env)).includes(e)); }
 async function proOf(env, uid) { if (!uid) return null; if (await compPro(env, uid)) return { plan: 'year', until: Date.now() + 365 * 864e5, comp: true }; const r = JSON.parse(await env.AMOVA.get('pro:' + uid) || 'null'); return r && r.until > Date.now() ? r : null; }
 // Owner dashboard access: the admin key, or being signed in to Amova with one of Amova's own accounts (OWNER_PRO)
 async function isOwner(req, env) { const k = req.headers.get('X-Admin-Key') || ''; if (k && await sha(k) === ADMIN_HASH) return true;
-  const uid = await session(req, env); if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}; return OWNER_PRO.includes(String(who.email || '').trim().toLowerCase()); }
+  const uid = await session(req, env); if (!uid) return false; const who = JSON.parse(await env.AMOVA.get('user:' + uid) || 'null') || {}; return !who.unverified && OWNER_PRO.includes(String(who.email || '').trim().toLowerCase()); }
 async function session(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); const [uid, exp, sig] = t.split('.');
   if (!uid || !exp || !sig || +exp < Date.now() / 1000) return null;
@@ -639,11 +639,13 @@ export default {
         if (overCap(req, 'auth')) return tooMany(req, 'auth');
         const { provider, token, id_token, from } = await req.json(); const v = await verify(provider, token, id_token); if (!v) return json(req, { error: 'sign-in could not be verified' }, 401);
         const ga = await googleAccount(env, v), { verified, ...u } = { ...v, id: ga.id };   // a verified Google address that already has an email account signs in to that account
+        if (provider === 'google' && verified !== true) u.unverified = true; else delete u.unverified;   // an address Google didn't confirm never counts as the owner's or a free-Pro address
         return await signedIn(req, env, u, from, ga.acct);
       }
       if ((p === '/auth/email/start' || p === '/auth/email/verify') && req.method === 'POST') {
-        const ip64 = net64(req.headers.get('CF-Connecting-IP') || '?'), b = await req.json().catch(() => ({})), h = { key: await skey(env), overCap: k => overCap({ headers: { get: () => ip64 } }, k), mail: (to, code, lang) => sendMail(env, to, M.signinCode({ code, lang })) };   // overCap: a whole IPv6 /64 counts as one connection
-        const [st, out] = p === '/auth/email/start' ? await emailStart(env, b, h) : await emailVerify(env, b, h);
+        if (!okOrigin(req)) return json(req, { error: 'not allowed' }, 403);   // only Amova's own pages start an email sign-in
+        const ipr = req.headers.get('CF-Connecting-IP') || '?', ip64 = /\./.test(ipr) ? ipr.replace(/^.*:/, '') : net64(ipr), b = await req.json().catch(() => ({})), h = { key: await skey(env), overCap: k => overCap({ headers: { get: () => ip64 } }, k), mail: (to, code, lang) => sendMail(env, to, M.signinCode({ code, lang })) };   // overCap: a whole IPv6 /64 counts as one connection
+        h.ip = ip64; const [st, out] = p === '/auth/email/start' ? await emailStart(env, b, h) : await emailVerify(env, b, h);
         if (st === 429) EV['limit:' + (p === '/auth/email/start' ? 'email-code' : 'email-verify')] = (EV['limit:' + (p === '/auth/email/start' ? 'email-code' : 'email-verify')] || 0) + 1;
         if (st !== 200 || !out.u) return json(req, out, st);
         EV['signin:email'] = (EV['signin:email'] || 0) + 1;

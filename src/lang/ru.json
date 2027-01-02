@@ -2340,7 +2340,9 @@
   "Signing in…": "Вход…",
   "The code has expired. Send a new one.": "Срок действия кода истёк. Запросите новый.",
   "Use your Google account or your email address. Your trips stay safe and open on every device.": "Войдите через Google или по адресу электронной почты. Поездки надёжно сохранятся и откроются на любом устройстве.",
-  "Choose the same Google account you signed in with.": "Выберите тот же аккаунт Google, с которым вы вошли."
+  "Choose the same Google account you signed in with.": "Выберите тот же аккаунт Google, с которым вы вошли.",
+  "Email sign-in is busy. Try again in a minute.": "Вход по почте сейчас занят. Попробуйте через минуту.",
+  "Email sign-in is full for today. Try again tomorrow, or use Google.": "Вход по почте на сегодня исчерпан. Попробуйте завтра или войдите через Google."
  },
  "patterns": {
   "^Remove (.+) from your picks$": "Убрать из выбранного: $1",

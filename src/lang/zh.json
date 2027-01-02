@@ -2340,7 +2340,9 @@
   "Signing in…": "正在登录…",
   "The code has expired. Send a new one.": "验证码已过期。请重新获取。",
   "Use your Google account or your email address. Your trips stay safe and open on every device.": "使用你的 Google 账号或邮箱地址登录。行程会安全保存，在任何设备上都能打开。",
-  "Choose the same Google account you signed in with.": "请选择你登录时使用的同一个 Google 账号。"
+  "Choose the same Google account you signed in with.": "请选择你登录时使用的同一个 Google 账号。",
+  "Email sign-in is busy. Try again in a minute.": "邮箱登录繁忙。请一分钟后再试。",
+  "Email sign-in is full for today. Try again tomorrow, or use Google.": "今天的邮箱登录名额已满。请明天再试，或使用 Google 登录。"
  },
  "patterns": {
   "^Remove (.+) from your picks$": "将 $1 移出你的选择",

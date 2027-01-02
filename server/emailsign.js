@@ -6,7 +6,7 @@
 // carries the address, when it ends (10 minutes) and a random part; the page can't change it.
 // Tries are counted by a small Durable Object per address (EmailGate below): it sees every try at once, in order, from every data centre,
 // and it uses none of the 1,000 KV writes a day. Each address gets at most 5 codes an hour and 10 wrong codes an hour; each code gets at
-// most 5 tries and works once. All code emails together stop at SENDS_DAY a day, so nobody can use up Amova's free email plan or the day's
+// most 5 tries and works once. One connection (an IPv6 /64 counts as one) gets 5 codes an hour and 15 a day. All code emails together stop at SENDS_DAY a day, so nobody can use up Amova's free email plan or the day's
 // storage with fake sign-ups. Without the gate (it can't be reached), email sign-in says it is busy: it never signs in unchecked.
 // One person, one account: acct:<hash of the address> names the account an address belongs to. An address proved by a code, and a Google
 // account whose address Google has verified, are the same mailbox, so both reach the same account. Microsoft's address is not checked by
@@ -14,7 +14,7 @@
 // Addresses are compared in lower case; only Gmail addresses also drop their dots and +tags, because only Gmail is sure to deliver those to
 // one mailbox (elsewhere a+b@ can be another person's box).
 
-export const CODE_MS = 10 * 60 * 1000, BAD_MAX = 10, SENDS_MAX = 5, TRIES_MAX = 5, SENDS_DAY = 60;
+export const CODE_MS = 10 * 60 * 1000, BAD_MAX = 10, SENDS_MAX = 5, TRIES_MAX = 5, SENDS_DAY = 60, IP_HOUR = 5, IP_DAY = 15;
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = t => new TextDecoder().decode(Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
@@ -46,7 +46,8 @@ const BUSY = [503, { error: 'email sign-in is busy; try again in a minute' }];
 export async function emailStart(env, body, h) {
   const email = String(body?.email || '').trim().slice(0, 254); if (!okAddress(email)) return [400, { error: 'check the email address' }];
   if (h.overCap('email-code')) return [429, { error: 'too many requests, try again later' }];
-  try { const a = await gate(env, await gateName(email), { op: 'send' }); if (!a.ok) return [429, { error: 'too many codes for this address; try again in an hour' }];
+  try { const i = await gate(env, 'ip:' + String(h.ip || '?').slice(0, 60), { op: 'send', hour: IP_HOUR, day: IP_DAY }); if (!i.ok) return [429, { error: 'too many codes from this connection; try again later' }];
+    const a = await gate(env, await gateName(email), { op: 'send' }); if (!a.ok) return [429, { error: 'too many codes for this address; try again in an hour' }];
     const d = await gate(env, 'day:' + new Date(Date.now()).toISOString().slice(0, 10), { op: 'day', max: SENDS_DAY }); if (!d.ok) return [429, { error: 'too many sign-ups today; try again tomorrow or use Google', day: true }]; }
   catch (e) { return BUSY; }
   const ch = await challenge(h.key, email), sent = await h.mail(email, await codeOf(h.key, ch), String(body?.lang || 'en').slice(0, 5));
@@ -72,10 +73,10 @@ export class EmailGate {
   async fetch(req) {
     const m = await req.json(), st = this.state.storage, now = Date.now(), H = 36e5;
     const r = (await st.get('r')) || { sends: [], bad: [], tries: {}, until: {}, used: {}, day: 0 };
-    r.sends = r.sends.filter(t => now - t < H); r.bad = r.bad.filter(t => now - t < H);
+    r.sends = r.sends.filter(t => now - t < 24 * H); r.bad = r.bad.filter(t => now - t < H);
     for (const k of Object.keys(r.until)) if (r.until[k] < now) { delete r.until[k]; delete r.tries[k]; delete r.used[k]; }   // a code that has ended can't be used anyway
     let out;
-    if (m.op === 'send') out = r.sends.length < SENDS_MAX ? (r.sends.push(now), { ok: true }) : { ok: false, why: 'sends' };
+    if (m.op === 'send') { const hr = r.sends.filter(t => now - t < H).length; out = hr < (+m.hour || SENDS_MAX) && r.sends.length < (+m.day || 1e9) ? (r.sends.push(now), { ok: true }) : { ok: false, why: 'sends' }; }
     else if (m.op === 'day') out = r.day < (+m.max || SENDS_DAY) ? (r.day++, { ok: true }) : { ok: false, why: 'day' };
     else if (m.op === 'check') { const n = String(m.nonce || '').slice(0, 20); r.until[n] = r.until[n] || Math.min(+m.exp || 0, now + CODE_MS) + 6e4;
       if (r.bad.length >= BAD_MAX) out = { ok: false, why: 'locked' };
@@ -84,7 +85,7 @@ export class EmailGate {
       else if (m.ok === true) { r.used[n] = 1; out = { ok: true }; }
       else { r.tries[n] = (r.tries[n] || 0) + 1; r.bad.push(now); out = { ok: false, why: 'wrong' }; } }
     else out = { ok: false, why: 'unknown' };
-    await st.put('r', r); await st.setAlarm(now + (m.op === 'day' ? 26 * H : H + CODE_MS + 6e4));
+    await st.put('r', r); await st.setAlarm(now + (m.op === 'day' || m.day ? 26 * H : H + CODE_MS + 6e4));
     return new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json' } });
   }
   async alarm() { await this.state.storage.deleteAll(); }
