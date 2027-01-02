@@ -57,7 +57,7 @@ test('inside Instagram the email comes first, with a line on using Google in Saf
 test('the texts are translated (Farsi)', async ({ page }) => {
   await offline(page); await page.addInitScript(() => localStorage.setItem('amova_lang', 'fa')); await open(page);
   await page.evaluate(() => signInSheet('account')); const sheet = page.locator('#welSheet.on');
-  await expect(sheet.locator('form[data-email] .sgo')).toContainText('ارسال کد به ایمیلم');
+  await expect(sheet.locator('form[data-email] .cta.sgo')).toContainText('ارسال کد به ایمیلم');
   await expect(sheet.locator('input[name=email]')).toHaveAttribute('placeholder', 'نشانی ایمیل شما');
 });
 
