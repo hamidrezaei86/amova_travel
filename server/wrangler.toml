@@ -20,6 +20,15 @@ class_name = "LiveWindow"
 tag = "v1"
 new_sqlite_classes = ["LiveWindow"]
 
+# email sign-in (emailsign.js): one small object per address counts codes and tries, so wrong codes never use KV writes
+[[durable_objects.bindings]]
+name = "GATE"
+class_name = "EmailGate"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["EmailGate"]
+
 # the feedback log (feedback.js; the table is in feedback.sql)
 [[d1_databases]]
 binding = "FB"
