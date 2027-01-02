@@ -1735,7 +1735,7 @@ try { if (typeof Core !== 'undefined') dedupePlaces(S); } catch (e) {}
 const saveNow = () => { if (typeof viewOnly !== 'undefined' && viewOnly) return; clearTimeout(saveT); S.updatedAt = Date.now(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} if (typeof cloudPush === 'function') cloudPush(); if (typeof livePush === 'function') livePush(); };
 let saveT; const save = () => { if (typeof viewOnly !== 'undefined' && viewOnly) return; clearTimeout(saveT); saveT = setTimeout(() => { S.updatedAt = Date.now(); try { localStorage.setItem(TKEY(), JSON.stringify(S)); } catch (e) {} if (typeof cloudPush === 'function') cloudPush(); if (typeof tlKeepSoon === 'function') tlKeepSoon(); if (typeof renderBud === 'function') try { renderBud(); } catch (e) {} }, 250); };
 const toast = (t, undo) => { const el = $('#toast'); el.textContent = t; if (undo) { const b = document.createElement('button'); b.className = 'undo'; b.textContent = 'Undo'; b.onclick = ev => { ev.stopPropagation(); el.classList.remove('show'); undo(); }; el.appendChild(b); } el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), undo ? 5000 : 2600); };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const amovaSleep = ms => new Promise(r => setTimeout(r, ms));
 async function fetchT(url, ms, init) { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms || 15000); try { return await fetch(url, { ...(init || {}), signal: c.signal }); } finally { clearTimeout(t); } }
 const cities = () => S.cities || [];
 const cur = () => cities().find(c => c.id === S.cur) || cities()[0] || null;
@@ -2024,7 +2024,7 @@ async function hubList(c, mode) {
     : mode === 'bus' ? ['bus', 'terminal', 'rodoviária', 'autobuses', 'autostazione', 'gare routière', c.name] : ['station', 'estação', 'estación', 'stazione', 'gare', 'bahnhof', 'centraal', c.name];
   const k0 = mode === 'flight' ? 0.6 : 0.15, bb = [c.lng - k0 / Math.cos(c.lat * Math.PI / 180), c.lat - k0, c.lng + k0 / Math.cos(c.lat * Math.PI / 180), c.lat + k0].map(v => v.toFixed(4)).join(',');
   const all = [];   // gentle on the free geocoder: one query at a time, stop once we have enough
-  for (const q of (mode === 'flight' ? qs : [c.name, ...qs.slice(0, -1)])) { try { const j = await (await fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&osm_tag=${tag}&bbox=${bb}&limit=10`, 10000)).json(); (j.features || []).forEach(f => all.push(f)); } catch (e) {} if (all.length >= (mode === 'flight' ? 4 : 3)) break; await sleep(250); }
+  for (const q of (mode === 'flight' ? qs : [c.name, ...qs.slice(0, -1)])) { try { const j = await (await fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&osm_tag=${tag}&bbox=${bb}&limit=10`, 10000)).json(); (j.features || []).forEach(f => all.push(f)); } catch (e) {} if (all.length >= (mode === 'flight' ? 4 : 3)) break; await amovaSleep(250); }
   const seen = new Set(), max = mode === 'flight' ? 70000 : 15000;
   let list = all.map(f => { const p = f.properties, x = { name: p.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
       const ex = p.extent, area = ex ? Math.abs((ex[2] - ex[0]) * (ex[1] - ex[3])) : 0;
@@ -2558,7 +2558,7 @@ async function loadSuggestions() {
     const W = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*';
     const dLat = 0.032, dLng = 0.032 / Math.cos(c.lat * Math.PI / 180);   // dense centres hide famous sights a few km out, so also look around 3.5 km away
     const h = 0.45, pts = [[c.lat, c.lng], [c.lat + dLat, c.lng], [c.lat - dLat, c.lng], [c.lat, c.lng + dLng], [c.lat, c.lng - dLng], [c.lat + dLat * h, c.lng + dLng * h], [c.lat - dLat * h, c.lng - dLng * h], [c.lat + dLat * h, c.lng - dLng * h], [c.lat - dLat * h, c.lng + dLng * h]];
-    const gsAll = await Promise.all(pts.map(([la, lo], i) => sleep(i * 120).then(() => fetchT(`${W}&list=geosearch&gscoord=${la}%7C${lo}&gsradius=${i ? (i > 4 ? 2500 : 4000) : 10000}&gslimit=500`, 15000)).then(r => r.json()).then(j => j?.query?.geosearch || []).catch(() => [])));
+    const gsAll = await Promise.all(pts.map(([la, lo], i) => amovaSleep(i * 120).then(() => fetchT(`${W}&list=geosearch&gscoord=${la}%7C${lo}&gsradius=${i ? (i > 4 ? 2500 : 4000) : 10000}&gslimit=500`, 15000)).then(r => r.json()).then(j => j?.query?.geosearch || []).catch(() => [])));
     // the best-known places first: Wikipedia's own search, nearest 7 km, ordered by how many articles link to each
     const famous = await fetchT(`${W}&list=search&srsearch=${encodeURIComponent(`nearcoord:7km,${c.lat},${c.lng}`)}&srsort=incoming_links_desc&srlimit=500&srprop=&srnamespace=0`, 12000).then(r => r.json()).then(j => j?.query?.search || []).catch(() => []);
     const small = famous.length < 60;   // a small town: look further out (the coast, parks and villages around it)
@@ -2568,7 +2568,7 @@ async function loadSuggestions() {
     const geo = new Map(gs.filter(g => g.lat != null).map(g => [g.pageid, g]));
     const ids = gs.filter(g => !EXCL.test(g.title) && !EVT_T.test(g.title) && !GONE_TITLE.test(g.title)).map(g => g.pageid), batches = []; for (let i = 0; i < ids.length && batches.length < 24; i += 50) batches.push(ids.slice(i, i + 50));
     const readAll = async (url, max) => { const acc = {}; let cont = ''; for (let n = 0; n < (max || 4); n++) { const j = await fetchT(url + cont, 15000).then(r => r.json()); for (const [id, pg] of Object.entries(j?.query?.pages || {})) acc[id] = { ...(acc[id] || {}), ...pg, pageviews: { ...(acc[id]?.pageviews || {}), ...(pg.pageviews || {}) } }; if (!j.continue) break; cont = '&' + Object.entries(j.continue).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'); } return Object.values(acc); };
-    const pages = (await Promise.all(batches.map((b, i) => sleep(i * 90).then(() => readAll(`${W}&pageids=${b.join('%7C')}&prop=pageimages%7Cdescription%7Cinfo%7Ccoordinates%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=480&pilimit=50&colimit=max&coprimary=primary`, 3)).catch(() => [])))).flat()
+    const pages = (await Promise.all(batches.map((b, i) => amovaSleep(i * 90).then(() => readAll(`${W}&pageids=${b.join('%7C')}&prop=pageimages%7Cdescription%7Cinfo%7Ccoordinates%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=480&pilimit=50&colimit=max&coprimary=primary`, 3)).catch(() => [])))).flat()
       .map(p => ({ ...p, coordinates: geo.has(p.pageid) ? [{ lat: geo.get(p.pageid).lat, lon: geo.get(p.pageid).lon }] : (p.coordinates?.length ? p.coordinates : null) }))
       .filter(p => !p.coordinates || Core.hav(c, { lat: p.coordinates[0].lat, lng: p.coordinates[0].lon }) < (small ? 32000 : 14000));
     const EVENT = /\b(siege|battle|war|revolution|commune|empire|republic|kingdom|regime|government|dynasty|period|era|epoch|treaty|riot|uprising|massacre|attack|bombing|shooting|fire of|flood|protest|election|referendum|coup|history of|timeline|demographics|economy of|culture of|arrondissement|administrative|prefecture|police|academy|académie|learned society|society|association|organi[sz]ation|agency|council|parliament|senate|assembly|legislature|tribunal|archdiocese|order of|festival|event|tournament|championship|exhibition of|world'?s fair|olympics|born|died|writer|painter|architect|sculptor|composer|poet|philosopher|actor|actress|king of|queen of|emperor of|pope|sculpture|statue by|painting|fresco|artwork|mural by|religious order|religious institute|prelature|dicastery|congregation|canons regular|clerics regular|broadcaster|radio|statistics|chamber of|senate of|assassination|frescoes|cycle of|jurisdiction|sovereign|defunct|former|demolished|destroyed|hotel)\b/i;
@@ -2589,7 +2589,7 @@ async function loadSuggestions() {
     const gone = await goneIds(out.filter(x => !x.core).map(x => x.qid)); out = out.filter(x => x.core || !gone.has(x.qid));
     // popularity: real reader counts for the strongest candidates (article length stands in when a count is missing)
     const vb = []; for (let i = 0; i < out.length; i += 30) vb.push(out.slice(i, i + 30).map(x => x.wid));
-    const pv = (await Promise.all(vb.map((b, i) => sleep(i * 120).then(() => readAll(`${W}&pageids=${b.join('%7C')}&prop=pageviews&pvipdays=14`, 5)).catch(() => [])))).flat();
+    const pv = (await Promise.all(vb.map((b, i) => amovaSleep(i * 120).then(() => readAll(`${W}&pageids=${b.join('%7C')}&prop=pageviews&pvipdays=14`, 5)).catch(() => [])))).flat();
     const vmap = new Map(pv.map(p => [p.pageid, Object.values(p.pageviews || {}).reduce((a, b) => a + (b || 0), 0)]));
     out.forEach(x => { x.views = vmap.get(x.wid) || 0; x.rank = x.core ? 1e12 - x.core : (x.views || x.len / 300); delete x.len; });
     out = out.sort((a, b) => b.rank - a.rank).filter(x => !hoursRule(x)?.gone).slice(0, 60).map(({ rank, qid, ...x }) => x);
@@ -2721,14 +2721,14 @@ async function loadHotels(force) {
     const list = res.sort((a, b) => b.score - a.score).slice(0, 30); (S.hotelBy ||= {})[city.id] = { key, list }; save(); if (cur()?.id === city.id && S.step === 'stay') { renderStay(); drawStay(); } };
   // 1) fast list: two independent sources in parallel (≈1 s), each retried once
   const k = 0.02, kx = k / Math.cos(c.lat * Math.PI / 180), box = [c.lng - kx, c.lat - k, c.lng + kx, c.lat + k];
-  const retry = async (fn, n = 2) => { for (let i = 0; i < n; i++) { try { const r = await fn(); if (r.length) return r; } catch (e) {} if (i < n - 1) await sleep(1200); } return []; };
+  const retry = async (fn, n = 2) => { for (let i = 0; i < n; i++) { try { const r = await fn(); if (r.length) return r; } catch (e) {} if (i < n - 1) await amovaSleep(1200); } return []; };
   const viaPhoton = () => retry(async () => { const bb = box.map(v => v.toFixed(4)).join(','); const out = [];
     for (const [q, t] of [['hotel', 'tourism:hotel'], ['a', 'tourism:hotel'], ['hostel', 'tourism:hostel']]) { try { const j = await (await fetchT(`https://photon.komoot.io/api/?lang=en&q=${encodeURIComponent(q)}&osm_tag=${t}&bbox=${bb}&limit=25`, 7000)).json();
-      (j.features || []).forEach(f => { const p = f.properties; out.push({ name: p.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: p.osm_value, area: p.district || p.street || '' }); }); } catch (e) {} await sleep(150); }
+      (j.features || []).forEach(f => { const p = f.properties; out.push({ name: p.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: p.osm_value, area: p.district || p.street || '' }); }); } catch (e) {} await amovaSleep(150); }
     return out; });
   const viaNominatim = () => retry(async () => { const vb = [box[0], box[3], box[2], box[1]].map(v => v.toFixed(4)).join(','); const out = [];
     for (const q of ['hotel', 'hostel']) { const j = await (await fetchT(`https://nominatim.openstreetmap.org/search?q=${q}&format=jsonv2&accept-language=en&viewbox=${vb}&bounded=1&limit=40&extratags=1&addressdetails=1`, 8000)).json();
-      (j || []).forEach(x => { const t = x.extratags || {}; if (x.name) out.push({ name: x.name, lat: +x.lat, lng: +x.lon, kind: x.type, stars: parseFloat(t.stars) || 0, web: t.website || '', wd: t.wikidata || '', area: x.address?.suburb || x.address?.road || '' }); }); await sleep(1100); }
+      (j || []).forEach(x => { const t = x.extratags || {}; if (x.name) out.push({ name: x.name, lat: +x.lat, lng: +x.lon, kind: x.type, stars: parseFloat(t.stars) || 0, web: t.website || '', wd: t.wikidata || '', area: x.address?.suburb || x.address?.road || '' }); }); await amovaSleep(1100); }
     return out; });
   const seen = new Map(); let res = [];
   const merge = arr => { arr.forEach(h => { if (!h.name || !h.lat) return; const key = h.name.toLowerCase(); const old = seen.get(key); if (old) { for (const f in h) if (h[f] && !old[f]) old[f] = h[f]; } else { const n = { stars: 0, web: '', img: '', ...h }; seen.set(key, n); res.push(n); } }); if (res.length) finish(res); };
@@ -2767,7 +2767,7 @@ async function hotelPhotos(cid) {   // the hotel's own photos (LiteAPI hotel lis
       const hit = (j.query?.geosearch || []).find(f => { const t = f.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return words.some(w => t.includes(w)) && /\.(jpe?g|png|webp)$/i.test(f.title); });
       if (hit) { h.img = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(hit.title.replace(/^File:/, '')) + '?width=640'; if (cur()?.id === cid && S.step === 'stay') renderStay(); } else h.noPhoto = true;
     } catch (e) {}
-    await sleep(120);
+    await amovaSleep(120);
   }
   save();
 }
@@ -3449,10 +3449,10 @@ async function ensurePlan() {
   for (const c of noBase) { const cs = stops().filter(p => p.city === c.id), n = cs.length;   // no hotel yet: plan from the middle of the city's sights for now
     addPlace({ name: `${c.name} city centre`, lat: n ? cs.reduce((a, p) => a + p.lat, 0) / n : c.lat, lng: n ? cs.reduce((a, p) => a + p.lng, 0) / n : c.lng, type: 'base', emoji: '📍', city: c.id, temp: true }); }
   if (!tripDates().length) { $('#planOut').innerHTML = '<div class="warn">Set your dates first.</div>'; return false; }
-  if (S.places.some(p => p.type !== 'base' && !p.ohChk)) { $('#planOut').innerHTML = `<h2>Checking opening hours…</h2><div class="skel" style="height:150px"></div>`; await Promise.race([fetchHours(), sleep(9000)]); if (S.plans && S.planHash === planHash() && PL().days.length === tripDates().length) return true; }
+  if (S.places.some(p => p.type !== 'base' && !p.ohChk)) { $('#planOut').innerHTML = `<h2>Checking opening hours…</h2><div class="skel" style="height:150px"></div>`; await Promise.race([fetchHours(), amovaSleep(9000)]); if (S.plans && S.planHash === planHash() && PL().days.length === tripDates().length) return true; }
   $('#planOut').innerHTML = `<h2>Building your days…</h2><div class="skel" style="height:150px;margin-bottom:10px"></div><div class="skel" style="height:80px;margin-bottom:10px"></div><div class="skel" style="height:80px"></div>`;
   await fillWithSuggestions();
-  await getMatrix(); await sleep(30); if (gen !== planGen) return ensurePlan();
+  await getMatrix(); await amovaSleep(30); if (gen !== planGen) return ensurePlan();
   const ctx = buildCtx(), days = buildDays();
   const routes = days.map(() => []); let un = [];
   for (const c of cities()) {                       // each city is planned on its own days
@@ -3824,7 +3824,7 @@ async function addToCalendar() {
     const G = 'https://www.googleapis.com/calendar/v3/calendars/primary/events', M = 'https://graph.microsoft.com/v1.0/me/events';
     for (const id of prev) await fetch((l.prov === 'google' ? G : M) + '/' + encodeURIComponent(id), { method: 'DELETE', headers: H }).catch(() => {});
     const ids = [];
-    for (const [i, e] of evs.entries()) { if (i) await sleep(120);
+    for (const [i, e] of evs.entries()) { if (i) await amovaSleep(120);
       const body = l.prov === 'google'
         ? { summary: e.title, location: e.where, description: e.note, start: { dateTime: e.start, timeZone: e.tz }, end: { dateTime: e.end, timeZone: e.tz }, extendedProperties: { private: { amova: '1', amova_trip: S.tripId || '' } }, reminders: { useDefault: false } }
         : { subject: e.title, location: { displayName: e.where }, body: { contentType: 'text', content: e.note }, start: { dateTime: e.start, timeZone: e.tz }, end: { dateTime: e.end, timeZone: e.tz }, isReminderOn: false };
@@ -4419,7 +4419,7 @@ async function saveGuidesOffline(onp) { const store = goff(), ps = S.places.filt
   for (const p of ps) { try { onp?.(++done, ps.length); } catch (e) {}   /* shows "3 of 12" so a long save never looks stuck */ const k = p.id + ':' + LANG + ':' + (guideKids() ? 'k' : 'a'); let g = store[k], fetched = false;
     if (!g) { g = await guideText(p).catch(() => null); if (g) { store[k] = { text: g.text, source: g.source || '' }; n++; fetched = true; } }
     if (g && cache && isPro() && cloudSess() && !(await cache.match(guideAudioUrl(g.text)))) { try { const r = await apiFetch('/guide/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: g.text, lang: LANG }) }, 60000); if (r.ok && /audio/.test(r.headers.get('Content-Type') || '')) await cache.put(guideAudioUrl(g.text), new Response(await r.blob(), { headers: { 'Content-Type': 'audio/mpeg' } })); } catch (e) {} }
-    if (fetched) await sleep(150); }   // be gentle with the guide service only when it was actually asked
+    if (fetched) await amovaSleep(150); }   // be gentle with the guide service only when it was actually asked
   try { localStorage.setItem(GOFF_KEY, JSON.stringify(store)); } catch (e) {} return n; }
 function renderGuide() { let el = $('#guideBar'); if (!el) { el = document.createElement('div'); el.id = 'guideBar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Audio guide'); document.body.appendChild(el); }
   if (!GUIDE.show) { el.innerHTML = ''; el.hidden = true; return; } el.hidden = false; const G = GUIDE;
@@ -4889,7 +4889,7 @@ async function removeCalEvents(cal, tripId) { let gone = 0, failed = 0; const mi
     const H = { Authorization: 'Bearer ' + tok }, base = prov === 'google' ? 'https://www.googleapis.com/calendar/v3/calendars/primary/events' : 'https://graph.microsoft.com/v1.0/me/events';
     let all = [...ids];
     if (prov === 'google' && tripId) try { const j = await fetch(base + '?maxResults=250&privateExtendedProperty=' + encodeURIComponent('amova_trip=' + tripId), { headers: H }).then(r => r.json()); (j.items || []).forEach(ev => { if (!all.includes(ev.id)) all.push(ev.id); }); } catch (e) {}
-    for (const [i, ev] of all.entries()) { if (i) await sleep(80);
+    for (const [i, ev] of all.entries()) { if (i) await amovaSleep(80);
       try { const r = await fetch(base + '/' + encodeURIComponent(ev), { method: 'DELETE', headers: H }); if (r.ok || r.status === 404 || r.status === 410) gone++; else failed++; } catch (e) { failed++; } } }
   return { gone, failed, miss }; }
 async function tlDelete(id, withEvents) {
@@ -5926,7 +5926,7 @@ async function aiApply(actions) {
         if (old) { const i = cities().indexOf(old); S.cities.splice(i, 1, c); S.places = S.places.filter(p => p.city !== old.id); delete S.legs[old.id]; if (S.cur === old.id) S.cur = c.id; }
         else { const ref = a.after ? cityByName(a.after) : a.before ? cityByName(a.before) : null, pos = +a.position >= 1 ? Math.min(cities().length, Math.round(+a.position) - 1) : ref ? cities().indexOf(ref) + (a.after ? 1 : 0) : cities().length;
           S.cities.splice(pos, 0, c); if (!S.cur) S.cur = c.id; }
-        for (const n of (a.places || []).slice(0, 8)) { try { const g = await geoNear(n, c.name); if (g) addPlace({ name: n, lat: g.lat, lng: g.lng, duration: 60, priority: 'must', emoji: '📍', city: c.id }); } catch (e) {} await sleep(120); }
+        for (const n of (a.places || []).slice(0, 8)) { try { const g = await geoNear(n, c.name); if (g) addPlace({ name: n, lat: g.lat, lng: g.lng, duration: 60, priority: 'must', emoji: '📍', city: c.id }); } catch (e) {} await amovaSleep(120); }
         rebuild = true; done.push(old ? `🔁 ${old.name} → ${c.name} (${c.nights} night${c.nights > 1 ? 's' : ''})` : `🏙️ Added ${c.name}, ${c.nights} night${c.nights > 1 ? 's' : ''}, stop ${cities().indexOf(c) + 1} of ${cities().length}`); }
       else if (a.type === 'remove_city') { const c = cityByName(a.city || a.name); if (!c) { done.push(`⚠️ ${a.city || a.name || 'That city'} isn't on the trip`); continue; } if (cities().length === 1) { done.push('⚠️ That is the only city on the trip: set up a new trip instead'); continue; }
         S.cities = cities().filter(x => x !== c); S.places = S.places.filter(p => p.city !== c.id); delete S.legs[c.id]; if (S.cur === c.id) S.cur = cities()[0].id; rebuild = true; done.push(`🗑️ Removed ${c.name}`); }
@@ -5950,7 +5950,7 @@ async function aiFind(q) {
   const D = $('#qDrop'), c = cur(); D.innerHTML = `<div><small>${aiName()} is looking…</small></div>`; D.style.display = 'block';
   try { const raw = await aiCall([{ role: 'user', content: `City: ${c.name}. Traveller preferences: ${JSON.stringify({ food: S.settings.foods, pace: S.settings.pace, travellers: famForAI() })}. Already picked: ${stopsC().map(p => p.name).join(', ') || 'nothing'}. Request: ${q}` }], AI_FIND);
     const list = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)).places || [];
-    const geo = (await Promise.all(list.slice(0, 8).map(async (x, i) => { await sleep(i * 120); const g = await geoNear(x.name, c.name).catch(() => null); return g ? { ...x, lat: g.lat, lng: g.lng, sub: x.why } : null; }))).filter(Boolean);
+    const geo = (await Promise.all(list.slice(0, 8).map(async (x, i) => { await amovaSleep(i * 120); const g = await geoNear(x.name, c.name).catch(() => null); return g ? { ...x, lat: g.lat, lng: g.lng, sub: x.why } : null; }))).filter(Boolean);
     D._r = geo.map(x => ({ name: x.name, lat: x.lat, lng: x.lng, sub: x.why, dur: +x.minutes || 60, emoji: CAT_EMO[x.category] || '📍', cat: x.category }));
     D.innerHTML = D._r.length ? `<div style="font-size:12px;color:var(--soft);cursor:default">Suggested by ${aiName()}</div>` + D._r.map((x, i) => `<div data-i="${i}">➕ <b>${esc(x.name)}</b> <small>${esc(x.sub || '')}</small></div>`).join('') : '<div><small>No places found — try rephrasing.</small></div>';
   } catch (e) { D.innerHTML = `<div><small>⚠️ ${esc(e.message)}</small></div>`; }
@@ -6135,7 +6135,7 @@ async function vBrief(said) {
   const o = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   if (!o.ready || !Array.isArray(o.cities) || !o.cities.length) return o.reply || 'Where would you like to go?';
   vState('thinking', 'Finding your cities on the map…');
-  const geo = []; for (const c of o.cities.slice(0, 8)) { try { const r = (await photon(String(c.city), 1, '&layer=city&layer=state&layer=county&layer=district'))[0]; if (r) geo.push({ r, c }); } catch (e) {} await sleep(150); }
+  const geo = []; for (const c of o.cities.slice(0, 8)) { try { const r = (await photon(String(c.city), 1, '&layer=city&layer=state&layer=county&layer=district'))[0]; if (r) geo.push({ r, c }); } catch (e) {} await amovaSleep(150); }
   if (!geo.length) return 'I couldn\'t find those places on the map. Which cities do you mean?';
   await applyTripSetup(o, geo);
   aiHist.push({ role: 'user', content: 'User (spoken): ' + said, html: '🎙️ ' + esc(said), show: true }, { role: 'assistant', content: JSON.stringify({ reply: o.reply || '', actions: [] }), html: esc(o.reply || 'Your trip is set up and planned day by day.'), show: true });
@@ -6158,7 +6158,7 @@ async function applyTripSetup(o, geo) {
   if (o.hotel && (+o.hotel.minStars || +o.hotel.maxPerNight)) { if (+o.hotel.minStars) PREF.hotel.stars = Math.min(5, +o.hotel.minStars); if (+o.hotel.maxPerNight) PREF.hotel.max = String(Math.round(+o.hotel.maxPerNight)); savePref(); }
   S.cities = geo.filter((g, i) => !geo.slice(0, i).some(h => Core.hav(h.r, g.r) < 20000)).map(({ r, c }) => ({ id: 'c' + uid(), name: r.name, sub: r.sub || '', lat: r.lat, lng: r.lng, extent: r.extent || null, nights: Math.max(1, Math.min(30, Math.round(+c.nights || 3))), _must: (c.mustSee || []).slice(0, 8) }));
   S.cur = S.cities[0].id; if ($('#vState')) vState('thinking', 'Adding the places you mentioned…');
-  for (const c of S.cities) { for (const n of c._must) { try { const g = await geoNear(n, c.name); if (g) addPlace({ name: n, lat: g.lat, lng: g.lng, duration: 60, priority: 'must', emoji: '📍', city: c.id }); } catch (e) {} await sleep(120); } delete c._must; }
+  for (const c of S.cities) { for (const n of c._must) { try { const g = await geoNear(n, c.name); if (g) addPlace({ name: n, lat: g.lat, lng: g.lng, duration: 60, priority: 'must', emoji: '📍', city: c.id }); } catch (e) {} await amovaSleep(120); } delete c._must; }
   famLimits(st); saveNow(); track('voice:plan'); go('plan');
   if (!(S.places || []).length) try { map.jumpTo({ center: [S.cities[0].lng, S.cities[0].lat], zoom: 12 }); } catch (e) {}   // nothing to fit yet: the map was still on the last trip's city
 }
@@ -6538,7 +6538,7 @@ document.addEventListener('click', async e => { const a = e.target.closest('a[da
   setTimeout(() => { try { if (m[1] === 'pro=1') openPaywall(); else openBiz('biz'); } catch (e) {} }, 1200); })();
 (async () => { if (!/[?&]pro=done/.test(location.search)) { setTimeout(refreshPro, 3000); return; }   // back from Stripe: wait for the payment to be recorded
   history.replaceState(null, '', location.pathname + location.search.replace(/[?&]pro=done/, '').replace(/^&/, '?') + location.hash); toast('Thanks! Turning on Amova Pro…');
-  for (let i = 0; i < 20; i++) { await sleep(3000); const j = await refreshPro(); if (j.pro) { toast('⭐ Amova Pro is on'); renderPro(); return; } }
+  for (let i = 0; i < 20; i++) { await amovaSleep(3000); const j = await refreshPro(); if (j.pro) { toast('⭐ Amova Pro is on'); renderPro(); return; } }
   toast('Payment received. Pro will turn on shortly; reopen Settings in a minute'); })();
 // ---- business use and payment information: kept on this device; used for business-trip expense reports (#70) ----
 const BIZ_KEY = 'amova.biz', BIZ0 = { on: false, company: '', address: '', country: '', taxId: '', costCentre: '', employeeId: '', purpose: '', approver: '', currency: '', cards: [] };

@@ -127,7 +127,7 @@
     if (!m.length && sure && W.length > 1) m = L.filter(function (p, j) { var q = W.filter(function (x) { return has(k[j], x); }).length; return q && q >= W.length - 1 && k[j].split(' ').length <= W.length && has(k[j], W[0]); });   // "Petrin tower" for Petřín Lookout Tower's short name, not "Prague Castle restaurant" for Prague Castle
     return m.length === 1 || (m.length && !sure) ? m[0] : m.length ? { many: m.map(function (p) { return p.name; }) } : null; }
   function planOk() { return !!(S.plans && S.planHash === planHash() && PL().days.length === tripDates().length); }
-  async function built(ms) { var t = Date.now(); while (Date.now() - t < ms) { if (planOk()) return true; if (S.step !== 'plan') { await ensurePlan(); return planOk(); } await sleep(200); } return planOk(); }
+  async function built(ms) { var t = Date.now(); while (Date.now() - t < ms) { if (planOk()) return true; if (S.step !== 'plan') { await ensurePlan(); return planOk(); } await amovaSleep(200); } return planOk(); }
   var AGE = function (n) { return n < 1 ? 'baby' : n < 4 ? 'toddler' : n < 6 ? 'preschool' : n < 10 ? 'kid' : n < 13 ? 'tween' : 'teen'; };
   function setTravellers(a) {   // the people on the trip, so pace, breaks, meals and sights follow them
     var me = famEnsureMe(), kids = Array.isArray(a.children_ages) ? a.children_ages.filter(function (n) { return n >= 0 && n < 18; }) : null, pets = Array.isArray(a.pets) ? a.pets : null, ad = +a.adults || +a.count || 0, st = S.settings, M = FAM.members;
@@ -242,7 +242,7 @@
     if (w === 'hotels' || w === 'tours' || w === 'cars') {
       if (w === 'hotels') { if (+a.min_stars) PREF.hotel.stars = Math.min(5, Math.round(+a.min_stars)); if (+a.max_per_night) { a.max_per_night = Math.round(toMine(+a.max_per_night, a.currency)); PREF.hotel.max = String(a.max_per_night); } if (+a.min_stars || +a.max_per_night) savePref(); var np = null; if (a.near) { sayCard({ request: a._request, busy: 'Looking…' }); try { np = await geoNear(String(a.near).slice(0, 120), (cur() || cities()[0]).name); } catch (e) {} } stayNear(np && { name: String(a.near).slice(0, 80), lat: np.lat, lng: np.lng }); go('stay'); refit();
         if (a.near && !np) { sayCard({ request: a._request, failed: ['Couldn\'t find ' + a.near + ' on the map'], keep: 1 }); return txt('Couldn\'t find ' + a.near + ' on the map, so the window shows hotels in ' + cur().name + ' and says so.'); }
-        if (np) { for (var hw = 0; hw < 40 && !(HB() && HB().list.length); hw++) await sleep(200); var near = ((HB() || {}).list || []).slice(0, 4); if (near.length) { hideCard(); return ok('hotels near ' + a.near + ' (' + near.map(function (x) { return x.name; }).join(', ') + ')'); } }
+        if (np) { for (var hw = 0; hw < 40 && !(HB() && HB().list.length); hw++) await amovaSleep(200); var near = ((HB() || {}).list || []).slice(0, 4); if (near.length) { hideCard(); return ok('hotels near ' + a.near + ' (' + near.map(function (x) { return x.name; }).join(', ') + ')'); } }
         if (!a.near && !+a.max_per_night && !+a.min_stars) return ok('hotels in ' + cur().name); }
       if (w === 'tours' && !a.query && !a.near) a.query = (cur() || cities()[0]).name;
       sayCard({ request: a._request, busy: 'Looking…' });
