@@ -127,9 +127,9 @@ for g in GUIDES:
 <h2 class="s">Make it your own</h2>
 <p>Open the plan in Amova and change the first day to your dates. Amova then orders each day around opening hours and travel times, fits in lunch, dinner and breaks, warns you about sights to book ahead, and guides you stop by stop on the day, offline too. Add or remove places, pick your hotel, and compare hotels, tours and rental cars from the same screen.</p>
 <p><a class="cta" href="{e(link)}">Plan {e(city)} in Amova</a></p>
-<section class="join" id="notify"><h2>Not planning yet?</h2><p>Leave your email and we'll tell you when Amova Travel launches on 5 January, with the occasional city tip.</p>
+<section class="join" id="notify"><h2>Not planning yet?</h2><p>Leave your email for the occasional city tip and news from Amova Travel.</p>
 <form class="wl" data-src="{src}" novalidate><label class="vh" for="wlEmail">Email address</label><div class="row"><input id="wlEmail" type="email" autocomplete="email" placeholder="you@example.com" required><button type="submit">Get notified</button></div>
-<label class="ok"><input type="checkbox"> <span>Yes, email me when Amova Travel launches, and occasionally with news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.</span></label>
+<label class="ok"><input type="checkbox"> <span>Yes, email me occasional news and travel-planning tips from Amova Solutions Inc. I can unsubscribe at any time.</span></label>
 <p class="msg" role="status" aria-live="polite"></p></form>
 <p class="fine">We send one email now to confirm your address. Amova Solutions Inc., 1500 Fern Street, North Vancouver, BC V7J 0E6, Canada · <a href="../privacy.html#waitlist">Privacy</a></p></section>
 <script>{WL_JS}</script>

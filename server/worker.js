@@ -95,7 +95,7 @@ async function sendMail(env, to, m, once) {   // m = a template from emails.js; 
 async function stripe(env, method, path, form) {   // a call to Stripe's API with Amova's secret key (never logged or returned)
   const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: form ? new URLSearchParams(form) : undefined, headers: { Authorization: 'Bearer ' + sk(env), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } });
   const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error?.message || 'stripe ' + r.status }; }
-// ---- waiting list (launch news). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
+// ---- mailing list (news and tips; it was the launch waiting list until Jan 1, 2027). Canada's anti-spam law (CASL): express consent with the exact wording shown, double opt-in by email,
 // a working unsubscribe link in every message, and the sender's name and address in every message (emails.js footer).
 // KV wl:<id> = { email, consent, cv, at, src, lang, confirmed, confirmedAt }; id = hash of the address, so one record per address. ----
 const net64 = ip => { const [a, b = ''] = ip.split('::'), h = a.split(':').filter(Boolean), t = b.split(':').filter(Boolean); return (ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h).slice(0, 4).join(':'); };   // one home or phone gets a whole IPv6 /64, so it counts as one address
@@ -440,7 +440,7 @@ export default {
           return req.method === 'POST' ? new Response('ok', { headers: cors(req) }) : wlPage('You are unsubscribed', '<p>We removed your email address from the Amova Travel list. You will not get any more emails from it.</p>'); }
         if (!rec) return wlPage('This link has expired', '<p>Confirmation links last 14 days. Please sign up again on amovatravel.com.</p>');
         if (!rec.confirmed) { rec.confirmed = true; rec.confirmedAt = Date.now(); await env.AMOVA.put('wl:' + id, JSON.stringify(rec)); EV['waitlist:confirm'] = (EV['waitlist:confirm'] || 0) + 1; const wc = 'waitlist:confirm:' + String(rec.src || 'site').toLowerCase(); EV[wc] = (EV[wc] || 0) + 1; }
-        return wlPage("You're on the list", '<p>Thanks for confirming. We will email you when Amova Travel launches. Every email has a link to unsubscribe.</p>');
+        return wlPage("You're on the list", '<p>Thanks for confirming. We will email you occasional news and travel-planning tips. Every email has a link to unsubscribe.</p>');
       }
       if (p === '/admin/waitlist') {   // owner dashboard: count and list, and the launch email (test to support@ first; the real send needs send: "all")
         if (!(await isOwner(req, env))) return json(req, { error: 'not allowed' }, 403);
