@@ -24,6 +24,8 @@ test('requests, answers and undo happen in the open chat window', async ({ page 
   await expect.poll(() => f.evaluate(() => PL().days[0].seq.some(i => pById(i)?.name === 'Meetings')), { timeout: 20000 }).toBe(true);
   // a budget said in a currency shows in that currency
   await f.evaluate(() => { localStorage.removeItem('amova.currency'); delete S.settings.currency; }); t = await ask('amova_change_trip', { actions: [{ type: 'set_preference', key: 'budget', value: '10000 EUR' }] }); expect(t).toMatch(/€10,000/);
+  // a child joins a trip for two: both adults stay on it
+  t = await ask('amova_change_trip', { actions: [{ type: 'set_travellers', children_ages: [6] }] }, 'we bring our 6 year old'); expect(t).toMatch(/2 adults, 1 child \(6\)/);
   t = await ask('amova_present', { show: 'day', day: 2 }); expect(await f.evaluate(() => planDay)).toBe(1); await expect(card).toBeHidden();
   // hotels near a place: the list, its walking times and the map go around that place, and the answer names them; a place that isn't found is said, and the city's hotels show
   await page.route(/photon\.komoot\.io\/api\/.*osm_tag=tourism(:|%3A)hotel/, r => { const b = decodeURIComponent(r.request().url()).match(/bbox=([\d.-]+),([\d.-]+),([\d.-]+),([\d.-]+)/).slice(1).map(Number), at = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [['Far Hotel', .012], ['Next Door Hotel', .001]].map(([name, d]) => ({ properties: { name, osm_value: 'hotel' }, geometry: { coordinates: [at[0] + d, at[1]] } })) }) }); });

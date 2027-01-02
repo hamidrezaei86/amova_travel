@@ -133,7 +133,7 @@
     var me = famEnsureMe(), kids = Array.isArray(a.children_ages) ? a.children_ages.filter(function (n) { return n >= 0 && n < 18; }) : null, pets = Array.isArray(a.pets) ? a.pets : null, ad = +a.adults || +a.count || 0, st = S.settings, M = FAM.members;
     if (!kids && !pets && !(M.length > 1)) { if (!(ad >= 1)) return null; st.guests = Math.min(20, Math.round(ad)); return '👥 ' + st.guests + (st.guests === 1 ? ' traveler' : ' travelers'); }
     var was = M.filter(function (m) { return m !== me; }), isKid = function (m) { return KIDA.includes(m.age); }, mk = function (role, age, x) { return Object.assign({ id: 'f' + uid(), role: role, age: age, int: [], walk: '', needs: famNeeds0(age) }, x || {}); };
-    var A = ad ? Array.from({ length: Math.min(12, ad) - 1 }, function (_, i) { return was.filter(function (m) { return !isKid(m) && !isPet(m); })[i] || mk('adult', 'adult'); }) : (was.some(function (m) { return !isKid(m) && !isPet(m); }) ? was.filter(function (m) { return !isKid(m) && !isPet(m); }) : Array.from({ length: Math.max(0, (+st.guests || 1) - 1) }, function () { return mk('adult', 'adult'); }));
+    var A = ad ? Array.from({ length: Math.min(12, ad) - 1 }, function (_, i) { return was.filter(function (m) { return !isKid(m) && !isPet(m); })[i] || mk('adult', 'adult'); }) : (was.some(function (m) { return !isKid(m) && !isPet(m); }) ? was.filter(function (m) { return !isKid(m) && !isPet(m); }) : Array.from({ length: Math.max(0, (+st.guests || 2) - 1) }, function () { return mk('adult', 'adult'); }));
     var K = kids ? kids.slice(0, 8).map(function (n) { return mk('child', AGE(n), { needs: famNeeds0(AGE(n)) }); }) : was.filter(isKid), P = pets ? pets.slice(0, 4).map(function (t) { return mk('pet', t === 'cat' ? 'cat' : t === 'dog' ? 'dog' : 'otherpet', { needs: [], comes: 'day' }); }) : was.filter(isPet);
     FAM.members = [me].concat(A, K, P); delete st.who; famSave(); S.planHash = null;
     var n = 1 + A.length, o = [n + (n === 1 ? ' adult' : ' adults')]; if (K.length) o.push(K.length + (K.length === 1 ? ' child' : ' children') + (kids ? ' (' + kids.join(', ') + ')' : '')); if (P.length) o.push(P.map(function (p) { return famAge(p.age)[1].toLowerCase(); }).join(', ')); return '👥 ' + o.join(', '); }
@@ -289,7 +289,7 @@
       return; }
     if (m.t === 'kept') { LV.rev = m.rev; return; }
     if (m.t === 'trip') { if (!PASSIVE && m.rev > LV.rev && m.at >= LV.at) take(m); return; }
-    if (m.t === 'newer') { if (m.at > Math.max(LV.at, myAt) && !large()) setTimeout(function () { if (!PASSIVE && m.at > Math.max(LV.at, myAt)) stepAside(); }, 2500); return; }
+    if (m.t === 'newer') { if (m.at > Math.max(LV.at, myAt) && !stays()) setTimeout(function () { if (!PASSIVE && m.at > Math.max(LV.at, myAt)) stepAside(); }, 2500); return; }
     if (m.t !== 'run' || PASSIVE || LV.seen[m.id]) return; LV.seen[m.id] = 1; tx({ t: 'got', id: m.id });
     LV.line = LV.line.then(function () { var a = Object.assign({}, m.args, { _request: m.request });
       if (m.name === 'amova_change_trip') sayCard({ request: m.request, busy: 'Changing your trip…' });
@@ -315,6 +315,9 @@
   var ME = Math.random().toString(36).slice(2), myAt = 0, PASSIVE = false, offers = {};
   var FRESH = 120000;   // a window drawn again when a chat is reopened is not a new call
   function large() { return !!hostCtx.displayMode && hostCtx.displayMode !== 'inline'; }
+  // ChatGPT leaves a window that is open large where it is and draws the next one small in the chat, so the large one keeps the trip.
+  // Claude puts the next one in the large place and moves the old one back into the chat, so there the next one takes the trip over.
+  function stays() { return large() && (!!window.openai || Object.keys(hostCtx).some(function (k) { return k.indexOf('openai/') === 0; })); }
   function seen() { return document.visibilityState === 'visible'; }   // another chat in another tab is not this chat
   function callAt(sc) { var c = sc && sc.amova_call; return c && +c.at ? +c.at + (+c.seq || 0) / 1e6 : 0; }
   function norm(s) { return String(s || '').split(',')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
@@ -356,7 +359,7 @@
       + (full ? 'background:' + (dark ? '#12201f;color:#e6f2f0' : '#f4f7f6;color:#0f2a2c') : 'background:' + (dark ? 'rgba(10,20,20,.72);color:#fff' : 'rgba(244,247,246,.78);color:#0f2a2c'));
     d.textContent = text; if (!d.parentNode) document.body.appendChild(d); }
   function shrink() { quiet(); cover('✓ Updated in your open Amova window', true); note('ui/notifications/size-changed', { height: 52 }); }
-  function stepAside() { if (PASSIVE) return; quiet(); cover('This trip continues in the newer Amova window below.', false); }
+  function stepAside() { if (PASSIVE) return; quiet(); cover('This trip continues in the newer Amova window.', true); layout(); }
   function handoff(sc, open) {
     myAt = callAt(sc);
     if (!BC || !myAt || Date.now() - myAt > FRESH || !seen()) return open();   // an old or unstamped result opens as before
@@ -400,7 +403,7 @@
       var nref = o.sc && o.sc.amova_window; if (o.kind === 'take') { moveTo(nref); applyCall(o.sc); try { toast('Updated from your message'); } catch (x) {} } else { if (nref && nref !== LV.ref) tx({ t: 'moved', to: nref }); stepAside(); } return; }
     if (m.t !== 'new' || m.from === ME || PASSIVE || !myAt || !(m.at > myAt) || !cities().length || !seen()) return;
     if (Date.now() - m.at > FRESH) return;
-    if (large()) { offers[m.at] = { kind: 'take', sc: m.sc }; BC.postMessage({ t: 'take', to: m.from, from: ME }); return; }
+    if (stays()) { offers[m.at] = { kind: 'take', sc: m.sc }; BC.postMessage({ t: 'take', to: m.from, from: ME }); return; }
     if (inPlace(m.sc)) { if (Object.keys(offers).some(function (k) { return offers[k].kind === 'state'; })) return; offers[m.at] = { kind: 'state', sc: m.sc }; setTimeout(function () { delete offers[m.at]; }, 3000); BC.postMessage({ t: 'state', to: m.from, from: ME, trip: tripForCloud(), updated: Date.now(), auto: AUTO }); return; }
     if (m.sc && m.sc.amova_window && m.sc.amova_window !== LV.ref) tx({ t: 'moved', to: m.sc.amova_window }); myAt = m.at; setTimeout(stepAside, 1000);   // a different trip: the new window opens it, this one steps aside
   });
@@ -419,8 +422,8 @@
       // a chat opened again later, or a window opened again: the trip as it was left, not as it was first asked for
       var restore = function (h) { myAt = at; LV.rev = h.rev; LV.at = Math.max(at, h.at); try { adoptRemote(h.trip, h.updated); LV.hash = curHash(); aim(); go('plan'); refit(); } catch (e) {} bar(); ready(); }, c = rsc.amova_call || {}, finds = /^find_/.test(c.tool || '');
       var place = finds && c.args && (c.args.city || c.args.pickup), has = function (h) { return h.trip && (!place || (h.trip.cities || []).some(function (x) { return norm(x.name) === norm(place); })); };
-      LV.late = function (h) { if (h.trip && h.at >= at) restore(h); };
-      join(ref, at, function (h) { if (h && h.latest > at + 1 && !large()) { myAt = at; stepAside(); note('ui/notifications/size-changed', { height: 52 }); return; }
+      LV.late = function (h) { if (h.moved && !stays()) { myAt = at; stepAside(); return; } if (h.trip && h.at >= at) restore(h); };
+      join(ref, at, function (h) { if (h && (h.latest > at + 1 || h.moved) && !stays()) { myAt = at; stepAside(); return; }
         if (h && h.trip && (rsc.amova_restore || h.at >= at)) return restore(h);
         if (h && fresh && finds && has(h)) { handoff(rsc, function () { restore(h); applyCall(rsc); }); return; }   // looking for hotels or tours for the trip of this chat, whose window isn't there: the trip comes back first
         if (rsc.amova_restore && fresh && c.args && c.args.window) sayCard({ body: 'That trip is no longer kept here. Say where you want to go and Amova plans it again.' });
@@ -440,7 +443,10 @@
   var fs = document.createElement('button'); fs.id = 'embedFs'; fs.type = 'button'; fs.textContent = '⤢ Open larger'; fs.setAttribute('aria-label', 'Open Amova in the side panel');
   fs.style.cssText = 'border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0c1633;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
   fs.onclick = function () { req('ui/request-display-mode', { mode: 'fullscreen' }).then(function (r) { hostCtx.displayMode = r && r.mode; layout(); }).catch(function () {}); };
+  var leaveT = 0;
   function layout() { here(); occ(); var full = hostCtx.displayMode === 'fullscreen', can = !hostCtx.availableDisplayModes || hostCtx.availableDisplayModes.indexOf('fullscreen') >= 0; fs.hidden = full || !can;
+    if (full && PASSIVE && !leaveT) leaveT = setTimeout(function () { leaveT = 0; if (large() && PASSIVE) req('ui/request-display-mode', { mode: 'inline' }).catch(function () {}); }, 4000);   // never stays in the large place with nothing in it
+    if (!full && PASSIVE) note('ui/notifications/size-changed', { height: 52 });   // one line, also when Claude moves it back into the chat later
     if (!full && !PASSIVE) note('ui/notifications/size-changed', { height: Math.min(760, Math.max(560, document.documentElement.scrollHeight)) }); }
   var sv = document.createElement('button'); sv.id = 'embedSave'; sv.type = 'button'; sv.hidden = true;
   sv.style.cssText = 'border:0;border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;background:#0b7d70;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
