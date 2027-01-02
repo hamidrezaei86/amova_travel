@@ -12,7 +12,8 @@ import { sendInvite, stopInvites, imOn, fullName } from './invitemail.js';   // 
 import { tripMailApi, tripMailStop, tripsSaved, tripRun, forgetTripMail, TM_CRON } from './triprun.js';   // emails at each stop of a trip and back home (switch: TRIP_MAIL_LIVE)
 import { guideOk, endAtSentence, sameTitle } from './guidecheck.js';   // audio guide checks: whole, for the right place, never an error message
 import { linkWatch, linksOff } from './linkcheck.js';   // official website and ticket links on place cards: dead ones come off by themselves
-import { hasEdge, edgeGet, edgePut, edgeDel, countGet, countSet, sharedGet, sharedAdd, trimOldest } from './edgecache.js';   // day counters and map look-ups in the edge cache: few KV writes (the free plan has 1,000 a day)
+import { hasEdge, edgeGet, edgePut, edgeDel, countGet, countSet, sharedGet, sharedAdd, trimOldest } from './edgecache.js';
+import { emailStart, emailVerify, googleAccount, acctKey } from './emailsign.js';   // sign in with an email address and a one-time code; one account per mailbox   // day counters and map look-ups in the edge cache: few KV writes (the free plan has 1,000 a day)
 // Deployed by Cloudflare Workers Builds from github.com/hamidrezaei86/amova (server/) on every push to main.
 // Amova server (Cloudflare Worker, free plan)
 // - /auth: turns a Google or Microsoft sign-in into a Amova session (only sign-ins made through Amova's own app are accepted)
@@ -165,7 +166,7 @@ async function verify(provider, token, idt) {
     const ti = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token)); if (!ti.ok) return null; const t = await ti.json();
     if (!GOOGLE_CLIENTS.includes(t.aud) && !GOOGLE_CLIENTS.includes(t.azp)) return null;                 // the token must have been issued to Amova
     const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + token } }); if (!r.ok) return null; const u = await r.json();
-    return u.sub && { id: 'google:' + u.sub, email: u.email, name: u.name || u.email, picture: u.picture || '' };
+    return u.sub && { id: 'google:' + u.sub, email: u.email, name: u.name || u.email, picture: u.picture || '', verified: u.email_verified === true };   // verified: Google checked the address (joins an email account, emailsign.js)
   }
   if (provider === 'microsoft') return msIdToken(idt);                                                   // signed by Microsoft for Amova's app id
   return null;
@@ -294,7 +295,7 @@ async function refSaved(env, uid) {   // an invited account signed up (or saved 
     await env.AMOVA.put('refdone:' + uid, JSON.stringify({ by: r.by, at: Date.now(), cents: REF_CENTS })); await env.AMOVA.delete('refpend:' + uid);
   } catch (e) {} }
 // ---- abuse limits: per-address caps per hour, kept in memory (free, no storage writes). Each server copy counts on its own, so the caps are approximate. ----
-const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, 'trip-mail': 120, 'tripmail-stop': 30, window: 2500 };
+const CAPS = { org: 120, invite: 30, checkout: 20, transit: 60, 'hotel-rates': 60, 'hotel-photos': 120, 'hotel-info': 120, tours: 60, 'live-new': 20, 'live-put': 600, mcp: 600, oauth: 60, 'oauth-new': 400, 'email-code': 10, 'email-verify': 40, overpass: 300, auth: 30, 'trip-put': 600, export: 200, guide: 120, 'guide-audio': 40, ai: 120, waitlist: 10, ref: 30, 'invmail-try': 40, 'invmail-stop': 30, start: 60, 'trip-mail': 120, 'tripmail-stop': 30, window: 2500 };
 let HITS = new Map(), HITS_HOUR = 0; const TRM = { m: 0, n: 0 };
 function overCap(req, kind) {
   const hr = Math.floor(Date.now() / 36e5); if (hr !== HITS_HOUR || HITS.size > 20000) { HITS = new Map(); HITS_HOUR = hr; }
@@ -632,16 +633,32 @@ export default {
       }
       if (p === '/auth' && req.method === 'POST') {
         if (overCap(req, 'auth')) return tooMany(req, 'auth');
-        const { provider, token, id_token, from } = await req.json(); const u = await verify(provider, token, id_token); if (!u) return json(req, { error: 'sign-in could not be verified' }, 401);
+        const { provider, token, id_token, from } = await req.json(); const v = await verify(provider, token, id_token); if (!v) return json(req, { error: 'sign-in could not be verified' }, 401);
+        const ga = await googleAccount(env, v), { verified, ...u } = { ...v, id: ga.id };   // a verified Google address that already has an email account signs in to that account
+        return await signedIn(req, env, u, from, ga.acct);
+      }
+      if ((p === '/auth/email/start' || p === '/auth/email/verify') && req.method === 'POST') {
+        const b = await req.json().catch(() => ({})), h = { key: await skey(env), overCap: k => overCap(req, k), mail: (to, code, lang) => sendMail(env, to, M.signinCode({ code, lang })) };
+        const [st, out] = p === '/auth/email/start' ? await emailStart(env, b, h) : await emailVerify(env, b, h);
+        if (st === 429) EV['limit:' + (p === '/auth/email/start' ? 'email-code' : 'email-verify')] = (EV['limit:' + (p === '/auth/email/start' ? 'email-code' : 'email-verify')] || 0) + 1;
+        if (st !== 200 || !out.u) return json(req, out, st);
+        EV['signin:email'] = (EV['signin:email'] || 0) + 1;
+        const pv = JSON.parse(await env.AMOVA.get('user:' + out.u.id) || 'null'); if (pv) Object.assign(out.u, { name: pv.name || out.u.name, picture: pv.picture || '', email: pv.email || out.u.email });   // an existing account keeps its name and picture (from Google)
+        return await signedIn(req, env, out.u, b.from, out.acct);
+      }
+      // the sign-in itself, shared by Google, Microsoft and email codes: the session, the account record (made once, refreshed daily), the welcome
+      // email and the invitation link. acct: the address's pointer to this account, written once when the account is made or first seen (emailsign.js)
+      async function signedIn(req, env, u, from, acct) {
         const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90, uid = encodeURIComponent(u.id), sess = uid + '.' + exp + '.' + await hmac(await skey(env), uid + '.' + exp);
-        const prev = JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'), wait = prev ? null : await userWaiting(u.id), old = prev || wait; let made = !!prev;   // wait: a first sign-in's record still waiting to be written
+        const prev =JSON.parse(await env.AMOVA.get('user:' + u.id) || 'null'), wait = prev ? null : await userWaiting(u.id), old = prev || wait; let made = !!prev;   // wait: a first sign-in's record still waiting to be written
         if (!prev || Date.now() - (prev.last || 0) > 86400000) { const rec = { ...u, since: old?.since || Date.now(), last: Date.now(), ...(old?.freeUntil || FREE_NOW ? { freeUntil: old?.freeUntil || Date.now() + FREE_MONTHS_MS } : {}), ...(old?.founding || FREE_NOW ? { founding: true } : {}) };   // founding: made before paid plans start, kept as a badge later   // freeUntil: end of the first six months, set once (accounts from before Dec 26 2026 count from their next sign-in)
           made = await tryPut(env.AMOVA, 'user:' + u.id, JSON.stringify(rec)) || made; if (!made) await userLater(wait?.ref ? { ...rec, ref: wait.ref } : rec); }   // a failed write never fails the sign-in: the new record is written on a later visit (userRepair)
         if (wait && made) { later(userForget(u.id)); if (wait.ref) later(refApply(env, u.id, wait.ref)); }   // written now: the waiting copy goes, and the invitation it reported is recorded
         if (!prev && made && u.email) later(sendMail(env, u.email, M.welcome({ name: u.name }), 'welcome:' + u.id));   // first sign-in ever: one welcome email (with a record still to write, it goes when the record is written)
         if (!prev && made) later(myRefCode(env, u.id));   // every new account gets its own invitation link when its profile is made
         if (!prev && from) { const s = 'signup:' + String(from).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); EV[s] = (EV[s] || 0) + 1; }   // new accounts per day by where the visitor came from (sent only when the browser allows usage counts; nothing about the person)
-        return json(req, { session: sess, user: u, new: !prev });
+        if (acct && (made || prev)) later(env.AMOVA.put(acct, u.id).catch(() => {}));   // the address now leads to this account (a failed write is tried again on the next sign-in)
+        const { via, ...who } = u; return json(req, { session: sess, user: who, new: !prev });
       }
       if (p === '/me/trip' || p === '/me/trip/previous') {   // ?ws=biz is the Business section of the account; without it, the Personal one
         const WP = url.searchParams.get('ws') === 'biz' ? 'b' : '';
@@ -929,7 +946,7 @@ export default {
         if (await env.AMOVA.get('sev:' + ev.id)) return json(req, { ok: true, duplicate: true });   // Stripe can send an event twice
         const seen = () => ev.id ? env.AMOVA.put('sev:' + ev.id, '1', { expirationTtl: 7 * 86400 }) : null;
         if (ev.type === 'checkout.session.completed' && o.client_reference_id) {
-          let uid = ''; try { uid = new TextDecoder().decode(unb64u(o.client_reference_id)); } catch (x) {} if (!/^(google|microsoft|apple):[\w.@-]{1,120}$/.test(uid)) return json(req, { ok: true, skipped: 'unknown account' });
+          let uid = ''; try { uid = new TextDecoder().decode(unb64u(o.client_reference_id)); } catch (x) {} if (!/^(google|microsoft|apple|email):[\w.@-]{1,120}$/.test(uid)) return json(req, { ok: true, skipped: 'unknown account' });
           if (o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return json(req, { ok: true, skipped: 'unpaid' });
           const r = await load(uid), base = Math.max(Date.now(), r.until || 0);
           const biz = (o.metadata || {}).plan === 'business' || BIZ_LINKS.includes(o.payment_link);   // the Business payment link, or Amova's own Business checkout
@@ -1218,6 +1235,7 @@ export default {
         await Promise.all(['trip:', 'trip-prev:', 'btrip:', 'btrip-prev:', 'user:', 'orgof:', 'ogr:', 'mem:', 'trips:', 'btrips:', 'cust:', 'dates:', 'invans:', 'wal:'].map(k => env.AMOVA.delete(k + uid)));   // ogr: apps connected through the connector lose access   // Pro purchase records (pro:, cus:) are kept for refunds and tax records
         later(forgetTripMail({ AMOVA: raw }, uid));   // trip emails stop and their notes go too
         await startForget(env, uid, gone.email, sha);   // the first-trip reward goes with the account
+        if (gone.email) { const ak = await acctKey(gone.email); if (ak && await env.AMOVA.get(ak) === uid) await env.AMOVA.delete(ak); }   // the address no longer leads to this account
         if (gone.email) later(sendMail(env, gone.email, M.accountDeleted({ name: gone.name })));
         return json(req, { ok: true, deleted: true });
       }

@@ -211,6 +211,7 @@ export const SAMPLES = {
   reportSubmitted: () => reportSubmitted({ name: 'Alex Rivera', co: 'Northwind Ltd.', title: 'London client visit', from: '2027-02-14', to: '2027-02-19', count: 9, total: 1842.6, currency: 'CAD', purpose: 'Quarterly review with Contoso UK', link: SITE + '/' }),
   reportReviewed: () => reportReviewed({ name: 'Alex', co: 'Northwind Ltd.', title: 'London client visit', status: 'approved', total: 1842.6, currency: 'CAD', note: 'Thanks, paid with the March payroll.', by: 'Sam Owner', link: SITE + '/' }),
   accountDeleted: () => accountDeleted({ name: 'Sam' }),
+  signinCode: () => signinCode({ code: '482913', lang: 'en' }),
 };
 
 // one-time code for an app-directory reviewer signing in to Amova's demo account (OpenAI's plugin review)
@@ -224,3 +225,19 @@ export const feedbackIn = ({ m, mail: from, account, where, v }) => ({   // acco
   html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#123"><p style="white-space:pre-wrap;margin:0 0 14px">${esc(m)}</p><p style="color:#667;font-size:13px;margin:0">Screen: ${esc(where || 'unknown')}${account ? ' · Account: ' + esc(account) : ''} · Address typed: ${from ? esc(from) : 'not given'} · Version ${esc(v || '?')}</p></div>`,
   text: `${m}\n\nScreen: ${where || 'unknown'}${account ? ' · Account: ' + account : ''} · Address typed: ${from || 'not given'} · Version ${v || '?'}`,
 });
+
+// the one-time code for signing in with an email address (emailsign.js), in the language the person is using Amova in
+const SIGNIN_T = {
+  en: ['Your Amova sign-in code', 'Enter this code in Amova to sign in:', 'It works for 10 minutes. If you did not ask for it, you can ignore this email: nobody can sign in without the code.', 'You get this email because someone asked to sign in to Amova Travel with this address.'],
+  fr: ['Votre code de connexion Amova', 'Saisissez ce code dans Amova pour vous connecter :', 'Il est valable 10 minutes. Si vous ne l\'avez pas demandé, ignorez cet e-mail : personne ne peut se connecter sans le code.', 'Vous recevez cet e-mail parce que quelqu\'un a demandé à se connecter à Amova Travel avec cette adresse.'],
+  es: ['Tu código de acceso a Amova', 'Escribe este código en Amova para iniciar sesión:', 'Sirve durante 10 minutos. Si no lo pediste, ignora este correo: nadie puede entrar sin el código.', 'Recibes este correo porque alguien pidió iniciar sesión en Amova Travel con esta dirección.'],
+  fa: ['کد ورود شما به Amova', 'این کد را در Amova وارد کنید تا وارد شوید:', 'این کد ۱۰ دقیقه اعتبار دارد. اگر شما آن را نخواسته‌اید، این ایمیل را نادیده بگیرید: هیچ‌کس بدون این کد نمی‌تواند وارد شود.', 'این ایمیل را دریافت می‌کنید چون کسی خواسته است با این نشانی وارد Amova Travel شود.'],
+  ar: ['رمز تسجيل الدخول إلى Amova', 'أدخل هذا الرمز في Amova لتسجيل الدخول:', 'صالح لمدة 10 دقائق. إن لم تطلبه فتجاهل هذه الرسالة: لا يمكن لأحد الدخول دون الرمز.', 'تصلك هذه الرسالة لأن أحدًا طلب تسجيل الدخول إلى Amova Travel بهذا العنوان.'],
+  zh: ['您的 Amova 登录验证码', '在 Amova 中输入此验证码即可登录：', '验证码 10 分钟内有效。如果不是您本人申请，请忽略此邮件：没有验证码，任何人都无法登录。', '您收到此邮件，是因为有人申请用此邮箱地址登录 Amova Travel。'],
+  ru: ['Ваш код для входа в Amova', 'Введите этот код в Amova, чтобы войти:', 'Код действует 10 минут. Если вы его не запрашивали, просто проигнорируйте это письмо: без кода никто не сможет войти.', 'Вы получили это письмо, потому что кто-то запросил вход в Amova Travel с этим адресом.'],
+  it: ['Il tuo codice di accesso ad Amova', 'Inserisci questo codice in Amova per accedere:', 'Vale per 10 minuti. Se non l\'hai chiesto tu, ignora questa email: nessuno può accedere senza il codice.', 'Ricevi questa email perché qualcuno ha chiesto di accedere ad Amova Travel con questo indirizzo.'] };
+export const signinCode = ({ code, lang }) => {
+  const l = String(lang || 'en').slice(0, 2).toLowerCase(), t = SIGNIN_T[l] || SIGNIN_T.en, rtl = l === 'fa' || l === 'ar', d = s => rtl ? `<span dir="rtl" style="display:block;text-align:right">${s}</span>` : s, c = esc(String(code).replace(/\D/g, '').slice(0, 6));
+  return mail(`${t[0]}: ${c}`, { pre: t[1] + ' ' + c, title: t[0],
+    lines: [d(esc(t[1])), `<b style="display:block;font-size:30px;letter-spacing:6px;color:#0F4C52;text-align:center;margin:6px 0">${c}</b>`, d(esc(t[2]))], why: esc(t[3]) }, 'signin-code');
+};
