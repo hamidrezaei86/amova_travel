@@ -60,7 +60,7 @@ const PACE = { relaxed: { dayStart: '10:00', dayEnd: '19:00', breakEvery: 90, br
   packed: { dayStart: '08:00', dayEnd: '21:30', breakEvery: 150, breakDur: 15, lunchDur: 45 } };
 const DEF = { startDate: plus(14), endDate: plus(16), pace: 'balanced', mode: 'foot', modes: ['walk', 'metro', 'bus', 'taxi', 'uber'], lunch: true, lunchStart: '12:00', lunchEnd: '14:30', dinner: true, dinnerStart: '19:00', dinnerDur: 75, autoAdjust: true, stamina: 'moderate', foods: [], nav: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'apple' : 'google', arriveRadius: 75, ...PACE.balanced };
 const blank = () => ({ v: 2, step: 'who', cities: [], cur: null, legs: {}, hubs: {}, suggBy: {}, hotelBy: {}, dest: null, settings: { ...DEF }, places: [], sugg: [], dayCfg: {}, matrix: null, plans: null, active: 0, planHash: null, picks: {}, track: { points: [], visited: {}, delays: {}, day: 0 } });
-const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2_staging';   // staging never touches the live trip   // ?test=1 keeps test trips away from the real one
+const SKEY = /[?&]test=1/.test(location.search) ? 'roam_v2_test' : 'roam_v2';   // ?test=1 keeps test trips away from the real one
 let WS = (() => { try { return localStorage.getItem('amova.ws') === 'biz' ? 'biz' : 'me'; } catch (e) { return 'me'; } })();   // each account has a Personal and a Business section, each with its own trip
 const WS_PAGE = WS;   // the section this page opened in: its uploads always go there, even after switchWS changes WS just before the reload (else a waiting upload replaced the other section's list)
 const TKEY = () => WS === 'biz' ? SKEY + '_biz' : SKEY, tripPath = () => WS_PAGE === 'biz' ? '/me/trip?ws=biz' : '/me/trip';
@@ -3191,8 +3191,7 @@ function memAlbum(x) { const w = window.open('', '_blank'); if (!w) return toast
     footer{text-align:center;color:#6b7280;font-size:13px;padding:0 0 30px}@media print{.bar{display:none}.hero{height:50vh}.grid img{break-inside:avoid}}</style></head><body>
     <div class="hero" style="background-image:url('${ph[0]}')!important"><div><h1>${esc(memName(x))}</h1><p>${esc(memDays(x))}</p></div></div>
     <div class="grid">${ph.slice(1).map(u => `<img src="${u}" alt="">`).join('')}</div>
-    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer><div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#ffb000;color:#1d1d1f;font:700 11px/1 system-ui;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none">STAGING</div>
-</body></html>`); d.close(); }
+    <div class="bar"><button onclick="print()">Print or save as PDF</button></div><footer>Planned with Amova Travel · amovatravel.com</footer></body></html>`); d.close(); }
 async function memShare() { if (!memOut) return; const x = memRow(), file = new File([memOut.blob], memOut.name, { type: memOut.type }), text = x.name + (x.album ? '\nMore photos: ' + x.album : '');
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: x.name, text }); track('mem:share'); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = memOut.url; a.download = memOut.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it from your downloads.'); }
@@ -3529,12 +3528,17 @@ async function openShared(code) {
   if (pkg.role === 'edit' && mine && !confirm(`${pkg.from || 'Someone'} shared "${name}" with you. Open it? Your current trip is kept as a backup.`)) return;
   if (mine) try { localStorage.setItem('roam_v2_backup', JSON.stringify(S)); } catch (e) {}
   S = { ...blank(), ...pkg.trip, settings: { ...DEF, ...pkg.trip.settings, gkey: S.settings?.gkey || '' }, ai: S.ai, links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, syncedAt: S.syncedAt, syncHash: S.syncHash, step: 'plan' };
-  if (guide || pkg.from === 'Your AI assistant') { const st = S.settings, d0 = st.startDate && Date.parse(st.startDate + 'T00:00:00Z'), today = Date.parse(isoDay(new Date()) + 'T00:00:00Z');   // a guide's plan (and one an AI assistant made) keeps the dates it was made on: a past first day moves to two weeks from today, like the First day box
-    if (d0 && d0 < today) { const n = Date.parse(DEF.startDate + 'T00:00:00Z') - d0; st.startDate = DEF.startDate; if (pkg.trip.settings?.endDate) { const e = Date.parse(pkg.trip.settings.endDate + 'T00:00:00Z'); if (e) st.endDate = isoDay(new Date(e + n)); } S.plans = null; S.planHash = null; } }
+  // A guide's plan (and one an AI assistant made) keeps the dates it was made on. When they are past (a guide: its first day; an AI's plan: its last day,
+  // so a trip that starts today or is under way keeps its days), the first day moves to about two weeks from today (the First day box's default),
+  // on the same weekday as before, so opening hours fall as the plan was made. Dates are the traveller's own (local) days.
+  if (guide || pkg.from === 'Your AI assistant') { const st = S.settings, D = x => Date.parse(x + 'T00:00:00Z'), d0 = st.startDate && D(st.startDate), today = D(new Date().toLocaleDateString('en-CA')),
+      nights = cities().reduce((x, c) => x + nightsOf(c), 0), last = d0 + Math.max(0, nights - 1) * 864e5;
+    if (d0 && (guide ? d0 < today : last < today)) { const base = D(DEF.startDate), to = base + ((new Date(d0).getUTCDay() - new Date(base).getUTCDay() + 7) % 7) * 864e5, n = to - d0;
+      st.startDate = isoDay(new Date(to)); if (pkg.trip.settings?.endDate) { const e = D(pkg.trip.settings.endDate); if (e) st.endDate = isoDay(new Date(e + n)); } S.plans = null; S.planHash = null; } }
   viewOnly = pkg.role === 'view'; document.body.classList.toggle('ro', viewOnly);
   if (!viewOnly) saveNow();
   const bar = document.createElement('div'); bar.className = 'robar'; bar.innerHTML = viewOnly
-    ? guide ? `<span>📖 ${esc(pkg.from)} · preview</span><label style="display:flex;align-items:center;gap:6px;font-size:13px">First day <input type="date" id="roDate" value="${esc(DEF.startDate)}" style="font:inherit;border-radius:8px;border:1px solid rgba(0,0,0,.15);padding:2px 6px"></label><button class="mini" id="roCopy">Use this plan</button>`
+    ? guide ? `<span>📖 ${esc(pkg.from)} · preview</span><label style="display:flex;align-items:center;gap:6px;font-size:13px">First day <input type="date" id="roDate" value="${esc(S.settings.startDate || DEF.startDate)}" style="font:inherit;border-radius:8px;border:1px solid rgba(0,0,0,.15);padding:2px 6px"></label><button class="mini" id="roCopy">Use this plan</button>`
       : `<span>👀 ${esc(pkg.from || 'Shared')} · view only</span><button class="mini" id="roCopy">Make my own copy</button>`
     : `<span>✏️ ${esc(pkg.from || 'Shared')}'s trip · you can edit</span><button class="mini" id="roX">OK</button>`;
   document.body.appendChild(bar);
@@ -5431,7 +5435,7 @@ placeTabs(); addEventListener('resize', placeTabs);
 setTimeout(() => remLead() && remSchedule(), 4000);   // re-arm leave-time reminders when Amova opens
 if (isNative()) try { window.Capacitor.Plugins.LocalNotifications?.addListener('localNotificationActionPerformed', () => { go('go'); if (!navOn && todayIdx() >= 0) startNav(); }); } catch (e) {}
 if (isNative()) try { window.Capacitor.Plugins.App?.addListener('appUrlOpen', ev => { if (/^amova:\/\/go/.test(ev.url || '')) { go('go'); if (!navOn && todayIdx() >= 0) startNav(); } }); } catch (e) {}   // tapping the lock-screen Live Activity opens Go
-if (false && 'serviceWorker' in navigator && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
+if (!window.AMOVA_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]test=1/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { const w = document.querySelector('script[src^="assets/lang/"]')?.src; if (w) r.active.postMessage({ keep: w }); }).catch(() => {}));   // the word list of the traveler's language is kept for offline too
 addEventListener('offline', () => toast('You\'re offline — your trip still works; maps and searches return when you reconnect')); addEventListener('online', () => { toast('Back online'); if (typeof cloudStart === 'function') cloudStart(); });
 
 // ================= translation =================

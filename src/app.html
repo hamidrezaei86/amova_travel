@@ -5156,12 +5156,17 @@ async function openShared(code) {
   if (pkg.role === 'edit' && mine && !confirm(`${pkg.from || 'Someone'} shared "${name}" with you. Open it? Your current trip is kept as a backup.`)) return;
   if (mine) try { localStorage.setItem('roam_v2_backup', JSON.stringify(S)); } catch (e) {}
   S = { ...blank(), ...pkg.trip, settings: { ...DEF, ...pkg.trip.settings, gkey: S.settings?.gkey || '' }, ai: S.ai, links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, syncedAt: S.syncedAt, syncHash: S.syncHash, step: 'plan' };
-  if (guide || pkg.from === 'Your AI assistant') { const st = S.settings, d0 = st.startDate && Date.parse(st.startDate + 'T00:00:00Z'), today = Date.parse(isoDay(new Date()) + 'T00:00:00Z');   // a guide's plan (and one an AI assistant made) keeps the dates it was made on: a past first day moves to two weeks from today, like the First day box
-    if (d0 && d0 < today) { const n = Date.parse(DEF.startDate + 'T00:00:00Z') - d0; st.startDate = DEF.startDate; if (pkg.trip.settings?.endDate) { const e = Date.parse(pkg.trip.settings.endDate + 'T00:00:00Z'); if (e) st.endDate = isoDay(new Date(e + n)); } S.plans = null; S.planHash = null; } }
+  // A guide's plan (and one an AI assistant made) keeps the dates it was made on. When they are past (a guide: its first day; an AI's plan: its last day,
+  // so a trip that starts today or is under way keeps its days), the first day moves to about two weeks from today (the First day box's default),
+  // on the same weekday as before, so opening hours fall as the plan was made. Dates are the traveller's own (local) days.
+  if (guide || pkg.from === 'Your AI assistant') { const st = S.settings, D = x => Date.parse(x + 'T00:00:00Z'), d0 = st.startDate && D(st.startDate), today = D(new Date().toLocaleDateString('en-CA')),
+      nights = cities().reduce((x, c) => x + nightsOf(c), 0), last = d0 + Math.max(0, nights - 1) * 864e5;
+    if (d0 && (guide ? d0 < today : last < today)) { const base = D(DEF.startDate), to = base + ((new Date(d0).getUTCDay() - new Date(base).getUTCDay() + 7) % 7) * 864e5, n = to - d0;
+      st.startDate = isoDay(new Date(to)); if (pkg.trip.settings?.endDate) { const e = D(pkg.trip.settings.endDate); if (e) st.endDate = isoDay(new Date(e + n)); } S.plans = null; S.planHash = null; } }
   viewOnly = pkg.role === 'view'; document.body.classList.toggle('ro', viewOnly);
   if (!viewOnly) saveNow();
   const bar = document.createElement('div'); bar.className = 'robar'; bar.innerHTML = viewOnly
-    ? guide ? `<span>📖 ${esc(pkg.from)} · preview</span><label style="display:flex;align-items:center;gap:6px;font-size:13px">First day <input type="date" id="roDate" value="${esc(DEF.startDate)}" style="font:inherit;border-radius:8px;border:1px solid rgba(0,0,0,.15);padding:2px 6px"></label><button class="mini" id="roCopy">Use this plan</button>`
+    ? guide ? `<span>📖 ${esc(pkg.from)} · preview</span><label style="display:flex;align-items:center;gap:6px;font-size:13px">First day <input type="date" id="roDate" value="${esc(S.settings.startDate || DEF.startDate)}" style="font:inherit;border-radius:8px;border:1px solid rgba(0,0,0,.15);padding:2px 6px"></label><button class="mini" id="roCopy">Use this plan</button>`
       : `<span>👀 ${esc(pkg.from || 'Shared')} · view only</span><button class="mini" id="roCopy">Make my own copy</button>`
     : `<span>✏️ ${esc(pkg.from || 'Shared')}'s trip · you can edit</span><button class="mini" id="roX">OK</button>`;
   document.body.appendChild(bar);
