@@ -5156,6 +5156,8 @@ async function openShared(code) {
   if (pkg.role === 'edit' && mine && !confirm(`${pkg.from || 'Someone'} shared "${name}" with you. Open it? Your current trip is kept as a backup.`)) return;
   if (mine) try { localStorage.setItem('roam_v2_backup', JSON.stringify(S)); } catch (e) {}
   S = { ...blank(), ...pkg.trip, settings: { ...DEF, ...pkg.trip.settings, gkey: S.settings?.gkey || '' }, ai: S.ai, links: S.links, account: S.account, welcomed: S.welcomed, locAsked: S.locAsked, syncedAt: S.syncedAt, syncHash: S.syncHash, step: 'plan' };
+  if (guide || pkg.from === 'Your AI assistant') { const st = S.settings, d0 = st.startDate && Date.parse(st.startDate + 'T00:00:00Z'), today = Date.parse(isoDay(new Date()) + 'T00:00:00Z');   // a guide's plan (and one an AI assistant made) keeps the dates it was made on: a past first day moves to two weeks from today, like the First day box
+    if (d0 && d0 < today) { const n = Date.parse(DEF.startDate + 'T00:00:00Z') - d0; st.startDate = DEF.startDate; if (pkg.trip.settings?.endDate) { const e = Date.parse(pkg.trip.settings.endDate + 'T00:00:00Z'); if (e) st.endDate = isoDay(new Date(e + n)); } S.plans = null; S.planHash = null; } }
   viewOnly = pkg.role === 'view'; document.body.classList.toggle('ro', viewOnly);
   if (!viewOnly) saveNow();
   const bar = document.createElement('div'); bar.className = 'robar'; bar.innerHTML = viewOnly
