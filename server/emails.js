@@ -179,10 +179,10 @@ export const reportReviewed = ({ name, co, title, status, total, currency, note,
     cta: 'Open Amova', link, why: WHY_BIZ(co) }, 'report-' + status); };
 
 // ---- waiting list (CASL: who is sending, why they get it, and an unsubscribe link in every message) ----
-const WHY_LIST = unsub => `You get this email because you signed up for Amova Travel launch news on amovatravel.com. <a href="${esc(unsub)}" style="color:${C.teal}">Unsubscribe</a> any time with one click.`;
+const WHY_LIST = unsub => `You get this email because you signed up for Amova Travel news on amovatravel.com. <a href="${esc(unsub)}" style="color:${C.teal}">Unsubscribe</a> any time with one click.`;
 export const waitlistConfirm = ({ confirm, unsub }) => mail('Please confirm your email for Amova Travel', {
   pre: 'One tap and you are on the list.', eyebrow: 'Almost there', title: 'Confirm your email',
-  lines: ['Thanks for signing up for Amova Travel launch news. Please confirm this is your email address, so we know it was you.', 'If you did not sign up, ignore this email. Nothing happens unless you confirm, and we forget unconfirmed sign-ups after 14 days.'],
+  lines: ['Thanks for signing up for Amova Travel news and tips. Please confirm this is your email address, so we know it was you.', 'If you did not sign up, ignore this email. Nothing happens unless you confirm, and we forget unconfirmed sign-ups after 14 days.'],
   cta: 'Yes, keep me posted', link: confirm, why: WHY_LIST(unsub) }, 'waitlist-confirm');
 export const launch = ({ unsub }) => mail('Amova Travel is here', {
   pre: 'Plan day-by-day trips around real life.', eyebrow: 'We are live', title: 'Amova Travel is here',
